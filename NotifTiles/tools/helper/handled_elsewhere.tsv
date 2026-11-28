@@ -1,0 +1,26 @@
+# Screen controls the helper's list does not set by plain value, and where each one is handled (or why not).
+# first column: "line N" or the label; second: reason. Edit when the screen changes, then run check_settings.py.
+line 547	covered by previewMini (a plain saved setting)
+line 612	partSize family (EXTRA, from the key list)
+line 619	grpSize family (EXTRA)
+line 630	partColor family (EXTRA)
+line 633	grpColor family (EXTRA)
+line 659	combined button colours: partColor family
+line 694	border toggles: borderWidth per kind (0 = off)
+line 701	borderWidth per kind (EXTRA)
+line 703	borderColor per kind (EXTRA)
+line 711	tileRadius (SPEC)
+line 769	weather city needs a place search: opens the row
+line 848	showItem family (EXTRA)
+line 854	hideEmpty family (EXTRA)
+line 873	animation per part: HelperActions.extras
+line 913	dialCircle per slot (EXTRA)
+line 915	dialText per slot (EXTRA)
+line 1036	pin: HelperActions.extras
+line 1037	mute: HelperActions.extras
+line 1038	per-app colour: not yet by sentence
+line 1167	snooze: an action, not a stored value
+line 1202	notes app choice: options are the apps installed on the phone
+line 1220	recorder app choice: options are the apps installed on the phone
+line 2002	imgAlpha per kind (EXTRA)
+Picture strength	imgAlpha per kind (EXTRA)

@@ -1,0 +1,3453 @@
+[
+ {
+  "call": "toggleRaw",
+  "line": 439,
+  "section": "",
+  "label": "Open one section at a time",
+  "kind": "b",
+  "get": "Prefs.oneSection(c)",
+  "set": "Prefs.setOneSection(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.oneSection(this)",
+  "extra": []
+ },
+ {
+  "call": "swatchRow",
+  "line": 488,
+  "section": "Themes & accent colour",
+  "label": "Accent colour (buttons, badge)",
+  "kind": "c",
+  "get": "Prefs.accent(c)",
+  "set": "Prefs.setAccent(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Accent colour (buttons, badge)",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.accent(this)",
+  "extra": []
+ },
+ {
+  "call": "swatchRow",
+  "line": 491,
+  "section": "Themes & accent colour",
+  "label": "Icons & Clear all colour (mic, settings, refresh)",
+  "kind": "c",
+  "get": "Prefs.iconColor(c)",
+  "set": "Prefs.setIconColor(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Icons & Clear all colour (mic, settings, refresh)",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.iconColor(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 501,
+  "section": "Themes & accent colour",
+  "label": "Switch theme automatically",
+  "kind": "b",
+  "get": "Prefs.autoTheme(c)",
+  "set": "Prefs.setAutoTheme(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.autoTheme(this)",
+  "extra": [
+   "Prefs.setAutoLast(c, -1)",
+   "Extras.tick(c)"
+  ]
+ },
+ {
+  "call": "choiceRow",
+  "line": 507,
+  "section": "Themes & accent colour",
+  "label": "Day theme",
+  "kind": "h",
+  "get": "Prefs.autoDayTheme(c)",
+  "set": "Prefs.setAutoDayTheme(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Auto theme (day / night)",
+  "options": [
+   [
+    "0",
+    "Auto"
+   ],
+   [
+    "1",
+    "Midnight"
+   ],
+   [
+    "2",
+    "Ocean"
+   ],
+   [
+    "3",
+    "Forest"
+   ],
+   [
+    "4",
+    "Sunset"
+   ],
+   [
+    "5",
+    "Rose"
+   ],
+   [
+    "6",
+    "Light"
+   ],
+   [
+    "7",
+    "AMOLED"
+   ],
+   [
+    "8",
+    "Lavender"
+   ],
+   [
+    "9",
+    "Mint"
+   ],
+   [
+    "10",
+    "Coffee"
+   ],
+   [
+    "11",
+    "Neon"
+   ],
+   [
+    "12",
+    "Candy"
+   ],
+   [
+    "13",
+    "Slate"
+   ],
+   [
+    "14",
+    "Crimson"
+   ],
+   [
+    "15",
+    "Gold"
+   ],
+   [
+    "16",
+    "Sky"
+   ],
+   [
+    "17",
+    "Sand"
+   ],
+   [
+    "18",
+    "Cyber"
+   ],
+   [
+    "19",
+    "Aurora"
+   ],
+   [
+    "20",
+    "Cherry"
+   ],
+   [
+    "21",
+    "Graphite"
+   ],
+   [
+    "22",
+    "Ember"
+   ],
+   [
+    "23",
+    "Plum"
+   ],
+   [
+    "24",
+    "Olive"
+   ],
+   [
+    "25",
+    "Teal"
+   ],
+   [
+    "26",
+    "Peach"
+   ],
+   [
+    "27",
+    "Paper"
+   ],
+   [
+    "28",
+    "Ink"
+   ],
+   [
+    "29",
+    "Synthwave"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "Prefs.autoDayTheme(this).toString()",
+  "extra": [
+   "Prefs.setAutoLast(c, -1)",
+   "Extras.tick(c)"
+  ],
+  "derived_getter": false
+ },
+ {
+  "call": "choiceRow",
+  "line": 511,
+  "section": "Themes & accent colour",
+  "label": "Night theme",
+  "kind": "h",
+  "get": "Prefs.autoNightTheme(c)",
+  "set": "Prefs.setAutoNightTheme(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Auto theme (day / night)",
+  "options": [
+   [
+    "0",
+    "Auto"
+   ],
+   [
+    "1",
+    "Midnight"
+   ],
+   [
+    "2",
+    "Ocean"
+   ],
+   [
+    "3",
+    "Forest"
+   ],
+   [
+    "4",
+    "Sunset"
+   ],
+   [
+    "5",
+    "Rose"
+   ],
+   [
+    "6",
+    "Light"
+   ],
+   [
+    "7",
+    "AMOLED"
+   ],
+   [
+    "8",
+    "Lavender"
+   ],
+   [
+    "9",
+    "Mint"
+   ],
+   [
+    "10",
+    "Coffee"
+   ],
+   [
+    "11",
+    "Neon"
+   ],
+   [
+    "12",
+    "Candy"
+   ],
+   [
+    "13",
+    "Slate"
+   ],
+   [
+    "14",
+    "Crimson"
+   ],
+   [
+    "15",
+    "Gold"
+   ],
+   [
+    "16",
+    "Sky"
+   ],
+   [
+    "17",
+    "Sand"
+   ],
+   [
+    "18",
+    "Cyber"
+   ],
+   [
+    "19",
+    "Aurora"
+   ],
+   [
+    "20",
+    "Cherry"
+   ],
+   [
+    "21",
+    "Graphite"
+   ],
+   [
+    "22",
+    "Ember"
+   ],
+   [
+    "23",
+    "Plum"
+   ],
+   [
+    "24",
+    "Olive"
+   ],
+   [
+    "25",
+    "Teal"
+   ],
+   [
+    "26",
+    "Peach"
+   ],
+   [
+    "27",
+    "Paper"
+   ],
+   [
+    "28",
+    "Ink"
+   ],
+   [
+    "29",
+    "Synthwave"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "Prefs.autoNightTheme(this).toString()",
+  "extra": [
+   "Prefs.setAutoLast(c, -1)",
+   "Extras.tick(c)"
+  ],
+  "derived_getter": false
+ },
+ {
+  "call": "timeRow",
+  "line": 514,
+  "section": "Themes & accent colour",
+  "label": "Day starts",
+  "kind": "m",
+  "get": "Prefs.autoDayStart(c)",
+  "set": "Prefs.setAutoDayStart(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.autoDayStart(this)",
+  "extra": [
+   "Prefs.setAutoLast(c, -1)",
+   "Extras.tick(c)"
+  ]
+ },
+ {
+  "call": "timeRow",
+  "line": 517,
+  "section": "Themes & accent colour",
+  "label": "Night starts",
+  "kind": "m",
+  "get": "Prefs.autoNightStart(c)",
+  "set": "Prefs.setAutoNightStart(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.autoNightStart(this)",
+  "extra": [
+   "Prefs.setAutoLast(c, -1)",
+   "Extras.tick(c)"
+  ]
+ },
+ {
+  "call": "choiceRow",
+  "line": 527,
+  "section": "Settings screen look",
+  "label": "Mode",
+  "kind": "h",
+  "get": "SettingsTheme.mode(c)",
+  "set": "SettingsTheme.setMode(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Mode",
+  "options": [
+   [
+    "0",
+    "Follow phone"
+   ],
+   [
+    "1",
+    "Light"
+   ],
+   [
+    "2",
+    "Dark"
+   ],
+   [
+    "3",
+    "AMOLED black"
+   ],
+   [
+    "4",
+    "Match my panel theme"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "SettingsTheme.mode(this).toString()",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "colorRow",
+  "line": 533,
+  "section": "Settings screen look",
+  "label": "Background",
+  "kind": "c",
+  "get": "SettingsTheme.bgOwn(c)",
+  "set": "SettingsTheme.setBg(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "SettingsTheme.bgOwn(this)",
+  "extra": []
+ },
+ {
+  "call": "colorRow",
+  "line": 534,
+  "section": "Settings screen look",
+  "label": "Text",
+  "kind": "c",
+  "get": "SettingsTheme.textOwn(c)",
+  "set": "SettingsTheme.setText(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "SettingsTheme.textOwn(this)",
+  "extra": []
+ },
+ {
+  "call": "colorRow",
+  "line": 535,
+  "section": "Settings screen look",
+  "label": "Buttons, switches and sliders",
+  "kind": "c",
+  "get": "SettingsTheme.accentOwn(c)",
+  "set": "SettingsTheme.setAccent(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "SettingsTheme.accentOwn(this)",
+  "extra": []
+ },
+ {
+  "call": "colorRow",
+  "line": 536,
+  "section": "Settings screen look",
+  "label": "Section bars and search box",
+  "kind": "c",
+  "get": "SettingsTheme.cardOwn(c)",
+  "set": "SettingsTheme.setCard(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "SettingsTheme.cardOwn(this)",
+  "extra": []
+ },
+ {
+  "call": "choiceRow",
+  "line": 538,
+  "section": "Settings screen look",
+  "label": "Text size",
+  "kind": "h",
+  "get": "SettingsTheme.size(c)",
+  "set": "SettingsTheme.setSize(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Text size",
+  "options": [
+   [
+    "85",
+    "Small"
+   ],
+   [
+    "100",
+    "Normal"
+   ],
+   [
+    "115",
+    "Large"
+   ],
+   [
+    "130",
+    "Extra large"
+   ],
+   [
+    "145",
+    "Huge"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "SettingsTheme.size(this).let { s -> listOf(85, 100, 115, 130, 145).minByOrNull { Math.abs(it - s) }.toString() }",
+  "extra": [],
+  "derived_getter": true
+ },
+ {
+  "call": "choiceRow",
+  "line": 543,
+  "section": "Settings screen look",
+  "label": "Font",
+  "kind": "h",
+  "get": "SettingsTheme.font(c)",
+  "set": "SettingsTheme.setFont(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Font",
+  "options": [
+   [
+    "",
+    "Phone default"
+   ],
+   [
+    "sans-serif",
+    "Default"
+   ],
+   [
+    "sans-serif-medium",
+    "Medium"
+   ],
+   [
+    "sans-serif-light",
+    "Light"
+   ],
+   [
+    "sans-serif-thin",
+    "Thin"
+   ],
+   [
+    "sans-serif-condensed",
+    "Condensed"
+   ],
+   [
+    "sans-serif-condensed-light",
+    "Condensed light"
+   ],
+   [
+    "sans-serif-smallcaps",
+    "Small caps"
+   ],
+   [
+    "serif-monospace",
+    "Typewriter"
+   ],
+   [
+    "sans-serif-black",
+    "Black"
+   ],
+   [
+    "serif",
+    "Serif"
+   ],
+   [
+    "monospace",
+    "Mono"
+   ],
+   [
+    "casual",
+    "Casual"
+   ],
+   [
+    "cursive",
+    "Cursive"
+   ]
+  ],
+  "int_values": false,
+  "getter_raw": "SettingsTheme.font(this)",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "choiceRow",
+  "line": 545,
+  "section": "Settings screen look",
+  "label": "Corners of section bars",
+  "kind": "h",
+  "get": "SettingsTheme.radius(c)",
+  "set": "SettingsTheme.setRadius(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Corners of section bars",
+  "options": [
+   [
+    "0",
+    "Square"
+   ],
+   [
+    "6",
+    "Slight"
+   ],
+   [
+    "-1",
+    "Normal"
+   ],
+   [
+    "18",
+    "Round"
+   ],
+   [
+    "30",
+    "Pill"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "SettingsTheme.radius(this).toString()",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "toggleRaw",
+  "line": 547,
+  "section": "Settings screen look",
+  "label": "Hide the live preview while I scroll down the settings",
+  "kind": "b",
+  "get": null,
+  "set": null,
+  "min": null,
+  "max": null,
+  "status": "manual",
+  "why": "the current value is not a plain Prefs call: live.autoShrink()",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "live.autoShrink()"
+ },
+ {
+  "call": "swatchRow",
+  "line": 555,
+  "section": "Backgrounds & pictures",
+  "label": "Control panel background",
+  "kind": "c",
+  "get": "Prefs.panelBg(c)",
+  "set": "Prefs.setPanelBg(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Control panel background",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.panelBg(this)",
+  "extra": []
+ },
+ {
+  "call": "swatchRow",
+  "line": 560,
+  "section": "Backgrounds & pictures",
+  "label": "Shadow behind the panel",
+  "kind": "c",
+  "get": "Prefs.scrimColor(c)",
+  "set": "Prefs.setScrimColor(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Shadow behind the panel",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.scrimColor(this)",
+  "extra": []
+ },
+ {
+  "call": "seek",
+  "line": 561,
+  "section": "Backgrounds & pictures",
+  "label": "Strength",
+  "kind": "i",
+  "get": "Prefs.scrimAlpha(c)",
+  "set": "Prefs.setScrimAlpha(c, v)",
+  "min": "0",
+  "max": "100",
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.scrimAlpha(this)",
+  "extra": []
+ },
+ {
+  "call": "swatchRow",
+  "line": 566,
+  "section": "Backgrounds & pictures",
+  "label": "Home-screen widget background",
+  "kind": "c",
+  "get": "Prefs.widgetBg(c)",
+  "set": "Prefs.setWidgetBg(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Home-screen widget background",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.widgetBg(this)",
+  "extra": []
+ },
+ {
+  "call": "seek",
+  "line": 568,
+  "section": "Backgrounds & pictures",
+  "label": "Opacity",
+  "kind": "i",
+  "get": "Prefs.widgetAlpha(c)",
+  "set": "Prefs.setWidgetAlpha(c, v)",
+  "min": "0",
+  "max": "100",
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.widgetAlpha(this)",
+  "extra": []
+ },
+ {
+  "call": "swatchRow",
+  "line": 576,
+  "section": "Backgrounds & pictures",
+  "label": "Fast-dial strip colour (behind the circles)",
+  "kind": "c",
+  "get": "Prefs.dialBg(c)",
+  "set": "Prefs.setDialBg(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Fast-dial strip colour (behind the circles)",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.dialBg(this)",
+  "extra": []
+ },
+ {
+  "call": "seekRange",
+  "line": 577,
+  "section": "Backgrounds & pictures",
+  "label": "Strip opacity",
+  "kind": "i",
+  "get": "Prefs.dialBgAlpha(c)",
+  "set": "Prefs.setDialBgAlpha(c, v)",
+  "min": "0",
+  "max": "100",
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.dialBgAlpha(this)",
+  "extra": []
+ },
+ {
+  "call": "choiceRow",
+  "line": 586,
+  "section": "Fonts & overall text size",
+  "label": "Font",
+  "kind": "h",
+  "get": "Prefs.fontFamily(c)",
+  "set": "Prefs.setFontFamily(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Font",
+  "options": [
+   [
+    "sans-serif",
+    "Default"
+   ],
+   [
+    "sans-serif-medium",
+    "Medium"
+   ],
+   [
+    "sans-serif-light",
+    "Light"
+   ],
+   [
+    "sans-serif-thin",
+    "Thin"
+   ],
+   [
+    "sans-serif-condensed",
+    "Condensed"
+   ],
+   [
+    "sans-serif-condensed-light",
+    "Condensed light"
+   ],
+   [
+    "sans-serif-smallcaps",
+    "Small caps"
+   ],
+   [
+    "serif-monospace",
+    "Typewriter"
+   ],
+   [
+    "sans-serif-black",
+    "Black"
+   ],
+   [
+    "serif",
+    "Serif"
+   ],
+   [
+    "monospace",
+    "Mono"
+   ],
+   [
+    "casual",
+    "Casual"
+   ],
+   [
+    "cursive",
+    "Cursive"
+   ]
+  ],
+  "int_values": false,
+  "getter_raw": "Prefs.fontFamily(this)",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "choiceRow",
+  "line": 590,
+  "section": "Fonts & overall text size",
+  "label": "Weight",
+  "kind": "h",
+  "get": "Prefs.boldMode(c)",
+  "set": "Prefs.setBoldMode(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Font",
+  "options": [
+   [
+    "0",
+    "As designed"
+   ],
+   [
+    "1",
+    "All bold"
+   ],
+   [
+    "2",
+    "No bold"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "Prefs.boldMode(this).toString()",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "toggleRaw",
+  "line": 593,
+  "section": "Fonts & overall text size",
+  "label": "Italic",
+  "kind": "b",
+  "get": "Prefs.italic(c)",
+  "set": "Prefs.setItalic(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.italic(this)",
+  "extra": []
+ },
+ {
+  "call": "choiceRow",
+  "line": 595,
+  "section": "Fonts & overall text size",
+  "label": "Letter case (widget text)",
+  "kind": "h",
+  "get": "Prefs.textCase(c)",
+  "set": "Prefs.setTextCase(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Font",
+  "options": [
+   [
+    "0",
+    "As typed"
+   ],
+   [
+    "1",
+    "UPPERCASE"
+   ],
+   [
+    "2",
+    "lowercase"
+   ],
+   [
+    "3",
+    "Each Word"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "Prefs.textCase(this).toString()",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "seekRange",
+  "line": 598,
+  "section": "Fonts & overall text size",
+  "label": "Text size",
+  "kind": "i",
+  "get": "Prefs.fontScale(c)",
+  "set": "Prefs.setFontScale(c, v)",
+  "min": "70",
+  "max": "160",
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.fontScale(this)",
+  "extra": []
+ },
+ {
+  "call": "seekRange",
+  "line": 612,
+  "section": "Text size per part",
+  "label": null,
+  "kind": "i",
+  "get": null,
+  "set": null,
+  "min": "60",
+  "max": "220",
+  "status": "dynamic",
+  "why": "label is built in code (a loop or a template)",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.grpSize(this, g)"
+ },
+ {
+  "call": "seekRange",
+  "line": 619,
+  "section": "Text size per part",
+  "label": null,
+  "kind": "i",
+  "get": null,
+  "set": null,
+  "min": "50",
+  "max": "300",
+  "status": "dynamic",
+  "why": "label is built in code (a loop or a template)",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.partSize(this, k)"
+ },
+ {
+  "call": "swatchRow",
+  "line": 626,
+  "section": "Text colours",
+  "label": "Text colour (widget)",
+  "kind": "c",
+  "get": "Prefs.textColor(c)",
+  "set": "Prefs.setTextColor(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Text colour (widget)",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.textColor(this)",
+  "extra": []
+ },
+ {
+  "call": "colorRow",
+  "line": 630,
+  "section": "Text colours",
+  "label": null,
+  "kind": "c",
+  "get": null,
+  "set": null,
+  "min": null,
+  "max": null,
+  "status": "dynamic",
+  "why": "label is built in code (a loop or a template)",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.partColor(this, k)"
+ },
+ {
+  "call": "colorRow",
+  "line": 633,
+  "section": "Text colours",
+  "label": null,
+  "kind": "c",
+  "get": null,
+  "set": null,
+  "min": null,
+  "max": null,
+  "status": "dynamic",
+  "why": "label is built in code (a loop or a template)",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.grpColor(this, g)"
+ },
+ {
+  "call": "toggleRaw",
+  "line": 641,
+  "section": "Wording & time stamp",
+  "label": "Show the \"Nothing new\" message in the widget",
+  "kind": "b",
+  "get": "Prefs.showEmptyText(c)",
+  "set": "Prefs.setShowEmptyText(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.showEmptyText(this)",
+  "extra": []
+ },
+ {
+  "call": "textPref",
+  "line": 642,
+  "section": "Wording & time stamp",
+  "label": "Empty message text",
+  "kind": "t",
+  "get": "Prefs.emptyText(c)",
+  "set": "Prefs.setEmptyText(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.emptyText(this)",
+  "extra": []
+ },
+ {
+  "call": "textPref",
+  "line": 643,
+  "section": "Wording & time stamp",
+  "label": "Update word (before the time)",
+  "kind": "t",
+  "get": "Prefs.updatedLabel(c)",
+  "set": "Prefs.setUpdatedLabel(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.updatedLabel(this)",
+  "extra": []
+ },
+ {
+  "call": "seekRange",
+  "line": 644,
+  "section": "Wording & time stamp",
+  "label": "Size of the Updated line",
+  "kind": "i",
+  "get": "Prefs.updSize(c)",
+  "set": "Prefs.setUpdSize(c, v)",
+  "min": "50",
+  "max": "250",
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.updSize(this)",
+  "extra": []
+ },
+ {
+  "call": "choiceRow",
+  "line": 650,
+  "section": "Wording & time stamp",
+  "label": "Message time stamp",
+  "kind": "h",
+  "get": "Prefs.stampStyle(c)",
+  "set": "Prefs.setStampStyle(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Message time stamp",
+  "options": [
+   [
+    "0",
+    "Smart"
+   ],
+   [
+    "1",
+    "Date + time"
+   ],
+   [
+    "2",
+    "Time only"
+   ],
+   [
+    "3",
+    "None"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "Prefs.stampStyle(this).toString()",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "colorRow",
+  "line": 659,
+  "section": "Buttons: + Note, Clear all, Settings",
+  "label": null,
+  "kind": "c",
+  "get": null,
+  "set": null,
+  "min": null,
+  "max": null,
+  "status": "dynamic",
+  "why": "label is built in code (a loop or a template)",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "cur"
+ },
+ {
+  "call": "choiceRow",
+  "line": 671,
+  "section": "Shapes & borders",
+  "label": "Sizes & shape",
+  "kind": "h",
+  "get": "Prefs.shape(c)",
+  "set": "Prefs.setShape(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Sizes & shape",
+  "options": [
+   [
+    "0",
+    "Round"
+   ],
+   [
+    "1",
+    "Rounded square"
+   ],
+   [
+    "2",
+    "Square"
+   ],
+   [
+    "3",
+    "Teardrop"
+   ],
+   [
+    "4",
+    "Leaf"
+   ],
+   [
+    "5",
+    "Diamond"
+   ],
+   [
+    "6",
+    "Hexagon"
+   ],
+   [
+    "7",
+    "Octagon"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "Prefs.shape(this).toString()",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "seekRange",
+  "line": 674,
+  "section": "Shapes & borders",
+  "label": "Clock / weather / date circles",
+  "kind": "i",
+  "get": "Prefs.topSize(c)",
+  "set": "Prefs.setTopSize(c, v)",
+  "min": "36",
+  "max": "72",
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.topSize(this)",
+  "extra": []
+ },
+ {
+  "call": "seekRange",
+  "line": 675,
+  "section": "Shapes & borders",
+  "label": "Widget settings icon",
+  "kind": "i",
+  "get": "Prefs.gearSize(c)",
+  "set": "Prefs.setGearSize(c, v)",
+  "min": "14",
+  "max": "40",
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.gearSize(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 676,
+  "section": "Shapes & borders",
+  "label": "Refresh icon (centre of the widget)",
+  "kind": "b",
+  "get": "Prefs.refreshShow(c)",
+  "set": "Prefs.setRefreshShow(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.refreshShow(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 677,
+  "section": "Shapes & borders",
+  "label": "Refresh icon at the top, right under the buttons (off: middle of the widget)",
+  "kind": "b",
+  "get": "Prefs.refreshTop(c)",
+  "set": "Prefs.setRefreshTop(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.refreshTop(this)",
+  "extra": []
+ },
+ {
+  "call": "seekRange",
+  "line": 678,
+  "section": "Shapes & borders",
+  "label": "Widget refresh icon",
+  "kind": "i",
+  "get": "Prefs.refreshSize(c)",
+  "set": "Prefs.setRefreshSize(c, v)",
+  "min": "10",
+  "max": "32",
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.refreshSize(this)",
+  "extra": []
+ },
+ {
+  "call": "seekRange",
+  "line": 679,
+  "section": "Shapes & borders",
+  "label": "Widget mic icon",
+  "kind": "i",
+  "get": "Prefs.micSize(c)",
+  "set": "Prefs.setMicSize(c, v)",
+  "min": "14",
+  "max": "40",
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.micSize(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 680,
+  "section": "Shapes & borders",
+  "label": "3D icons (widget mic, settings, refresh)",
+  "kind": "b",
+  "get": "Prefs.icons3d(c)",
+  "set": "Prefs.setIcons3d(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.icons3d(this)",
+  "extra": []
+ },
+ {
+  "call": "seekRange",
+  "line": 681,
+  "section": "Shapes & borders",
+  "label": "Fast-dial circles",
+  "kind": "i",
+  "get": "Prefs.dialSize(c)",
+  "set": "Prefs.setDialSize(c, v)",
+  "min": "30",
+  "max": "64",
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.dialSize(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 682,
+  "section": "Shapes & borders",
+  "label": "Names under fast-dial circles",
+  "kind": "b",
+  "get": "Prefs.dialNames(c)",
+  "set": "Prefs.setDialNames(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.dialNames(this)",
+  "extra": []
+ },
+ {
+  "call": "swatchRow",
+  "line": 685,
+  "section": "Shapes & borders",
+  "label": "Circle colour (clock, weather, date, Where to?)",
+  "kind": "c",
+  "get": "Prefs.circleColor(c)",
+  "set": "Prefs.setCircleColor(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Circle colour (clock, weather, date, Where to?)",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.circleColor(this)",
+  "extra": []
+ },
+ {
+  "call": "swatchRow",
+  "line": 687,
+  "section": "Shapes & borders",
+  "label": "Fast-dial circle colour",
+  "kind": "c",
+  "get": "Prefs.dialCircle(c)",
+  "set": "Prefs.setDialCircle(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Fast-dial circle colour",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.dialCircle(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 694,
+  "section": "Shapes & borders",
+  "label": null,
+  "kind": "b",
+  "get": null,
+  "set": null,
+  "min": null,
+  "max": null,
+  "status": "dynamic",
+  "why": "label is built in code (a loop or a template)",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "when (kind) { \"panel\" -> Prefs.borderPanel(this); \"tiles\" -> Prefs.borderTiles(this); else -> Prefs.borderWidget(this) }"
+ },
+ {
+  "call": "seekRange",
+  "line": 701,
+  "section": "Shapes & borders",
+  "label": "Thickness",
+  "kind": "i",
+  "get": null,
+  "set": null,
+  "min": "0",
+  "max": "6",
+  "status": "manual",
+  "why": "the current value is not a plain Prefs call: Prefs.borderWidthOf(this, kind)",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.borderWidthOf(this, kind)"
+ },
+ {
+  "call": "swatchRow",
+  "line": 703,
+  "section": "Shapes & borders",
+  "label": "Colour (first one = automatic)",
+  "kind": "c",
+  "get": null,
+  "set": null,
+  "min": null,
+  "max": null,
+  "status": "manual",
+  "why": "the current value is not a plain Prefs call: Prefs.borderColorOf(this, kind)",
+  "context": "Borders",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.borderColorOf(this, kind)"
+ },
+ {
+  "call": "seekRange",
+  "line": 711,
+  "section": "Shapes & borders",
+  "label": "Corner roundness (0 = square, 16 = as designed)",
+  "kind": "i",
+  "get": null,
+  "set": null,
+  "min": "0",
+  "max": "30",
+  "status": "manual",
+  "why": "the current value is not a plain Prefs call: Prefs.tileRadius(this).let { if (it >= 0) it else 16 }",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.tileRadius(this).let { if (it >= 0) it else 16 }"
+ },
+ {
+  "call": "seekRange",
+  "line": 712,
+  "section": "Shapes & borders",
+  "label": "Fill solidity (100 = as designed)",
+  "kind": "i",
+  "get": "Prefs.tileFillAlpha(c)",
+  "set": "Prefs.setTileFillAlpha(c, v)",
+  "min": "20",
+  "max": "100",
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.tileFillAlpha(this)",
+  "extra": []
+ },
+ {
+  "call": "swatchRow",
+  "line": 714,
+  "section": "Shapes & borders",
+  "label": "Tile colour (first one = each app's own colour)",
+  "kind": "c",
+  "get": "Prefs.tileFill(c)",
+  "set": "Prefs.setTileFill(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Message tiles in the panel",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.tileFill(this)",
+  "extra": []
+ },
+ {
+  "call": "seekRange",
+  "line": 732,
+  "section": "Arrange the widget",
+  "label": "Space between the widget rows",
+  "kind": "i",
+  "get": "Prefs.rowGap(c)",
+  "set": "Prefs.setRowGap(c, v)",
+  "min": "0",
+  "max": "30",
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.rowGap(this)",
+  "extra": []
+ },
+ {
+  "call": "toggle",
+  "line": 750,
+  "section": "Arrange the widget",
+  "label": "Maps search box",
+  "kind": "b",
+  "get": "Prefs.show(c, \"maps\")",
+  "set": "Prefs.setShow(c, \"maps\", v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "toggle:\"maps\""
+ },
+ {
+  "call": "toggleRaw",
+  "line": 751,
+  "section": "Arrange the widget",
+  "label": "Maps search box at the start (left)",
+  "kind": "b",
+  "get": "Prefs.pillPos(c) == 0",
+  "set": "Prefs.setPillPos(c, if (v) 0 else 3)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.pillPos(this) == 0",
+  "extra": []
+ },
+ {
+  "call": "toggle",
+  "line": 752,
+  "section": "Arrange the widget",
+  "label": "Fast-dial circles",
+  "kind": "b",
+  "get": "Prefs.show(c, \"dial\")",
+  "set": "Prefs.setShow(c, \"dial\", v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "toggle:\"dial\""
+ },
+ {
+  "call": "choiceRow",
+  "line": 758,
+  "section": "Clock & date",
+  "label": "Clock",
+  "kind": "h",
+  "get": "Prefs.clockFmt(c)",
+  "set": "Prefs.setClockFmt(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Message tiles in the panel",
+  "options": [
+   [
+    "0",
+    "Phone setting"
+   ],
+   [
+    "1",
+    "12-hour"
+   ],
+   [
+    "2",
+    "24-hour"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "Prefs.clockFmt(this).toString()",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "choiceRow",
+  "line": 762,
+  "section": "Clock & date",
+  "label": "Date",
+  "kind": "h",
+  "get": "Prefs.dateFmt(c)",
+  "set": "Prefs.setDateFmt(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Message tiles in the panel",
+  "options": [
+   [
+    "0",
+    "Sat / 21 Nov"
+   ],
+   [
+    "1",
+    "21 Nov"
+   ],
+   [
+    "2",
+    "Sat 21"
+   ],
+   [
+    "3",
+    "21/11"
+   ],
+   [
+    "4",
+    "11/21"
+   ],
+   [
+    "5",
+    "Saturday"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "Prefs.dateFmt(this).toString()",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "cityRow",
+  "line": 769,
+  "section": "Weather",
+  "label": null,
+  "kind": "special",
+  "get": null,
+  "set": null,
+  "min": null,
+  "max": null,
+  "status": "special",
+  "why": "needs a place search, not a plain value",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": ""
+ },
+ {
+  "call": "choiceRow",
+  "line": 770,
+  "section": "Weather",
+  "label": "Date",
+  "kind": "h",
+  "get": "Weather.unit(c)",
+  "set": "Weather.setUnit(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Message tiles in the panel",
+  "options": [
+   [
+    "c",
+    "°C"
+   ],
+   [
+    "f",
+    "°F"
+   ]
+  ],
+  "int_values": false,
+  "getter_raw": "Weather.unit(this)",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "choiceRow",
+  "line": 774,
+  "section": "Weather",
+  "label": "Weather mode",
+  "kind": "h",
+  "get": "Weather.mode(c)",
+  "set": "Weather.setMode(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Message tiles in the panel",
+  "options": [
+   [
+    "both",
+    "Both (recommended)"
+   ],
+   [
+    "app",
+    "Phone app only"
+   ],
+   [
+    "online",
+    "Online only"
+   ]
+  ],
+  "int_values": false,
+  "getter_raw": "Weather.mode(this)",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "choiceRow",
+  "line": 797,
+  "section": "Weather",
+  "label": "Weather mode",
+  "kind": "h",
+  "get": "Weather.source(c)",
+  "set": "Weather.setSource(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Message tiles in the panel",
+  "options": [
+   [
+    "om",
+    "Open-Meteo"
+   ],
+   [
+    "ecmwf",
+    "ECMWF"
+   ],
+   [
+    "icon",
+    "ICON (DWD)"
+   ],
+   [
+    "gfs",
+    "GFS (NOAA)"
+   ],
+   [
+    "gem",
+    "GEM (Canada)"
+   ],
+   [
+    "mf",
+    "Météo-France"
+   ],
+   [
+    "ukmo",
+    "UK Met Office"
+   ],
+   [
+    "metno",
+    "Yr / MET Norway"
+   ],
+   [
+    "metar",
+    "Nearest airport (observed)"
+   ]
+  ],
+  "int_values": false,
+  "getter_raw": "Weather.source(this)",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "seekRange",
+  "line": 822,
+  "section": "Weather",
+  "label": "Temperature adjust",
+  "kind": "i",
+  "get": "Weather.offset(c)",
+  "set": "Weather.setOffset(c, v)",
+  "min": "-6",
+  "max": "6",
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Weather.offset(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 824,
+  "section": "Weather",
+  "label": "Show \"Updated\" time in the widget",
+  "kind": "b",
+  "get": "Weather.showUpdated(c)",
+  "set": "Weather.setShowUpdated(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Weather.showUpdated(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 825,
+  "section": "Weather",
+  "label": "Updated line: show the time (Updated 12:50 AM)",
+  "kind": "b",
+  "get": "Weather.showUpdTime(c)",
+  "set": "Weather.setShowUpdTime(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Weather.showUpdTime(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 826,
+  "section": "Weather",
+  "label": "Updated line: show the source (Open-Meteo / Phone weather app)",
+  "kind": "b",
+  "get": "Weather.showUpdSource(c)",
+  "set": "Weather.setShowUpdSource(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Weather.showUpdSource(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 827,
+  "section": "Weather",
+  "label": "Updated line: show the \"to match phone\" note",
+  "kind": "b",
+  "get": "Weather.showUpdNote(c)",
+  "set": "Weather.setShowUpdNote(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Weather.showUpdNote(this)",
+  "extra": []
+ },
+ {
+  "call": "toggle",
+  "line": 834,
+  "section": "Show / hide parts",
+  "label": "Clock circle",
+  "kind": "b",
+  "get": "Prefs.show(c, \"clock\")",
+  "set": "Prefs.setShow(c, \"clock\", v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "toggle:\"clock\""
+ },
+ {
+  "call": "toggle",
+  "line": 835,
+  "section": "Show / hide parts",
+  "label": "Weather circle",
+  "kind": "b",
+  "get": "Prefs.show(c, \"weather\")",
+  "set": "Prefs.setShow(c, \"weather\", v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "toggle:\"weather\""
+ },
+ {
+  "call": "toggle",
+  "line": 836,
+  "section": "Show / hide parts",
+  "label": "Date circle",
+  "kind": "b",
+  "get": "Prefs.show(c, \"date\")",
+  "set": "Prefs.setShow(c, \"date\", v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "toggle:\"date\""
+ },
+ {
+  "call": "toggle",
+  "line": 837,
+  "section": "Show / hide parts",
+  "label": "Maps \"Where to?\" box",
+  "kind": "b",
+  "get": "Prefs.show(c, \"maps\")",
+  "set": "Prefs.setShow(c, \"maps\", v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "toggle:\"maps\""
+ },
+ {
+  "call": "toggle",
+  "line": 838,
+  "section": "Show / hide parts",
+  "label": "Fast-dial strip",
+  "kind": "b",
+  "get": "Prefs.show(c, \"dial\")",
+  "set": "Prefs.setShow(c, \"dial\", v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "toggle:\"dial\""
+ },
+ {
+  "call": "toggleRaw",
+  "line": 839,
+  "section": "Show / hide parts",
+  "label": "Names under fast-dial circles",
+  "kind": "b",
+  "get": "Prefs.dialNames(c)",
+  "set": "Prefs.setDialNames(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.dialNames(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 840,
+  "section": "Show / hide parts",
+  "label": "Refresh icon (centre of the widget)",
+  "kind": "b",
+  "get": "Prefs.refreshShow(c)",
+  "set": "Prefs.setRefreshShow(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.refreshShow(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 841,
+  "section": "Show / hide parts",
+  "label": "\"Updated\" time under the refresh icon",
+  "kind": "b",
+  "get": "Weather.showUpdated(c)",
+  "set": "Weather.setShowUpdated(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Weather.showUpdated(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 842,
+  "section": "Show / hide parts",
+  "label": "Updated line: show the time (Updated 12:50 AM)",
+  "kind": "b",
+  "get": "Weather.showUpdTime(c)",
+  "set": "Weather.setShowUpdTime(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Weather.showUpdTime(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 843,
+  "section": "Show / hide parts",
+  "label": "Updated line: show the source (Open-Meteo / Phone weather app)",
+  "kind": "b",
+  "get": "Weather.showUpdSource(c)",
+  "set": "Weather.setShowUpdSource(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Weather.showUpdSource(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 844,
+  "section": "Show / hide parts",
+  "label": "Updated line: show the \"to match phone\" note",
+  "kind": "b",
+  "get": "Weather.showUpdNote(c)",
+  "set": "Weather.setShowUpdNote(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Weather.showUpdNote(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 845,
+  "section": "Show / hide parts",
+  "label": "\"Nothing new\" message",
+  "kind": "b",
+  "get": "Prefs.showEmptyText(c)",
+  "set": "Prefs.setShowEmptyText(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.showEmptyText(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 848,
+  "section": "Show / hide parts",
+  "label": null,
+  "kind": "b",
+  "get": null,
+  "set": null,
+  "min": null,
+  "max": null,
+  "status": "dynamic",
+  "why": "label is built in code (a loop or a template)",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.showItem(this, k)"
+ },
+ {
+  "call": "toggleRaw",
+  "line": 854,
+  "section": "Show / hide parts",
+  "label": null,
+  "kind": "b",
+  "get": null,
+  "set": null,
+  "min": null,
+  "max": null,
+  "status": "dynamic",
+  "why": "label is built in code (a loop or a template)",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.hideWhenEmpty(this, k)"
+ },
+ {
+  "call": "toggleRaw",
+  "line": 866,
+  "section": "Animation",
+  "label": "Animation (master switch)",
+  "kind": "b",
+  "get": "Prefs.aliveOn(c)",
+  "set": "Prefs.setAliveOn(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.aliveOn(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 867,
+  "section": "Animation",
+  "label": "Panel animations",
+  "kind": "b",
+  "get": "Prefs.alivePanel(c)",
+  "set": "Prefs.setAlivePanel(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.alivePanel(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 868,
+  "section": "Animation",
+  "label": "Widget: icons move when something happens",
+  "kind": "b",
+  "get": "Prefs.aliveWave(c)",
+  "set": "Prefs.setAliveWave(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.aliveWave(this)",
+  "extra": []
+ },
+ {
+  "call": "choiceRow",
+  "line": 870,
+  "section": "Animation",
+  "label": "Speed",
+  "kind": "h",
+  "get": "Prefs.animSpeed(c)",
+  "set": "Prefs.setAnimSpeed(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Speed",
+  "options": [
+   [
+    "0",
+    "Slow"
+   ],
+   [
+    "1",
+    "Normal"
+   ],
+   [
+    "2",
+    "Fast"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "Prefs.animSpeed(this).toString()",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "choiceRow",
+  "line": 873,
+  "section": "Animation",
+  "label": "Speed",
+  "kind": "h",
+  "get": null,
+  "set": null,
+  "min": null,
+  "max": null,
+  "status": "manual",
+  "why": "the current value is not a plain Prefs call: Alive.chosen(this, e.key)",
+  "context": "Speed",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Alive.chosen(this, e.key)"
+ },
+ {
+  "call": "toggleRaw",
+  "line": 880,
+  "section": "Fast dial",
+  "label": "Ask before calling (Call / Change / Remove)",
+  "kind": "b",
+  "get": "Prefs.dialAsk(c)",
+  "set": "Prefs.setDialAsk(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.dialAsk(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 881,
+  "section": "Fast dial",
+  "label": "Show the + (Add) circles for empty fast-dial places",
+  "kind": "b",
+  "get": "Prefs.dialAdd(c)",
+  "set": "Prefs.setDialAdd(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.dialAdd(this)",
+  "extra": []
+ },
+ {
+  "call": "swatchRow",
+  "line": 913,
+  "section": "Fast dial",
+  "label": "Circle ${i + 1}: background colour",
+  "kind": "c",
+  "get": null,
+  "set": null,
+  "min": null,
+  "max": null,
+  "status": "manual",
+  "why": "the current value is not a plain Prefs call: Prefs.dialCircleOf(this, i)",
+  "context": "Fast-dial contacts",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.dialCircleOf(this, i)"
+ },
+ {
+  "call": "swatchRow",
+  "line": 915,
+  "section": "Fast dial",
+  "label": "Circle ${i + 1}: text colour (letter and name)",
+  "kind": "c",
+  "get": null,
+  "set": null,
+  "min": null,
+  "max": null,
+  "status": "manual",
+  "why": "the current value is not a plain Prefs call: Prefs.dialTextOf(this, i)",
+  "context": "Fast-dial contacts",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.dialTextOf(this, i)"
+ },
+ {
+  "call": "toggleRaw",
+  "line": 922,
+  "section": "Shortcuts row (under fast dial)",
+  "label": "Show the shortcuts row",
+  "kind": "b",
+  "get": "Prefs.quickOn(c)",
+  "set": "Prefs.setQuickOn(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.quickOn(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 923,
+  "section": "Shortcuts row (under fast dial)",
+  "label": "Show the + (Add) circle in the shortcuts row",
+  "kind": "b",
+  "get": "Prefs.quickAdd(c)",
+  "set": "Prefs.setQuickAdd(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.quickAdd(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 924,
+  "section": "Shortcuts row (under fast dial)",
+  "label": "Pinned pictures sit inside the circle like other icons (off = picture fills the whole circle)",
+  "kind": "b",
+  "get": "Prefs.picInside(c)",
+  "set": "Prefs.setPicInside(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.picInside(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 925,
+  "section": "Shortcuts row (under fast dial)",
+  "label": "Free layout: after I choose a shortcut, hide the + circle (so no new item appears)",
+  "kind": "b",
+  "get": "Prefs.keepPlusHidden(c)",
+  "set": "Prefs.setKeepPlusHidden(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.keepPlusHidden(this)",
+  "extra": []
+ },
+ {
+  "call": "choiceRow",
+  "line": 969,
+  "section": "Pages, shortcuts & grouping",
+  "label": "Scrolling",
+  "kind": "h",
+  "get": "Prefs.scrollMode(c)",
+  "set": "Prefs.setScrollMode(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Scrolling",
+  "options": [
+   [
+    "0",
+    "Scroll up / down"
+   ],
+   [
+    "1",
+    "Pages"
+   ],
+   [
+    "2",
+    "My pages"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "Prefs.scrollMode(this).toString()",
+  "extra": [
+   "Prefs.setPage(c, \"w\", 0)",
+   "Prefs.setPage(c, \"p\", 0)"
+  ],
+  "derived_getter": false
+ },
+ {
+  "call": "seekRange",
+  "line": 976,
+  "section": "Pages, shortcuts & grouping",
+  "label": "Tiles per page",
+  "kind": "i",
+  "get": "Prefs.pageSize(c)",
+  "set": "Prefs.setPageSize(c, v)",
+  "min": "2",
+  "max": "20",
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.pageSize(this)",
+  "extra": [
+   "Prefs.setPage(c, \"w\", 0)",
+   "Prefs.setPage(c, \"p\", 0)"
+  ]
+ },
+ {
+  "call": "toggleRaw",
+  "line": 980,
+  "section": "Pages, shortcuts & grouping",
+  "label": "Endless: pages wrap around, and the widget list repeats",
+  "kind": "b",
+  "get": "Prefs.loop(c)",
+  "set": "Prefs.setLoop(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.loop(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 981,
+  "section": "Pages, shortcuts & grouping",
+  "label": "Swipe-through: swiping down over the tiles reaches your launcher",
+  "kind": "b",
+  "get": "Prefs.swipeThrough(c)",
+  "set": "Prefs.setSwipeThrough(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.swipeThrough(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 986,
+  "section": "Pages, shortcuts & grouping",
+  "label": "Tap anywhere on a tile to open it (a swipe that starts on a tile then stays with the widget)",
+  "kind": "b",
+  "get": "Prefs.swipeTapAll(c)",
+  "set": "Prefs.setSwipeTapAll(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.swipeTapAll(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 989,
+  "section": "Pages, shortcuts & grouping",
+  "label": "Tap the name line too (sender / chat name under the app name opens it; the rest still passes swipes)",
+  "kind": "b",
+  "get": "Prefs.swipeTapName(c)",
+  "set": "Prefs.setSwipeTapName(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.swipeTapName(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 994,
+  "section": "Pages, shortcuts & grouping",
+  "label": "Back button in an opened message goes to the tiles first (off: Back closes the panel)",
+  "kind": "b",
+  "get": "Prefs.backToTiles(c)",
+  "set": "Prefs.setBackToTiles(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.backToTiles(this)",
+  "extra": []
+ },
+ {
+  "call": "choiceRow",
+  "line": 1000,
+  "section": "Pages, shortcuts & grouping",
+  "label": "Group messages",
+  "kind": "h",
+  "get": "Prefs.groupMode(c)",
+  "set": "Prefs.setGroupMode(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Group messages",
+  "options": [
+   [
+    "0",
+    "One tile per chat"
+   ],
+   [
+    "1",
+    "One tile per app"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "Prefs.groupMode(this).toString()",
+  "extra": [
+   "Prefs.setPage(c, \"w\", 0)",
+   "Prefs.setPage(c, \"p\", 0)"
+  ],
+  "derived_getter": false
+ },
+ {
+  "call": "choiceRow",
+  "line": 1006,
+  "section": "Pages, shortcuts & grouping",
+  "label": "Order of the tiles",
+  "kind": "h",
+  "get": "Prefs.sortMode(c)",
+  "set": "Prefs.setSortMode(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Order of the tiles",
+  "options": [
+   [
+    "0",
+    "Newest first"
+   ],
+   [
+    "1",
+    "Oldest first"
+   ],
+   [
+    "2",
+    "My own order"
+   ],
+   [
+    "3",
+    "App name A-Z"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "Prefs.sortMode(this).toString()",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1036,
+  "section": "Apps: pin, mute, colour",
+  "label": "Pin to top",
+  "kind": "b",
+  "get": null,
+  "set": null,
+  "min": null,
+  "max": null,
+  "status": "manual",
+  "why": "the current value is not a plain Prefs call: p in Prefs.pinned(this)",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "p in Prefs.pinned(this)"
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1037,
+  "section": "Apps: pin, mute, colour",
+  "label": "Mute",
+  "kind": "b",
+  "get": null,
+  "set": null,
+  "min": null,
+  "max": null,
+  "status": "manual",
+  "why": "the current value is not a plain Prefs call: p in Prefs.muted(this)",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "p in Prefs.muted(this)"
+ },
+ {
+  "call": "swatchRow",
+  "line": 1038,
+  "section": "Apps: pin, mute, colour",
+  "label": "Order of the tiles",
+  "kind": "c",
+  "get": null,
+  "set": null,
+  "min": null,
+  "max": null,
+  "status": "manual",
+  "why": "the current value is not a plain Prefs call: Prefs.appColor(this, p)",
+  "context": "Order of the tiles",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.appColor(this, p)"
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1060,
+  "section": "Message buttons",
+  "label": "Sort by how often I use them (most used first)",
+  "kind": "b",
+  "get": "Prefs.cardBtnAuto(c)",
+  "set": "Prefs.setCardBtnAuto(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.cardBtnAuto(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1111,
+  "section": "Counts & clearing",
+  "label": "Count drops after I open the app, mark read or tap the photo",
+  "kind": "b",
+  "get": "Prefs.countRead(c)",
+  "set": "Prefs.setCountRead(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.countRead(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1112,
+  "section": "Counts & clearing",
+  "label": "Mark as read also hides the same notification when the app posts it again with only the numbers changed (e.g. Facebook \"Waiting for you\")",
+  "kind": "b",
+  "get": "Prefs.readRepeatNumbers(c)",
+  "set": "Prefs.setReadRepeatNumbers(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.readRepeatNumbers(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1113,
+  "section": "Counts & clearing",
+  "label": "Count drops just from opening and closing the message card",
+  "kind": "b",
+  "get": "Prefs.countLeave(c)",
+  "set": "Prefs.setCountLeave(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.countLeave(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1114,
+  "section": "Counts & clearing",
+  "label": "Count drops after I reply here",
+  "kind": "b",
+  "get": "Prefs.countReply(c)",
+  "set": "Prefs.setCountReply(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.countReply(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1115,
+  "section": "Counts & clearing",
+  "label": "Also remove it from the phone's notification panel",
+  "kind": "b",
+  "get": "Prefs.dismissHandled(c)",
+  "set": "Prefs.setDismissHandled(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.dismissHandled(this)",
+  "extra": []
+ },
+ {
+  "call": "choiceRow",
+  "line": 1117,
+  "section": "Counts & clearing",
+  "label": "The Clear all button (widget and panel) does",
+  "kind": "h",
+  "get": "Prefs.clearMode(c)",
+  "set": "Prefs.setClearMode(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Counts",
+  "options": [
+   [
+    "0",
+    "Clear all"
+   ],
+   [
+    "1",
+    "Mark all read"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "Prefs.clearMode(this).toString()",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1120,
+  "section": "Counts & clearing",
+  "label": "Close the bottom popup after Clear all / Read all",
+  "kind": "b",
+  "get": "Prefs.closeAfterClear(c)",
+  "set": "Prefs.setCloseAfterClear(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.closeAfterClear(this)",
+  "extra": []
+ },
+ {
+  "call": "textPref",
+  "line": 1129,
+  "section": "Filters & limits",
+  "label": "Words to hide",
+  "kind": "t",
+  "get": "Prefs.muteWords(c)",
+  "set": "Prefs.setMuteWords(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.muteWords(this)",
+  "extra": []
+ },
+ {
+  "call": "textPref",
+  "line": 1132,
+  "section": "Filters & limits",
+  "label": "VIP names",
+  "kind": "t",
+  "get": "Prefs.vipNames(c)",
+  "set": "Prefs.setVipNames(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.vipNames(this)",
+  "extra": []
+ },
+ {
+  "call": "choiceRow",
+  "line": 1134,
+  "section": "Filters & limits",
+  "label": "Hide messages older than",
+  "kind": "h",
+  "get": "Prefs.maxAgeHours(c)",
+  "set": "Prefs.setMaxAgeHours(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Hide messages older than",
+  "options": [
+   [
+    "0",
+    "Never"
+   ],
+   [
+    "1",
+    "1 hour"
+   ],
+   [
+    "6",
+    "6 hours"
+   ],
+   [
+    "24",
+    "1 day"
+   ],
+   [
+    "72",
+    "3 days"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "Prefs.maxAgeHours(this).toString()",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "choiceRow",
+  "line": 1139,
+  "section": "Filters & limits",
+  "label": "Most tiles on the widget",
+  "kind": "h",
+  "get": "Prefs.maxTiles(c)",
+  "set": "Prefs.setMaxTiles(c, v.toInt())",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Most tiles on the widget",
+  "options": [
+   [
+    "0",
+    "All"
+   ],
+   [
+    "5",
+    "5"
+   ],
+   [
+    "10",
+    "10"
+   ],
+   [
+    "20",
+    "20"
+   ]
+  ],
+  "int_values": true,
+  "getter_raw": "Prefs.maxTiles(this).toString()",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "multiLinePref",
+  "line": 1144,
+  "section": "Filters & limits",
+  "label": "Reply templates",
+  "kind": "t",
+  "get": "Prefs.replyTemplatesRaw(c)",
+  "set": "Prefs.setReplyTemplates(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.replyTemplatesRaw(this)",
+  "extra": []
+ },
+ {
+  "call": "choiceRow",
+  "line": 1167,
+  "section": "Quiet hours & snooze",
+  "label": "Snooze",
+  "kind": "h",
+  "get": null,
+  "set": null,
+  "min": null,
+  "max": null,
+  "status": "manual",
+  "why": "the current value is not a plain Prefs call: \"\"",
+  "context": "Snooze",
+  "options": [
+   [
+    "30",
+    "30 min"
+   ],
+   [
+    "60",
+    "1 hour"
+   ],
+   [
+    "180",
+    "3 hours"
+   ],
+   [
+    "tom",
+    "Until 7:00"
+   ],
+   [
+    "0",
+    "Cancel"
+   ]
+  ],
+  "int_values": false,
+  "getter_raw": "\"\""
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1176,
+  "section": "Quiet hours & snooze",
+  "label": "Keep the widget quiet during these hours",
+  "kind": "b",
+  "get": "Prefs.quietOn(c)",
+  "set": "Prefs.setQuietOn(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.quietOn(this)",
+  "extra": [
+   "Extras.tick(c)"
+  ]
+ },
+ {
+  "call": "timeRow",
+  "line": 1180,
+  "section": "Quiet hours & snooze",
+  "label": "From",
+  "kind": "m",
+  "get": "Prefs.quietStart(c)",
+  "set": "Prefs.setQuietStart(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.quietStart(this)",
+  "extra": [
+   "Extras.tick(c)"
+  ]
+ },
+ {
+  "call": "timeRow",
+  "line": 1181,
+  "section": "Quiet hours & snooze",
+  "label": "Until",
+  "kind": "m",
+  "get": "Prefs.quietEnd(c)",
+  "set": "Prefs.setQuietEnd(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.quietEnd(this)",
+  "extra": [
+   "Extras.tick(c)"
+  ]
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1191,
+  "section": "Notes",
+  "label": "+ Note opens the notes app straight away (no box here)",
+  "kind": "b",
+  "get": "Notes.direct(c)",
+  "set": "Notes.setDirect(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Notes.direct(this)",
+  "extra": []
+ },
+ {
+  "call": "choiceRow",
+  "line": 1202,
+  "section": "Notes",
+  "label": "Notes",
+  "kind": "h",
+  "get": "Notes.mode(c)",
+  "set": "Notes.setMode(c, v)",
+  "min": null,
+  "max": null,
+  "status": "manual",
+  "why": "the options are built while the app runs: noteOptions",
+  "context": "Notes",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "cur",
+  "extra": []
+ },
+ {
+  "call": "choiceRow",
+  "line": 1220,
+  "section": "Voice recorder",
+  "label": "Voice recorder",
+  "kind": "h",
+  "get": "Recorder.mode(c)",
+  "set": "Recorder.setMode(c, v)",
+  "min": null,
+  "max": null,
+  "status": "manual",
+  "why": "the options are built while the app runs: recOptions",
+  "context": "Voice recorder",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "recCur",
+  "extra": []
+ },
+ {
+  "call": "choiceRow",
+  "line": 1227,
+  "section": "Voice recorder",
+  "label": "Voice recorder",
+  "kind": "h",
+  "get": "Recorder.startAction(c)",
+  "set": "Recorder.setStartAction(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "Voice recorder",
+  "options": [
+   [
+    "oplus.intent.action.START_RECORD_FROM_CUBE_BUTTON",
+    "Cube button (tap again to save)"
+   ],
+   [
+    "oplus.intent.action.START_RECORD_FROM_BREENO",
+    "Voice assistant"
+   ],
+   [
+    "com.oplus.soundrecorder.open_quick_recording",
+    "Quick recording"
+   ],
+   [
+    "com.soundrecorder.dragonfly.startRecordActivity",
+    "Dragonfly start"
+   ]
+  ],
+  "int_values": false,
+  "getter_raw": "Recorder.startAction(this)",
+  "extra": [],
+  "derived_getter": false
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1228,
+  "section": "Voice recorder",
+  "label": "Helper OFF: record inside this app (saved in Recordings/NotifTiles)",
+  "kind": "b",
+  "get": "Recorder.builtinOn(c)",
+  "set": "Recorder.setBuiltinOn(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Recorder.builtinOn(this)",
+  "extra": []
+ },
+ {
+  "call": "seekRange",
+  "line": 1256,
+  "section": "Voice recorder",
+  "label": "Red button position: across",
+  "kind": "i",
+  "get": "Recorder.tapX(c)",
+  "set": "Recorder.setTapX(c, v)",
+  "min": "20",
+  "max": "80",
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Recorder.tapX(this)",
+  "extra": []
+ },
+ {
+  "call": "seekRange",
+  "line": 1257,
+  "section": "Voice recorder",
+  "label": "Red button position: down",
+  "kind": "i",
+  "get": "Recorder.tapY(c)",
+  "set": "Recorder.setTapY(c, v)",
+  "min": "60",
+  "max": "95",
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Recorder.tapY(this)",
+  "extra": []
+ },
+ {
+  "call": "modeRow",
+  "line": 1291,
+  "section": "Where to? (maps & location)",
+  "label": "Travel mode",
+  "kind": "h",
+  "get": "Prefs.travelMode(c)",
+  "set": "Prefs.setTravelMode(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": [
+   [
+    "driving",
+    "🚗 Drive"
+   ],
+   [
+    "walking",
+    "🚶 Walk"
+   ],
+   [
+    "bicycling",
+    "🚲 Bike"
+   ],
+   [
+    "transit",
+    "🚌 Transit"
+   ]
+  ],
+  "int_values": false,
+  "getter_raw": ""
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1292,
+  "section": "Where to? (maps & location)",
+  "label": "Drive: start navigation straight away",
+  "kind": "b",
+  "get": "Prefs.navNow(c)",
+  "set": "Prefs.setNavNow(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.navNow(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1293,
+  "section": "Where to? (maps & location)",
+  "label": "Turn on Location when I open it",
+  "kind": "b",
+  "get": "Prefs.autoLocation(c)",
+  "set": "Prefs.setAutoLocation(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.autoLocation(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1294,
+  "section": "Where to? (maps & location)",
+  "label": "Where to? goes straight to the Google Maps search screen",
+  "kind": "b",
+  "get": "Prefs.mapsSearchDirect(c)",
+  "set": "Prefs.setMapsSearchDirect(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.mapsSearchDirect(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1296,
+  "section": "Where to? (maps & location)",
+  "label": "Closing the Maps pop-up also exits navigation",
+  "kind": "b",
+  "get": "Prefs.exitOnPopupClose(c)",
+  "set": "Prefs.setExitOnPopupClose(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.exitOnPopupClose(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1298,
+  "section": "Where to? (maps & location)",
+  "label": "Switch Location off again when navigation ends",
+  "kind": "b",
+  "get": "Prefs.autoLocationOff(c)",
+  "set": "Prefs.setAutoLocationOff(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.autoLocationOff(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1300,
+  "section": "Where to? (maps & location)",
+  "label": "...even if Location was already on before",
+  "kind": "b",
+  "get": "Prefs.locOffAlways(c)",
+  "set": "Prefs.setLocOffAlways(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.locOffAlways(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1333,
+  "section": "Where to? (maps & location)",
+  "label": "Voice (mic) button",
+  "kind": "b",
+  "get": "Prefs.voiceButton(c)",
+  "set": "Prefs.setVoiceButton(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.voiceButton(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1334,
+  "section": "Where to? (maps & location)",
+  "label": "Place suggestions while typing",
+  "kind": "b",
+  "get": "Prefs.suggestions(c)",
+  "set": "Prefs.setSuggestions(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.suggestions(this)",
+  "extra": []
+ },
+ {
+  "call": "toggleRaw",
+  "line": 1335,
+  "section": "Where to? (maps & location)",
+  "label": "Remember recent places",
+  "kind": "b",
+  "get": "Prefs.rememberPlaces(c)",
+  "set": "Prefs.setRememberPlaces(c, v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.rememberPlaces(this)",
+  "extra": []
+ },
+ {
+  "call": "placeField",
+  "line": 1336,
+  "section": "Where to? (maps & location)",
+  "label": "Home address",
+  "kind": "t",
+  "get": "Prefs.fav(c, \"home\")",
+  "set": "Prefs.setFav(c, \"home\", v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "\"home\""
+ },
+ {
+  "call": "placeField",
+  "line": 1337,
+  "section": "Where to? (maps & location)",
+  "label": "Work address",
+  "kind": "t",
+  "get": "Prefs.fav(c, \"work\")",
+  "set": "Prefs.setFav(c, \"work\", v)",
+  "min": null,
+  "max": null,
+  "status": "ok",
+  "why": "",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "\"work\""
+ },
+ {
+  "call": "seekRange",
+  "line": 1989,
+  "section": "User manual (read me)",
+  "label": "Picture strength",
+  "kind": "i",
+  "get": null,
+  "set": null,
+  "min": "10",
+  "max": "100",
+  "status": "manual",
+  "why": "the current value is not a plain Prefs call: Prefs.imgAlpha(this, kind)",
+  "context": "",
+  "options": null,
+  "int_values": false,
+  "getter_raw": "Prefs.imgAlpha(this, kind)"
+ }
+]

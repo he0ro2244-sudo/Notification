@@ -9,11 +9,16 @@ import android.content.Context
  */
 object Helper {
     /** [message] is shown to the person, [changed] says a setting was changed, [search] is the word to look for in Settings. */
-    class Result(val message: String, val changed: Boolean, val search: String, val openSlot: String? = null, val rowLabel: String? = null)
+    /** [choices]: a follow-up question. Each pair is (button text, sentence to run when that button is tapped). */
+    class Result(val message: String, val changed: Boolean, val search: String, val openSlot: String? = null, val rowLabel: String? = null,
+                 val choices: List<Pair<String, String>> = emptyList())
 
     private val STOP = setOf("make", "the", "more", "less", "and", "with", "for", "can", "you", "want", "change", "set", "please",
         "turn", "off", "on", "do", "its", "this", "that", "how", "some", "bit", "very", "much", "into", "my", "i", "to", "a", "an",
-        "is", "it", "me", "should", "would", "could", "like", "be", "become", "get", "let", "lets", "i'd", "id", "something", "so")
+        "is", "it", "me", "should", "would", "could", "like", "be", "become", "get", "let", "lets", "i'd", "id", "something", "so",
+        // everyday filler, so "where is the font size" or "I need the text bigger" still find the right setting
+        "where", "find", "open", "take", "go", "what", "whats", "need", "wanna", "just", "also", "way", "option", "options", "have", "has",
+        "got", "there", "here", "any", "anything", "thing", "things", "kind", "kinda", "sort", "really", "actually", "maybe")
 
     private val WIDGET = setOf("widget", "widgets", "background", "backdrop", "home", "screen", "box")
     private val TEXT = setOf("text", "texts", "font", "fonts", "writing", "letters", "words", "size", "labels")
@@ -298,6 +303,41 @@ object Helper {
             if (score > bestScore) { best = line; bestScore = score }
         }
         return if (bestScore >= 0.6) best else null
+    }
+
+    /** Setting words that a 3-letter typo may be meant for. */
+    private val SHORT_FIX = listOf("size", "text", "font", "gap", "dial", "icon", "clock", "date", "mic", "note", "gear", "mail",
+        "inbox", "width", "height", "title", "count", "colour", "color", "wide", "tall", "shape", "theme", "fast", "border")
+
+    /**
+     * Corrects spelling mistakes in a whole typed sentence before the rules read it. A word the helper does not know is
+     * changed to its one clearly closest known word (a word from a setting name on the screen, or the helper's own words).
+     * Known words, short words, and words with two equally close matches are left exactly as typed.
+     */
+    fun fixTypos(input: String, labels: List<String>): String {
+        val known = LinkedHashSet<String>()
+        for (raw in labels) {
+            for (w in raw.lowercase().split(Regex("[^a-z]+"))) if (w.length >= 3) known.add(w)
+        }
+        known.addAll(BIG_VOCAB)
+        val candidates = known.filter { it.length >= 4 }
+        return Regex("[A-Za-z]+").replace(input) { m ->
+            val w = m.value.lowercase()
+            if (w in known) return@replace m.value
+            if (w.length == 3) {
+                // Short words are only fixed against the setting words that matter ("siz" -> "size"), never against ordinary words
+                val close = SHORT_FIX.filter { lev(w, it) <= 1 }
+                return@replace if (close.size == 1) close[0] else m.value
+            }
+            if (w.length < 4) return@replace m.value
+            // One letter wrong in a short word, up to two in a longer one ("dial" / "dail", "transparnt" / "transparent")
+            val max = if (w.length >= 7) 2 else 1
+            val close = candidates.filter { near(w, it) || lev(w, it) <= max }
+            if (close.isEmpty()) return@replace m.value
+            val best = close.minOf { lev(w, it) }
+            val top = close.filter { lev(w, it) == best }
+            if (top.size == 1) top[0] else m.value
+        }
     }
 
     fun handle(c: Context, input: String, labels: List<String> = emptyList()): Result {
