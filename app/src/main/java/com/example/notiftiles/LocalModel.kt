@@ -1,0 +1,172 @@
+package com.example.notiftiles
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import com.google.mediapipe.tasks.genai.llminference.LlmInference
+import com.google.mediapipe.tasks.genai.llminference.LlmInferenceSession
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * The small offline language model (Qwen2.5 0.5B, 8-bit, about 550 MB, Apache-2.0) that understands sentences the rules
+ * do not. It is not in the APK or in git: it is downloaded once, to the app's private storage, and then runs on the phone
+ * with no internet. Your sentences never leave the phone. Only the download needs internet.
+ *
+ * Everything that touches MediaPipe is in this one file, so a different runtime can replace it later without
+ * changing the rest of the app.
+ */
+object LocalModel {
+    /** A public (not gated) file from Google's LiteRT community on Hugging Face. */
+    const val MODEL_URL = "https://huggingface.co/litert-community/Qwen2.5-0.5B-Instruct/resolve/main/Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task"
+    const val MODEL_MB = 550
+    private const val MIN_BYTES = 450_000_000L
+    private const val NEED_FREE_BYTES = 800_000_000L
+    private const val IDLE_MS = 90_000L
+
+    private val main = Handler(Looper.getMainLooper())
+    private val worker = Executors.newSingleThreadExecutor()
+    private val downloading = AtomicBoolean(false)
+    @Volatile private var cancelled = false
+    @Volatile private var engine: LlmInference? = null
+    @Volatile private var broken = false
+    private var offeredThisSession = false
+
+    private val idleClose = Runnable { worker.execute { closeEngine() } }
+
+    private fun file(c: Context): File = File(File(c.filesDir, "models").apply { mkdirs() }, "qwen2.5-0.5b-q8.task")
+
+    fun isReady(c: Context): Boolean = file(c).let { it.isFile && it.length() >= MIN_BYTES }
+    fun isDownloading(): Boolean = downloading.get()
+    /** True when the model file is there but this phone could not start it. */
+    fun isBroken(): Boolean = broken
+
+    // ---- Asking the person ----
+
+    private fun prefs(c: Context) = c.getSharedPreferences("local_model", Context.MODE_PRIVATE)
+
+    /** True when the download offer may be shown now: once per app start, and never again after "Don't ask again". */
+    fun shouldOffer(c: Context): Boolean = !offeredThisSession && !downloading.get() && !prefs(c).getBoolean("never", false)
+    fun markOffered() { offeredThisSession = true }
+    fun neverOffer(c: Context) { prefs(c).edit().putBoolean("never", true).apply() }
+
+    // ---- Download (resumes where it stopped) ----
+
+    fun cancel() { cancelled = true }
+
+    /** Downloads the model. [onProgress] gets 0..100 and [onDone] gets null on success or a short error. Both run on the main thread. */
+    fun download(c: Context, onProgress: (Int) -> Unit, onDone: (String?) -> Unit) {
+        if (!downloading.compareAndSet(false, true)) { onDone("Already downloading."); return }
+        cancelled = false
+        val app = c.applicationContext
+        Thread {
+            var err: String? = null
+            try {
+                val dest = file(app)
+                val part = File(dest.path + ".part")
+                var have = if (part.exists()) part.length() else 0L
+                if (app.filesDir.usableSpace + have < NEED_FREE_BYTES) throw IOException("Not enough free space (about ${MODEL_MB + 250} MB needed).")
+                val conn = URL(MODEL_URL).openConnection() as HttpURLConnection
+                conn.connectTimeout = 20_000
+                conn.readTimeout = 30_000
+                conn.instanceFollowRedirects = true
+                if (have > 0) conn.setRequestProperty("Range", "bytes=$have-")
+                val code = conn.responseCode
+                if (code != 200 && code != 206) throw IOException("The server answered $code.")
+                if (code == 200) have = 0L // the server ignored the range: start again
+                val total = if (conn.contentLengthLong > 0) have + conn.contentLengthLong else -1L
+                conn.inputStream.use { input ->
+                    FileOutputStream(part, have > 0).use { out ->
+                        val buf = ByteArray(64 * 1024)
+                        var done = have
+                        var last = -1
+                        while (true) {
+                            if (cancelled) throw IOException("Cancelled. It will carry on from here next time.")
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            done += n
+                            if (total > 0) {
+                                val p = (done * 100 / total).toInt()
+                                if (p != last) { last = p; main.post { onProgress(p) } }
+                            }
+                        }
+                    }
+                }
+                if (part.length() < MIN_BYTES) throw IOException("The download stopped early. Try again to carry on.")
+                if (!part.renameTo(dest)) throw IOException("Could not save the model file.")
+                broken = false
+            } catch (e: Throwable) {
+                err = e.message ?: "The download failed."
+            }
+            downloading.set(false)
+            main.post { onDone(err) }
+        }.start()
+    }
+
+    /** Deletes the model file and frees the memory it used. */
+    fun remove(c: Context) {
+        worker.execute {
+            closeEngine()
+            file(c).delete()
+            File(file(c).path + ".part").delete()
+            broken = false
+        }
+    }
+
+    // ---- Running it ----
+
+    private fun closeEngine() {
+        try { engine?.close() } catch (_: Throwable) { }
+        engine = null
+    }
+
+    private fun createEngine(app: Context): LlmInference {
+        try {
+            val options = LlmInference.LlmInferenceOptions.builder()
+                .setModelPath(file(app).absolutePath)
+                .setMaxTokens(1024)
+                .setPreferredBackend(LlmInference.Backend.CPU)
+                .build()
+            return LlmInference.createFromOptions(app, options).also { engine = it }
+        } catch (e: Throwable) {
+            broken = true
+            throw e
+        }
+    }
+
+    /**
+     * Rewrites [sentence] as one command in the helper's own words, or gives null when the model has nothing sensible to say.
+     * It runs in the background (the first call after a while takes a few seconds to load the model) and [onResult] is called on the main thread.
+     * The model frees its memory after 90 seconds without use.
+     */
+    fun rewrite(c: Context, sentence: String, settingNames: List<String>, onResult: (String?) -> Unit) {
+        val app = c.applicationContext
+        worker.execute {
+            var out: String? = null
+            try {
+                if (isReady(app) && !broken) {
+                    main.removeCallbacks(idleClose)
+                    val llm = engine ?: createEngine(app)
+                    val sessionOptions = LlmInferenceSession.LlmInferenceSessionOptions.builder()
+                        .setTopK(1)
+                        .setTemperature(0.1f)
+                        .build()
+                    LlmInferenceSession.createFromOptions(llm, sessionOptions).use { session ->
+                        session.addQueryChunk(ModelPrompt.build(sentence, settingNames))
+                        out = ModelPrompt.cleanReply(session.generateResponse())
+                    }
+                }
+            } catch (_: Throwable) {
+                out = null
+            }
+            main.postDelayed(idleClose, IDLE_MS)
+            main.post { onResult(out) }
+        }
+    }
+}

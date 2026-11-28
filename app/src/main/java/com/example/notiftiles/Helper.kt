@@ -4,8 +4,9 @@ import android.content.Context
 
 /**
  * The offline helper. It reads a sentence for what it is about (the object: text, widget, animations) and what to do with it
- * (the direction: bigger, less, off, a theme name). No internet and no AI model: it knows the words listed here, so it
- * understands many ordinary sentences but not every one. What it does not understand is looked up in Settings instead.
+ * (the direction: bigger, less, off, a theme name). No internet: it knows the words listed here, so it understands many
+ * ordinary sentences but not every one. What it does not understand goes to the optional offline language model (LocalModel),
+ * and failing that is looked up in Settings instead.
  */
 object Helper {
     /** [message] is shown to the person, [changed] says a setting was changed, [search] is the word to look for in Settings. */

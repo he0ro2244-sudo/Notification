@@ -1,5 +1,15 @@
 # Release notes
 
+## 1.1.101
+- **The helper can now use an offline language model for sentences the rules do not understand.** Say it your own way ("make the date fatter", "I can barely read the words") and the model rewrites it as one short command in the helper's own words, which then runs through the same rules as anything you type.
+  - It only runs when everything else gave up, so every sentence that worked before behaves exactly the same and stays instant.
+  - **Private and offline.** The model (Qwen2.5 0.5B, about 550 MB, Apache-2.0) is not in the APK or in git. The first time a sentence is not understood the helper offers to download it (Wi-Fi is best); after that it runs on the phone with no internet. Say "download the model" to carry on a stopped download, and "remove the model" to delete it.
+  - **Safe by design.** The model never changes a setting itself and can never confirm or erase anything: answers containing confirm, reset, delete, erase, forget, wipe, restore, import or export are thrown away. A wrong guess ends as "not understood" or as an ordinary change that Undo reverses.
+  - It reads that as: the helper shows what it understood ("I read that as: ...") before running it.
+  - The first sentence after a pause takes a few seconds (the model loads); it frees its memory after 90 seconds unused.
+  - New files: `LocalModel.kt` (download and run; the only file that touches the runtime), `ModelPrompt.kt` (the prompt and the answer check), `ModelPromptTest.kt`.
+  - The APK is built for 64-bit phones only (arm64-v8a), which keeps it smaller.
+
 ## 1.1.100
 - **Fixed the red "Process completed with exit code 1" on GitHub.** It came from the helper coverage check (`tools/helper/check_settings.py`), not from the app: six Settings controls (Pin to top, Mute, Order of the tiles, Snooze, Notes, Voice recorder) were listed in `handled_elsewhere.tsv` by line number, and the line numbers moved when Settings changed. They are now listed by name, so the check passes and stays valid when lines move. The app itself is unchanged from 1.1.99.
 

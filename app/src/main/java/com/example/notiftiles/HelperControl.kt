@@ -323,6 +323,10 @@ Small spelling mistakes are fine, and "make" and "change" mean the same.
             TOPICS.map { it.first to "@topic ${it.second}|$input" })
     }
 
+    /** The labels of the settings that look most like [input], best first. Given to the language model so it can use the app's own names. */
+    fun candidateLabels(input: String, count: Int = 8): List<String> =
+        rank(tokens(input)).filter { it.score > 0.0 }.distinctBy { it.entry.id }.take(count).map { it.entry.label }
+
     private fun topicList(body: String): Helper.Result {
         val kind = body.substringBefore("|")
         val said = body.substringAfter("|", "")

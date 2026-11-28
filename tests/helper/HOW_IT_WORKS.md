@@ -73,3 +73,13 @@ It has no Android code, so `app/src/test/.../ItemCommandTest.kt` runs it on a co
 That test also holds a copy of the old logic and fails if a sentence that used to work now gives a different result,
 except for the intended differences (a number with a direction word is a step; "horizontally" is width).
 To teach the helper a new size word, add it to the sets at the top of `ItemCommand.kt` and a line to the test.
+
+## The offline language model (v1.1.101)
+When every step above fails, the helper can ask a small language model (`LocalModel.kt`, `ModelPrompt.kt`) to rewrite the sentence in the helper's own words.
+- The model file is downloaded once (about 550 MB, Qwen2.5 0.5B, 8-bit) into the app's private storage. It is not in git. Nothing you type is sent anywhere.
+- The prompt is small (the model remembers 1280 tokens): a few examples plus the 8 settings whose names look most like the sentence (`HelperControl.candidateLabels`).
+- The answer must be one short line. NONE, refusals, long answers and anything with confirm / reset / delete / erase / forget / wipe / restore / import / export are dropped.
+- The rewritten sentence goes through all the steps again, once (it is never sent back to the model), so the rules still decide what changes.
+- If the model has nothing, or is not installed, the old "Did you mean ...?" questions appear as before.
+- To teach it a new kind of sentence, add an example pair to `EXAMPLES` in `ModelPrompt.kt` (keep the list short: every example costs memory).
+- To switch to another model or runtime, change `LocalModel.kt` only.

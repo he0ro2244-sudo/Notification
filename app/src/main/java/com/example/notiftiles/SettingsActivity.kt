@@ -1844,12 +1844,14 @@ class SettingsActivity : Activity() {
         return true
     }
 
-    private fun runHelper(said: String) {
+    private fun runHelper(said: String, viaModel: Boolean = false) {
         // The buttons of a follow-up question carry the exact setting: go straight to it
         if (said.startsWith("~") || said.startsWith("@topic ")) {
             HelperControl.handle(this, said)?.let { showControl(it) }
             return
         }
+        // "download the model", "remove the model": the offline language model's own commands
+        if (!viaModel && modelCommand(said)) return
         val raw = Understand.rewrite(said)
         // The Where to? icon (the pin)
         val pin = Understand.pinIcon(this, raw)
@@ -2000,6 +2002,8 @@ class SettingsActivity : Activity() {
                     Toast.makeText(this, text, Toast.LENGTH_LONG).show()
                     rebuild()
                 } else {
+                    // Last resort before asking: the offline language model rewrites the sentence in the helper's own words
+                    if (!viaModel && askModel(input)) return
                     // Not understood: keep the sentence for review, offer the closest names and a way to teach the helper
                     HelperLog.add(this, raw)
                     // Ask instead of giving up: the closest settings, or the kinds of setting; the answer names the right one
@@ -2011,6 +2015,90 @@ class SettingsActivity : Activity() {
                 }
             }
         }
+    }
+
+    // ---- The offline language model: understands sentences the rules do not (see LocalModel / ModelPrompt) ----
+
+    /**
+     * Hands a sentence the rules did not understand to the language model. Returns true when it took the sentence
+     * (it answers a moment later and the answer runs through the same rules as anything typed).
+     */
+    private fun askModel(input: String): Boolean {
+        if (!LocalModel.isReady(this)) {
+            if (!LocalModel.shouldOffer(this)) return false
+            offerModelDownload(input)
+            return true
+        }
+        if (LocalModel.isBroken()) return false
+        Toast.makeText(this, "Thinking...", Toast.LENGTH_SHORT).show()
+        LocalModel.rewrite(this, input, HelperControl.candidateLabels(input)) { sentence ->
+            if (isFinishing || isDestroyed) return@rewrite
+            if (sentence == null || sentence.equals(input.trim(), ignoreCase = true)) {
+                runHelper(input, true) // the model had nothing: the usual "did you mean" questions
+            } else {
+                Toast.makeText(this, "I read that as: \"$sentence\"", Toast.LENGTH_SHORT).show()
+                runHelper(sentence, true)
+            }
+        }
+        return true
+    }
+
+    private fun offerModelDownload(input: String) {
+        LocalModel.markOffered()
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Understand any sentence?")
+            .setMessage("I did not understand that. I can download a small language model (about ${LocalModel.MODEL_MB} MB, Wi-Fi is best). " +
+                "It runs on your phone with no internet, so your sentences stay private. You can remove it any time by saying \"remove the model\".")
+            .setPositiveButton("Download") { _, _ -> startModelDownload { runHelper(input) } }
+            .setNegativeButton("Not now") { _, _ -> runHelper(input, true) }
+            .setNeutralButton("Don't ask again") { _, _ -> LocalModel.neverOffer(this); runHelper(input, true) }
+            .setOnCancelListener { runHelper(input, true) }
+            .show()
+    }
+
+    private fun startModelDownload(then: (() -> Unit)?) {
+        val dlg = android.app.AlertDialog.Builder(this)
+            .setTitle("Downloading the language model")
+            .setMessage("0%")
+            .setCancelable(false)
+            .setNegativeButton("Cancel") { _, _ -> LocalModel.cancel() }
+            .create()
+        dlg.show()
+        LocalModel.download(this, { p ->
+            if (dlg.isShowing) dlg.setMessage("$p%\nKeep this screen open. If it stops, say \"download the model\" to carry on.")
+        }) { err ->
+            try { dlg.dismiss() } catch (_: Exception) { }
+            if (isFinishing || isDestroyed) return@download
+            if (err == null) {
+                Toast.makeText(this, "Ready. Now you can say things your own way.", Toast.LENGTH_LONG).show()
+                then?.invoke()
+            } else {
+                Toast.makeText(this, "Download stopped: $err", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    /** "download the model" / "remove the model". Returns true when the sentence was one of these. */
+    private fun modelCommand(said: String): Boolean {
+        val t = said.lowercase()
+        if (!Regex("\\bmodel\\b").containsMatchIn(t)) return false
+        when {
+            Regex("\\b(download|install)\\b").containsMatchIn(t) -> {
+                when {
+                    LocalModel.isDownloading() -> Toast.makeText(this, "Already downloading.", Toast.LENGTH_SHORT).show()
+                    LocalModel.isReady(this) -> Toast.makeText(this, "The language model is already installed.", Toast.LENGTH_SHORT).show()
+                    else -> startModelDownload(null)
+                }
+            }
+            Regex("\\b(remove|delete|uninstall)\\b").containsMatchIn(t) -> {
+                android.app.AlertDialog.Builder(this).setTitle("Remove the language model?")
+                    .setMessage("This frees about ${LocalModel.MODEL_MB} MB. Everything else keeps working; you can download it again later.")
+                    .setPositiveButton("Remove") { _, _ -> LocalModel.remove(this); Toast.makeText(this, "Removed.", Toast.LENGTH_SHORT).show() }
+                    .setNegativeButton("Cancel", null).show()
+            }
+            else -> return false
+        }
+        return true
     }
 
     private fun imageRow(label: String, kind: String): View {
