@@ -301,7 +301,7 @@ ALIASES = {
     "auto.scrollMode": ["how tiles scroll", "scroll", "pages or scroll"],
     "auto.clearMode": ["clear all button", "clear button", "clear all does"],
     "auto.boldMode": ["bold", "bold text", "font weight", "text weight"],
-    "auto.fontFamily": ["font style", "typeface", "font family"],
+    "auto.fontFamily": ["font style", "font family"],
     "auto.textCase": ["capital letters", "uppercase", "lowercase"],
     "auto.clockFmt": ["clock format", "time format", "24 hour", "12 hour"],
     "auto.dateFmt": ["date format"],

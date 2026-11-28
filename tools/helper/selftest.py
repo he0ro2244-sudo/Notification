@@ -13,7 +13,7 @@ for m in re.finditer(r'^\s+Entry\("([^"]+)", (\w+), (-?\d+), (-?\d+), (-?\d+), "
                     choices=strs(m.group(9) or ""), section=m.group(10) or ""))
 assert len(ENT) > 200, len(ENT)
 
-SYN = {"colour": "color", "colours": "color", "colors": "color", "centre": "center", "microphone": "mic", "transparency": "transparent",
+SYN = {"rounder": "round", "roundest": "round", "roundish": "round", "roundness": "round", "spacing": "gap","space": "gap","spaces": "gap","margin": "gap","margins": "gap","padding": "gap","distance": "gap","gaps": "gap","scale": "size","dimension": "size","dimensions": "size","magnitude": "size","card": "tile","cards": "tile","bubble": "tile","bubbles": "tile","msg": "message","msgs": "message","notification": "message","notifications": "message","notif": "message","notifs": "message","alert": "message","alerts": "message","sms": "message","chat": "message","chats": "message","typeface": "font","fonts": "font","lettering": "font","visible": "show","appear": "show","display": "show","reveal": "show","unhide": "show","vanish": "hide","conceal": "hide","invisible": "hide","disappear": "hide","dials": "dial","speeddial": "dial","shortcuts": "shortcut","launcher": "shortcut","bar": "strip","strip": "strip","row": "strip","theme": "theme","themes": "theme","skin": "theme","skins": "theme","dark": "night","night": "night","evening": "night","bright": "day","sunny": "day","morning": "day","temp": "temperature","temperature": "temperature","degrees": "temperature","degree": "temperature","forecast": "weather","tap": "tap","touch": "tap","press": "tap","click": "tap","animation": "animation","animations": "animation","animate": "animation","motion": "animation","movement": "animation","transition": "animation","transitions": "animation", "colour": "color", "colours": "color", "colors": "color", "centre": "center", "microphone": "mic", "transparency": "transparent",
        "letter": "text", "letters": "text", "writing": "text", "fahrenheit": "f", "celsius": "c", "centigrade": "c",
        "hr": "hour", "hrs": "hour", "hours": "hour", "shade": "shadow", "shading": "shadow", "bg": "background", "backdrop": "background",
        "backdrops": "background", "cog": "gear"}
@@ -37,7 +37,7 @@ def near(a, b):
             D[i][j] = min(D[i-1][j] + 1, D[i][j-1] + 1, D[i-1][j-1] + (a[i-1] != b[j-1]))
     return D[-1][-1] <= mx
 def phrase_in(sent, p): return all(has(sent, t) for t in tokens(p))
-NOISE = set("the a an of to and or in my me i it is for with this that set make change turn please on off can you want should be at when so now from will".split())
+NOISE = set("the a an of to and or in my me i it is for with this that set make change turn please on off can you want should be at when so now from will adjust modify switch put get give let need would could like kindly about how what do does use using wish prefer rather go edit alter update fix tweak have has lets im ive id are was there also".split())
 def name_tokens(e): return {t for t in tokens(e["label"]) + [x for p in e["phrases"] for x in tokens(p)] + tokens(e["section"]) if len(t) > 1 and t not in NOISE}
 def choice_tokens(e): return {t for c in e["choices"] for t in tokens(c) if t and t not in NOISE}
 df = {}
@@ -49,7 +49,7 @@ def swapped(a, b):
     d = [i for i in range(len(a)) if a[i] != b[i]]
     return len(d) == 2 and d[1] == d[0] + 1 and a[d[0]] == b[d[1]] and a[d[1]] == b[d[0]]
 VOCAB = set()
-def has(words, t): return any(s == t or (s not in VOCAB and len(s) >= 4 and len(t) >= 4 and s[0] == t[0] and near(s, t)) or (len(s) >= 5 and len(t) >= 5 and s not in VOCAB and near(s, t)) or (len(t) == 4 and swapped(s, t)) or (len(s) >= 9 and len(t) >= 9 and s not in VOCAB and s[:7] == t[:7]) for s in words)
+def has(words, t): return any(s == t or (s not in VOCAB and len(s) >= 4 and len(t) >= 4 and s[0] == t[0] and near(s, t)) or (len(s) >= 5 and len(t) >= 5 and s not in VOCAB and near(s, t)) or (len(t) == 4 and swapped(s, t)) or (len(s) >= 9 and len(t) >= 9 and s not in VOCAB and s[:7] == t[:7]) or (len(s) >= 4 and len(t) >= 6 and s not in VOCAB and t.startswith(s)) or (len(s) >= 4 and s not in VOCAB and re.sub(r'(.)\1+', r'\1', s) == re.sub(r'(.)\1+', r'\1', t)) for s in words)
 UP = set("bigger larger more increase up wider taller raise higher grow enlarge longer greater boost stronger thicker heavier huge large extra expand fatter deeper smaller less decrease down lower shrink reduce narrower shorter tiny fewer thinner slimmer tighter little cut weaker lighter thin compact squeeze fainter".split())
 def names(e):
     """Each way of naming a setting (its label, each phrase, section + label) as a set of meaningful words."""

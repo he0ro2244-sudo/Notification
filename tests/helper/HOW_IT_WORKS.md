@@ -58,3 +58,11 @@ buttons instead of guessing. Example: "remove the pic background shape" asks whi
   A word that is itself a real setting word ("side") is never turned into another ("size").
 - The helper remembers the setting you changed last (kept on the phone). A sentence with only a value and no setting
   ("bigger", "a bit more", "red", "50", "off") applies to that one.
+
+## Wider wording and follow-up questions (v1.1.92)
+- Many more everyday words are turned into the screen's own words before matching (spacing/margin -> gap, scale -> size, card -> tile,
+  notification -> message, dark -> night, ...), and filler verbs (adjust, modify, put, give ...) are ignored.
+- More slips are forgiven: shortened words ("notif"), doubled or missing letters ("sizee").
+- When nothing understood a sentence, the helper asks: first "Did you mean one of these?" (closest settings), and if nothing is close,
+  "What kind of change is it?" (sizes, colours, on/off, choices, words) and then the settings of that kind.
+  Every button names its setting exactly, and when the value is missing it asks "on or off?", "bigger or smaller?" or "which colour?".

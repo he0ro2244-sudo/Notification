@@ -32,3 +32,9 @@ change the clok format	auto.clockFmt
 bakground of the widget colour	widgetBg
 set the widjet transparancy to 50	widgetAlpha
 make the widget colur red	widgetBg
+adjust the spacing between rows	rowGap
+increase the scale of the clock text	partSize.clock
+change dark theme to ocean	auto.autoNightTheme
+make the temprature fahrenheit	auto.weather.unit
+make notifs tiles rounder	tileRadius
+the notificatin card corners smaller	tileRadius

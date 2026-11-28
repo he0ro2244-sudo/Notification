@@ -85,7 +85,8 @@ object HelperActions {
         // When the part is not clear, ask with buttons instead of guessing (removing a picture cannot be undone).
         val pictureWords = setOf("picture", "pictures", "pic", "pics", "photo", "photos", "image", "images", "wallpaper", "wallpapers")
         val isPicture = w.any { it in pictureWords } || (w.contains("background") && w.any { it in setOf("remove", "clear", "delete") })
-        val notPicture = w.any { it in setOf("strength", "opacity", "colour", "color", "size", "border", "gap", "sort", "transparent", "shadow") }
+        val notPicture = w.any { it in setOf("strength", "opacity", "colour", "color", "size", "border", "gap", "sort", "transparent", "shadow",
+            "shape", "shapes", "hexagon", "diamond", "octagon", "teardrop", "leaf", "square", "round", "rounded", "circle", "circles", "corner", "corners") }
         if (isPicture && !notPicture) {
             val remove = w.any { it in setOf("remove", "clear", "delete", "without", "no", "take", "off", "stop") }
             val verb = if (remove) "remove" else "change"

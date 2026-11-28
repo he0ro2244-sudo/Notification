@@ -30,6 +30,27 @@ object HelperControl {
             "fahrenheit" -> "f"
             "celsius", "centigrade" -> "c"
             "hr", "hrs", "hour", "hours" -> "hour"
+            "spacing", "space", "spaces", "margin", "margins", "padding", "distance", "gaps" -> "gap"
+            "scale", "dimension", "dimensions", "magnitude" -> "size"
+            "card", "cards", "bubble", "bubbles" -> "tile"
+            "msg", "msgs", "notification", "notifications", "notif", "notifs", "alert", "alerts", "sms", "chat", "chats" -> "message"
+            "typeface", "fonts", "lettering" -> "font"
+            "visible", "appear", "display", "reveal", "unhide" -> "show"
+            "vanish", "conceal", "invisible", "disappear" -> "hide"
+            "opaque", "opacity" -> "opacity"
+            "clear", "blank" -> "clear"
+            "dial", "dials", "speeddial" -> "dial"
+            "shortcuts", "launcher" -> "shortcut"
+            "bar", "strip", "row" -> "strip"
+            "theme", "themes", "skin", "skins" -> "theme"
+            "dark", "night", "evening" -> "night"
+            "bright", "sunny", "morning" -> "day"
+            "temp", "temperature", "degrees", "degree" -> "temperature"
+            "forecast" -> "weather"
+            "rounder", "roundest", "roundish", "roundness" -> "round"
+            "tap", "touch", "press", "click" -> "tap"
+            "swipe" -> "swipe"
+            "animation", "animations", "animate", "motion", "movement", "transition", "transitions" -> "animation"
             "shade", "shading" -> "shadow"
             "bg", "backdrop", "backdrops" -> "background"
             "cog" -> "gear"
@@ -49,7 +70,9 @@ object HelperControl {
 
     // ---- The offline ranking model: used when no setting's name appears word for word in the sentence ----
     private val NOISE = setOf("the", "a", "an", "of", "to", "and", "or", "in", "my", "me", "i", "it", "is", "for", "with", "this", "that",
-        "set", "make", "change", "turn", "please", "on", "off", "can", "you", "want", "should", "be", "at", "when", "so", "now", "from", "will")
+        "set", "make", "change", "turn", "please", "on", "off", "can", "you", "want", "should", "be", "at", "when", "so", "now", "from", "will",
+        "adjust", "modify", "switch", "put", "get", "give", "let", "need", "would", "could", "like", "kindly", "about", "how", "what", "do", "does",
+        "use", "using", "wish", "prefer", "rather", "go", "edit", "alter", "update", "fix", "tweak", "have", "has", "make", "lets", "im", "ive", "id", "are", "was", "there", "also")
 
     /** Each way of naming a setting (its label, each phrase, section + label) as a set of meaningful words. */
     private fun names(e: HelperSettings.Entry): List<Set<String>> =
@@ -77,6 +100,8 @@ object HelperControl {
         return d.size == 2 && d[1] == d[0] + 1 && a[d[0]] == b[d[1]] && a[d[1]] == b[d[0]]
     }
 
+    private fun collapse(w: String): String = w.replace(Regex("(.)\\1+"), "$1")
+
     /** Every word the settings' names and options use. A typed word that is one of these is a real word, never a slip. */
     private val VOCAB: Set<String> by lazy { IDF.keys }
 
@@ -89,7 +114,10 @@ object HelperControl {
         sentence.any { s ->
             s == t || (s !in VOCAB && s.length >= 4 && t.length >= 4 && s[0] == t[0] && Helper.near(s, t)) ||
                 (s.length >= 5 && t.length >= 5 && s !in VOCAB && Helper.near(s, t)) || (t.length == 4 && swapped(s, t)) ||
-                (s.length >= 9 && t.length >= 9 && s !in VOCAB && s.take(7) == t.take(7))
+                (s.length >= 9 && t.length >= 9 && s !in VOCAB && s.take(7) == t.take(7)) ||
+                // a shortened word ("notif", "backgr") or doubled / missing letters ("sizee", "colorr", "widgt")
+                (s.length >= 4 && t.length >= 6 && s !in VOCAB && t.startsWith(s)) ||
+                (s.length >= 4 && s !in VOCAB && collapse(s) == collapse(t))
         }
 
     /** Every setting, best match first. Score = weight of the setting's name words found in the sentence, scaled by the share of its name found. */
@@ -248,14 +276,69 @@ Small spelling mistakes are fine, and "make" and "change" mean the same.
 
     private var lastHit: String? = null
 
-    private fun handleInner(c: Context, input: String): Helper.Result? {
+    private val COLOUR_BUTTONS = listOf("Red", "Orange", "Yellow", "Green", "Blue", "Purple", "Pink", "Black", "White", "Grey", "Automatic")
+
+    /** The question asked when a setting is known but what to do with it is not. Each button is a full sentence that names the setting by its id. */
+    private fun ask(e: HelperSettings.Entry): Helper.Result = when (e.kind) {
+        HelperSettings.BOOL -> Helper.Result("${e.label}: on or off?", false, "", null, null, listOf("On" to "~${e.id}|on", "Off" to "~${e.id}|off"))
+        HelperSettings.INT -> Helper.Result("${e.label}: which way?", false, "", null, null,
+            listOf("More / bigger" to "~${e.id}|bigger", "Less / smaller" to "~${e.id}|smaller", "As much as possible" to "~${e.id}|maximum", "As little as possible" to "~${e.id}|minimum"))
+        else -> Helper.Result("${e.label}: which colour?", false, "", null, null,
+            COLOUR_BUTTONS.map { it to "~${e.id}|${if (it == "Automatic") "auto" else it.lowercase()}" })
+    }
+
+    private val TOPICS = listOf(
+        "Sizes and numbers" to "INT", "Colours" to "COLOUR", "Show or hide something (on / off)" to "BOOL",
+        "Choices (shape, font, clock, weather, sorting...)" to "CHOICE", "Words I type (wording, names, addresses)" to "TEXT")
+
+    /**
+     * Used only when nothing else understood the sentence. First the closest settings ("did you mean"), and when nothing is close,
+     * the kinds of setting ("which kind?"), then the settings of that kind. Whatever the person taps, the setting is known for sure.
+     */
+    fun fallback(input: String): Helper.Result? {
+        val sentence = tokens(input)
+        if (sentence.isEmpty() || isHelp(input)) return null
+        val close = rank(sentence).filter { it.score >= 1.0 }.distinctBy { it.entry.id }.take(5)
+        if (close.isNotEmpty()) {
+            return Helper.Result("I am not sure. Did you mean one of these?", false, "", null, null,
+                close.map { it.entry.label to "~${it.entry.id}|$input" })
+        }
+        return Helper.Result("I did not understand. What kind of change is it?", false, "", null, null,
+            TOPICS.map { it.first to "@topic ${it.second}|$input" })
+    }
+
+    private fun topicList(body: String): Helper.Result {
+        val kind = body.substringBefore("|")
+        val said = body.substringAfter("|", "")
+        val kinds = when (kind) {
+            "INT" -> listOf(HelperSettings.INT)
+            "COLOUR" -> listOf(HelperSettings.COLOUR)
+            "BOOL" -> listOf(HelperSettings.BOOL)
+            "TEXT" -> listOf(HelperSettings.TEXT)
+            else -> listOf(HelperSettings.CHOICE, HelperSettings.TIME)
+        }
+        val list = HelperSettings.ENTRIES.filter { it.kind in kinds }.sortedBy { it.label.lowercase() }
+        return Helper.Result("Which setting?", false, "", null, null, list.map { it.label to "~${it.id}|$said" })
+    }
+
+    private fun handleInner(c: Context, original: String): Helper.Result? {
         lastHit = null
+        if (original.startsWith("@topic ")) return topicList(original.removePrefix("@topic "))
+        // A button from a follow-up question: the setting is named by its id, so nothing has to be guessed again
+        var forced: HelperSettings.Entry? = null
+        var input = original
+        if (original.startsWith("~")) {
+            val body = original.removePrefix("~")
+            forced = HelperSettings.ENTRIES.firstOrNull { it.id == body.substringBefore("|") }
+            if (forced != null) input = body.substringAfter("|", "")
+        }
+        val asked = forced != null
         if (isHelp(input)) return Helper.Result(HELP, false, "")
         val raw = input.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
         // "make X like Y" is handled by the copy command, not here
-        if (Helper.parseSentence(input)?.first == "copy") return null
+        if (!asked && Helper.parseSentence(input)?.first == "copy") return null
         val sentence = tokens(input)
-        var hit = find(sentence, HAS_TIME.containsMatchIn(input))
+        var hit = if (forced != null) Hit(forced, false, 0) else find(sentence, HAS_TIME.containsMatchIn(input))
         if (hit == null && valueOnly(sentence)) {
             // No setting named: carry on with the one changed last ("a bit more", "bigger", "red", "again")
             val prev = recall(c) ?: return null
@@ -282,7 +365,7 @@ Small spelling mistakes are fine, and "make" and "change" mean the same.
 
         when (e.kind) {
             HelperSettings.BOOL -> {
-                val on = Helper.onOffIn(input) ?: return null
+                val on = Helper.onOffIn(input) ?: return if (asked) ask(e) else null
                 HelperSettings.setBool(c, e.id, on)
                 TilesWidget.rebuildAll(c.applicationContext)
                 return Helper.Result("$label is now ${if (on) "on" else "off"}.", true, "")
@@ -299,7 +382,7 @@ Small spelling mistakes are fine, and "make" and "change" mean the same.
                     raw.any { it in BOTTOM } -> if (hit.inverse) e.max else e.min
                     up && !down -> cur + e.step
                     down && !up -> cur - e.step
-                    else -> return null
+                    else -> return if (asked) ask(e) else null
                 }.coerceIn(e.min, e.max)
                 HelperSettings.setInt(c, e.id, v)
                 TilesWidget.rebuildAll(c.applicationContext)
@@ -325,6 +408,14 @@ Small spelling mistakes are fine, and "make" and "change" mean the same.
                 val pick = e.choices.indices
                     .filter { i -> phraseIn(sentenceWords, e.choices[i]) }
                     .maxByOrNull { i -> tokens(e.choices[i]).size }
+                val negate = raw.any { it in setOf("remove", "delete", "not", "no", "without", "stop", "dont", "don", "hate", "drop", "ditch", "cancel", "away", "nomore") }
+                if (pick != null && negate) {
+                    // "remove the hexagon shape": the person wants to get away from that option; ask which one instead
+                    val key = e.phrases.firstOrNull() ?: e.label
+                    val others = e.choices.indices.filter { it != pick }
+                    return Helper.Result("${e.choices[pick]} is part of \"$label\", which applies to every circle and box (shortcuts, fast dials, clock...). Use which instead?",
+                        false, "", null, null, others.map { e.choices[it] to "$key ${e.choices[it]}" })
+                }
                 if (pick == null) {
                     // No option named: ask which one, each button is a full sentence
                     val key = e.phrases.firstOrNull() ?: e.label
@@ -362,7 +453,7 @@ Small spelling mistakes are fine, and "make" and "change" mean the same.
                     TilesWidget.rebuildAll(c.applicationContext)
                     return Helper.Result("$label is back to ${if (back == 0) "automatic" else "the normal colour"}.", true, "")
                 }
-                return null
+                return if (asked) ask(e) else null
             }
         }
     }

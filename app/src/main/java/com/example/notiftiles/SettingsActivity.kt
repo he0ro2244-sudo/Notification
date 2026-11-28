@@ -1816,7 +1816,31 @@ class SettingsActivity : Activity() {
      * Runs one sentence typed into "Ask the helper". [said] is first put into plainer words by [Understand] (politeness, complaints such as
      * "the text is too small", number words), then tried against the Where to? icon, the helper's actions, the offline model and the setting rules in turn.
      */
+    /** Shows what [HelperControl] answered: a follow-up question with buttons, a row to open, or the plain result. True when it did something. */
+    private fun showControl(ctl: Helper.Result): Boolean {
+        if (ctl.choices.isNotEmpty()) {
+            android.app.AlertDialog.Builder(this).setTitle(ctl.message)
+                .setItems(ctl.choices.map { it.first }.toTypedArray()) { _, i -> runHelper(ctl.choices[i].second) }
+                .setNegativeButton("Cancel", null).show()
+            return true
+        }
+        val row = ctl.rowLabel
+        if (row != null) {
+            val shown = revealRow(row)
+            Toast.makeText(this, if (shown) "Found \"$row\": tell me the new value, or change it here." else "I found \"$row\" but could not show it.", Toast.LENGTH_LONG).show()
+            return true
+        }
+        Toast.makeText(this, ctl.message, Toast.LENGTH_LONG).show()
+        if (ctl.changed) { applyLook(); rebuild() }
+        return true
+    }
+
     private fun runHelper(said: String) {
+        // The buttons of a follow-up question carry the exact setting: go straight to it
+        if (said.startsWith("~") || said.startsWith("@topic ")) {
+            HelperControl.handle(this, said)?.let { showControl(it) }
+            return
+        }
         val raw = Understand.rewrite(said)
         // The Where to? icon (the pin)
         val pin = Understand.pinIcon(this, raw)
@@ -1965,6 +1989,8 @@ class SettingsActivity : Activity() {
                 } else {
                     // Not understood: keep the sentence for review, offer the closest names and a way to teach the helper
                     HelperLog.add(this, raw)
+                    // Ask instead of giving up: the closest settings, or the kinds of setting; the answer names the right one
+                    HelperControl.fallback(input)?.let { showControl(it); return }
                     val close = HelperControl.suggestions(input, labels)
                     val did = if (close.isNotEmpty()) "\nDid you mean: " + close.joinToString(" / ") + "?" else ""
                     Toast.makeText(this, text + did + "\nTip: teach me your words with \"learn <your words> means <what to do>\".", Toast.LENGTH_LONG).show()
