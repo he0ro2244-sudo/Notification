@@ -44,7 +44,31 @@ object LayoutHelper {
     private fun cap(s: String): String = s.replaceFirstChar { it.uppercase() }
 
     /** The key the widget and Arrange & resize use for an item (the Where to? box is w_where). */
-    private fun widgetKey(item: String): String = if (item == "maps") "w_where" else "w_$item"
+    private fun widgetKey(item: String): String = when (item) { "maps" -> "w_where"; "merged" -> "w_merge"; else -> "w_$item" }
+
+    /** Size / width / height of one item, by the rules in [ItemCommand] (the same for every item). */
+    private fun sizeChange(c: Context, item: String, words: List<String>, rawWords: List<String>, n: Int?): Helper.Result? {
+        val k = widgetKey(item)
+        val out = ItemCommand.parse(words, rawWords, item, n) { kind ->
+            when (kind) {
+                ItemCommand.Kind.WIDTH -> Prefs.itemW(c, k)
+                ItemCommand.Kind.HEIGHT -> Prefs.itemH(c, k)
+                ItemCommand.Kind.SIZE -> Prefs.itemScale(c, k)
+            }
+        } ?: return null
+        return when (out) {
+            is ItemCommand.Outcome.Say -> Helper.Result(out.message, false, "")
+            is ItemCommand.Outcome.Set -> {
+                for ((kind, v) in out.changes) when (kind) {
+                    ItemCommand.Kind.WIDTH -> Prefs.setItemW(c, k, v)
+                    ItemCommand.Kind.HEIGHT -> Prefs.setItemH(c, k, v)
+                    ItemCommand.Kind.SIZE -> Prefs.setItemScale(c, k, v)
+                }
+                redraw(c)
+                Helper.Result("${ItemCommand.label(item)}: ${out.changes.joinToString(", ") { ItemCommand.describe(it.first, it.second) }}.", true, "")
+            }
+        }
+    }
 
     /** The value to save: the number said, or the current value moved one step up or down, kept inside the range. */
     private fun pick(n: Int?, current: Int, up: Boolean, down: Boolean, min: Int, max: Int, small: Int): Int = when {
@@ -74,36 +98,8 @@ object LayoutHelper {
         // "increase merged widget size horizontally": "merged" here names the merged shape (the spell-corrector would
         // turn it into the command "merge"), so a size / width / height sentence changes the shape instead of merging.
         val rawWords = input.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
-        if (rawWords.contains("merged") || rawWords.contains("mergedshape")) {
-            val wide = rawWords.any { it == "width" || it == "wide" || it == "wider" || it == "narrower" || it.startsWith("horiz") }
-            val tall = rawWords.any { it == "height" || it == "tall" || it == "taller" || it == "shorter" || it.startsWith("vert") }
-            val upM = up || rawWords.any { it in setOf("increase", "bigger", "larger", "wider", "taller", "grow", "enlarge", "more") }
-            val downM = down || rawWords.any { it in setOf("decrease", "reduce", "smaller", "narrower", "shorter", "shrink", "less") }
-            val sizeTalk = wide || tall || upM || downM || rawWords.contains("size") || n != null
-            if (sizeTalk) {
-                val k = "w_merge"
-                if (n == null && !upM && !downM) {
-                    return Helper.Result("How much? For example: \"merged width 150\" or \"make the merged shape wider\" (50 to 250, 100 = as designed).", false, "")
-                }
-                val parts = ArrayList<String>()
-                if (wide) {
-                    val v = pick(n, Prefs.itemW(c, k), upM, downM, 50, 250, 20)
-                    Prefs.setItemW(c, k, v)
-                    parts.add("shape width $v%")
-                }
-                if (tall) {
-                    val v = pick(n, Prefs.itemH(c, k), upM, downM, 50, 250, 20)
-                    Prefs.setItemH(c, k, v)
-                    parts.add("shape height $v%")
-                }
-                if (!wide && !tall) {
-                    val v = pick(n, Prefs.itemScale(c, k), upM, downM, 50, 250, 20)
-                    Prefs.setItemScale(c, k, v)
-                    parts.add("size $v%")
-                }
-                redraw(c)
-                return Helper.Result("Merged shape: ${parts.joinToString(", ")}.", true, "")
-            }
+        if ((rawWords.contains("merged") || rawWords.contains("mergedshape")) && ItemCommand.isSizeTalk(words, rawWords, n)) {
+            sizeChange(c, "merged", words, rawWords, n)?.let { return it }
         }
 
         // Merge two or more of clock, weather and date
@@ -201,33 +197,7 @@ object LayoutHelper {
         }
 
         // Size of one item (a percentage, 50 to 250). Saved under the keys the widget reads (w_clock, w_mic ...).
-        if (up || down || words.any { it in setOf("width", "wider", "narrower", "height", "taller", "shorter", "wide", "tall", "bigger", "smaller") }) {
-            val k = widgetKey(item)
-            val wide = words.any { it == "width" || it == "wider" || it == "narrower" || it == "wide" }
-            val tall = words.any { it == "height" || it == "taller" || it == "shorter" || it == "tall" }
-            val hasShape = item == "clock" || item == "weather" || item == "date"
-            if ((wide && !hasShape) || (tall && !hasShape && item != "maps")) {
-                return Helper.Result("${cap(item)} has no shape of its own, so only its size can change. Say \"make the $item bigger\".", false, "")
-            }
-            val parts = ArrayList<String>()
-            if (wide) {
-                val v = pick(n, Prefs.itemW(c, k), up, down, 50, 250, 10)
-                Prefs.setItemW(c, k, v)
-                parts.add("shape width $v%")
-            }
-            if (tall) {
-                val v = pick(n, Prefs.itemH(c, k), up, down, 50, 250, 10)
-                Prefs.setItemH(c, k, v)
-                parts.add("shape height $v%")
-            }
-            if (!wide && !tall) {
-                val v = pick(n, Prefs.itemScale(c, k), up, down, 50, 250, 10)
-                Prefs.setItemScale(c, k, v)
-                parts.add("size $v%")
-            }
-            redraw(c)
-            return Helper.Result("${cap(item)}: ${parts.joinToString(", ")}.", true, "")
-        }
+        sizeChange(c, item, words, rawWords, n)?.let { return it }
         return null
     }
 }

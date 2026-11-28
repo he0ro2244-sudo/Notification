@@ -491,12 +491,14 @@ object HelperActions {
         val cur = when (kind) { 1 -> Prefs.itemW(c, k); 2 -> Prefs.itemH(c, k); else -> Prefs.itemScale(c, k) }
         val num = number(rest)
         val big = t.any { it in setOf("much", "lot", "way", "far") }
+        val upW = t.any { it in UP_WORDS }
+        val downW = t.any { it in DOWN_WORDS }
         val v = when {
             t.any { it in setOf("reset", "normal", "default", "original") } -> 100
-            num != null -> num
-            t.any { it in UP_WORDS } -> cur + (if (big) 40 else 20)
-            t.any { it in DOWN_WORDS } -> cur - (if (big) 40 else 20)
-            else -> return Helper.Result("How big? For example: \"$label $what 150\" (50 to 250, 100 = as designed) or \"make $label bigger\".", false, "")
+            num == null && !upW && !downW ->
+                return Helper.Result("How big? For example: \"$label $what 150\" (50 to 250, 100 = as designed) or \"make $label bigger\".", false, "")
+            // the same rules as every other item (see ItemCommand): "bigger 10%" is a step, "150" alone is the value
+            else -> ItemCommand.value(num, cur, upW, downW, t.contains("by"), t.contains("to") || t.contains("at"), if (big) 40 else 20)
         }.coerceIn(50, 250)
         val group = ITEM_GROUPS.firstOrNull { k in it.second }
         val targets = if (group != null && group.second.size > 1 && Prefs.matchRow(c, group.first)) group.second else listOf(k)

@@ -66,3 +66,10 @@ buttons instead of guessing. Example: "remove the pic background shape" asks whi
 - When nothing understood a sentence, the helper asks: first "Did you mean one of these?" (closest settings), and if nothing is close,
   "What kind of change is it?" (sizes, colours, on/off, choices, words) and then the settings of that kind.
   Every button names its setting exactly, and when the value is missing it asks "on or off?", "bigger or smaller?" or "which colour?".
+
+## Size words for every item (v1.1.99)
+`ItemCommand.kt` is the one place that reads *bigger / smaller / wider / taller / a number / horizontally* for an item.
+It has no Android code, so `app/src/test/.../ItemCommandTest.kt` runs it on a computer (`gradle testDebugUnitTest`).
+That test also holds a copy of the old logic and fails if a sentence that used to work now gives a different result,
+except for the intended differences (a number with a direction word is a step; "horizontally" is width).
+To teach the helper a new size word, add it to the sets at the top of `ItemCommand.kt` and a line to the test.

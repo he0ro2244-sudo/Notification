@@ -1,5 +1,17 @@
 # Release notes
 
+## 1.1.99
+- **One rule for every item's size.** Clock, weather, date, merged shape, mic, + Note, gear, title, Clear all, pencil, count and the numbered fast-dial / shortcut circles now all use the same code to read *bigger / smaller / wider / taller / a number* (new file `ItemCommand.kt`). Before, each place had its own rules, so a fix for one item did not help the others.
+  - A number alone sets the value: *"clock width 150"*, *"set the clock to 120"*.
+  - A number with *increase / bigger / wider / smaller ...* is a step when that is the only sensible meaning: *"increase merged widget 10%"* (+10), *"make the clock wider by 30"*, *"make dial 2 bigger by 20"*. *"increase clock width 150"* still sets 150, as before.
+  - *"horizontally"*, *"sideways"* mean width and *"vertically"* means height: *"increase merged widget 10% horizontally"*, *"make the weather taller 20%"*.
+  - *"clock width"* with no number and no direction now asks *How much?* instead of silently doing nothing.
+  - The merged shape step is now 10% (it was 20% in 1.1.97), the same as every other item.
+- **Safety net.** `ItemCommandTest` compares the new code with a copy of the old logic on about 1,700 sentences (every item x many phrasings x several starting sizes). Anything that changes without being one of the intended differences above fails the test.
+
+## 1.1.98
+- **Fixed: "increase merged widget 10% horizontally" set the width to 50%.** A number with *increase*, *bigger*, *wider*, *decrease*, *smaller* ... is now a step from the current value (+10% / -10%). A number alone, such as *"merged width 150"*, still sets the value exactly (50 to 250).
+
 ## 1.1.97
 - **Fixed: the helper could not resize the merged shape.** *"increase merged widget size horizontally"* answered *"Name two of clock, weather or date to merge"*, because the word "merged" was read as the command "merge". Now, when "merged" is in a sentence about size, width or height, the helper changes the merged shape: *"make the merged shape wider"*, *"increase merged widget size horizontally"* (width), *"merged height 150"*, *"merged shape smaller"*. Each step is 20%; a number sets it exactly (50 to 250). *"merge the clock and the date"* still merges.
 

@@ -69,3 +69,13 @@ remove the panel photo	The panel picture is removed
 change the widget picture	Opens the photo picker for the widget picture
 change the picture	Asks which picture, with buttons
 widget picture strength 60	Sets the widget picture strength (not the picture itself)
+# 1.1.99: size words for every item (also run by ItemCommandTest on a computer)
+increase merged widget 10% horizontally	Merged shape: shape width goes up by 10
+increase merged widget size horizontally	Merged shape: shape width goes up by 10
+make the merged shape taller	Merged shape: shape height goes up by 10
+merged width 150	Merged shape: shape width 150
+make the clock wider by 30	Clock: shape width goes up by 30
+clock width 150	Clock: shape width 150
+make dial 2 bigger by 20	Fast dial 2 size goes up by 20
+clock width	Asks: How much?
+merge the clock and the date	Clock and date are merged (not a size sentence)
