@@ -317,11 +317,14 @@ Small spelling mistakes are fine, and "make" and "change" mean the same.
         val close = rank(sentence).filter { it.score >= 1.0 }.distinctBy { it.entry.id }.take(5)
         if (close.isNotEmpty()) {
             return Helper.Result("I am not sure. Did you mean one of these?", false, "", null, null,
-                close.map { it.entry.label to "~${it.entry.id}|$input" })
+                close.map { it.entry.label to "~${it.entry.id}|$input" } + requestChoice(input))
         }
         return Helper.Result("I did not understand. What kind of change is it?", false, "", null, null,
-            TOPICS.map { it.first to "@topic ${it.second}|$input" })
+            TOPICS.map { it.first to "@topic ${it.second}|$input" } + requestChoice(input))
     }
+
+    /** The last button of every follow-up question: this setting does not exist, so write a request that says what to add. */
+    private fun requestChoice(input: String): Pair<String, String> = "It is not here: write a request for Claude" to "@request|$input"
 
     /** The labels of the settings that look most like [input], best first. Given to the language model so it can use the app's own names. */
     fun candidateLabels(input: String, count: Int = 8): List<String> =
@@ -338,7 +341,7 @@ Small spelling mistakes are fine, and "make" and "change" mean the same.
             else -> listOf(HelperSettings.CHOICE, HelperSettings.TIME)
         }
         val list = HelperSettings.ENTRIES.filter { it.kind in kinds }.sortedBy { it.label.lowercase() }
-        return Helper.Result("Which setting?", false, "", null, null, list.map { it.label to "~${it.id}|$said" })
+        return Helper.Result("Which setting?", false, "", null, null, listOf(requestChoice(said)) + list.map { it.label to "~${it.id}|$said" })
     }
 
     private fun handleInner(c: Context, original: String): Helper.Result? {

@@ -475,6 +475,14 @@ class SettingsActivity : Activity() {
                 // One sentence can hold several changes: "make the text bigger and turn animations off"
                 for (part in Understand.parts(box.text.toString())) runHelper(part)
             })
+            // The offline language model: understands sentences the rules do not
+            col.addView(title("Offline language model", 14f, 16))
+            col.addView(hint(modelStatus()))
+            if (LocalModel.isReady(this)) {
+                col.addView(smallBtn("Remove the language model") { confirmRemoveModel() })
+            } else if (!LocalModel.isDownloading()) {
+                col.addView(smallBtn("Download the language model (about ${LocalModel.MODEL_MB} MB)") { startModelDownload { rebuild() } })
+            }
         }
 
         category("🎨  LOOK", "Colours, fonts, text sizes, shapes and borders")
@@ -1846,6 +1854,7 @@ class SettingsActivity : Activity() {
 
     private fun runHelper(said: String, viaModel: Boolean = false) {
         // The buttons of a follow-up question carry the exact setting: go straight to it
+        if (said.startsWith("@request|")) { showRequest(said.removePrefix("@request|")); return }
         if (said.startsWith("~") || said.startsWith("@topic ")) {
             HelperControl.handle(this, said)?.let { showControl(it) }
             return
@@ -2078,6 +2087,49 @@ class SettingsActivity : Activity() {
         }
     }
 
+    private fun modelStatus(): String = when {
+        LocalModel.isDownloading() -> "Downloading now. Keep the app open."
+        LocalModel.isReady(this) && LocalModel.isBroken() -> "Installed, but this phone could not start it. Remove it to free the space."
+        LocalModel.isReady(this) -> "Installed. It understands sentences the rules do not, offline. Nothing you type leaves the phone."
+        else -> "Not installed. Download it once (Wi-Fi is best) and the helper can understand sentences in your own words, offline."
+    }
+
+    private fun confirmRemoveModel() {
+        android.app.AlertDialog.Builder(this).setTitle("Remove the language model?")
+            .setMessage("This frees about ${LocalModel.MODEL_MB} MB. Everything else keeps working; you can download it again later.")
+            .setPositiveButton("Remove") { _, _ ->
+                LocalModel.remove(this)
+                Toast.makeText(this, "Removed.", Toast.LENGTH_SHORT).show()
+                android.os.Handler(mainLooper).postDelayed({ if (!isFinishing && !isDestroyed) rebuild() }, 700)
+            }
+            .setNegativeButton("Cancel", null).show()
+    }
+
+    /** A request to paste to Claude, for a setting that does not exist yet: what was asked, the closest settings, and what to add. */
+    private fun showRequest(sentence: String) {
+        val version = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
+        val text = RequestPrompt.build(sentence, HelperControl.candidateLabels(sentence, 5), version)
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        val tv = TextView(this)
+        tv.text = text
+        tv.textSize = 13f
+        tv.setTextIsSelectable(true)
+        tv.setPadding(pad, pad, pad, pad)
+        val sv = android.widget.ScrollView(this)
+        sv.addView(tv)
+        android.app.AlertDialog.Builder(this).setTitle("Request for Claude")
+            .setView(sv)
+            .setPositiveButton("Copy") { _, _ ->
+                val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("Request", text))
+                Toast.makeText(this, "Copied. Paste it to Claude.", Toast.LENGTH_LONG).show()
+            }
+            .setNeutralButton("Share") { _, _ ->
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Send the request"))
+            }
+            .setNegativeButton("Close", null).show()
+    }
+
     /** "download the model" / "remove the model". Returns true when the sentence was one of these. */
     private fun modelCommand(said: String): Boolean {
         val t = said.lowercase()
@@ -2090,12 +2142,7 @@ class SettingsActivity : Activity() {
                     else -> startModelDownload(null)
                 }
             }
-            Regex("\\b(remove|delete|uninstall)\\b").containsMatchIn(t) -> {
-                android.app.AlertDialog.Builder(this).setTitle("Remove the language model?")
-                    .setMessage("This frees about ${LocalModel.MODEL_MB} MB. Everything else keeps working; you can download it again later.")
-                    .setPositiveButton("Remove") { _, _ -> LocalModel.remove(this); Toast.makeText(this, "Removed.", Toast.LENGTH_SHORT).show() }
-                    .setNegativeButton("Cancel", null).show()
-            }
+            Regex("\\b(remove|delete|uninstall)\\b").containsMatchIn(t) -> confirmRemoveModel()
             else -> return false
         }
         return true

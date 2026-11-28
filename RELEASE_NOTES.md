@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.1.105
+- **Changing the theme no longer brings the background back.** Picking a theme (or the automatic day / night switch) used to set the widget opacity to 90-100% again, the panel colour to a solid colour, and the shadow behind the panel to its own strength. Now, if you set the widget background opacity to 0 (or almost), the panel colour to fully see-through, or the shadow strength to 0, the theme leaves that alone and only changes the colours. To get the theme's own background back, move the slider up again.
+- **A button to download the language model.** Settings > Ask the helper now has an *Offline language model* part: it shows whether the model is installed, with a *Download* button (or *Remove* once installed). The helper still offers the download when it does not understand a sentence, and "download the model" / "remove the model" still work.
+- **"It is not here: write a request for Claude".** When the helper does not understand and no setting fits, the last button of its question writes a ready-to-paste request: what you asked, the closest settings that exist, and exactly what to add (the control in Settings, the saved value, where it is used, the helper's list, a test sentence, the release notes and the zip). *Copy* puts it on the clipboard, *Share* sends it to any app. New files: `RequestPrompt.kt`, `RequestPromptTest.kt`.
+
+## 1.1.104
+- **"Make the mic, pencil, pic and notes icons the same size" now works.** Before, the word "icon" made the helper open the icon picker. Now the helper gives every icon you name the same visible size (the biggest of them). Each icon starts at a different size (mic 22, pencil 16, notes 13 ...), so it works out the right percentage for each one instead of giving them all the same percentage. It finds a shortcut by its name ("pic") or, for "pic" / "picture", a pinned-picture shortcut. Say "undo" to go back.
+
 ## 1.1.103
 - **Removed the word "Note" next to the pen when you write a note.** While you type a note, the Notes button on the widget showed the writing pen and the blue word "Note". It now shows only the pen. Nothing else changed.
 

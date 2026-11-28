@@ -83,11 +83,16 @@ object Themes {
     )
 
     fun apply(c: Context, t: Theme) {
-        Prefs.setPanelBg(c, t.panel)
+        // A background the person made see-through on purpose stays see-through: a theme brings its colours,
+        // not a background back (also for the automatic day / night switch).
+        val keepPanel = Prefs.panelBg(c).let { it != 0 && (it ushr 24) < 0x10 }   // panel colour with (almost) no opacity
+        val keepShadow = Prefs.scrimAlpha(c) == 0                                  // no shadow behind the panel
+        val keepWidget = Prefs.widgetAlpha(c) <= 5                                 // widget background opacity at (almost) 0
+        if (!keepPanel) Prefs.setPanelBg(c, t.panel)
         Prefs.setScrimColor(c, t.scrim)
-        Prefs.setScrimAlpha(c, t.scrimA)
+        if (!keepShadow) Prefs.setScrimAlpha(c, t.scrimA)
         Prefs.setWidgetBg(c, t.widget)
-        Prefs.setWidgetAlpha(c, t.widgetA)
+        if (!keepWidget) Prefs.setWidgetAlpha(c, t.widgetA)
         Prefs.setAccent(c, t.accent)
         // The theme also sets icons, font, shape, circles and borders
         Prefs.setIconColor(c, t.icon)

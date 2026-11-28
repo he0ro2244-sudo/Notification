@@ -354,9 +354,76 @@ object HelperActions {
         val lower = raw.lowercase().replace(Regex("\\s+"), " ")
         val t = lower.split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
         if (t.isEmpty()) return null
-        return confirmPending(c, lower, t) ?: rowControl(c, lower, t) ?: itemSize(c, lower, t) ?: appColour(c, raw, lower) ?: muteChat(c, raw, lower)
+        return sameSize(c, lower, t) ?: confirmPending(c, lower, t) ?: rowControl(c, lower, t) ?: itemSize(c, lower, t) ?: appColour(c, raw, lower) ?: muteChat(c, raw, lower)
             ?: appOrder(c, raw, lower, t) ?: topRowOrder(c, lower, t) ?: blocks(c, lower, t) ?: snooze(c, lower, t)
             ?: tileBorder(c, t) ?: resets(c, lower, t) ?: mergeItems(c, t) ?: backupFile(c, t) ?: plusDialog(c, t) ?: dragHint(t)
+    }
+
+    private val SAME_FILLER = setOf("make", "the", "and", "all", "same", "size", "sizes", "sized", "equal", "equally", "icon", "icons", "them", "these", "those",
+        "every", "each", "set", "please", "to", "of", "for", "a", "an", "should", "be", "let", "lets", "button", "buttons", "item", "items", "widget", "one", "like", "then")
+    private val PIC_WORDS = setOf("pic", "picture", "photo", "image")
+
+    /**
+     * "make the mic, pencil, pic and notes icons the same size": every icon named gets the same visible size, the biggest of them.
+     * Each icon has its own starting size (mic 22, pencil 16, notes 13 ...), so the same percentage would not look the same;
+     * this works out the percentage for each one instead. The shortcut icons are found by their name ("pic") or, for "pic" / "picture", by being a pinned picture.
+     */
+    private fun sameSize(c: Context, lower: String, t: List<String>): Helper.Result? {
+        if (!(t.contains("same") || t.contains("equal") || t.contains("equally")) || t.none { it == "size" || it == "sized" || it == "sizes" }) return null
+        val fixed = mapOf("mic" to "w_mic", "microphone" to "w_mic", "recorder" to "w_mic", "pencil" to "w_edit", "pen" to "w_edit", "edit" to "w_edit",
+            "note" to "w_note", "notes" to "w_note", "gear" to "w_gear", "cog" to "w_gear", "settings" to "w_gear")
+        val names = mapOf("w_mic" to "Mic", "w_edit" to "Pencil", "w_note" to "Notes", "w_gear" to "Gear")
+        val keys = LinkedHashSet<String>()
+        for (w in t) fixed[w]?.let { keys.add(it) }
+        for (w in t) {
+            if (w in fixed || w.length < 3 || w in SAME_FILLER) continue
+            val alts = if (w in PIC_WORDS) PIC_WORDS else setOf(w)
+            var found = false
+            for (i in 0 until Prefs.QUICK_SLOTS) {
+                val q = Prefs.quick(c, i) ?: continue
+                val n = q.name.lowercase().trim()
+                if (alts.any { a -> n == a || (a.length >= 3 && n.startsWith(a)) }) { keys.add("q$i"); found = true }
+            }
+            if (!found && w in PIC_WORDS) {
+                for (i in 0 until Prefs.QUICK_SLOTS) if (Prefs.quick(c, i)?.type == "pic") keys.add("q$i")
+            }
+        }
+        if (keys.size < 2) {
+            return if (t.any { it == "icon" || it == "icons" })
+                Helper.Result("Which icons? Name at least two, for example: \"make the mic, pencil and notes icons the same size\".", false, "")
+            else null
+        }
+        val head = Prefs.blockScale(c, "head") / 100f
+        // the visible size of an icon at 100%
+        fun per100(k: String): Float = when (k) {
+            "w_mic" -> Prefs.micSize(c) * head
+            "w_gear" -> Prefs.gearSize(c) * head
+            "w_edit" -> 16f * head
+            "w_note" -> 13f * head * Prefs.partSize(c, "note") / 100f
+            else -> {
+                val i = k.drop(1).toIntOrNull() ?: 0
+                val pic = Prefs.quick(c, i)?.type == "pic" && Prefs.quickPicEmoji(c, i).isEmpty()
+                val f = if (pic) (if (Prefs.picInside(c)) 0.72f else 0.94f) else 0.62f
+                Prefs.dialSize(c) * (Prefs.blockScale(c, "quick") / 100f) * minOf(Prefs.itemW(c, k), Prefs.itemH(c, k)) / 100f * f
+            }
+        }
+        val list = keys.toList().filter { per100(it) > 0f }
+        if (list.size < 2) return null
+        val target = list.maxOf { per100(it) * Prefs.itemScale(c, it) / 100f }
+        val parts = ArrayList<String>()
+        var clamped = false
+        for (k in list) {
+            val raw = Math.round(target / per100(k) * 100f)
+            val v = raw.coerceIn(50, 250)
+            if (v != raw) clamped = true
+            Prefs.setItemScale(c, k, v)
+            val label = names[k] ?: (Prefs.quick(c, k.drop(1).toIntOrNull() ?: 0)?.name?.let { "$it shortcut" } ?: k)
+            parts.add("$label $v%")
+        }
+        redraw(c)
+        return Helper.Result("Same size now: ${parts.joinToString(", ")}." +
+            (if (clamped) " One of them could not go all the way (the limit is 50 to 250%), so it is as close as it can get." else "") +
+            " Say \"undo\" to go back.", true, "")
     }
 
     private fun number(s: String): Int? = Regex("(?<![0-9.])([0-9]{1,3})(?![0-9])").find(s)?.groupValues?.get(1)?.toIntOrNull()
