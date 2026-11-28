@@ -947,6 +947,15 @@ class SettingsActivity : Activity() {
                 row.addView(ic)
             }
             if (q != null) {
+                val bgB = Button(this)
+                bgB.isAllCaps = false
+                bgB.text = if (Prefs.quickNoBg(this, i)) "Show bg" else "No bg"
+                bgB.setOnClickListener {
+                    Prefs.setQuickNoBg(this, i, !Prefs.quickNoBg(this, i))
+                    applyLook()
+                    rebuild()
+                }
+                row.addView(bgB)
                 val cl = Button(this)
                 cl.isAllCaps = false
                 cl.text = "Clear"
@@ -1888,6 +1897,10 @@ class SettingsActivity : Activity() {
             Toast.makeText(this, act.message, Toast.LENGTH_LONG).show()
             if (act.changed) { applyLook(); rebuild() }
             act.openSlot?.takeIf { it.startsWith("pic:") }?.let { pickImage(it.removePrefix("pic:")) }
+            act.openSlot?.takeIf { it.startsWith("quick:") }?.let { slotText ->
+                val n = slotText.removePrefix("quick:").toIntOrNull() ?: 0
+                startActivity(Intent(this, QuickActivity::class.java).putExtra("slot", n).putExtra("pick", true))
+            }
             return
         }
         // Sentences the rules do not know: the offline model works out the meaning and rewrites it as a sentence they know

@@ -58,12 +58,17 @@ object EmojiPicker {
         val emoji = Prefs.quickPicEmoji(act, slot)
         val items = arrayOf(
             (if (emoji.isEmpty()) "✓  " else "") + "The picture itself",
-            (if (emoji.isNotEmpty()) "✓  " else "") + "An emoji" + (if (emoji.isEmpty()) "" else "     $emoji")
+            (if (emoji.isNotEmpty()) "✓  " else "") + "An emoji" + (if (emoji.isEmpty()) "" else "     $emoji"),
+            if (Prefs.quickNoBg(act, slot)) "Show the shape behind it again" else "Remove the shape (hexagon) behind it"
         )
         AlertDialog.Builder(act)
             .setTitle("Circle icon (tapping still opens the picture)")
             .setItems(items) { _, i ->
-                if (i == 0) {
+                if (i == 2) {
+                    Prefs.setQuickNoBg(act, slot, !Prefs.quickNoBg(act, slot))
+                    TilesWidget.rebuildAll(act.applicationContext)
+                    onDone()
+                } else if (i == 0) {
                     Prefs.setEmojiOf(act, "qpic$slot", "")
                     TilesWidget.rebuildAll(act.applicationContext)
                     onDone()

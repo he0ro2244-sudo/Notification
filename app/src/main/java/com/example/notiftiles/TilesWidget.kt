@@ -852,7 +852,8 @@ class TilesWidget : AppWidgetProvider() {
                     val initial = if (q == null) "+" else if (icon != null) "" else q.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "•"
                     txt(rv, ctx, Q_CIRCLE[i], initial, 18f * isc(ctx, "q$i") * psc(ctx, "quickletter"), true)
                     rv.setTextColor(Q_CIRCLE[i], fgc)
-                    rv.setColorStateList(Q_CIRCLE[i], "setBackgroundTintList", ColorStateList.valueOf(bgc))
+                    // "No background" for this shortcut: the shape stays in place (same size, same tap area) but is see-through
+                    rv.setColorStateList(Q_CIRCLE[i], "setBackgroundTintList", ColorStateList.valueOf(if (has && Prefs.quickNoBg(ctx, i)) 0 else bgc))
                     rv.setInt(Q_CIRCLE[i], "setBackgroundResource", shapeRes)
                     rv.setViewLayoutWidth(Q_CIRCLE[i], qw, TypedValue.COMPLEX_UNIT_DIP)
                     rv.setViewLayoutHeight(Q_CIRCLE[i], qh, TypedValue.COMPLEX_UNIT_DIP)

@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.notiftiles"
         minSdk = 31
         targetSdk = 34
-        versionCode = 212
-        versionName = "1.1.92"
+        versionCode = 215
+        versionName = "1.1.95"
     }
 
     // One fixed signing key, so every build installs over the last one (no more uninstalling first).

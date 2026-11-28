@@ -298,10 +298,516 @@ object HelperActions {
         return null
     }
 
+
+    /**
+     * The shape (hexagon, circle...) behind a shortcut: "remove the pic shortcut background", "no background on shortcut 2",
+     * "remove the hexagon from the shortcuts", "bring back the pic shortcut background". Only when the sentence names the
+     * shortcuts (or the pic) so the widget / panel / dial background commands work as before.
+     */
+    private fun shortcutBackground(c: Context, input: String): Helper.Result? {
+        val raw = input.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }.toSet()
+        val bgWord = raw.any { it in setOf("background", "backgrounds", "bg", "hexagon", "backdrop", "shape") }
+        val aboutShortcut = raw.any { it in setOf("shortcut", "shortcuts", "pic", "pinned") }
+        if (!bgWord || !aboutShortcut) return null
+        if (raw.any { it in setOf("widget", "panel", "dial", "dials", "window", "picture", "colour", "color", "size", "opacity", "transparent") } && !raw.contains("shortcut") && !raw.contains("shortcuts")) return null
+        val backOn = raw.any { it in setOf("bring", "restore", "show", "add", "enable", "with", "again", "back") } && !raw.any { it in REMOVE_WORDS || it in setOf("hide", "no", "without", "off", "disable") }
+        val max = Prefs.QUICK_SLOTS
+        val (slot, _) = slotOf(input, words(input), max)
+        val targets: List<Int> = when {
+            slot != null -> listOf(slot - 1)
+            raw.contains("pic") || raw.contains("pinned") -> (0 until max).filter { Prefs.quick(c, it)?.type == "pic" }
+            else -> (0 until max).filter { Prefs.quick(c, it) != null }
+        }
+        if (targets.isEmpty() || targets.any { Prefs.quick(c, it) == null }) {
+            return Helper.Result("I did not find that shortcut. Say its number, for example: remove the background of shortcut 2.", false, "")
+        }
+        for (i in targets) Prefs.setQuickNoBg(c, i, !backOn)
+        redraw(c)
+        val names = targets.joinToString(", ") { "${it + 1} (${Prefs.quick(c, it)?.name})" }
+        return Helper.Result(if (backOn) "Shortcut $names has its background shape again." else "Shortcut $names now has no background shape. Say \"bring back the background of shortcut ${targets.first() + 1}\" to undo.", true, "")
+    }
+
+    // ======================================================================================================
+    // v1.1.94: more of Settings and the pencil menu by sentence (per-item size, per-app colour, mute one chat,
+    // order of apps / top row / widget sections, snooze, tile border style, resets, merge, backup file, + dialog)
+    // ======================================================================================================
+
+    private var pendingKind = ""
+    private var pendingAt = 0L
+
+    private val ITEM_NAMES = mapOf(
+        "clock" to "w_clock", "weather" to "w_weather", "date" to "w_date", "merged" to "w_merge", "where" to "w_where",
+        "title" to "w_title", "inbox" to "w_title", "count" to "w_count", "badge" to "w_count", "mic" to "w_mic",
+        "note" to "w_note", "notes" to "w_note", "clear" to "w_clear", "gear" to "w_gear", "pencil" to "w_edit", "refresh" to "w_refresh"
+    )
+    private val ITEM_GROUPS = listOf(
+        "Top_row" to listOf("w_clock", "w_weather", "w_date", "w_merge", "w_where"),
+        "Fast_dial_circles" to (0 until Prefs.DIAL_SLOTS).map { "d$it" },
+        "Shortcuts_row_circles" to (0 until Prefs.QUICK_SLOTS).map { "q$it" },
+        "Inbox_row" to listOf("w_title", "w_count", "w_mic", "w_note", "w_clear", "w_gear", "w_edit", "w_refresh")
+    )
+    private val UP_WORDS = setOf("bigger", "larger", "wider", "taller", "increase", "enlarge", "grow", "more", "longer")
+    private val DOWN_WORDS = setOf("smaller", "narrower", "shorter", "decrease", "reduce", "shrink", "less", "tinier")
+
+    private fun more(c: Context, input: String): Helper.Result? {
+        val raw = input.trim().trimEnd('.', '!', '?')
+        val lower = raw.lowercase().replace(Regex("\\s+"), " ")
+        val t = lower.split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
+        if (t.isEmpty()) return null
+        return confirmPending(c, lower, t) ?: rowControl(c, lower, t) ?: itemSize(c, lower, t) ?: appColour(c, raw, lower) ?: muteChat(c, raw, lower)
+            ?: appOrder(c, raw, lower, t) ?: topRowOrder(c, lower, t) ?: blocks(c, lower, t) ?: snooze(c, lower, t)
+            ?: tileBorder(c, t) ?: resets(c, lower, t) ?: mergeItems(c, t) ?: backupFile(c, t) ?: plusDialog(c, t) ?: dragHint(t)
+    }
+
+    private fun number(s: String): Int? = Regex("(?<![0-9.])([0-9]{1,3})(?![0-9])").find(s)?.groupValues?.get(1)?.toIntOrNull()
+
+    private fun confirmPending(c: Context, lower: String, t: List<String>): Helper.Result? {
+        if (!t.contains("confirm")) return null
+        val kind = when {
+            t.contains("arrangement") || t.contains("arrange") -> "arrange"
+            t.contains("free") -> "free"
+            else -> return null
+        }
+        if (pendingKind != kind || System.currentTimeMillis() - pendingAt > 120_000L) {
+            return Helper.Result("Say \"reset the ${if (kind == "free") "free layout" else "arrangement"}\" first, then confirm within two minutes.", false, "")
+        }
+        pendingKind = ""
+        if (kind == "arrange") Prefs.resetArrange(c) else Prefs.resetFree(c)
+        redraw(c)
+        return Helper.Result(if (kind == "arrange") "The arrangement (row order, section order and sizes) is back to the default." else "The free layout is switched off and all moved places are forgotten.", true, "")
+    }
+
+
+    private val ROW_LABEL = mapOf("clock" to "Clock", "weather" to "Weather", "date" to "Date", "maps" to "Where to?", "title" to "Inbox title",
+        "count" to "Count", "mic" to "Mic", "note" to "+ Note", "clear" to "Clear all", "edit" to "Pencil", "gear" to "Gear")
+    private val ROW_VERBS = setOf("move", "put", "send", "place", "bring", "shift", "add", "take", "keep")
+
+    private fun rowText(c: Context): String {
+        val r = Prefs.rows(c)
+        fun f(l: List<String>?) = (l ?: emptyList()).joinToString(", ") { ROW_LABEL[it] ?: it }
+        return "Top row: ${f(r["top"])}.  Inbox row: ${f(r["head"])}."
+    }
+
+    /**
+     * Which items sit in which row (the top row with the clock, or the Inbox row with the title and Clear all):
+     * "move the mic to the top row", "put the mic and + note in the top row", "move the clock to the inbox row first",
+     * "put the mic in the top row after the date", "put the mic back", "what is in the top row", "reset the rows".
+     */
+    private fun rowControl(c: Context, lower: String, t: List<String>): Helper.Result? {
+        val rowRx = Regex("\\b(?:(?:to|in|into|onto|on|at)\\s+)?(?:the\\s+)?(top|upper|first|inbox|header|head|title|bottom|lower|second)\\s+(?:row|line)\\b")
+        val rm = rowRx.find(lower)
+        val inboxWord = Regex("\\b(?:to|in|into|onto|on)\\s+(?:the\\s+)?(inbox|header)\\b(?!\\s+(?:title|row|line))").find(lower)
+        val rowsWord = t.contains("rows")
+
+        // What is where
+        val asks = (t.firstOrNull() ?: "") in setOf("what", "which", "list", "show", "tell", "where") && (rm != null || rowsWord) && t.none { it in ROW_VERBS }
+        if (asks && t.none { it in setOf("shortcut", "shortcuts", "dial", "gap", "gaps", "space", "spaces") }) return Helper.Result(rowText(c), false, "")
+
+        // Put every item back in its usual row
+        if (rowsWord && t.any { it in setOf("reset", "restore", "default", "normal", "usual", "original") } && t.none { it in setOf("arrangement", "arrange", "free", "layout", "gap", "gaps") }) {
+            Prefs.setRows(c, Prefs.TOP_ITEMS, Prefs.HEAD_ITEMS)
+            redraw(c)
+            return Helper.Result("Every item is back in its usual row. " + rowText(c), true, "")
+        }
+
+        if (t.none { it in ROW_VERBS }) return null
+        // Shortcuts, dials and whole sections are not row items (the section commands handle them)
+        if (t.any { it in setOf("shortcut", "shortcuts", "dial", "dials", "section", "block", "page", "pages") }) return null
+        // The items that are named (the row words are cut out first, so "inbox row" does not count as the Inbox title)
+        var text = lower
+        if (rm != null) text = text.replaceRange(rm.range, " ")
+        inboxWord?.let { text = text.replace(it.value, " ") }
+        val rel = Regex("\\b(before|after)\\b(.*)$").find(text)
+        val moverText = if (rel != null) text.substring(0, rel.range.first) else text
+        val movers = LayoutHelper.itemsIn(moverText)
+        if (movers.isEmpty()) return null
+        val anchor = if (rel != null) LayoutHelper.itemsIn(rel.groupValues[2]).firstOrNull { it !in movers } else null
+
+        val back = (rm == null && inboxWord == null) && t.contains("back") && t.any { it in setOf("row", "rows", "usual", "normal", "original", "old", "own", "default", "place", "spot") }
+        if (rm == null && inboxWord == null && !back) return null
+        if (Prefs.freeOn(c)) {
+            return Helper.Result("The free layout is on, so items are not in rows. Say \"turn the free layout off\" first, or drag the item in Pencil > Move.", false, "")
+        }
+        val r = Prefs.rows(c)
+        val top = (r["top"] ?: emptyList()).toMutableList()
+        val head = (r["head"] ?: emptyList()).toMutableList()
+        for (m in movers) { top.remove(m); head.remove(m) }
+        val toTop = if (back) null else when (rm?.groupValues?.get(1) ?: inboxWord?.groupValues?.get(1)) {
+            "top", "upper", "first" -> true
+            else -> false
+        }
+        if (back) {
+            for (m in movers) {
+                val dest = if (m in Prefs.TOP_ITEMS) top else head
+                val mine = Prefs.ALL_ITEMS.indexOf(m)
+                val at = dest.indexOfFirst { Prefs.ALL_ITEMS.indexOf(it) > mine }
+                if (at < 0) dest.add(m) else dest.add(at, m)
+            }
+            Prefs.setRows(c, top, head)
+            redraw(c)
+            return Helper.Result("${movers.joinToString(" and ") { ROW_LABEL[it] ?: it }} back in the usual row. " + rowText(c), true, "")
+        }
+        val dest = if (toTop == true) top else head
+        var at = when {
+            anchor != null -> {
+                val i = dest.indexOf(anchor)
+                if (i < 0) return Helper.Result("${ROW_LABEL[anchor] ?: anchor} is not in that row, so I cannot put anything ${rel?.groupValues?.get(1)} it.", false, "")
+                if (rel?.groupValues?.get(1) == "after") i + 1 else i
+            }
+            t.any { it in setOf("first", "start", "beginning", "left") } && !(rm?.groupValues?.get(1) == "first") -> 0
+            t.any { it in setOf("last", "end", "right") } -> dest.size
+            else -> dest.size
+        }
+        // "the first row" means the top row, not "at the start"
+        for (m in movers) { dest.add(at.coerceAtMost(dest.size), m); at++ }
+        Prefs.setRows(c, top, head)
+        redraw(c)
+        return Helper.Result("${movers.joinToString(" and ") { ROW_LABEL[it] ?: it }} ${if (movers.size > 1) "are" else "is"} now in the ${if (toTop == true) "top" else "Inbox"} row. " + rowText(c), true, "")
+    }
+
+    /** "dial 2 size 150", "make shortcut 3 wider", "make the clock taller", "mic size 120 item only". Per item, like Arrange & resize. */
+    private fun itemSize(c: Context, lower: String, t: List<String>): Helper.Result? {
+        val kind = when {
+            t.any { it in setOf("width", "wider", "narrower", "wide", "narrow") } -> 1
+            t.any { it in setOf("height", "taller", "shorter", "tall", "short") } -> 2
+            t.any { it in setOf("size", "bigger", "smaller", "larger", "enlarge", "shrink", "increase", "decrease", "reduce", "grow") } -> 0
+            else -> return null
+        }
+        var rest = lower
+        var key: String? = null
+        var label = ""
+        val dm = Regex("dial\\s*#?\\s*([1-5])(?![0-9])").find(lower)
+        val sm = Regex("shortcut\\s*#?\\s*([1-5])(?![0-9])").find(lower)
+        if (dm != null && sm == null) { key = "d" + (dm.groupValues[1].toInt() - 1); label = "Fast dial ${dm.groupValues[1]}"; rest = lower.removeRange(dm.range) }
+        else if (sm != null && dm == null) { key = "q" + (sm.groupValues[1].toInt() - 1); label = "Shortcut ${sm.groupValues[1]}"; rest = lower.removeRange(sm.range) }
+        else if (dm == null && sm == null) {
+            return null   // a named item (clock, mic ...) is handled by the layout helper, which uses the same keys
+        } else return null
+        val k = key ?: return null
+        val isBox = k in setOf("w_clock", "w_weather", "w_date", "w_merge") || k.startsWith("d") || k.startsWith("q")
+        if (kind == 1 && !isBox) return Helper.Result("$label has no shape of its own, so only its size can change. Say \"make the $label bigger, item only\".", false, "")
+        if (kind == 2 && !isBox && k != "w_where") return Helper.Result("$label has no shape of its own, so only its size can change.", false, "")
+        val what = when (kind) { 1 -> "shape width"; 2 -> "shape height"; else -> "size" }
+        val cur = when (kind) { 1 -> Prefs.itemW(c, k); 2 -> Prefs.itemH(c, k); else -> Prefs.itemScale(c, k) }
+        val num = number(rest)
+        val big = t.any { it in setOf("much", "lot", "way", "far") }
+        val v = when {
+            t.any { it in setOf("reset", "normal", "default", "original") } -> 100
+            num != null -> num
+            t.any { it in UP_WORDS } -> cur + (if (big) 40 else 20)
+            t.any { it in DOWN_WORDS } -> cur - (if (big) 40 else 20)
+            else -> return Helper.Result("How big? For example: \"$label $what 150\" (50 to 250, 100 = as designed) or \"make $label bigger\".", false, "")
+        }.coerceIn(50, 250)
+        val group = ITEM_GROUPS.firstOrNull { k in it.second }
+        val targets = if (group != null && group.second.size > 1 && Prefs.matchRow(c, group.first)) group.second else listOf(k)
+        for (x in targets) {
+            val box = x in setOf("w_clock", "w_weather", "w_date", "w_merge") || x.startsWith("d") || x.startsWith("q")
+            when (kind) {
+                0 -> Prefs.setItemScale(c, x, v)
+                1 -> if (box) Prefs.setItemW(c, x, v)
+                else -> if (box || x == "w_where") Prefs.setItemH(c, x, v)
+            }
+        }
+        redraw(c)
+        return Helper.Result("$label $what is now $v%." + (if (targets.size > 1) " The whole row follows because \"Same size for every item\" is on." else ""), true, "")
+    }
+
+    private fun colourFrom(text: String): Int? {
+        val hex = Regex("#([0-9a-fA-F]{6})").find(text)
+        if (hex != null) return (0xFF000000.toInt()) or hex.groupValues[1].toInt(16)
+        return text.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }.reversed().firstNotNullOfOrNull { Helper.colourOf(it) }
+    }
+
+    private fun strongApp(c: Context, name: String): Pair<String, String>? {
+        val q = name.lowercase().replace(Regex("^(?:the|my)\\s+"), "").trim()
+        if (q.length < 3 || q in setOf("all", "app", "tile", "tiles", "the", "message", "messages")) return null
+        val flat = q.replace(" ", "")
+        val a = findApp(c, q) ?: return null
+        val l = a.second.lowercase().replace(" ", "")
+        return if (l.contains(flat) || flat.contains(l)) a else null
+    }
+
+    /** "make WhatsApp tiles red", "Gmail tile colour #224466", "set the colour of Gmail tiles to green", "WhatsApp tiles colour auto". */
+    private fun appColour(c: Context, raw: String, lower: String): Helper.Result? {
+        val m1 = Regex("^(?:please\\s+)?(?:make|set|change|colou?r|paint|turn)?\\s*(?:the\\s+)?(.+?)\\s+(?:tiles?|cards?)(?:\\s+colou?r)?\\s*(?:to|=|:)?\\s*(.+)$", RegexOption.IGNORE_CASE).find(raw)
+        val m2 = Regex("^(?:please\\s+)?(?:set|change|make)\\s+(?:the\\s+)?colou?r\\s+of\\s+(?:the\\s+)?(.+?)\\s+(?:tiles?|cards?)\\s*(?:to|=|:)\\s*(.+)$", RegexOption.IGNORE_CASE).find(raw)
+        val m = m2 ?: m1 ?: return null
+        val app = strongApp(c, m.groupValues[1]) ?: return null
+        val tail = m.groupValues[2].trim()
+        val reset = tail.lowercase().split(Regex("[^a-z]+")).any { it in setOf("auto", "automatic", "default", "normal", "reset", "none") }
+        val col = if (reset) 0 else (colourFrom(tail) ?: return null)
+        Prefs.setAppColor(c, app.first, col)
+        redraw(c)
+        return Helper.Result(if (reset) "${app.second} tiles use the automatic colour again." else "${app.second} tiles now have their own colour.", true, "")
+    }
+
+    /** "mute chat Ali", "unmute chat Ali". Only chats that have a message now (or are muted already) are known. */
+    private fun muteChat(c: Context, raw: String, lower: String): Helper.Result? {
+        val m = Regex("^(?:please\\s+)?(un)?mute\\s+(?:the\\s+)?chat\\s+(?:with\\s+|from\\s+|called\\s+|named\\s+)?(.+)$", RegexOption.IGNORE_CASE).find(raw) ?: return null
+        val off = m.groupValues[1].isNotEmpty()
+        val want = m.groupValues[2].trim().trim('"').lowercase()
+        if (want.isEmpty()) return null
+        val keys: List<String> = if (off) Prefs.mutedChats(c).filter { it.substringAfter('|').lowercase().contains(want) }
+            else Feed.items(c, true).mapNotNull { Feed.chatKey(it) }.distinct().filter { it.substringAfter('|').lowercase().contains(want) }
+        if (keys.isEmpty()) {
+            return Helper.Result(if (off) "I found no muted chat with \"$want\" in its name." else "I only know chats that have a message right now, and none has \"$want\" in its name.", false, "")
+        }
+        val titles = keys.map { it.substringAfter('|') }.distinct()
+        if (titles.size > 1) {
+            val verb = if (off) "unmute chat" else "mute chat"
+            return Helper.Result("Which chat?", false, "", choices = titles.take(4).map { it to "$verb $it" })
+        }
+        for (k in keys) Prefs.setChatMuted(c, k, !off)
+        redraw(c)
+        return Helper.Result("Chat \"${titles[0]}\" is ${if (off) "no longer muted" else "muted"}.", true, "")
+    }
+
+    /** "move WhatsApp to the top", "put Gmail last", "move Gmail before WhatsApp", "move Gmail after WhatsApp". */
+    private fun appOrder(c: Context, raw: String, lower: String, t: List<String>): Helper.Result? {
+        if (t.any { it in setOf("clock", "weather", "date", "mute", "snooze", "reply", "read", "open", "dismiss", "pin", "later", "call", "dial", "shortcut", "shortcuts", "page", "section", "row", "block") }) return null
+        val a = Regex("^(?:please\\s+)?(?:move|put|send|place)\\s+(?:the\\s+)?(.+?)\\s+(?:tiles?\\s+)?(?:to\\s+the\\s+|to\\s+|at\\s+the\\s+|at\\s+)?(top|first|start|bottom|last|end)$", RegexOption.IGNORE_CASE).find(raw)
+        val b = Regex("^(?:please\\s+)?(?:move|put|send|place)\\s+(?:the\\s+)?(.+?)\\s+(?:tiles?\\s+)?(before|above|after|below|under)\\s+(?:the\\s+)?(.+?)(?:\\s+tiles?)?$", RegexOption.IGNORE_CASE).find(raw)
+        val enabled = Prefs.enabled(c).toList()
+        val first = (a?.groupValues?.get(1) ?: b?.groupValues?.get(1)) ?: return null
+        val app = strongApp(c, first) ?: return null
+        if (app.first !in enabled) return null
+        val saved = Prefs.appOrder(c).filter { it in enabled }
+        val cur = (saved + enabled.filter { it !in saved }.sortedBy { Feed.label(c, it).lowercase() }).toMutableList()
+        cur.remove(app.first)
+        if (a != null) {
+            val up = a.groupValues[2].lowercase() in setOf("top", "first", "start")
+            if (up) cur.add(0, app.first) else cur.add(app.first)
+        } else {
+            val other = strongApp(c, b!!.groupValues[3]) ?: return null
+            val at = cur.indexOf(other.first)
+            if (at < 0) return null
+            val after = b.groupValues[2].lowercase() in setOf("after", "below", "under")
+            cur.add(if (after) at + 1 else at, app.first)
+        }
+        Prefs.setAppOrder(c, cur)
+        Prefs.setSortMode(c, 2)
+        redraw(c)
+        return Helper.Result("${app.second} moved. The tile order is now \"My own order\" (pinned apps still come first).", true, "")
+    }
+
+    /** The order of the clock, weather and date circles: "put the date first", "move the weather after the date". */
+    private fun topRowOrder(c: Context, lower: String, t: List<String>): Helper.Result? {
+        if (t.any { it in setOf("app", "tile", "tiles", "dial", "shortcut", "shortcuts", "section", "page") }) return null
+        val m = Regex("^(?:please\\s+)?(?:move|put|send|place)\\s+(?:the\\s+)?(clock|weather|date)\\s+(?:to\\s+the\\s+|to\\s+)?(first|last|start|end|before|after)(?:\\s+(?:the\\s+)?(clock|weather|date))?$").find(lower) ?: return null
+        val item = m.groupValues[1]
+        val pos = m.groupValues[2]
+        val other = m.groupValues[3]
+        val cur = Prefs.order(c).toMutableList()
+        if (item !in cur) return Helper.Result("The $item is not in the top row now, so I cannot reorder it.", false, "")
+        cur.remove(item)
+        when (pos) {
+            "first", "start" -> cur.add(0, item)
+            "last", "end" -> cur.add(item)
+            else -> {
+                val at = cur.indexOf(other)
+                if (other.isEmpty() || at < 0) return Helper.Result("Before or after which one? For example: \"move the $item before the clock\".", false, "")
+                cur.add(if (pos == "after") at + 1 else at, item)
+            }
+        }
+        Prefs.setOrder(c, cur)
+        redraw(c)
+        return Helper.Result("Top row order: ${cur.joinToString(", ")}.", true, "")
+    }
+
+    private fun blockOf(s: String): String? {
+        if (Regex("[0-9]").containsMatchIn(s)) return null
+        return when {
+            s.contains("top row") -> "top"
+            s.contains("fast dial") || s.contains("fast-dial") || s.contains("dials") || s.trim().removePrefix("the ").trim() == "dial" -> "dial"
+            s.contains("shortcut") -> "quick"
+            s.contains("inbox row") || s.contains("inbox line") || s.contains("buttons row") -> "head"
+            else -> null
+        }
+    }
+
+    private val BLOCK_LABEL = mapOf("top" to "top row", "dial" to "fast dial", "quick" to "shortcuts row", "head" to "inbox row")
+
+    /** The sections of the widget: "put the shortcuts above the fast dial", "make the fast dial section bigger", "fast dial section 120". */
+    private fun blocks(c: Context, lower: String, t: List<String>): Helper.Result? {
+        val mv = Regex("^(?:please\\s+)?(?:put|move|place|set)\\s+(?:the\\s+)?(.+?)\\s+(above|before|over|below|under|after|beneath)\\s+(?:the\\s+)?(.+)$").find(lower)
+        if (mv != null) {
+            val a = blockOf(mv.groupValues[1].replace(" row", " row")) ?: return null
+            val b = blockOf(mv.groupValues[3]) ?: return null
+            if (a == b) return null
+            val cur = Prefs.blockOrder(c).toMutableList()
+            cur.remove(a)
+            val at = cur.indexOf(b)
+            val after = mv.groupValues[2] in setOf("below", "under", "after", "beneath")
+            cur.add(if (after) at + 1 else at, a)
+            Prefs.setBlockOrder(c, cur)
+            redraw(c)
+            return Helper.Result("Widget sections: ${cur.joinToString(", ") { BLOCK_LABEL[it] ?: it }}.", true, "")
+        }
+        if (t.none { it in setOf("section", "block", "whole") }) return null
+        val key = blockOf(lower) ?: return null
+        val cur = Prefs.blockScale(c, key)
+        val num = number(lower)
+        val v = when {
+            t.any { it in setOf("reset", "normal", "default") } -> 100
+            num != null -> num
+            t.any { it in UP_WORDS } -> cur + 20
+            t.any { it in DOWN_WORDS } -> cur - 20
+            else -> return null
+        }.coerceIn(50, 200)
+        Prefs.setBlockScale(c, key, v)
+        redraw(c)
+        return Helper.Result("The ${BLOCK_LABEL[key]} section is now $v% (50 to 200).", true, "")
+    }
+
+    /** "snooze for 2 hours", "snooze 30 minutes", "snooze until 8pm", "cancel the snooze". */
+    private fun snooze(c: Context, lower: String, t: List<String>): Helper.Result? {
+        if (!t.contains("snooze") && !t.contains("snoozed")) return null
+        if (t.any { it in setOf("button", "buttons", "chat", "message", "mute", "move", "hide", "show", "top") }) return null
+        if (t.any { it in setOf("cancel", "stop", "end", "wake", "off", "unsnooze", "disable") }) {
+            Prefs.setSnoozeUntil(c, 0L); Extras.tick(c); redraw(c)
+            return Helper.Result("Snooze is off. The widget shows your messages again.", true, "")
+        }
+        val until: Long
+        val text: String
+        val untilM = Regex("until\\s+(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?").find(lower)
+        val durM = Regex("(\\d+(?:\\.\\d+)?)\\s*(min|mins|minute|minutes|m|h|hr|hrs|hour|hours)\\b").find(lower)
+        when {
+            untilM != null -> {
+                var h = untilM.groupValues[1].toInt()
+                val mi = untilM.groupValues[2].ifEmpty { "0" }.toInt()
+                val ap = untilM.groupValues[3]
+                if (ap == "pm" && h < 12) h += 12
+                if (ap == "am" && h == 12) h = 0
+                if (h > 23 || mi > 59) return Helper.Result("I did not understand that time. Try \"snooze until 8pm\".", false, "")
+                until = Extras.nextAt(h * 60 + mi)
+                text = "until " + Extras.fmtTime(until)
+            }
+            durM != null -> {
+                val n = durM.groupValues[1].toDouble()
+                val mins = if (durM.groupValues[2].startsWith("h")) n * 60 else n
+                if (mins <= 0 || mins > 24 * 60) return Helper.Result("Snooze can be 1 minute to 24 hours.", false, "")
+                until = System.currentTimeMillis() + (mins * 60000).toLong()
+                text = "for " + (if (mins >= 60) "%.1f hours".format(mins / 60).replace(".0 ", " ") else "${mins.toInt()} minutes")
+            }
+            lower.contains("half an hour") || lower.contains("half hour") -> { until = System.currentTimeMillis() + 30 * 60000L; text = "for 30 minutes" }
+            lower.contains("an hour") || lower.contains("one hour") -> { until = System.currentTimeMillis() + 60 * 60000L; text = "for 1 hour" }
+            lower.contains("tomorrow") -> { until = Extras.nextAt(7 * 60); text = "until " + Extras.fmtTime(until) }
+            else -> return Helper.Result("For how long? For example: \"snooze for 2 hours\", \"snooze 30 minutes\", \"snooze until 8pm\".", false, "")
+        }
+        Prefs.setSnoozeUntil(c, until); Extras.tick(c); redraw(c)
+        return Helper.Result("The widget is snoozed $text. Your messages stay in the panel. Say \"cancel snooze\" to stop it.", true, "")
+    }
+
+    /** "tile border dashed", "message borders dotted", "border style solid". */
+    private fun tileBorder(c: Context, t: List<String>): Helper.Result? {
+        if (t.none { it == "border" || it == "borders" }) return null
+        val style = when {
+            t.contains("solid") -> 0
+            t.contains("dashed") || t.contains("dash") -> 1
+            t.contains("dotted") || t.contains("dots") || t.contains("dot") -> 2
+            else -> return null
+        }
+        if (t.any { it in setOf("panel", "widget") }) return null
+        Prefs.setTileBorderStyle(c, style)
+        redraw(c)
+        return Helper.Result("Tile border style: ${listOf("solid", "dashed", "dotted")[style]}. It shows when the tile borders are on.", true, "")
+    }
+
+    /** Resets that are safe to say (clear recent places, button counts) and the two that need a confirm (arrangement, free layout). */
+    private fun resets(c: Context, lower: String, t: List<String>): Helper.Result? {
+        val clearWord = t.any { it in setOf("clear", "remove", "forget", "delete", "erase", "empty", "reset") }
+        if (!clearWord) return null
+        if (t.any { it == "recent" || it == "recents" } && t.any { it in setOf("places", "place", "destinations", "searches", "history") }) {
+            Prefs.clearRecents(c)
+            return Helper.Result("Recent places in Where to? are cleared.", true, "")
+        }
+        if (t.contains("reset") && (t.contains("counts") || t.contains("uses") || t.contains("usage")) && (t.contains("button") || t.contains("buttons"))) {
+            Prefs.resetBtnUses(c)
+            redraw(c)
+            return Helper.Result("The button use counts are reset (\"Sort card buttons by use\" starts again).", true, "")
+        }
+        if (t.contains("reset") && (t.contains("arrangement") || (t.contains("arrange") && !t.contains("free")))) {
+            pendingKind = "arrange"; pendingAt = System.currentTimeMillis(); resetAskedAt = 0L
+            return Helper.Result("This puts the row order, section order and item sizes back to the default. Say \"confirm reset arrangement\" within two minutes to do it.", false, "")
+        }
+        if (t.contains("reset") && t.contains("free") && (t.contains("layout") || t.contains("placement") || t.contains("places"))) {
+            pendingKind = "free"; pendingAt = System.currentTimeMillis(); resetAskedAt = 0L
+            return Helper.Result("This switches the free layout off and forgets every moved place. Say \"confirm reset free layout\" within two minutes to do it.", false, "")
+        }
+        return null
+    }
+
+    /** "merge the clock and weather", "merge clock weather and date", "unmerge", "stop merging". */
+    private fun mergeItems(c: Context, t: List<String>): Helper.Result? {
+        if (t.any { it in setOf("side", "horizontal", "horizontally", "gap", "colour", "color", "size", "text", "pill", "vertical", "stacked") }) return null
+        val mentions = t.any { it.startsWith("merg") || it == "unmerge" || it == "unmerged" }
+        val unWord = t.any { it in setOf("unmerge", "unmerged", "split", "separate", "separated") } || (t.contains("stop") && mentions)
+        if (unWord && (mentions || t.any { it in setOf("clock", "weather", "date") })) {
+            Prefs.setMerged(c, emptySet())
+            redraw(c)
+            return Helper.Result("The clock, weather and date are separate circles again.", true, "")
+        }
+        if (t.none { it == "merge" || it == "combine" || it == "join" }) return null
+        val items = t.filter { it in setOf("clock", "weather", "date") }.distinct()
+        if (items.size < 2) return Helper.Result("Which ones? For example: \"merge the clock and weather\".", false, "")
+        Prefs.setMerged(c, items.toSet())
+        redraw(c)
+        return Helper.Result("${items.joinToString(" and ")} are now one merged shape. Say \"unmerge\" to split them.", true, "")
+    }
+
+    /** "back up my settings": a file you can copy off the phone. Restoring replaces everything, so it stays in Settings > Backup & restore. */
+    private fun backupFile(c: Context, t: List<String>): Helper.Result? {
+        val about = t.any { it in setOf("settings", "widget", "everything", "setup", "look", "layout") } || t.contains("backup")
+        val back = t.contains("backup") || (t.contains("back") && t.contains("up")) || t.contains("export")
+        if (back && about && !t.any { it in setOf("restore", "import", "load") }) {
+            return try {
+                val dir = c.getExternalFilesDir(null) ?: c.filesDir
+                val f = java.io.File(dir, "NotifTiles-backup.json")
+                f.writeText(Backup.export(c))
+                Helper.Result("Backup saved: ${f.absolutePath}. Copy it somewhere safe. It is replaced each time.", false, "")
+            } catch (e: Exception) {
+                Helper.Result("I could not write the backup file here. Use Settings > Backup & restore.", false, "backup")
+            }
+        }
+        if (t.any { it in setOf("restore", "import") } && (t.contains("backup") || t.contains("settings"))) {
+            return Helper.Result("Restoring replaces every setting, so it is done by hand: Settings > Backup & restore.", false, "backup")
+        }
+        return null
+    }
+
+    /** "add a pinned pic", "add an activity shortcut", "add a link shortcut": opens the same choice list as the + circle. */
+    private fun plusDialog(c: Context, t: List<String>): Helper.Result? {
+        if (t.none { it in setOf("add", "new", "create", "make") }) return null
+        if (t.any { it in setOf("background", "bg", "hexagon", "dial", "dials", "note", "page", "size", "colour", "color") }) return null
+        val kind = when {
+            t.contains("pinned") || (t.contains("pic") && t.none { it == "picture" }) -> "a pinned pic"
+            t.contains("activity") || t.contains("screen") -> "an activity (a screen inside an app)"
+            t.contains("link") -> "your own link"
+            else -> return null
+        }
+        val max = Prefs.QUICK_SLOTS
+        val i = (0 until max).firstOrNull { Prefs.quick(c, it) == null }
+            ?: return Helper.Result("All $max shortcut slots are full. Remove one first, for example: remove shortcut 3.", false, "")
+        if (!Prefs.quickOn(c)) Prefs.setQuickOn(c, true)
+        redraw(c)
+        return Helper.Result("Opening the shortcut list for slot ${i + 1}. Choose ${kind} there.", false, "", openSlot = "quick:$i")
+    }
+
+    /** Dragging needs a finger. Say so instead of doing nothing. */
+    private fun dragHint(t: List<String>): Helper.Result? {
+        val place = t.any { it in setOf("drag", "corner", "centre", "center", "middle", "pixels", "pixel") }   // left / right / up / down nudges belong to the layout helper
+        val move = t.any { it in setOf("drag", "move", "place", "put") }
+        val item = t.any { it in ITEM_NAMES || it in setOf("dial", "shortcut", "shortcuts", "circle", "item", "tile") }
+        if (!place || !move || !item) return null
+        return Helper.Result("Exact places need your finger: Pencil > Move, then drag. By sentence I can: \"put the date first\" (top row), \"put the shortcuts above the fast dial\" (sections), \"tidy the spaces between rows\".", false, "")
+    }
+
     /** Handles a sentence that adds, changes, removes or tidies. Returns null when the sentence is not one of those. */
     fun handle(c: Context, input: String, intent: String? = null): Helper.Result? {
         val w = words(input)
         if (w.isEmpty()) return null
+        shortcutBackground(c, input)?.let { return it }
+        more(c, input)?.let { return it }
         pencil(c, input)?.let { return it }
         extras(c, input)?.let { return it }
         val isNote = w.contains("note") || w.contains("notes")
