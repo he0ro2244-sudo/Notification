@@ -43,6 +43,9 @@ object LayoutHelper {
 
     private fun cap(s: String): String = s.replaceFirstChar { it.uppercase() }
 
+    /** The key the widget and Arrange & resize use for an item (the Where to? box is w_where). */
+    private fun widgetKey(item: String): String = if (item == "maps") "w_where" else "w_$item"
+
     /** The value to save: the number said, or the current value moved one step up or down, kept inside the range. */
     private fun pick(n: Int?, current: Int, up: Boolean, down: Boolean, min: Int, max: Int, small: Int): Int = when {
         n != null -> n.coerceIn(min, max)
@@ -157,26 +160,35 @@ object LayoutHelper {
         // Show or hide an item
         if (words.contains("hide") || words.contains("show")) {
             val on = words.contains("show")
-            if (item in TOP_ITEMS) Prefs.setShow(c, item, on) else Prefs.setShowItem(c, item, on)
+            Prefs.setItemOn(c, item, on)   // the same switch Arrange & resize uses (top items, Inbox-row items and the pencil)
             redraw(c)
             return Helper.Result("${cap(item)} is now ${if (on) "shown" else "hidden"}.", true, "")
         }
 
-        // Size of one item (a percentage, 50 to 250)
+        // Size of one item (a percentage, 50 to 250). Saved under the keys the widget reads (w_clock, w_mic ...).
         if (up || down || words.any { it in setOf("width", "wider", "narrower", "height", "taller", "shorter", "wide", "tall", "bigger", "smaller") }) {
+            val k = widgetKey(item)
             val wide = words.any { it == "width" || it == "wider" || it == "narrower" || it == "wide" }
             val tall = words.any { it == "height" || it == "taller" || it == "shorter" || it == "tall" }
-            val both = !wide && !tall
-            val parts = ArrayList<String>()
-            if (wide || both) {
-                val v = pick(n, Prefs.itemW(c, item), up, down, 50, 250, 10)
-                Prefs.setItemW(c, item, v)
-                parts.add("width $v%")
+            val hasShape = item == "clock" || item == "weather" || item == "date"
+            if ((wide && !hasShape) || (tall && !hasShape && item != "maps")) {
+                return Helper.Result("${cap(item)} has no shape of its own, so only its size can change. Say \"make the $item bigger\".", false, "")
             }
-            if (tall || both) {
-                val v = pick(n, Prefs.itemH(c, item), up, down, 50, 250, 10)
-                Prefs.setItemH(c, item, v)
-                parts.add("height $v%")
+            val parts = ArrayList<String>()
+            if (wide) {
+                val v = pick(n, Prefs.itemW(c, k), up, down, 50, 250, 10)
+                Prefs.setItemW(c, k, v)
+                parts.add("shape width $v%")
+            }
+            if (tall) {
+                val v = pick(n, Prefs.itemH(c, k), up, down, 50, 250, 10)
+                Prefs.setItemH(c, k, v)
+                parts.add("shape height $v%")
+            }
+            if (!wide && !tall) {
+                val v = pick(n, Prefs.itemScale(c, k), up, down, 50, 250, 10)
+                Prefs.setItemScale(c, k, v)
+                parts.add("size $v%")
             }
             redraw(c)
             return Helper.Result("${cap(item)}: ${parts.joinToString(", ")}.", true, "")

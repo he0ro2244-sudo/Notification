@@ -126,7 +126,7 @@ Choose up to 5 contacts. Each circle has its own background and text colour. Wit
 The **+ (Add) circles** of empty places can be hidden with **Show the + (Add) circles for empty fast-dial places**. Add and change contacts from this section when they are hidden.
 
 ### Shortcuts row
-A second row of circles. Each one opens an app, one screen (activity) inside an app, or a shortcut an app offers. Tap the Add circle on the widget or use Pick in settings. **Pinned pic**: choose a picture; the circle shows a small copy and pressing it opens the picture full screen (tap to close, pinch to zoom). Not available on an app's own card. Size, colour, shape and names follow the fast-dial settings. **Show the + (Add) circle in the shortcuts row** hides the Add circle; use Pick in this section to add shortcuts then.
+A second row of circles. Each one opens an app, one screen (activity) inside an app, or a shortcut an app offers. Tap the Add circle on the widget or use Pick in settings. **Pinned pic**: choose a picture; the circle shows a small copy and pressing it opens the picture full screen (tap to close, pinch to zoom). Not available on an app's own card. Size, colour, shape and names follow the fast-dial settings. **Show the + (Add) circle in the shortcuts row** hides the Add circle; use Pick in this section to add shortcuts then. **No bg / Show bg** (next to each shortcut in Settings) removes or brings back the shape (hexagon, circle...) behind that one shortcut so only its icon, picture or emoji shows; the helper does it too: "remove the pic shortcut background".
 
 ## 7. MESSAGES
 ### Pages, shortcuts & grouping
@@ -268,6 +268,22 @@ In the HELPER box at the top of Settings, type or say a sentence. Everything it 
 - **Quick note**: *add a note buy milk*.
 - **Any setting by its name** (79 of them, all in the panel and widget): *dial size 50*, *text size bigger*, *turn the panel border off*, *make the accent red*, *panel background colour black*, *widget background colour #224466*, *make the widget more transparent*. Numbers stay inside the Settings slider's range. Colours take a name, a #RRGGBB code or *default*.
 - The helper's offline model is bigger (about 6.5 MB) and fixes spelling before it reads you. If it is not sure it does nothing and the Settings search takes over. Fast-dial and shortcut changes are not part of Undo.
+
+## Helper controls the rows (1.1.95)
+The widget has a top row (clock, weather, date, Where to?) and an Inbox row (title, count, mic, + Note, Clear all, pencil, gear). The helper can move any item between them: *move the mic to the top row*, *put the mic and + note in the top row*, *move the clock to the inbox row first*, *put the mic in the top row after the date*, *put the mic back in its row*, *what is in the top row*, *reset the rows*. In the free layout items are not in rows; use *turn the free layout off* first. *make the clock wider*, *make the mic bigger* and *hide the title* now change the widget (before 1.1.95 they saved the change under a name the widget did not read).
+
+## Helper does more (1.1.94)
+These are the things Settings and the pencil menu could do that the helper could not. Everything can still be done by hand.
+- **One item's size**: *dial 2 size 150*, *make shortcut 3 wider*, *make the clock taller*, *mic size 120 item only* (50 to 250%). With "Same size for every item in this row" on, the whole row follows. *make dial 2 bigger* now changes only dial 2; *dial size 50* still changes all dials.
+- **One app's tile colour**: *make WhatsApp tiles red*, *Gmail tile colour #224466*, *WhatsApp tiles colour auto*.
+- **Mute one chat**: *mute chat Ali*, *unmute chat Ali* (only chats that have a message now, or are already muted, are known).
+- **Order**: *move WhatsApp to the top*, *move Gmail after WhatsApp* (tile order becomes My own order); *put the date first* (clock, weather, date); *put the shortcuts above the fast dial*, *make the fast dial section bigger* (widget sections, 50 to 200%).
+- **Snooze**: *snooze for 2 hours*, *snooze until 8pm*, *cancel snooze*.
+- **Looks**: *tile border dashed* (solid, dotted), *merge the clock and weather*, *unmerge*.
+- **Resets**: *clear recent places* and *reset button counts* run at once; *reset arrangement* and *reset free layout* need *confirm reset arrangement* / *confirm reset free layout* within two minutes.
+- **The + list**: *add a pinned pic*, *add an activity shortcut*, *add a link shortcut* open the same list as the + circle.
+- **Backup**: *back up my settings* saves NotifTiles-backup.json in the app's folder. Restoring stays in Settings > Backup & restore because it replaces everything.
+- **Dragging** exact places still needs your finger (Pencil > Move); the helper says so.
 
 ## Helper understands more (1.1.81)
 The helper now puts what you say into plainer words before it reads it, so more sentences work. Everything that worked before is the same.

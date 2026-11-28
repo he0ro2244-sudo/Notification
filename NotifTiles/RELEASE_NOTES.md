@@ -1,5 +1,42 @@
 # Release notes
 
+## 1.1.95
+Everything below is added or fixed; nothing old was removed.
+- **Rows: which item sits in which row.** The helper moves items between the top row (clock, weather, date, Where to?) and the Inbox row (title, count, mic, + Note, Clear all, pencil, gear), the same as the row lists in Arrange the widget.
+  - Several at once: *"put the mic and + note in the top row"*.
+  - Where in the row: *"move the clock to the inbox row first"*, *"put the mic in the top row after the date"*, *"put the date in the inbox row before the title"*.
+  - Back to normal: *"put the mic back in its row"*, *"reset the rows"* (every item back in its usual row; nothing else is reset).
+  - See them: *"what is in the top row"*, *"show the rows"*.
+  - Single moves such as *"move the mic to the top row"* already worked; they now also keep the place you ask for. In the free layout items are not in rows, so the helper says so and tells you what to do.
+- **Fixed: item size and show / hide by sentence did nothing on the widget.** *"make the clock wider"*, *"make the mic bigger"*, *"hide the title"* saved the change under a name the widget does not read (clock instead of w_clock), so nothing moved. They now use the same keys as Arrange & resize. *"make the mic bigger"* changes the item's Size (text and shape); *"wider"* and *"taller"* change the shape only, for the clock, weather and date (the Where to? box can be made taller); other items say they have no shape of their own.
+- **Fixed:** *"move the clock left"* (free layout nudge) was not blocked by the new drag message in 1.1.94; the message now appears only for *drag*, *corner*, *centre*, *middle* and *pixels*.
+- **Correction to 1.1.94:** merge / unmerge sentences and moving one item to the top or bottom row already existed in the layout helper. The 1.1.94 versions of merge now work the same way.
+
+## 1.1.94
+Everything below is added; nothing old was removed or changed. These are the things the Settings screen and the pencil menu could do that the helper could not. Everything can still be done by hand on the normal screens.
+- **Size of one item.** *"dial 2 size 150"*, *"make shortcut 3 wider"*, *"make the clock taller"*, *"mic size 120 item only"*, *"reset dial 2 size"*. This is the per-item Size / Shape width / Shape height of Arrange & resize (50 to 250%). When "Same size for every item in this row" is on, the whole row follows, as it does by hand. A circle number is needed for dials and shortcuts. Note: *"make dial 2 bigger"* now changes only dial 2 (before, it changed the size of all dials; *"dial size 50"* still does that).
+- **Colour of one app's tiles.** *"make WhatsApp tiles red"*, *"Gmail tile colour #224466"*, *"WhatsApp tiles colour auto"* (back to automatic).
+- **Mute one chat.** *"mute chat Ali"*, *"unmute chat Ali"*. Only chats that have a message right now (or are already muted) are known.
+- **Order of the apps.** *"move WhatsApp to the top"*, *"put Gmail last"*, *"move Gmail after WhatsApp"*. It switches the tile order to My own order; pinned apps still come first.
+- **Order of the clock, weather and date.** *"put the date first"*, *"move the weather after the date"*.
+- **Sections of the widget.** *"put the shortcuts above the fast dial"*, *"make the fast dial section bigger"*, *"top row section 120"* (50 to 200%).
+- **Snooze.** *"snooze for 2 hours"*, *"snooze 30 minutes"*, *"snooze until 8pm"*, *"cancel snooze"*.
+- **Tile border style.** *"tile border dashed"* / *dotted* / *solid*.
+- **Merge.** *"merge the clock and weather"*, *"merge clock weather and date"*, *"unmerge"*.
+- **Resets.** *"clear recent places"* and *"reset button counts"* run at once. *"reset arrangement"* and *"reset free layout"* ask you to say *"confirm reset arrangement"* / *"confirm reset free layout"* within two minutes.
+- **The + choice list.** *"add a pinned pic"*, *"add an activity shortcut"*, *"add a link shortcut"* open the same list as the + circle, for the first empty shortcut slot.
+- **Backup file.** *"back up my settings"* saves NotifTiles-backup.json in the app's folder on the phone. Restoring replaces everything, so it stays in Settings > Backup & restore (the helper tells you).
+- **Dragging.** Exact places still need your finger (Pencil > Move). If you ask the helper to drag or place something, it now says so and lists what it can do instead of staying silent.
+- Help (say *"help"*) lists all of this.
+
+## 1.1.93
+Everything below is added; nothing old was removed or changed. (1.1.92 only changed the version; this one does the real work.)
+- **Remove the shape (hexagon) behind a shortcut.** Each shortcut circle can now be shown with no background shape, so only its icon, picture or emoji stays (the key on the Pic shortcut, for example). The tap area and size stay the same, and every other shortcut keeps its shape.
+  - Settings > Shortcuts row: each filled shortcut has a **No bg** button (it becomes **Show bg** to bring the shape back).
+  - Settings > Shortcuts row > Pic shortcut > **Icon**: new choice *Remove the shape (hexagon) behind it* / *Show the shape behind it again*.
+  - The helper: *"remove the pic shortcut background"*, *"no background on shortcut 2"*, *"remove the hexagon from the shortcuts"* (all of them), *"bring back the pic shortcut background"*. Sentences about the widget, panel or fast-dial background work as before.
+- Not changed: the shape chosen in Sizes & shape and the colours still apply to every shortcut that keeps its background.
+
 ## 1.1.88
 Everything below is added; nothing old was removed or changed.
 - **The helper fixes spelling mistakes in the whole sentence.** When the helper does not understand a sentence, it tries again with each word it does not know changed to its one clearly closest known word (a setting name on the screen, or the helper's own words). Sentences it already understands are not changed. Known words are never changed, and a word with two equally close matches is left as typed. Short typos such as *"siz"* are fixed only against setting words, so ordinary words are not changed.

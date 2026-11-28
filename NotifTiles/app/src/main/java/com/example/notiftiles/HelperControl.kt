@@ -213,6 +213,22 @@ My pages
 Pictures
   "remove the widget picture", "change the panel picture" (opens the picker)
 
+More (v1.1.94)
+  Per item: "dial 2 size 150", "make shortcut 3 wider", "make the clock taller", "mic size 120 item only"
+  Per app: "make WhatsApp tiles red", "Gmail tile colour #224466", "WhatsApp tiles colour auto"
+  One chat: "mute chat Ali", "unmute chat Ali"
+  Order: "move WhatsApp to the top", "move Gmail after WhatsApp", "put the date first",
+  "put the shortcuts above the fast dial", "make the fast dial section bigger"
+  Snooze: "snooze for 2 hours", "snooze until 8pm", "cancel snooze"
+  Looks: "tile border dashed", "merge the clock and weather", "unmerge", "remove the pic shortcut background"
+  Rows (which item sits where): "move the mic to the top row", "put the mic and + note in the top row",
+  "move the clock to the inbox row first", "put the mic in the top row after the date", "put the mic back in its row",
+  "what is in the top row", "reset the rows"
+  Resets: "clear recent places", "reset button counts", "reset arrangement" (then "confirm reset arrangement"),
+  "reset free layout" (then "confirm reset free layout")
+  Shortcuts: "add a pinned pic", "add an activity shortcut", "add a link shortcut" (opens the choice list)
+  Backup: "back up my settings" (saves a file; restoring stays in Settings > Backup & restore)
+
 Animations
   "close animation fade", "turn off the mic animation"
 

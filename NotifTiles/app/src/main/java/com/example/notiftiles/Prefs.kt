@@ -121,7 +121,10 @@ object Prefs {
     fun removeAppShortcut(c: Context, pkg: String, i: Int) =
         putAppShortcuts(c, pkg, appShortcuts(c, pkg).filterIndexed { k, _ -> k != i })
 
-    fun clearQuick(c: Context, i: Int) = sp(c).edit().remove("quick_$i").remove("look_emoji_qpic$i").apply()
+    fun clearQuick(c: Context, i: Int) = sp(c).edit().remove("quick_$i").remove("look_emoji_qpic$i").remove("quick_nobg_$i").apply()
+    /** A shortcut circle with no shape behind it (just the icon / picture / emoji). Off = the shape is drawn as before. */
+    fun quickNoBg(c: Context, i: Int): Boolean = sp(c).getBoolean("quick_nobg_$i", false)
+    fun setQuickNoBg(c: Context, i: Int, v: Boolean) { sp(c).edit().putBoolean("quick_nobg_$i", v).apply() }
     /** Emoji shown in the circle of a pinned-picture shortcut (empty = show the picture itself). Tapping still opens the picture. */
     fun quickPicEmoji(c: Context, i: Int): String = emojiOf(c, "qpic$i")
 
