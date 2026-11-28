@@ -1,5 +1,8 @@
 # Release notes
 
+## 1.1.103
+- **Removed the word "Note" next to the pen when you write a note.** While you type a note, the Notes button on the widget showed the writing pen and the blue word "Note". It now shows only the pen. Nothing else changed.
+
 ## 1.1.102
 - **Fixed the red X on the release build.** The smaller release build (`assembleRelease`) failed after the language model was added, because the code shrinker (R8) did not work with the model library. Shrinking is now off for the release build, so it builds like the debug one. The app itself is unchanged from 1.1.101.
 

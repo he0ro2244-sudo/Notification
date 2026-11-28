@@ -537,7 +537,7 @@ class TilesWidget : AppWidgetProvider() {
                 if (Prefs.showItem(ctx, "w_note")) {
                     val base = Prefs.emojiFor(ctx, "note", noMsg)
                     val e = if (ev.f < 0) base else Alive.writePose(base, ev.f)
-                    txt(rv, ctx, R.id.wnote, if (e.isEmpty()) "+ Note" else "$e Note", 13f * hsc * isc(ctx, "w_note") * psc(ctx, "note"), true)
+                    txt(rv, ctx, R.id.wnote, if (e.isEmpty()) "+ Note" else e, 13f * hsc * isc(ctx, "w_note") * psc(ctx, "note"), true)
                 }
             }
             // Clear all: the broom sweeps
