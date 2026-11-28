@@ -71,6 +71,41 @@ object LayoutHelper {
             return Helper.Result("The top items are separate again.", true, "")
         }
 
+        // "increase merged widget size horizontally": "merged" here names the merged shape (the spell-corrector would
+        // turn it into the command "merge"), so a size / width / height sentence changes the shape instead of merging.
+        val rawWords = input.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
+        if (rawWords.contains("merged") || rawWords.contains("mergedshape")) {
+            val wide = rawWords.any { it == "width" || it == "wide" || it == "wider" || it == "narrower" || it.startsWith("horiz") }
+            val tall = rawWords.any { it == "height" || it == "tall" || it == "taller" || it == "shorter" || it.startsWith("vert") }
+            val upM = up || rawWords.any { it in setOf("increase", "bigger", "larger", "wider", "taller", "grow", "enlarge", "more") }
+            val downM = down || rawWords.any { it in setOf("decrease", "reduce", "smaller", "narrower", "shorter", "shrink", "less") }
+            val sizeTalk = wide || tall || upM || downM || rawWords.contains("size") || n != null
+            if (sizeTalk) {
+                val k = "w_merge"
+                if (n == null && !upM && !downM) {
+                    return Helper.Result("How much? For example: \"merged width 150\" or \"make the merged shape wider\" (50 to 250, 100 = as designed).", false, "")
+                }
+                val parts = ArrayList<String>()
+                if (wide) {
+                    val v = pick(n, Prefs.itemW(c, k), upM, downM, 50, 250, 20)
+                    Prefs.setItemW(c, k, v)
+                    parts.add("shape width $v%")
+                }
+                if (tall) {
+                    val v = pick(n, Prefs.itemH(c, k), upM, downM, 50, 250, 20)
+                    Prefs.setItemH(c, k, v)
+                    parts.add("shape height $v%")
+                }
+                if (!wide && !tall) {
+                    val v = pick(n, Prefs.itemScale(c, k), upM, downM, 50, 250, 20)
+                    Prefs.setItemScale(c, k, v)
+                    parts.add("size $v%")
+                }
+                redraw(c)
+                return Helper.Result("Merged shape: ${parts.joinToString(", ")}.", true, "")
+            }
+        }
+
         // Merge two or more of clock, weather and date
         if (words.contains("merge") || words.contains("combine")) {
             val parts = words.mapNotNull { itemWord(it) }.filter { it in MERGEABLE }.distinct()
