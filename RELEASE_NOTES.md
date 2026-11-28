@@ -1,5 +1,8 @@
 # Release notes
 
+## 1.1.102
+- **Fixed the red X on the release build.** The smaller release build (`assembleRelease`) failed after the language model was added, because the code shrinker (R8) did not work with the model library. Shrinking is now off for the release build, so it builds like the debug one. The app itself is unchanged from 1.1.101.
+
 ## 1.1.101
 - **The helper can now use an offline language model for sentences the rules do not understand.** Say it your own way ("make the date fatter", "I can barely read the words") and the model rewrites it as one short command in the helper's own words, which then runs through the same rules as anything you type.
   - It only runs when everything else gave up, so every sentence that worked before behaves exactly the same and stays instant.

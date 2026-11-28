@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.notiftiles"
         minSdk = 31
         targetSdk = 34
-        versionCode = 221
-        versionName = "1.1.101"
+        versionCode = 222
+        versionName = "1.1.102"
         // The language model's native libraries come for 64-bit phones only (every phone from the last years); this keeps the APK smaller
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -32,8 +32,9 @@ android {
     // A smaller, faster build signed with the same key, so it installs over the debug one
     buildTypes {
         getByName("release") {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // Code shrinking (R8) is off: it failed with the language-model library, and the library's own native files are most of the size anyway
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("debug")
         }
