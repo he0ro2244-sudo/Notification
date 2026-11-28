@@ -7,7 +7,7 @@ SPEC entries call Prefs.<name>(c) / Prefs.set<Name>(c, v). EXTRA entries give th
 (for settings that live in another object, such as Weather or SettingsTheme) and families made from key lists
 (text size per part, colour per part, shows and hides) so each part of the screen gets its own setting.
 The key lists below are copied from Prefs.kt: keep them in step when a part is added there."""
-import os, sys
+import os, re, sys
 
 # (Prefs name, kind, min, max, step, "Label shown to the person", [phrases], [phrases where "more" means less, e.g. transparent])
 SPEC = [
@@ -132,8 +132,6 @@ SHOW_ITEMS = [
     ("p_text", "Panel tiles: message text"),
 ]
 HIDE_EMPTY_PARTS = [("title", "Inbox title"), ("mic", "Mic icon"), ("note", "+ Note"), ("clear", "Clear all / Read all")]
-SHAPE_CHOICES = ["Round", "Rounded square", "Square", "Teardrop", "Leaf", "Diamond", "Hexagon"]
-STAMP_CHOICES = ["Smart", "Date + time", "Time only", "None"]
 
 def clean(label):
     """'Widget: Inbox title' -> 'inbox title' (what a person would say)."""
@@ -155,7 +153,7 @@ def extra_entries():
         "Weather.showUpdated(c)", "Weather.setShowUpdated(c, v)")
     add("showUpdTime", "b", 0, 0, 0, "Updated line: show the time", ["updated line time", "time in updated line", "updated line clock"],
         "Weather.showUpdTime(c)", "Weather.setShowUpdTime(c, v)")
-    add("showUpdSource", "b", 0, 0, 0, "Updated line: show the source", ["updated line source", "weather source", "updated source"],
+    add("showUpdSource", "b", 0, 0, 0, "Updated line: show the source", ["updated line source", "updated source"],
         "Weather.showUpdSource(c)", "Weather.setShowUpdSource(c, v)")
     add("showUpdNote", "b", 0, 0, 0, "Updated line: show the \"to match phone\" note", ["match phone note", "phone match note", "to match phone"],
         "Weather.showUpdNote(c)", "Weather.setShowUpdNote(c, v)")
@@ -187,24 +185,25 @@ def extra_entries():
         ("sCard", "Settings section bars and search box colour", ["settings section color", "settings bars color", "settings search color"], "SettingsTheme.cardOwn(c)", "SettingsTheme.setCard(c, v)"),
     ]:
         add(key, "c", 0, 0, 0, label, phrases, g, s)
-    # --- shape and stamp: choices by name
-    add("shape", "h", 0, len(SHAPE_CHOICES) - 1, 1, "Shape of the circles and boxes", ["circle shape", "shape of circles", "box shape", "shape"],
-        "Prefs.shape(c)", "Prefs.setShape(c, v)", choices=SHAPE_CHOICES)
-    add("stampStyle", "h", 0, 3, 1, "Message time stamp", ["time stamp", "message time", "time style", "time stamp style"],
-        "Prefs.stampStyle(c)", "Prefs.setStampStyle(c, v)", choices=STAMP_CHOICES)
     # --- wording: typed text
     add("emptyText", "t", 0, 0, 0, "Message when nothing is new", ["nothing new wording", "empty wording", "empty message wording", "wording when empty"],
         "Prefs.emptyText(c)", "Prefs.setEmptyText(c, v)")
     add("updatedLabel", "t", 0, 0, 0, "Update word (before the time)", ["update word", "updated word", "word before the time"],
         "Prefs.updatedLabel(c)", "Prefs.setUpdatedLabel(c, v)")
     # --- more choices, and pictures' strength per background
-    add("sortMode", "h", 0, 3, 1, "Order of the messages", ["sort order", "sort messages", "sort tiles", "message order"],
-        "Prefs.sortMode(c)", "Prefs.setSortMode(c, v)", choices=["Newest first", "Oldest first", "My own order", "App name A-Z"])
-    add("scrollMode", "h", 0, 2, 1, "How the tiles scroll", ["scroll mode", "scrolling", "page mode"],
-        "Prefs.scrollMode(c)", "Prefs.setScrollMode(c, v)", choices=["Scroll up and down", "Pages", "My pages"])
     for kind, label in [("widget", "Widget"), ("dial", "Fast-dial strip"), ("panel", "Panel")]:
         add("imgAlpha." + kind, "i", 10, 100, 10, label + " picture strength", [kind + " picture strength", kind + " background strength"],
             'Prefs.imgAlpha(c, "%s")' % kind, 'Prefs.setImgAlpha(c, "%s", v)' % kind)
+    for kind, label in [("panel", "Panel"), ("tiles", "Message tiles"), ("widget", "Widget (home screen)")]:
+        add("borderColor." + kind, "c", 0, 0, 0, label + " border colour", [kind + " border color"],
+            'Prefs.borderColorOf(c, "%s")' % kind, 'Prefs.setBorderColorOf(c, "%s", v)' % kind)
+    for i in range(5):
+        add("dialCircle.%d" % i, "c", 0, 0, 0, "Fast-dial circle %d background colour" % (i + 1),
+            ["dial circle %d color" % (i + 1), "dial %d color" % (i + 1), "circle %d color" % (i + 1)],
+            "Prefs.dialCircleOf(c, %d)" % i, "Prefs.setDialCircleOf(c, %d, v)" % i)
+        add("dialText.%d" % i, "c", 0, 0, 0, "Fast-dial circle %d text colour" % (i + 1),
+            ["dial circle %d text color" % (i + 1), "dial %d text color" % (i + 1), "circle %d text color" % (i + 1)],
+            "Prefs.dialTextOf(c, %d)" % i, "Prefs.setDialTextOf(c, %d, v)" % i)
     # --- the panel's live preview shrinking while scrolling (plain saved setting)
     add("previewMini", "b", 0, 0, 0, "Hide the live preview while I scroll down the settings", ["preview while scrolling", "live preview scroll", "preview shrink"],
         'Prefs.store(c).getBoolean("ui_preview_mini", true)', 'Prefs.store(c).edit().putBoolean("ui_preview_mini", v).apply()')
@@ -241,12 +240,109 @@ def normalise(s):
     return dict(id=name, kind=kind, min=mn, max=mx, step=st, label=label, phrases=ph, inverse=inv,
                 get="Prefs.%s(c)" % name, set="Prefs.set%s(c, v)" % cap, choices=[])
 
-ALL = [normalise(s) for s in SPEC] + extra_entries()
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import scan_settings
+
+def words_of(name):
+    return " ".join(re.findall(r"[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])", name)).lower()
+
+def setter_key(expr):
+    m = re.match(r"(\w+)\.(set\w+)\(c(.*)\, v", expr)
+    if not m:
+        return expr
+    lits = re.findall(r'"[^"]*"', m.group(3))
+    return m.group(1) + "." + m.group(2) + "".join(lits)
+
+def auto_entries(hand):
+    """One entry for every control the scanner found on the Settings screen that no hand entry already sets."""
+    covered = {setter_key(e["set"]) for e in hand}
+    out, seen = [], set()
+    for c in scan_settings.scan():
+        if c["status"] != "ok" or not c.get("set"):
+            continue
+        key = setter_key(c["set"])
+        if key in covered or key in seen:
+            continue
+        seen.add(key)
+        fn = re.match(r"set(\w+)", key.split(".")[1]).group(1)
+        ident = fn[0].lower() + fn[1:] + "".join("." + x for x in re.findall(r'"([^"]*)"', key))
+        obj = key.split(".")[0]
+        if obj != "Prefs":
+            ident = obj[0].lower() + obj[1:] + "." + ident
+        label = c["label"]
+        generic = clean(label) in ("date", "mode", "weather mode", "font", "sizes shape", "text size", "weight", "from", "until", "speed", "clock")
+        own = (words_of(fn)).replace("settings theme", "settings screen").replace(" fmt", " format")
+        own = own.replace("settingstheme", "settings screen")
+        if obj not in ("Prefs",) or generic:
+            own = (words_of(obj) if obj not in ("Prefs",) else "") + " " + own
+        if generic:
+            label = " ".join(own.split()).capitalize()
+        phrases = []
+        for ph in ("" if generic else clean(label), own.strip(), (c["section"] and clean(c["section"]) + " " + clean(label)) or ""):
+            if ph and ph not in phrases and not ph.startswith("$"):
+                phrases.append(ph)
+        kind = {"b": "b", "i": "i", "c": "c", "t": "t", "h": "h", "m": "m"}[c["kind"]]
+        opts = c.get("options") or []
+        e = dict(id="auto." + ident, kind=kind, min=c.get("min") or 0, max=c.get("max") or 0, step=1, label=label,
+                 phrases=phrases, inverse=[], get=c["get"], set=c["set"], choices=[o[1] for o in opts],
+                 values=[o[0] for o in opts], extra=c.get("extra") or [], section=c.get("section", ""))
+        if kind == "i":
+            e["min"], e["max"] = c["min"], c["max"]
+            e["step"] = max(1, (c["max"] - c["min"]) // 20) if c["max"] > c["min"] else 1
+        if kind == "m":
+            e["min"], e["max"] = 0, 1439
+        out.append(e)
+    return out
+
+# Extra ways people name the scanned controls (key = the id the generator gives them)
+ALIASES = {
+    "auto.sortMode": ["sort messages", "sort tiles", "sort order", "message order", "order messages"],
+    "auto.scrollMode": ["how tiles scroll", "scroll", "pages or scroll"],
+    "auto.clearMode": ["clear all button", "clear button", "clear all does"],
+    "auto.boldMode": ["bold", "bold text", "font weight", "text weight"],
+    "auto.fontFamily": ["font style", "typeface", "font family"],
+    "auto.textCase": ["capital letters", "uppercase", "lowercase"],
+    "auto.clockFmt": ["clock format", "time format", "24 hour", "12 hour"],
+    "auto.dateFmt": ["date format"],
+    "auto.weather.unit": ["temperature unit", "degrees", "fahrenheit", "celsius", "weather degrees"],
+    "auto.weather.mode": ["weather online", "weather from phone"],
+    "auto.autoNightStart": ["night starts", "night start", "night begins", "dark theme time"],
+    "auto.autoDayStart": ["day starts", "day start", "day begins", "light theme time"],
+    "auto.autoNightTheme": ["night theme", "dark theme"],
+    "auto.autoDayTheme": ["day theme", "light theme"],
+    "auto.settingsTheme.size": ["settings text size", "settings screen text size", "settings letters size"],
+    "auto.settingsTheme.font": ["settings font", "settings screen font"],
+    "auto.settingsTheme.mode": ["settings dark mode", "settings light mode", "settings screen mode"],
+    "auto.travelMode": ["travel mode", "how i travel", "walking", "driving", "cycling", "transit"],
+    "auto.muteWords": ["mute words", "hide words", "blocked words", "words to mute"],
+    "auto.vipNames": ["vip", "important people", "important names"],
+    "auto.fav.home": ["home address", "my home", "home place"],
+    "auto.fav.work": ["work address", "my work", "office address"],
+    "auto.quietStart": ["quiet from", "quiet hours start", "quiet begins"],
+    "auto.quietEnd": ["quiet until", "quiet hours end", "quiet ends"],
+}
+
+hand = [normalise(s) for s in SPEC] + extra_entries()
+ALL = hand + auto_entries(hand)
+for e in ALL:
+    e["phrases"] = e["phrases"] + [a for a in ALIASES.get(e["id"], []) if a not in e["phrases"]]
+for e in ALL:
+    e.setdefault("values", []); e.setdefault("extra", []); e.setdefault("section", "")
+# a phrase belongs to the first entry that has it (hand entries first, then families, then the scanned ones)
+claimed = {}
+for e in ALL:
+    keep = []
+    for ph in e["phrases"]:
+        if claimed.setdefault(ph, e["id"]) == e["id"]:
+            keep.append(ph)
+    e["phrases"] = keep
 ids = [e["id"] for e in ALL]
 dupes = sorted({i for i in ids if ids.count(i) > 1})
 assert not dupes, "duplicate ids: %s" % dupes
 
-kinds = {"b": "BOOL", "i": "INT", "c": "COLOUR", "t": "TEXT", "h": "CHOICE"}
+kinds = {"b": "BOOL", "i": "INT", "c": "COLOUR", "t": "TEXT", "h": "CHOICE", "m": "TIME"}
+def esc(s): return s.replace("\\", "\\\\").replace('"', '\\"')
 def qlist(xs): return "listOf(" + ", ".join('"%s"' % x.replace('"', '\\"') for x in xs) + ")"
 
 out = []
@@ -266,15 +362,19 @@ object HelperSettings {
     const val COLOUR = 2
     const val TEXT = 3
     const val CHOICE = 4
+    const val TIME = 5
 
     class Entry(val id: String, val kind: Int, val min: Int, val max: Int, val step: Int, val label: String,
-                val phrases: List<String>, val inverse: List<String>, val choices: List<String> = emptyList())
+                val phrases: List<String>, val inverse: List<String>, val choices: List<String> = emptyList(),
+                val section: String = "")
 
     val ENTRIES: List<Entry> = listOf(
 ''')
 rows = []
 for e in ALL:
     extra = (", choices = " + qlist(e["choices"])) if e["choices"] else ""
+    if e["section"]:
+        extra += ', section = "%s"' % esc(e["section"])
     rows.append('        Entry("%s", %s, %d, %d, %d, "%s", %s, %s%s)' % (
         e["id"], kinds[e["kind"]], e["min"], e["max"], e["step"], e["label"].replace('"', '\\"'),
         qlist(e["phrases"]), qlist(e["inverse"]), extra))
@@ -284,22 +384,32 @@ out.append('\n    )\n\n')
 def block(fn, kind_set, ret, sig_extra=""):
     pass
 
-numeric = [e for e in ALL if e["kind"] in ("i", "c", "h")]
+numeric = [e for e in ALL if e["kind"] in ("i", "c", "h", "m")]
 bools = [e for e in ALL if e["kind"] == "b"]
 texts = [e for e in ALL if e["kind"] == "t"]
 
-def esc(s): return s.replace('\\', '\\\\').replace('"', '\\"')
+def with_extra(e, stmt):
+    return "; ".join([stmt] + e["extra"])
+
+def get_expr(e):
+    if e["id"] == "tileRadius":
+        return "Prefs.tileRadius(c).let { if (it >= 0) it else 16 }"
+    if e["kind"] == "h" and e["values"]:
+        return "%s.indexOf((%s).toString()).coerceAtLeast(0)" % (qlist(e["values"]), e["get"])
+    return e["get"]
+
+def set_stmt(e):
+    if e["kind"] == "h" and e["values"]:
+        return "%s.getOrNull(v)?.let { v -> %s }" % (qlist(e["values"]), with_extra(e, e["set"]))
+    return with_extra(e, e["set"])
 
 out.append('    fun getInt(c: Context, id: String): Int = when (id) {\n')
 for e in numeric:
-    expr = e["get"]
-    if e["id"] == "tileRadius":
-        expr = "Prefs.tileRadius(c).let { if (it >= 0) it else 16 }"
-    out.append('        "%s" -> %s\n' % (esc(e["id"]), expr))
+    out.append('        "%s" -> %s\n' % (esc(e["id"]), get_expr(e)))
 out.append('        else -> 0\n    }\n\n')
 out.append('    fun setInt(c: Context, id: String, v: Int) {\n        when (id) {\n')
 for e in numeric:
-    out.append('            "%s" -> %s\n' % (esc(e["id"]), e["set"]))
+    out.append('            "%s" -> { %s }\n' % (esc(e["id"]), set_stmt(e)))
 out.append('            else -> {}\n        }\n    }\n\n')
 out.append('    fun getBool(c: Context, id: String): Boolean = when (id) {\n')
 for e in bools:
@@ -307,7 +417,7 @@ for e in bools:
 out.append('        else -> false\n    }\n\n')
 out.append('    fun setBool(c: Context, id: String, v: Boolean) {\n        when (id) {\n')
 for e in bools:
-    out.append('            "%s" -> %s\n' % (esc(e["id"]), e["set"]))
+    out.append('            "%s" -> { %s }\n' % (esc(e["id"]), with_extra(e, e["set"])))
 out.append('            else -> {}\n        }\n    }\n\n')
 out.append('    fun getText(c: Context, id: String): String = when (id) {\n')
 for e in texts:
@@ -315,7 +425,7 @@ for e in texts:
 out.append('        else -> ""\n    }\n\n')
 out.append('    fun setText(c: Context, id: String, v: String) {\n        when (id) {\n')
 for e in texts:
-    out.append('            "%s" -> %s\n' % (esc(e["id"]), e["set"]))
+    out.append('            "%s" -> { %s }\n' % (esc(e["id"]), with_extra(e, e["set"])))
 out.append('            else -> {}\n        }\n    }\n}\n')
 
 path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "app", "src", "main", "java", "com", "example", "notiftiles", "HelperSettings.kt")

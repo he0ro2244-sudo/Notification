@@ -62,3 +62,10 @@ letters smaller	Text size goes down (synonym: letters)
 slimmer panel border	Panel border thickness goes down (synonym: slimmer)
 thicker tile border	Tile border thickness goes up (synonym: thicker)
 bg colour blue	Widget background colour is blue (synonym: bg)
+remove the pic background shape	Asks "Which picture should I remove?" with buttons (no guess)
+remove the pic background	Asks which picture, with buttons
+remove the widget pic	The widget picture is removed
+remove the panel photo	The panel picture is removed
+change the widget picture	Opens the photo picker for the widget picture
+change the picture	Asks which picture, with buttons
+widget picture strength 60	Sets the widget picture strength (not the picture itself)

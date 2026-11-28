@@ -81,22 +81,35 @@ object HelperActions {
         val w = low.split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
         val widgetWords = setOf("widget", "pencil", "panel", "dial", "shortcut", "where")
 
-        // Background pictures: "remove the widget picture", "change the panel background picture"
-        val picKind = when {
-            w.contains("widget") -> "widget"
-            w.contains("dial") || w.contains("dials") || w.contains("strip") -> "dial"
-            w.contains("panel") -> "panel"
-            else -> null
-        }
-        if (picKind != null && w.any { it == "picture" || it == "photo" || it == "image" || it == "pictures" } &&
-            w.none { it == "strength" || it == "opacity" }) {
-            if (w.any { it in setOf("remove", "clear", "delete", "without", "no") }) {
-                Look.clearImage(c, picKind)
+        // Background pictures: "remove the widget picture", "remove the pic background", "change the panel photo".
+        // When the part is not clear, ask with buttons instead of guessing (removing a picture cannot be undone).
+        val pictureWords = setOf("picture", "pictures", "pic", "pics", "photo", "photos", "image", "images", "wallpaper", "wallpapers")
+        val isPicture = w.any { it in pictureWords } || (w.contains("background") && w.any { it in setOf("remove", "clear", "delete") })
+        val notPicture = w.any { it in setOf("strength", "opacity", "colour", "color", "size", "border", "gap", "sort", "transparent", "shadow") }
+        if (isPicture && !notPicture) {
+            val remove = w.any { it in setOf("remove", "clear", "delete", "without", "no", "take", "off", "stop") }
+            val verb = if (remove) "remove" else "change"
+            val kind = when {
+                w.contains("widget") -> "widget"
+                w.any { it == "dial" || it == "dials" || it == "strip" } -> "dial"
+                w.contains("panel") -> "panel"
+                else -> null
+            }
+            if (kind == null) {
+                return Helper.Result(if (remove) "Which picture should I remove?" else "Which picture should I change?", false, "",
+                    choices = listOf(
+                        "Widget picture" to "$verb the widget picture",
+                        "Panel picture" to "$verb the panel picture",
+                        "Fast-dial picture" to "$verb the dial picture"
+                    ))
+            }
+            if (remove) {
+                Look.clearImage(c, kind)
                 redraw(c)
-                return Helper.Result("The $picKind picture is removed.", true, "")
+                return Helper.Result("The $kind picture is removed.", true, "")
             }
             // Choosing a photo needs the photo picker, which the Settings screen opens
-            return Helper.Result("Pick the new picture.", false, "", "pic:$picKind")
+            return Helper.Result("Pick the new $kind picture.", false, "", "pic:$kind")
         }
 
         // Pin to the top, or mute, one app by name: "pin WhatsApp", "unmute Gmail"

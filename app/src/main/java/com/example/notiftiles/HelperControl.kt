@@ -26,7 +26,10 @@ object HelperControl {
             "microphone" -> "mic"
             "transparency" -> "transparent"
             // Other words people use for the same thing
-            "font", "letter", "letters", "writing" -> "text"
+            "letter", "letters", "writing" -> "text"
+            "fahrenheit" -> "f"
+            "celsius", "centigrade" -> "c"
+            "hr", "hrs", "hour", "hours" -> "hour"
             "shade", "shading" -> "shadow"
             "bg", "backdrop", "backdrops" -> "background"
             "cog" -> "gear"
@@ -40,19 +43,96 @@ object HelperControl {
         Regex("[a-z0-9]+").findAll(text.lowercase()).map { norm(it.value) }.toList()
 
     private fun phraseIn(sentence: List<String>, phrase: String): Boolean =
-        tokens(phrase).all { p -> sentence.any { s -> s == p || (p.length >= 5 && s.length >= 5 && Helper.near(s, p)) } }
+        tokens(phrase).all { p -> has(sentence, p) }
 
     private class Hit(val entry: HelperSettings.Entry, val inverse: Boolean, val score: Int)
 
-    private fun find(sentence: List<String>): Hit? {
+    // ---- The offline ranking model: used when no setting's name appears word for word in the sentence ----
+    private val NOISE = setOf("the", "a", "an", "of", "to", "and", "or", "in", "my", "me", "i", "it", "is", "for", "with", "this", "that",
+        "set", "make", "change", "turn", "please", "on", "off", "can", "you", "want", "should", "be", "at", "when", "so", "now", "from", "will")
+
+    /** Each way of naming a setting (its label, each phrase, section + label) as a set of meaningful words. */
+    private fun names(e: HelperSettings.Entry): List<Set<String>> =
+        (listOf(e.label) + e.phrases + (if (e.section.isNotEmpty()) listOf(e.section + " " + e.label) else emptyList()))
+            .map { p -> tokens(p).filter { it.length > 1 && it !in NOISE }.toSet() }.filter { it.isNotEmpty() }.distinct()
+
+    private val NAMES: Map<String, List<Set<String>>> by lazy { HelperSettings.ENTRIES.associate { it.id to names(it) } }
+
+    private fun choiceTokens(e: HelperSettings.Entry): Set<String> =
+        e.choices.flatMap { tokens(it) }.filter { it.isNotEmpty() && it !in NOISE }.toSet()
+
+    /** How rare each name word is across all settings: a rare word ("fahrenheit", "recorder") says more than "size". */
+    private val IDF: Map<String, Double> by lazy {
+        val df = HashMap<String, Int>()
+        for (e in HelperSettings.ENTRIES) for (t in (NAMES[e.id] ?: emptyList()).flatten().toSet() + choiceTokens(e)) df[t] = (df[t] ?: 0) + 1
+        val n = HelperSettings.ENTRIES.size.toDouble()
+        df.mapValues { Math.log(1.0 + n / it.value) }
+    }
+
+    private class Ranked(val entry: HelperSettings.Entry, val score: Double, val coverage: Double)
+
+    private fun swapped(a: String, b: String): Boolean {
+        if (a.length != b.length) return false
+        val d = a.indices.filter { a[it] != b[it] }
+        return d.size == 2 && d[1] == d[0] + 1 && a[d[0]] == b[d[1]] && a[d[1]] == b[d[0]]
+    }
+
+    /** Every word the settings' names and options use. A typed word that is one of these is a real word, never a slip. */
+    private val VOCAB: Set<String> by lazy { IDF.keys }
+
+    /**
+     * A typed word matches a name word when it is the same, or a slip of it: one letter wrong, missing, extra or swapped
+     * ("clok", "dail", "bakground", "wiget"). A word that is itself a real setting word ("side") is never taken for another ("size").
+     * Four-letter words must also start with the same letter; longer words may be two slips off.
+     */
+    private fun has(sentence: List<String>, t: String): Boolean =
+        sentence.any { s ->
+            s == t || (s !in VOCAB && s.length >= 4 && t.length >= 4 && s[0] == t[0] && Helper.near(s, t)) ||
+                (s.length >= 5 && t.length >= 5 && s !in VOCAB && Helper.near(s, t)) || (t.length == 4 && swapped(s, t)) ||
+                (s.length >= 9 && t.length >= 9 && s !in VOCAB && s.take(7) == t.take(7))
+        }
+
+    /** Every setting, best match first. Score = weight of the setting's name words found in the sentence, scaled by the share of its name found. */
+    private fun rank(sentence: List<String>): List<Ranked> {
+        // "bigger" / "smaller" talk about a size even when the word "size" is missing: "make the text bigger"
+        val words = sentence.filter { it !in NOISE }.let { w -> if (w.any { it in UP || it in DOWN }) w + "size" else w }
+        if (words.isEmpty()) return emptyList()
+        val hasValue = words.any { it.toIntOrNull() != null || it in UP || it in DOWN || it in TOP || it in BOTTOM || it in AUTO ||
+            it == "yes" || it == "no" || it == "enable" || it == "disable" || Helper.colourOf(it) != null }
+        val out = ArrayList<Ranked>()
+        for (e in HelperSettings.ENTRIES) {
+            // For a choice, an option's own word ("fahrenheit", "bold") also points at it
+            val via = if (e.kind == HelperSettings.CHOICE) choiceTokens(e).filter { has(words, it) }.sumOf { (IDF[it] ?: 1.0) * 0.6 } else 0.0
+            var best: Ranked? = null
+            for (nm in NAMES[e.id] ?: emptyList()) {
+                val total = nm.sumOf { IDF[it] ?: 1.0 }
+                val got = nm.filter { has(words, it) }.sumOf { IDF[it] ?: 1.0 }
+                if (got + via <= 0.0) continue
+                // Most of the name's words must be there: one rare word alone ("capital") does not make a setting
+                if (via == 0.0 && nm.count { has(words, it) } < 0.6 * nm.size) continue
+                // A one-word name ("font", "capital") is only trusted when the sentence also gives a value or names an option
+                if (nm.size == 1 && via == 0.0 && !hasValue) continue
+                val cov = Math.min(1.0, (got + via) / total)
+                val sc = (got + via) * (0.4 + cov)
+                if (best == null || sc > best.score) best = Ranked(e, sc, cov)
+            }
+            if (best != null) out.add(best)
+        }
+        return out.sortedByDescending { it.score }
+    }
+
+    private val HAS_TIME = Regex("\\b\\d{1,2}(:\\d{2})?\\s*(am|pm)\\b|\\b\\d{1,2}:\\d{2}\\b", RegexOption.IGNORE_CASE)
+
+    private fun find(sentence: List<String>, wantTime: Boolean = false): Hit? {
         var best: Hit? = null
         for (e in HelperSettings.ENTRIES) {
             for (p in e.phrases) {
-                val n = tokens(p).size
-                if (phraseIn(sentence, p) && (best == null || n > best.score)) best = Hit(e, false, n)
+                val n = tokens(p).distinct().size
+                if (phraseIn(sentence, p) && (best == null || n > best.score ||
+                        (wantTime && n == best.score && e.kind == HelperSettings.TIME && best.entry.kind != HelperSettings.TIME))) best = Hit(e, false, n)
             }
             for (p in e.inverse) {
-                val n = tokens(p).size
+                val n = tokens(p).distinct().size
                 if (phraseIn(sentence, p) && (best == null || n > best.score)) best = Hit(e, true, n)
             }
         }
@@ -135,15 +215,70 @@ Small spelling mistakes are fine, and "make" and "change" mean the same.
         return raw.isNotEmpty() && raw.size <= 4 && (raw.any { it == "help" || Helper.near(it, "help") } || (raw.contains("what") && raw.contains("do")))
     }
 
+    // ---- Memory: the setting the person changed last, so "a bit more", "bigger", "again", "red" can follow on ----
+    private var lastId: String? = null
+
+    private fun remember(c: Context, id: String?) {
+        lastId = id
+        try { c.getSharedPreferences("helper_mem", Context.MODE_PRIVATE).edit().putString("last", id).apply() } catch (_: Exception) {}
+    }
+
+    private fun recall(c: Context): HelperSettings.Entry? {
+        val id = lastId ?: try { c.getSharedPreferences("helper_mem", Context.MODE_PRIVATE).getString("last", null) } catch (_: Exception) { null }
+        return HelperSettings.ENTRIES.firstOrNull { it.id == id }
+    }
+
+    private val FILLER = setOf("bit", "little", "lot", "again", "still", "slightly", "even", "some", "much", "just", "one", "that", "this", "them",
+        "too", "step", "notch", "tad", "way", "yes", "no", "enable", "disable", "back", "same", "also", "as", "well", "then", "okay", "ok")
+
+    /** A sentence that only says what to do and not to which setting: "bigger", "a bit more", "again", "red", "50". */
+    private fun valueOnly(sentence: List<String>): Boolean {
+        val words = sentence.filter { it !in NOISE }
+        return words.isNotEmpty() && words.all { w ->
+            w in FILLER || w in UP || w in DOWN || w in TOP || w in BOTTOM || w in AUTO || w.toIntOrNull() != null || Helper.colourOf(w) != null ||
+                w == "on" || w == "off" || w == "am" || w == "pm"
+        }
+    }
+
     fun handle(c: Context, input: String): Helper.Result? {
+        val r = handleInner(c, input)
+        if (r != null && r.changed) lastHit?.let { remember(c, it) }
+        return r
+    }
+
+    private var lastHit: String? = null
+
+    private fun handleInner(c: Context, input: String): Helper.Result? {
+        lastHit = null
         if (isHelp(input)) return Helper.Result(HELP, false, "")
         val raw = input.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
         // "make X like Y" is handled by the copy command, not here
         if (Helper.parseSentence(input)?.first == "copy") return null
         val sentence = tokens(input)
-        val hit = find(sentence) ?: return null
+        var hit = find(sentence, HAS_TIME.containsMatchIn(input))
+        if (hit == null && valueOnly(sentence)) {
+            // No setting named: carry on with the one changed last ("a bit more", "bigger", "red", "again")
+            val prev = recall(c) ?: return null
+            val again = sentence.any { it == "again" || it == "same" }
+            val sameWords = if (again && Regex("\\d").containsMatchIn(input).not() && raw.none { it in UP || it in DOWN }) null else 1
+            if (sameWords == null) return Helper.Result("Tell me what to change on ${prev.label}, for example \"bigger\" or a number.", false, "")
+            hit = Hit(prev, false, 0)
+        }
+        if (hit == null) {
+            // No setting is named exactly: let the ranking model pick the most likely one, or ask which one was meant
+            val ranked = rank(sentence)
+            val top = ranked.firstOrNull() ?: return null
+            if (top.coverage < 0.6 || top.score < 2.2) return null
+            val close = ranked.filter { it.score >= top.score * 0.8 && it.coverage >= 0.6 }.distinctBy { it.entry.id }.take(4)
+            if (close.size > 1) {
+                return Helper.Result("Which one do you mean?", false, "", null, null,
+                    close.map { it.entry.label to ((it.entry.phrases.firstOrNull() ?: it.entry.label) + " " + input) })
+            }
+            hit = Hit(top.entry, false, 0)
+        }
         val e = hit.entry
         val label = e.label
+        lastHit = e.id
 
         when (e.kind) {
             HelperSettings.BOOL -> {
@@ -191,12 +326,27 @@ Small spelling mistakes are fine, and "make" and "change" mean the same.
                     .filter { i -> phraseIn(sentenceWords, e.choices[i]) }
                     .maxByOrNull { i -> tokens(e.choices[i]).size }
                 if (pick == null) {
-                    // No option named: open the row and let the person choose
-                    return Helper.Result("", false, label, null, label)
+                    // No option named: ask which one, each button is a full sentence
+                    val key = e.phrases.firstOrNull() ?: e.label
+                    return Helper.Result("$label: which one?", false, "", null, null, e.choices.map { it to "$key $it" })
                 }
                 HelperSettings.setInt(c, e.id, pick)
                 TilesWidget.rebuildAll(c.applicationContext)
                 return Helper.Result("$label is now ${e.choices[pick]}.", true, "")
+            }
+            HelperSettings.TIME -> {
+                val m = Regex("(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?", RegexOption.IGNORE_CASE).find(input)
+                    ?: return Helper.Result("", false, label, null, label)
+                val h = m.groupValues[1].toInt()
+                val mi = m.groupValues[2].ifEmpty { "0" }.toInt()
+                val ap = m.groupValues[3].lowercase()
+                var hh = h
+                if (ap == "pm" && hh < 12) hh += 12
+                if (ap == "am" && hh == 12) hh = 0
+                if (hh > 23 || mi > 59) return null
+                HelperSettings.setInt(c, e.id, hh * 60 + mi)
+                TilesWidget.rebuildAll(c.applicationContext)
+                return Helper.Result("$label is now ${String.format("%02d:%02d", hh, mi)}.", true, "")
             }
             else -> {
                 val argb = parseHex(input) ?: raw.firstNotNullOfOrNull { Helper.colourOf(it) }

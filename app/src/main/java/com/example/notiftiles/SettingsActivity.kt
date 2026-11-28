@@ -1854,6 +1854,13 @@ class SettingsActivity : Activity() {
         // (the rules first, then the offline model's idea of what was meant)
         val act = HelperActions.handle(this, input) ?: Router.intent(this, input)?.let { HelperActions.handle(this, input, it) }
         if (act != null) {
+            if (act.choices.isNotEmpty()) {
+                // Not sure what was meant: ask with buttons; each button runs its own clear sentence
+                android.app.AlertDialog.Builder(this).setTitle(act.message)
+                    .setItems(act.choices.map { it.first }.toTypedArray()) { _, i -> runHelper(act.choices[i].second) }
+                    .setNegativeButton("Cancel", null).show()
+                return
+            }
             Toast.makeText(this, act.message, Toast.LENGTH_LONG).show()
             if (act.changed) { applyLook(); rebuild() }
             act.openSlot?.takeIf { it.startsWith("pic:") }?.let { pickImage(it.removePrefix("pic:")) }
@@ -1897,6 +1904,19 @@ class SettingsActivity : Activity() {
         // Any setting by its name: "dial size 50", "panel border off", "accent red", "make the widget more transparent"
         val ctl = HelperControl.handle(this, input)
         if (ctl != null) {
+            if (ctl.choices.isNotEmpty()) {
+                // Not sure which setting or which option: ask with buttons; each button runs its own clear sentence
+                android.app.AlertDialog.Builder(this).setTitle(ctl.message)
+                    .setItems(ctl.choices.map { it.first }.toTypedArray()) { _, i -> runHelper(ctl.choices[i].second) }
+                    .setNegativeButton("Cancel", null).show()
+                return
+            }
+            val row = ctl.rowLabel
+            if (row != null) {
+                val shown = revealRow(row)
+                Toast.makeText(this, if (shown) "Found \"$row\": tell me the new value, or change it here." else "I found \"$row\" but could not show it.", Toast.LENGTH_LONG).show()
+                return
+            }
             Toast.makeText(this, ctl.message, Toast.LENGTH_LONG).show()
             if (ctl.changed) { applyLook(); rebuild() }
             return

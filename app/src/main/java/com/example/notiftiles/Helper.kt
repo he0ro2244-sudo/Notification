@@ -9,7 +9,9 @@ import android.content.Context
  */
 object Helper {
     /** [message] is shown to the person, [changed] says a setting was changed, [search] is the word to look for in Settings. */
-    class Result(val message: String, val changed: Boolean, val search: String, val openSlot: String? = null, val rowLabel: String? = null)
+    /** [choices]: a follow-up question. Each pair is (button text, sentence to run when that button is tapped). */
+    class Result(val message: String, val changed: Boolean, val search: String, val openSlot: String? = null, val rowLabel: String? = null,
+                 val choices: List<Pair<String, String>> = emptyList())
 
     private val STOP = setOf("make", "the", "more", "less", "and", "with", "for", "can", "you", "want", "change", "set", "please",
         "turn", "off", "on", "do", "its", "this", "that", "how", "some", "bit", "very", "much", "into", "my", "i", "to", "a", "an",

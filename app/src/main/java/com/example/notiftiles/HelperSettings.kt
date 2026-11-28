@@ -14,9 +14,11 @@ object HelperSettings {
     const val COLOUR = 2
     const val TEXT = 3
     const val CHOICE = 4
+    const val TIME = 5
 
     class Entry(val id: String, val kind: Int, val min: Int, val max: Int, val step: Int, val label: String,
-                val phrases: List<String>, val inverse: List<String>, val choices: List<String> = emptyList())
+                val phrases: List<String>, val inverse: List<String>, val choices: List<String> = emptyList(),
+                val section: String = "")
 
     val ENTRIES: List<Entry> = listOf(
         Entry("scrimAlpha", INT, 0, 100, 10, "Panel shadow strength", listOf("panel shadow", "shadow strength", "scrim strength", "dim behind panel", "panel dim"), listOf()),
@@ -101,7 +103,7 @@ object HelperSettings {
         Entry("pillPos", BOOL, 0, 0, 0, "Maps search box at the start (left)", listOf("maps search box start", "search box left", "where box at start"), listOf()),
         Entry("showUpdated", BOOL, 0, 0, 0, "\"Updated\" time under the refresh icon", listOf("updated time", "update time under refresh"), listOf()),
         Entry("showUpdTime", BOOL, 0, 0, 0, "Updated line: show the time", listOf("updated line time", "time in updated line", "updated line clock"), listOf()),
-        Entry("showUpdSource", BOOL, 0, 0, 0, "Updated line: show the source", listOf("updated line source", "weather source", "updated source"), listOf()),
+        Entry("showUpdSource", BOOL, 0, 0, 0, "Updated line: show the source", listOf("updated line source", "updated source"), listOf()),
         Entry("showUpdNote", BOOL, 0, 0, 0, "Updated line: show the \"to match phone\" note", listOf("match phone note", "phone match note", "to match phone"), listOf()),
         Entry("picInside", BOOL, 0, 0, 0, "Pinned pictures sit inside the circle", listOf("pictures inside circle", "picture inside circle", "pinned pictures inside"), listOf()),
         Entry("swipeTapName", BOOL, 0, 0, 0, "Tap the name line too", listOf("tap name line", "tap the name line", "name line tap"), listOf()),
@@ -118,15 +120,24 @@ object HelperSettings {
         Entry("sText", COLOUR, 0, 0, 0, "Settings screen text colour", listOf("settings text color", "settings screen text"), listOf()),
         Entry("sAccent", COLOUR, 0, 0, 0, "Settings buttons, switches and sliders colour", listOf("settings buttons color", "settings switch color", "settings slider color"), listOf()),
         Entry("sCard", COLOUR, 0, 0, 0, "Settings section bars and search box colour", listOf("settings section color", "settings bars color", "settings search color"), listOf()),
-        Entry("shape", CHOICE, 0, 6, 1, "Shape of the circles and boxes", listOf("circle shape", "shape of circles", "box shape", "shape"), listOf(), choices = listOf("Round", "Rounded square", "Square", "Teardrop", "Leaf", "Diamond", "Hexagon")),
-        Entry("stampStyle", CHOICE, 0, 3, 1, "Message time stamp", listOf("time stamp", "message time", "time style", "time stamp style"), listOf(), choices = listOf("Smart", "Date + time", "Time only", "None")),
         Entry("emptyText", TEXT, 0, 0, 0, "Message when nothing is new", listOf("nothing new wording", "empty wording", "empty message wording", "wording when empty"), listOf()),
         Entry("updatedLabel", TEXT, 0, 0, 0, "Update word (before the time)", listOf("update word", "updated word", "word before the time"), listOf()),
-        Entry("sortMode", CHOICE, 0, 3, 1, "Order of the messages", listOf("sort order", "sort messages", "sort tiles", "message order"), listOf(), choices = listOf("Newest first", "Oldest first", "My own order", "App name A-Z")),
-        Entry("scrollMode", CHOICE, 0, 2, 1, "How the tiles scroll", listOf("scroll mode", "scrolling", "page mode"), listOf(), choices = listOf("Scroll up and down", "Pages", "My pages")),
         Entry("imgAlpha.widget", INT, 10, 100, 10, "Widget picture strength", listOf("widget picture strength", "widget background strength"), listOf()),
         Entry("imgAlpha.dial", INT, 10, 100, 10, "Fast-dial strip picture strength", listOf("dial picture strength", "dial background strength"), listOf()),
         Entry("imgAlpha.panel", INT, 10, 100, 10, "Panel picture strength", listOf("panel picture strength", "panel background strength"), listOf()),
+        Entry("borderColor.panel", COLOUR, 0, 0, 0, "Panel border colour", listOf("panel border color"), listOf()),
+        Entry("borderColor.tiles", COLOUR, 0, 0, 0, "Message tiles border colour", listOf("tiles border color"), listOf()),
+        Entry("borderColor.widget", COLOUR, 0, 0, 0, "Widget (home screen) border colour", listOf("widget border color"), listOf()),
+        Entry("dialCircle.0", COLOUR, 0, 0, 0, "Fast-dial circle 1 background colour", listOf("dial circle 1 color", "dial 1 color", "circle 1 color"), listOf()),
+        Entry("dialText.0", COLOUR, 0, 0, 0, "Fast-dial circle 1 text colour", listOf("dial circle 1 text color", "dial 1 text color", "circle 1 text color"), listOf()),
+        Entry("dialCircle.1", COLOUR, 0, 0, 0, "Fast-dial circle 2 background colour", listOf("dial circle 2 color", "dial 2 color", "circle 2 color"), listOf()),
+        Entry("dialText.1", COLOUR, 0, 0, 0, "Fast-dial circle 2 text colour", listOf("dial circle 2 text color", "dial 2 text color", "circle 2 text color"), listOf()),
+        Entry("dialCircle.2", COLOUR, 0, 0, 0, "Fast-dial circle 3 background colour", listOf("dial circle 3 color", "dial 3 color", "circle 3 color"), listOf()),
+        Entry("dialText.2", COLOUR, 0, 0, 0, "Fast-dial circle 3 text colour", listOf("dial circle 3 text color", "dial 3 text color", "circle 3 text color"), listOf()),
+        Entry("dialCircle.3", COLOUR, 0, 0, 0, "Fast-dial circle 4 background colour", listOf("dial circle 4 color", "dial 4 color", "circle 4 color"), listOf()),
+        Entry("dialText.3", COLOUR, 0, 0, 0, "Fast-dial circle 4 text colour", listOf("dial circle 4 text color", "dial 4 text color", "circle 4 text color"), listOf()),
+        Entry("dialCircle.4", COLOUR, 0, 0, 0, "Fast-dial circle 5 background colour", listOf("dial circle 5 color", "dial 5 color", "circle 5 color"), listOf()),
+        Entry("dialText.4", COLOUR, 0, 0, 0, "Fast-dial circle 5 text colour", listOf("dial circle 5 text color", "dial 5 text color", "circle 5 text color"), listOf()),
         Entry("previewMini", BOOL, 0, 0, 0, "Hide the live preview while I scroll down the settings", listOf("preview while scrolling", "live preview scroll", "preview shrink"), listOf()),
         Entry("partSize.title", INT, 50, 300, 10, "Text size: Inbox title", listOf("inbox title text size", "inbox title size"), listOf()),
         Entry("partSize.note", INT, 50, 300, 10, "Text size: + Note", listOf("note text size", "note size"), listOf()),
@@ -150,7 +161,7 @@ object HelperSettings {
         Entry("grpSize.clear", INT, 60, 220, 10, "Panel text size: Clear all button", listOf("panel clear all button size", "clear all button text size", "clear all button size"), listOf()),
         Entry("grpSize.gear", INT, 60, 220, 10, "Panel text size: Settings icon", listOf("panel settings icon button size", "settings icon button text size", "settings icon button size"), listOf()),
         Entry("grpSize.title", INT, 60, 220, 10, "Panel text size: Message titles", listOf("panel message titles size", "message titles text size", "message titles size"), listOf()),
-        Entry("grpSize.text", INT, 60, 220, 10, "Panel text size: Message text and notes", listOf("panel message text size", "message text text size", "message text size"), listOf()),
+        Entry("grpSize.text", INT, 60, 220, 10, "Panel text size: Message text and notes", listOf("panel message text size"), listOf()),
         Entry("grpSize.small", INT, 60, 220, 10, "Panel text size: Small labels (app name, counts)", listOf("panel small labels size", "small labels text size", "small labels size"), listOf()),
         Entry("grpSize.buttons", INT, 60, 220, 10, "Panel text size: Buttons and reply box", listOf("panel reply buttons size", "reply buttons text size", "reply buttons size"), listOf()),
         Entry("partColor.title", COLOUR, 0, 0, 0, "Text colour: Widget: Inbox title", listOf("inbox title color"), listOf()),
@@ -178,7 +189,7 @@ object HelperSettings {
         Entry("grpColor.clear", COLOUR, 0, 0, 0, "Panel colour: Clear all button", listOf("panel clear all button color", "clear all button color"), listOf()),
         Entry("grpColor.gear", COLOUR, 0, 0, 0, "Panel colour: Settings icon", listOf("panel settings icon button color", "settings icon button color"), listOf()),
         Entry("grpColor.title", COLOUR, 0, 0, 0, "Panel colour: Message titles", listOf("panel message titles color", "message titles color"), listOf()),
-        Entry("grpColor.text", COLOUR, 0, 0, 0, "Panel colour: Message text and notes", listOf("panel message text color", "message text color"), listOf()),
+        Entry("grpColor.text", COLOUR, 0, 0, 0, "Panel colour: Message text and notes", listOf("panel message text color"), listOf()),
         Entry("grpColor.small", COLOUR, 0, 0, 0, "Panel colour: Small labels (app name, counts)", listOf("panel small labels color", "small labels color"), listOf()),
         Entry("grpColor.buttons", COLOUR, 0, 0, 0, "Panel colour: Buttons and reply box", listOf("panel reply buttons color", "reply buttons color"), listOf()),
         Entry("showItem.w_title", BOOL, 0, 0, 0, "Widget: Inbox title", listOf("show inbox title", "inbox title"), listOf()),
@@ -191,19 +202,19 @@ object HelperSettings {
         Entry("showItem.t_cnt", BOOL, 0, 0, 0, "Widget tiles: count badge", listOf("show count badge", "count badge"), listOf()),
         Entry("showItem.t_title", BOOL, 0, 0, 0, "Widget tiles: message title", listOf("show message title", "message title"), listOf()),
         Entry("showItem.t_text", BOOL, 0, 0, 0, "Widget tiles: message text", listOf("show message text", "message text"), listOf()),
-        Entry("showItem.p_title", BOOL, 0, 0, 0, "Panel: Inbox title", listOf("show inbox title", "inbox title"), listOf()),
-        Entry("showItem.p_badge", BOOL, 0, 0, 0, "Panel: message count badge", listOf("show message count badge", "message count badge"), listOf()),
-        Entry("showItem.p_note", BOOL, 0, 0, 0, "Panel: + Note", listOf("show note"), listOf()),
-        Entry("showItem.p_clear", BOOL, 0, 0, 0, "Panel: Clear all / Read all", listOf("show clear all read all", "clear all read all"), listOf()),
-        Entry("showItem.p_gear", BOOL, 0, 0, 0, "Panel: settings icon", listOf("show settings icon", "settings icon"), listOf()),
+        Entry("showItem.p_title", BOOL, 0, 0, 0, "Panel: Inbox title", listOf(), listOf()),
+        Entry("showItem.p_badge", BOOL, 0, 0, 0, "Panel: message count badge", listOf(), listOf()),
+        Entry("showItem.p_note", BOOL, 0, 0, 0, "Panel: + Note", listOf(), listOf()),
+        Entry("showItem.p_clear", BOOL, 0, 0, 0, "Panel: Clear all / Read all", listOf(), listOf()),
+        Entry("showItem.p_gear", BOOL, 0, 0, 0, "Panel: settings icon", listOf(), listOf()),
         Entry("showItem.p_back", BOOL, 0, 0, 0, "Panel: Back (in an opened message)", listOf("show back"), listOf()),
         Entry("showItem.p_mic", BOOL, 0, 0, 0, "Panel: mic (new, off until you switch it on)", listOf("show mic"), listOf()),
         Entry("showItem.p_edit", BOOL, 0, 0, 0, "Panel: pencil (new, off until you switch it on)", listOf("show pencil"), listOf()),
         Entry("showItem.p_refresh", BOOL, 0, 0, 0, "Panel: refresh (new, off until you switch it on)", listOf("show refresh"), listOf()),
         Entry("showItem.p_icon", BOOL, 0, 0, 0, "Panel tiles: app icon", listOf("show app icon", "app icon"), listOf()),
-        Entry("showItem.p_cnt", BOOL, 0, 0, 0, "Panel tiles: count badge", listOf("show count badge", "count badge"), listOf()),
-        Entry("showItem.p_title_t", BOOL, 0, 0, 0, "Panel tiles: message title", listOf("show message title", "message title"), listOf()),
-        Entry("showItem.p_text", BOOL, 0, 0, 0, "Panel tiles: message text", listOf("show message text", "message text"), listOf()),
+        Entry("showItem.p_cnt", BOOL, 0, 0, 0, "Panel tiles: count badge", listOf(), listOf()),
+        Entry("showItem.p_title_t", BOOL, 0, 0, 0, "Panel tiles: message title", listOf(), listOf()),
+        Entry("showItem.p_text", BOOL, 0, 0, 0, "Panel tiles: message text", listOf(), listOf()),
         Entry("hideEmpty.title", BOOL, 0, 0, 0, "Hide Inbox title when the Inbox is empty", listOf("hide inbox title when empty", "when empty hide inbox title"), listOf()),
         Entry("hideEmpty.mic", BOOL, 0, 0, 0, "Hide Mic icon when the Inbox is empty", listOf("hide mic icon when empty", "when empty hide mic icon"), listOf()),
         Entry("hideEmpty.note", BOOL, 0, 0, 0, "Hide + Note when the Inbox is empty", listOf("hide note when empty", "when empty hide note"), listOf()),
@@ -212,7 +223,38 @@ object HelperSettings {
         Entry("showPart.weather", BOOL, 0, 0, 0, "Weather circle", listOf("weather circle", "weather circle box"), listOf()),
         Entry("showPart.date", BOOL, 0, 0, 0, "Date circle", listOf("date circle", "date circle box"), listOf()),
         Entry("showPart.maps", BOOL, 0, 0, 0, "Maps \"Where to?\" box", listOf("where to box", "maps box", "where to box show"), listOf()),
-        Entry("showPart.dial", BOOL, 0, 0, 0, "Fast-dial strip", listOf("fast dial strip", "fast dial strip box"), listOf())
+        Entry("showPart.dial", BOOL, 0, 0, 0, "Fast-dial strip", listOf("fast dial strip", "fast dial strip box"), listOf()),
+        Entry("auto.autoDayTheme", CHOICE, 0, 0, 1, "Day theme", listOf("day theme", "auto day theme", "themes & accent colour day theme", "light theme"), listOf(), choices = listOf("Auto", "Midnight", "Ocean", "Forest", "Sunset", "Rose", "Light", "AMOLED", "Lavender", "Mint", "Coffee", "Neon", "Candy", "Slate", "Crimson", "Gold", "Sky", "Sand", "Cyber", "Aurora", "Cherry", "Graphite", "Ember", "Plum", "Olive", "Teal", "Peach", "Paper", "Ink", "Synthwave"), section = "Themes & accent colour"),
+        Entry("auto.autoNightTheme", CHOICE, 0, 0, 1, "Night theme", listOf("night theme", "auto night theme", "themes & accent colour night theme", "dark theme"), listOf(), choices = listOf("Auto", "Midnight", "Ocean", "Forest", "Sunset", "Rose", "Light", "AMOLED", "Lavender", "Mint", "Coffee", "Neon", "Candy", "Slate", "Crimson", "Gold", "Sky", "Sand", "Cyber", "Aurora", "Cherry", "Graphite", "Ember", "Plum", "Olive", "Teal", "Peach", "Paper", "Ink", "Synthwave"), section = "Themes & accent colour"),
+        Entry("auto.autoDayStart", TIME, 0, 1439, 1, "Day starts", listOf("day starts", "auto day start", "themes & accent colour day starts", "day start", "day begins", "light theme time"), listOf(), section = "Themes & accent colour"),
+        Entry("auto.autoNightStart", TIME, 0, 1439, 1, "Night starts", listOf("night starts", "auto night start", "themes & accent colour night starts", "night start", "night begins", "dark theme time"), listOf(), section = "Themes & accent colour"),
+        Entry("auto.settingsTheme.mode", CHOICE, 0, 0, 1, "Settings theme mode", listOf("settings theme mode", "settings screen look settings theme mode", "settings dark mode", "settings light mode", "settings screen mode"), listOf(), choices = listOf("Follow phone", "Light", "Dark", "AMOLED black", "Match my panel theme"), section = "Settings screen look"),
+        Entry("auto.settingsTheme.size", CHOICE, 0, 0, 1, "Settings theme size", listOf("settings theme size", "settings screen look settings theme size", "settings text size", "settings screen text size", "settings letters size"), listOf(), choices = listOf("Small", "Normal", "Large", "Extra large", "Huge"), section = "Settings screen look"),
+        Entry("auto.settingsTheme.font", CHOICE, 0, 0, 1, "Settings theme font", listOf("settings theme font", "settings screen look settings theme font", "settings font", "settings screen font"), listOf(), choices = listOf("Phone default", "Default", "Medium", "Light", "Thin", "Condensed", "Condensed light", "Small caps", "Typewriter", "Black", "Serif", "Mono", "Casual", "Cursive"), section = "Settings screen look"),
+        Entry("auto.settingsTheme.radius", CHOICE, 0, 0, 1, "Corners of section bars", listOf("corners of section bars", "settings theme radius", "settings screen look corners of section bars"), listOf(), choices = listOf("Square", "Slight", "Normal", "Round", "Pill"), section = "Settings screen look"),
+        Entry("auto.fontFamily", CHOICE, 0, 0, 1, "Font family", listOf("font family", "fonts & overall text size font family", "font style", "typeface"), listOf(), choices = listOf("Default", "Medium", "Light", "Thin", "Condensed", "Condensed light", "Small caps", "Typewriter", "Black", "Serif", "Mono", "Casual", "Cursive"), section = "Fonts & overall text size"),
+        Entry("auto.boldMode", CHOICE, 0, 0, 1, "Bold mode", listOf("bold mode", "fonts & overall text size bold mode", "bold", "bold text", "font weight", "text weight"), listOf(), choices = listOf("As designed", "All bold", "No bold"), section = "Fonts & overall text size"),
+        Entry("auto.textCase", CHOICE, 0, 0, 1, "Letter case (widget text)", listOf("letter case", "text case", "fonts & overall text size letter case", "capital letters", "uppercase", "lowercase"), listOf(), choices = listOf("As typed", "UPPERCASE", "lowercase", "Each Word"), section = "Fonts & overall text size"),
+        Entry("auto.stampStyle", CHOICE, 0, 0, 1, "Message time stamp", listOf("message time stamp", "stamp style", "wording & time stamp message time stamp"), listOf(), choices = listOf("Smart", "Date + time", "Time only", "None"), section = "Wording & time stamp"),
+        Entry("auto.shape", CHOICE, 0, 0, 1, "Sizes & shape", listOf("sizes & shape", "shape", "shapes & borders sizes & shape"), listOf(), choices = listOf("Round", "Rounded square", "Square", "Teardrop", "Leaf", "Diamond", "Hexagon", "Octagon"), section = "Shapes & borders"),
+        Entry("auto.clockFmt", CHOICE, 0, 0, 1, "Clock format", listOf("clock format", "clock & date clock format", "time format", "24 hour", "12 hour"), listOf(), choices = listOf("Phone setting", "12-hour", "24-hour"), section = "Clock & date"),
+        Entry("auto.dateFmt", CHOICE, 0, 0, 1, "Date format", listOf("date format", "clock & date date format"), listOf(), choices = listOf("Sat / 21 Nov", "21 Nov", "Sat 21", "21/11", "11/21", "Saturday"), section = "Clock & date"),
+        Entry("auto.weather.unit", CHOICE, 0, 0, 1, "Weather unit", listOf("weather unit", "weather weather unit", "temperature unit", "degrees", "fahrenheit", "celsius", "weather degrees"), listOf(), choices = listOf("°C", "°F"), section = "Weather"),
+        Entry("auto.weather.mode", CHOICE, 0, 0, 1, "Weather mode", listOf("weather mode", "weather weather mode", "weather online", "weather from phone"), listOf(), choices = listOf("Both (recommended)", "Phone app only", "Online only"), section = "Weather"),
+        Entry("auto.weather.source", CHOICE, 0, 0, 1, "Weather source", listOf("weather source", "weather weather source"), listOf(), choices = listOf("Open-Meteo", "ECMWF", "ICON (DWD)", "GFS (NOAA)", "GEM (Canada)", "Météo-France", "UK Met Office", "Yr / MET Norway", "Nearest airport (observed)"), section = "Weather"),
+        Entry("auto.scrollMode", CHOICE, 0, 0, 1, "Scrolling", listOf("scrolling", "scroll mode", "pages, shortcuts & grouping scrolling", "how tiles scroll", "scroll", "pages or scroll"), listOf(), choices = listOf("Scroll up / down", "Pages", "My pages"), section = "Pages, shortcuts & grouping"),
+        Entry("auto.groupMode", CHOICE, 0, 0, 1, "Group messages", listOf("group messages", "group mode", "pages, shortcuts & grouping group messages"), listOf(), choices = listOf("One tile per chat", "One tile per app"), section = "Pages, shortcuts & grouping"),
+        Entry("auto.sortMode", CHOICE, 0, 0, 1, "Order of the tiles", listOf("order of the tiles", "sort mode", "pages, shortcuts & grouping order of the tiles", "sort messages", "sort tiles", "sort order", "message order", "order messages"), listOf(), choices = listOf("Newest first", "Oldest first", "My own order", "App name A-Z"), section = "Pages, shortcuts & grouping"),
+        Entry("auto.clearMode", CHOICE, 0, 0, 1, "The Clear all button (widget and panel) does", listOf("the clear all button", "clear mode", "counts & clearing the clear all button", "clear all button", "clear button", "clear all does"), listOf(), choices = listOf("Clear all", "Mark all read"), section = "Counts & clearing"),
+        Entry("auto.muteWords", TEXT, 0, 0, 1, "Words to hide", listOf("words to hide", "mute words", "filters & limits words to hide", "hide words", "blocked words", "words to mute"), listOf(), section = "Filters & limits"),
+        Entry("auto.vipNames", TEXT, 0, 0, 1, "VIP names", listOf("vip names", "filters & limits vip names", "vip", "important people", "important names"), listOf(), section = "Filters & limits"),
+        Entry("auto.replyTemplates", TEXT, 0, 0, 1, "Reply templates", listOf("reply templates", "filters & limits reply templates"), listOf(), section = "Filters & limits"),
+        Entry("auto.quietStart", TIME, 0, 1439, 1, "Quiet start", listOf("quiet start", "quiet hours & snooze quiet start", "quiet from", "quiet hours start", "quiet begins"), listOf(), section = "Quiet hours & snooze"),
+        Entry("auto.quietEnd", TIME, 0, 1439, 1, "Quiet end", listOf("quiet end", "quiet hours & snooze quiet end", "quiet until", "quiet hours end", "quiet ends"), listOf(), section = "Quiet hours & snooze"),
+        Entry("auto.recorder.startAction", CHOICE, 0, 0, 1, "Voice recorder", listOf("voice recorder", "recorder start action", "voice recorder voice recorder"), listOf(), choices = listOf("Cube button (tap again to save)", "Voice assistant", "Quick recording", "Dragonfly start"), section = "Voice recorder"),
+        Entry("auto.travelMode", CHOICE, 0, 0, 1, "Travel mode", listOf("travel mode", "where to? travel mode", "how i travel", "walking", "driving", "cycling", "transit"), listOf(), choices = listOf("🚗 Drive", "🚶 Walk", "🚲 Bike", "🚌 Transit"), section = "Where to? (maps & location)"),
+        Entry("auto.fav.home", TEXT, 0, 0, 1, "Home address", listOf("home address", "fav", "where to? home address", "my home", "home place"), listOf(), section = "Where to? (maps & location)"),
+        Entry("auto.fav.work", TEXT, 0, 0, 1, "Work address", listOf("work address", "where to? work address", "my work", "office address"), listOf(), section = "Where to? (maps & location)")
     )
 
     fun getInt(c: Context, id: String): Int = when (id) {
@@ -258,13 +300,22 @@ object HelperSettings {
         "sText" -> SettingsTheme.textOwn(c)
         "sAccent" -> SettingsTheme.accentOwn(c)
         "sCard" -> SettingsTheme.cardOwn(c)
-        "shape" -> Prefs.shape(c)
-        "stampStyle" -> Prefs.stampStyle(c)
-        "sortMode" -> Prefs.sortMode(c)
-        "scrollMode" -> Prefs.scrollMode(c)
         "imgAlpha.widget" -> Prefs.imgAlpha(c, "widget")
         "imgAlpha.dial" -> Prefs.imgAlpha(c, "dial")
         "imgAlpha.panel" -> Prefs.imgAlpha(c, "panel")
+        "borderColor.panel" -> Prefs.borderColorOf(c, "panel")
+        "borderColor.tiles" -> Prefs.borderColorOf(c, "tiles")
+        "borderColor.widget" -> Prefs.borderColorOf(c, "widget")
+        "dialCircle.0" -> Prefs.dialCircleOf(c, 0)
+        "dialText.0" -> Prefs.dialTextOf(c, 0)
+        "dialCircle.1" -> Prefs.dialCircleOf(c, 1)
+        "dialText.1" -> Prefs.dialTextOf(c, 1)
+        "dialCircle.2" -> Prefs.dialCircleOf(c, 2)
+        "dialText.2" -> Prefs.dialTextOf(c, 2)
+        "dialCircle.3" -> Prefs.dialCircleOf(c, 3)
+        "dialText.3" -> Prefs.dialTextOf(c, 3)
+        "dialCircle.4" -> Prefs.dialCircleOf(c, 4)
+        "dialText.4" -> Prefs.dialTextOf(c, 4)
         "partSize.title" -> Prefs.partSize(c, "title")
         "partSize.note" -> Prefs.partSize(c, "note")
         "partSize.clear" -> Prefs.partSize(c, "clear")
@@ -318,113 +369,174 @@ object HelperSettings {
         "grpColor.text" -> Prefs.grpColor(c, "text")
         "grpColor.small" -> Prefs.grpColor(c, "small")
         "grpColor.buttons" -> Prefs.grpColor(c, "buttons")
+        "auto.autoDayTheme" -> listOf("0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29").indexOf((Prefs.autoDayTheme(c)).toString()).coerceAtLeast(0)
+        "auto.autoNightTheme" -> listOf("0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29").indexOf((Prefs.autoNightTheme(c)).toString()).coerceAtLeast(0)
+        "auto.autoDayStart" -> Prefs.autoDayStart(c)
+        "auto.autoNightStart" -> Prefs.autoNightStart(c)
+        "auto.settingsTheme.mode" -> listOf("0", "1", "2", "3", "4").indexOf((SettingsTheme.mode(c)).toString()).coerceAtLeast(0)
+        "auto.settingsTheme.size" -> listOf("85", "100", "115", "130", "145").indexOf((SettingsTheme.size(c)).toString()).coerceAtLeast(0)
+        "auto.settingsTheme.font" -> listOf("", "sans-serif", "sans-serif-medium", "sans-serif-light", "sans-serif-thin", "sans-serif-condensed", "sans-serif-condensed-light", "sans-serif-smallcaps", "serif-monospace", "sans-serif-black", "serif", "monospace", "casual", "cursive").indexOf((SettingsTheme.font(c)).toString()).coerceAtLeast(0)
+        "auto.settingsTheme.radius" -> listOf("0", "6", "-1", "18", "30").indexOf((SettingsTheme.radius(c)).toString()).coerceAtLeast(0)
+        "auto.fontFamily" -> listOf("sans-serif", "sans-serif-medium", "sans-serif-light", "sans-serif-thin", "sans-serif-condensed", "sans-serif-condensed-light", "sans-serif-smallcaps", "serif-monospace", "sans-serif-black", "serif", "monospace", "casual", "cursive").indexOf((Prefs.fontFamily(c)).toString()).coerceAtLeast(0)
+        "auto.boldMode" -> listOf("0", "1", "2").indexOf((Prefs.boldMode(c)).toString()).coerceAtLeast(0)
+        "auto.textCase" -> listOf("0", "1", "2", "3").indexOf((Prefs.textCase(c)).toString()).coerceAtLeast(0)
+        "auto.stampStyle" -> listOf("0", "1", "2", "3").indexOf((Prefs.stampStyle(c)).toString()).coerceAtLeast(0)
+        "auto.shape" -> listOf("0", "1", "2", "3", "4", "5", "6", "7").indexOf((Prefs.shape(c)).toString()).coerceAtLeast(0)
+        "auto.clockFmt" -> listOf("0", "1", "2").indexOf((Prefs.clockFmt(c)).toString()).coerceAtLeast(0)
+        "auto.dateFmt" -> listOf("0", "1", "2", "3", "4", "5").indexOf((Prefs.dateFmt(c)).toString()).coerceAtLeast(0)
+        "auto.weather.unit" -> listOf("c", "f").indexOf((Weather.unit(c)).toString()).coerceAtLeast(0)
+        "auto.weather.mode" -> listOf("both", "app", "online").indexOf((Weather.mode(c)).toString()).coerceAtLeast(0)
+        "auto.weather.source" -> listOf("om", "ecmwf", "icon", "gfs", "gem", "mf", "ukmo", "metno", "metar").indexOf((Weather.source(c)).toString()).coerceAtLeast(0)
+        "auto.scrollMode" -> listOf("0", "1", "2").indexOf((Prefs.scrollMode(c)).toString()).coerceAtLeast(0)
+        "auto.groupMode" -> listOf("0", "1").indexOf((Prefs.groupMode(c)).toString()).coerceAtLeast(0)
+        "auto.sortMode" -> listOf("0", "1", "2", "3").indexOf((Prefs.sortMode(c)).toString()).coerceAtLeast(0)
+        "auto.clearMode" -> listOf("0", "1").indexOf((Prefs.clearMode(c)).toString()).coerceAtLeast(0)
+        "auto.quietStart" -> Prefs.quietStart(c)
+        "auto.quietEnd" -> Prefs.quietEnd(c)
+        "auto.recorder.startAction" -> listOf("oplus.intent.action.START_RECORD_FROM_CUBE_BUTTON", "oplus.intent.action.START_RECORD_FROM_BREENO", "com.oplus.soundrecorder.open_quick_recording", "com.soundrecorder.dragonfly.startRecordActivity").indexOf((Recorder.startAction(c)).toString()).coerceAtLeast(0)
+        "auto.travelMode" -> listOf("driving", "walking", "bicycling", "transit").indexOf((Prefs.travelMode(c)).toString()).coerceAtLeast(0)
         else -> 0
     }
 
     fun setInt(c: Context, id: String, v: Int) {
         when (id) {
-            "scrimAlpha" -> Prefs.setScrimAlpha(c, v)
-            "widgetAlpha" -> Prefs.setWidgetAlpha(c, v)
-            "dialBgAlpha" -> Prefs.setDialBgAlpha(c, v)
-            "fontScale" -> Prefs.setFontScale(c, v)
-            "updSize" -> Prefs.setUpdSize(c, v)
-            "topSize" -> Prefs.setTopSize(c, v)
-            "gearSize" -> Prefs.setGearSize(c, v)
-            "refreshSize" -> Prefs.setRefreshSize(c, v)
-            "micSize" -> Prefs.setMicSize(c, v)
-            "dialSize" -> Prefs.setDialSize(c, v)
-            "tileRadius" -> Prefs.setTileRadius(c, v)
-            "tileFillAlpha" -> Prefs.setTileFillAlpha(c, v)
-            "rowGap" -> Prefs.setRowGap(c, v)
-            "freeGap" -> Prefs.setFreeGap(c, v)
-            "mergeGap" -> Prefs.setMergeGap(c, v)
-            "whereWidth" -> Prefs.setWhereWidth(c, v)
-            "maxTiles" -> Prefs.setMaxTiles(c, v)
-            "maxAgeHours" -> Prefs.setMaxAgeHours(c, v)
-            "pageSize" -> Prefs.setPageSize(c, v)
-            "animSpeed" -> Prefs.setAnimSpeed(c, v)
-            "borderWidth" -> Prefs.setBorderWidth(c, v)
-            "accent" -> Prefs.setAccent(c, v)
-            "widgetBg" -> Prefs.setWidgetBg(c, v)
-            "panelBg" -> Prefs.setPanelBg(c, v)
-            "scrimColor" -> Prefs.setScrimColor(c, v)
-            "borderColor" -> Prefs.setBorderColor(c, v)
-            "textColor" -> Prefs.setTextColor(c, v)
-            "circleColor" -> Prefs.setCircleColor(c, v)
-            "dialCircle" -> Prefs.setDialCircle(c, v)
-            "iconColor" -> Prefs.setIconColor(c, v)
-            "dialBg" -> Prefs.setDialBg(c, v)
-            "tileFill" -> Prefs.setTileFill(c, v)
-            "weatherOffset" -> Weather.setOffset(c, v)
-            "recTapX" -> Recorder.setTapX(c, v)
-            "recTapY" -> Recorder.setTapY(c, v)
-            "borderWidth.panel" -> Prefs.setBorderWidthOf(c, "panel", v)
-            "borderWidth.tiles" -> Prefs.setBorderWidthOf(c, "tiles", v)
-            "borderWidth.widget" -> Prefs.setBorderWidthOf(c, "widget", v)
-            "sBg" -> SettingsTheme.setBg(c, v)
-            "sText" -> SettingsTheme.setText(c, v)
-            "sAccent" -> SettingsTheme.setAccent(c, v)
-            "sCard" -> SettingsTheme.setCard(c, v)
-            "shape" -> Prefs.setShape(c, v)
-            "stampStyle" -> Prefs.setStampStyle(c, v)
-            "sortMode" -> Prefs.setSortMode(c, v)
-            "scrollMode" -> Prefs.setScrollMode(c, v)
-            "imgAlpha.widget" -> Prefs.setImgAlpha(c, "widget", v)
-            "imgAlpha.dial" -> Prefs.setImgAlpha(c, "dial", v)
-            "imgAlpha.panel" -> Prefs.setImgAlpha(c, "panel", v)
-            "partSize.title" -> Prefs.setPartSize(c, "title", v)
-            "partSize.note" -> Prefs.setPartSize(c, "note", v)
-            "partSize.clear" -> Prefs.setPartSize(c, "clear", v)
-            "partSize.clock" -> Prefs.setPartSize(c, "clock", v)
-            "partSize.weather" -> Prefs.setPartSize(c, "weather", v)
-            "partSize.date" -> Prefs.setPartSize(c, "date", v)
-            "partSize.merge" -> Prefs.setPartSize(c, "merge", v)
-            "partSize.where" -> Prefs.setPartSize(c, "where", v)
-            "partSize.empty" -> Prefs.setPartSize(c, "empty", v)
-            "partSize.dialletter" -> Prefs.setPartSize(c, "dialletter", v)
-            "partSize.dialnames" -> Prefs.setPartSize(c, "dialnames", v)
-            "partSize.quickletter" -> Prefs.setPartSize(c, "quickletter", v)
-            "partSize.quicknames" -> Prefs.setPartSize(c, "quicknames", v)
-            "partSize.tapp" -> Prefs.setPartSize(c, "tapp", v)
-            "partSize.ttitle" -> Prefs.setPartSize(c, "ttitle", v)
-            "partSize.ttext" -> Prefs.setPartSize(c, "ttext", v)
-            "partSize.pages" -> Prefs.setPartSize(c, "pages", v)
-            "grpSize.head" -> Prefs.setGrpSize(c, "head", v)
-            "grpSize.hdr" -> Prefs.setGrpSize(c, "hdr", v)
-            "grpSize.clear" -> Prefs.setGrpSize(c, "clear", v)
-            "grpSize.gear" -> Prefs.setGrpSize(c, "gear", v)
-            "grpSize.title" -> Prefs.setGrpSize(c, "title", v)
-            "grpSize.text" -> Prefs.setGrpSize(c, "text", v)
-            "grpSize.small" -> Prefs.setGrpSize(c, "small", v)
-            "grpSize.buttons" -> Prefs.setGrpSize(c, "buttons", v)
-            "partColor.title" -> Prefs.setPartColor(c, "title", v)
-            "partColor.mic" -> Prefs.setPartColor(c, "mic", v)
-            "partColor.note" -> Prefs.setPartColor(c, "note", v)
-            "partColor.clear" -> Prefs.setPartColor(c, "clear", v)
-            "partColor.gear" -> Prefs.setPartColor(c, "gear", v)
-            "partColor.refresh" -> Prefs.setPartColor(c, "refresh", v)
-            "partColor.edit" -> Prefs.setPartColor(c, "edit", v)
-            "partColor.clock" -> Prefs.setPartColor(c, "clock", v)
-            "partColor.weather" -> Prefs.setPartColor(c, "weather", v)
-            "partColor.date" -> Prefs.setPartColor(c, "date", v)
-            "partColor.merge" -> Prefs.setPartColor(c, "merge", v)
-            "partColor.where" -> Prefs.setPartColor(c, "where", v)
-            "partColor.empty" -> Prefs.setPartColor(c, "empty", v)
-            "partColor.updated" -> Prefs.setPartColor(c, "updated", v)
-            "partColor.dialletter" -> Prefs.setPartColor(c, "dialletter", v)
-            "partColor.dialnames" -> Prefs.setPartColor(c, "dialnames", v)
-            "partColor.tapp" -> Prefs.setPartColor(c, "tapp", v)
-            "partColor.ttitle" -> Prefs.setPartColor(c, "ttitle", v)
-            "partColor.ttext" -> Prefs.setPartColor(c, "ttext", v)
-            "partColor.pages" -> Prefs.setPartColor(c, "pages", v)
-            "grpColor.head" -> Prefs.setGrpColor(c, "head", v)
-            "grpColor.hdr" -> Prefs.setGrpColor(c, "hdr", v)
-            "grpColor.clear" -> Prefs.setGrpColor(c, "clear", v)
-            "grpColor.gear" -> Prefs.setGrpColor(c, "gear", v)
-            "grpColor.title" -> Prefs.setGrpColor(c, "title", v)
-            "grpColor.text" -> Prefs.setGrpColor(c, "text", v)
-            "grpColor.small" -> Prefs.setGrpColor(c, "small", v)
-            "grpColor.buttons" -> Prefs.setGrpColor(c, "buttons", v)
+            "scrimAlpha" -> { Prefs.setScrimAlpha(c, v) }
+            "widgetAlpha" -> { Prefs.setWidgetAlpha(c, v) }
+            "dialBgAlpha" -> { Prefs.setDialBgAlpha(c, v) }
+            "fontScale" -> { Prefs.setFontScale(c, v) }
+            "updSize" -> { Prefs.setUpdSize(c, v) }
+            "topSize" -> { Prefs.setTopSize(c, v) }
+            "gearSize" -> { Prefs.setGearSize(c, v) }
+            "refreshSize" -> { Prefs.setRefreshSize(c, v) }
+            "micSize" -> { Prefs.setMicSize(c, v) }
+            "dialSize" -> { Prefs.setDialSize(c, v) }
+            "tileRadius" -> { Prefs.setTileRadius(c, v) }
+            "tileFillAlpha" -> { Prefs.setTileFillAlpha(c, v) }
+            "rowGap" -> { Prefs.setRowGap(c, v) }
+            "freeGap" -> { Prefs.setFreeGap(c, v) }
+            "mergeGap" -> { Prefs.setMergeGap(c, v) }
+            "whereWidth" -> { Prefs.setWhereWidth(c, v) }
+            "maxTiles" -> { Prefs.setMaxTiles(c, v) }
+            "maxAgeHours" -> { Prefs.setMaxAgeHours(c, v) }
+            "pageSize" -> { Prefs.setPageSize(c, v) }
+            "animSpeed" -> { Prefs.setAnimSpeed(c, v) }
+            "borderWidth" -> { Prefs.setBorderWidth(c, v) }
+            "accent" -> { Prefs.setAccent(c, v) }
+            "widgetBg" -> { Prefs.setWidgetBg(c, v) }
+            "panelBg" -> { Prefs.setPanelBg(c, v) }
+            "scrimColor" -> { Prefs.setScrimColor(c, v) }
+            "borderColor" -> { Prefs.setBorderColor(c, v) }
+            "textColor" -> { Prefs.setTextColor(c, v) }
+            "circleColor" -> { Prefs.setCircleColor(c, v) }
+            "dialCircle" -> { Prefs.setDialCircle(c, v) }
+            "iconColor" -> { Prefs.setIconColor(c, v) }
+            "dialBg" -> { Prefs.setDialBg(c, v) }
+            "tileFill" -> { Prefs.setTileFill(c, v) }
+            "weatherOffset" -> { Weather.setOffset(c, v) }
+            "recTapX" -> { Recorder.setTapX(c, v) }
+            "recTapY" -> { Recorder.setTapY(c, v) }
+            "borderWidth.panel" -> { Prefs.setBorderWidthOf(c, "panel", v) }
+            "borderWidth.tiles" -> { Prefs.setBorderWidthOf(c, "tiles", v) }
+            "borderWidth.widget" -> { Prefs.setBorderWidthOf(c, "widget", v) }
+            "sBg" -> { SettingsTheme.setBg(c, v) }
+            "sText" -> { SettingsTheme.setText(c, v) }
+            "sAccent" -> { SettingsTheme.setAccent(c, v) }
+            "sCard" -> { SettingsTheme.setCard(c, v) }
+            "imgAlpha.widget" -> { Prefs.setImgAlpha(c, "widget", v) }
+            "imgAlpha.dial" -> { Prefs.setImgAlpha(c, "dial", v) }
+            "imgAlpha.panel" -> { Prefs.setImgAlpha(c, "panel", v) }
+            "borderColor.panel" -> { Prefs.setBorderColorOf(c, "panel", v) }
+            "borderColor.tiles" -> { Prefs.setBorderColorOf(c, "tiles", v) }
+            "borderColor.widget" -> { Prefs.setBorderColorOf(c, "widget", v) }
+            "dialCircle.0" -> { Prefs.setDialCircleOf(c, 0, v) }
+            "dialText.0" -> { Prefs.setDialTextOf(c, 0, v) }
+            "dialCircle.1" -> { Prefs.setDialCircleOf(c, 1, v) }
+            "dialText.1" -> { Prefs.setDialTextOf(c, 1, v) }
+            "dialCircle.2" -> { Prefs.setDialCircleOf(c, 2, v) }
+            "dialText.2" -> { Prefs.setDialTextOf(c, 2, v) }
+            "dialCircle.3" -> { Prefs.setDialCircleOf(c, 3, v) }
+            "dialText.3" -> { Prefs.setDialTextOf(c, 3, v) }
+            "dialCircle.4" -> { Prefs.setDialCircleOf(c, 4, v) }
+            "dialText.4" -> { Prefs.setDialTextOf(c, 4, v) }
+            "partSize.title" -> { Prefs.setPartSize(c, "title", v) }
+            "partSize.note" -> { Prefs.setPartSize(c, "note", v) }
+            "partSize.clear" -> { Prefs.setPartSize(c, "clear", v) }
+            "partSize.clock" -> { Prefs.setPartSize(c, "clock", v) }
+            "partSize.weather" -> { Prefs.setPartSize(c, "weather", v) }
+            "partSize.date" -> { Prefs.setPartSize(c, "date", v) }
+            "partSize.merge" -> { Prefs.setPartSize(c, "merge", v) }
+            "partSize.where" -> { Prefs.setPartSize(c, "where", v) }
+            "partSize.empty" -> { Prefs.setPartSize(c, "empty", v) }
+            "partSize.dialletter" -> { Prefs.setPartSize(c, "dialletter", v) }
+            "partSize.dialnames" -> { Prefs.setPartSize(c, "dialnames", v) }
+            "partSize.quickletter" -> { Prefs.setPartSize(c, "quickletter", v) }
+            "partSize.quicknames" -> { Prefs.setPartSize(c, "quicknames", v) }
+            "partSize.tapp" -> { Prefs.setPartSize(c, "tapp", v) }
+            "partSize.ttitle" -> { Prefs.setPartSize(c, "ttitle", v) }
+            "partSize.ttext" -> { Prefs.setPartSize(c, "ttext", v) }
+            "partSize.pages" -> { Prefs.setPartSize(c, "pages", v) }
+            "grpSize.head" -> { Prefs.setGrpSize(c, "head", v) }
+            "grpSize.hdr" -> { Prefs.setGrpSize(c, "hdr", v) }
+            "grpSize.clear" -> { Prefs.setGrpSize(c, "clear", v) }
+            "grpSize.gear" -> { Prefs.setGrpSize(c, "gear", v) }
+            "grpSize.title" -> { Prefs.setGrpSize(c, "title", v) }
+            "grpSize.text" -> { Prefs.setGrpSize(c, "text", v) }
+            "grpSize.small" -> { Prefs.setGrpSize(c, "small", v) }
+            "grpSize.buttons" -> { Prefs.setGrpSize(c, "buttons", v) }
+            "partColor.title" -> { Prefs.setPartColor(c, "title", v) }
+            "partColor.mic" -> { Prefs.setPartColor(c, "mic", v) }
+            "partColor.note" -> { Prefs.setPartColor(c, "note", v) }
+            "partColor.clear" -> { Prefs.setPartColor(c, "clear", v) }
+            "partColor.gear" -> { Prefs.setPartColor(c, "gear", v) }
+            "partColor.refresh" -> { Prefs.setPartColor(c, "refresh", v) }
+            "partColor.edit" -> { Prefs.setPartColor(c, "edit", v) }
+            "partColor.clock" -> { Prefs.setPartColor(c, "clock", v) }
+            "partColor.weather" -> { Prefs.setPartColor(c, "weather", v) }
+            "partColor.date" -> { Prefs.setPartColor(c, "date", v) }
+            "partColor.merge" -> { Prefs.setPartColor(c, "merge", v) }
+            "partColor.where" -> { Prefs.setPartColor(c, "where", v) }
+            "partColor.empty" -> { Prefs.setPartColor(c, "empty", v) }
+            "partColor.updated" -> { Prefs.setPartColor(c, "updated", v) }
+            "partColor.dialletter" -> { Prefs.setPartColor(c, "dialletter", v) }
+            "partColor.dialnames" -> { Prefs.setPartColor(c, "dialnames", v) }
+            "partColor.tapp" -> { Prefs.setPartColor(c, "tapp", v) }
+            "partColor.ttitle" -> { Prefs.setPartColor(c, "ttitle", v) }
+            "partColor.ttext" -> { Prefs.setPartColor(c, "ttext", v) }
+            "partColor.pages" -> { Prefs.setPartColor(c, "pages", v) }
+            "grpColor.head" -> { Prefs.setGrpColor(c, "head", v) }
+            "grpColor.hdr" -> { Prefs.setGrpColor(c, "hdr", v) }
+            "grpColor.clear" -> { Prefs.setGrpColor(c, "clear", v) }
+            "grpColor.gear" -> { Prefs.setGrpColor(c, "gear", v) }
+            "grpColor.title" -> { Prefs.setGrpColor(c, "title", v) }
+            "grpColor.text" -> { Prefs.setGrpColor(c, "text", v) }
+            "grpColor.small" -> { Prefs.setGrpColor(c, "small", v) }
+            "grpColor.buttons" -> { Prefs.setGrpColor(c, "buttons", v) }
+            "auto.autoDayTheme" -> { listOf("0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29").getOrNull(v)?.let { v -> Prefs.setAutoDayTheme(c, v.toInt()); Prefs.setAutoLast(c, -1); Extras.tick(c) } }
+            "auto.autoNightTheme" -> { listOf("0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29").getOrNull(v)?.let { v -> Prefs.setAutoNightTheme(c, v.toInt()); Prefs.setAutoLast(c, -1); Extras.tick(c) } }
+            "auto.autoDayStart" -> { Prefs.setAutoDayStart(c, v); Prefs.setAutoLast(c, -1); Extras.tick(c) }
+            "auto.autoNightStart" -> { Prefs.setAutoNightStart(c, v); Prefs.setAutoLast(c, -1); Extras.tick(c) }
+            "auto.settingsTheme.mode" -> { listOf("0", "1", "2", "3", "4").getOrNull(v)?.let { v -> SettingsTheme.setMode(c, v.toInt()) } }
+            "auto.settingsTheme.size" -> { listOf("85", "100", "115", "130", "145").getOrNull(v)?.let { v -> SettingsTheme.setSize(c, v.toInt()) } }
+            "auto.settingsTheme.font" -> { listOf("", "sans-serif", "sans-serif-medium", "sans-serif-light", "sans-serif-thin", "sans-serif-condensed", "sans-serif-condensed-light", "sans-serif-smallcaps", "serif-monospace", "sans-serif-black", "serif", "monospace", "casual", "cursive").getOrNull(v)?.let { v -> SettingsTheme.setFont(c, v) } }
+            "auto.settingsTheme.radius" -> { listOf("0", "6", "-1", "18", "30").getOrNull(v)?.let { v -> SettingsTheme.setRadius(c, v.toInt()) } }
+            "auto.fontFamily" -> { listOf("sans-serif", "sans-serif-medium", "sans-serif-light", "sans-serif-thin", "sans-serif-condensed", "sans-serif-condensed-light", "sans-serif-smallcaps", "serif-monospace", "sans-serif-black", "serif", "monospace", "casual", "cursive").getOrNull(v)?.let { v -> Prefs.setFontFamily(c, v) } }
+            "auto.boldMode" -> { listOf("0", "1", "2").getOrNull(v)?.let { v -> Prefs.setBoldMode(c, v.toInt()) } }
+            "auto.textCase" -> { listOf("0", "1", "2", "3").getOrNull(v)?.let { v -> Prefs.setTextCase(c, v.toInt()) } }
+            "auto.stampStyle" -> { listOf("0", "1", "2", "3").getOrNull(v)?.let { v -> Prefs.setStampStyle(c, v.toInt()) } }
+            "auto.shape" -> { listOf("0", "1", "2", "3", "4", "5", "6", "7").getOrNull(v)?.let { v -> Prefs.setShape(c, v.toInt()) } }
+            "auto.clockFmt" -> { listOf("0", "1", "2").getOrNull(v)?.let { v -> Prefs.setClockFmt(c, v.toInt()) } }
+            "auto.dateFmt" -> { listOf("0", "1", "2", "3", "4", "5").getOrNull(v)?.let { v -> Prefs.setDateFmt(c, v.toInt()) } }
+            "auto.weather.unit" -> { listOf("c", "f").getOrNull(v)?.let { v -> Weather.setUnit(c, v) } }
+            "auto.weather.mode" -> { listOf("both", "app", "online").getOrNull(v)?.let { v -> Weather.setMode(c, v) } }
+            "auto.weather.source" -> { listOf("om", "ecmwf", "icon", "gfs", "gem", "mf", "ukmo", "metno", "metar").getOrNull(v)?.let { v -> Weather.setSource(c, v) } }
+            "auto.scrollMode" -> { listOf("0", "1", "2").getOrNull(v)?.let { v -> Prefs.setScrollMode(c, v.toInt()); Prefs.setPage(c, "w", 0); Prefs.setPage(c, "p", 0) } }
+            "auto.groupMode" -> { listOf("0", "1").getOrNull(v)?.let { v -> Prefs.setGroupMode(c, v.toInt()); Prefs.setPage(c, "w", 0); Prefs.setPage(c, "p", 0) } }
+            "auto.sortMode" -> { listOf("0", "1", "2", "3").getOrNull(v)?.let { v -> Prefs.setSortMode(c, v.toInt()) } }
+            "auto.clearMode" -> { listOf("0", "1").getOrNull(v)?.let { v -> Prefs.setClearMode(c, v.toInt()) } }
+            "auto.quietStart" -> { Prefs.setQuietStart(c, v); Extras.tick(c) }
+            "auto.quietEnd" -> { Prefs.setQuietEnd(c, v); Extras.tick(c) }
+            "auto.recorder.startAction" -> { listOf("oplus.intent.action.START_RECORD_FROM_CUBE_BUTTON", "oplus.intent.action.START_RECORD_FROM_BREENO", "com.oplus.soundrecorder.open_quick_recording", "com.soundrecorder.dragonfly.startRecordActivity").getOrNull(v)?.let { v -> Recorder.setStartAction(c, v) } }
+            "auto.travelMode" -> { listOf("driving", "walking", "bicycling", "transit").getOrNull(v)?.let { v -> Prefs.setTravelMode(c, v) } }
             else -> {}
         }
     }
@@ -525,96 +637,96 @@ object HelperSettings {
 
     fun setBool(c: Context, id: String, v: Boolean) {
         when (id) {
-            "quickOn" -> Prefs.setQuickOn(c, v)
-            "mergeHoriz" -> Prefs.setMergeHoriz(c, v)
-            "pillFirst" -> Prefs.setPillFirst(c, v)
-            "editBtn" -> Prefs.setEditBtn(c, v)
-            "freeOn" -> Prefs.setFreeOn(c, v)
-            "freePackCenter" -> Prefs.setFreePackCenter(c, v)
-            "freeSnap" -> Prefs.setFreeSnap(c, v)
-            "freeAuto" -> Prefs.setFreeAuto(c, v)
-            "oneSection" -> Prefs.setOneSection(c, v)
-            "rememberPlaces" -> Prefs.setRememberPlaces(c, v)
-            "suggestions" -> Prefs.setSuggestions(c, v)
-            "voiceButton" -> Prefs.setVoiceButton(c, v)
-            "navNow" -> Prefs.setNavNow(c, v)
-            "autoLocation" -> Prefs.setAutoLocation(c, v)
-            "autoLocationOff" -> Prefs.setAutoLocationOff(c, v)
-            "locOffAlways" -> Prefs.setLocOffAlways(c, v)
-            "exitOnPopupClose" -> Prefs.setExitOnPopupClose(c, v)
-            "mapsSearchDirect" -> Prefs.setMapsSearchDirect(c, v)
-            "borderPanel" -> Prefs.setBorderPanel(c, v)
-            "borderTiles" -> Prefs.setBorderTiles(c, v)
-            "borderWidget" -> Prefs.setBorderWidget(c, v)
-            "showEmptyText" -> Prefs.setShowEmptyText(c, v)
-            "dialAsk" -> Prefs.setDialAsk(c, v)
-            "italic" -> Prefs.setItalic(c, v)
-            "squareShape" -> Prefs.setSquareShape(c, v)
-            "refreshShow" -> Prefs.setRefreshShow(c, v)
-            "refreshTop" -> Prefs.setRefreshTop(c, v)
-            "icons3d" -> Prefs.setIcons3d(c, v)
-            "dialAdd" -> Prefs.setDialAdd(c, v)
-            "quickAdd" -> Prefs.setQuickAdd(c, v)
-            "keepPlusHidden" -> Prefs.setKeepPlusHidden(c, v)
-            "dialNames" -> Prefs.setDialNames(c, v)
-            "countRead" -> Prefs.setCountRead(c, v)
-            "countLeave" -> Prefs.setCountLeave(c, v)
-            "countReply" -> Prefs.setCountReply(c, v)
-            "dismissHandled" -> Prefs.setDismissHandled(c, v)
-            "cardBtnAuto" -> Prefs.setCardBtnAuto(c, v)
-            "quietOn" -> Prefs.setQuietOn(c, v)
-            "closeAfterClear" -> Prefs.setCloseAfterClear(c, v)
-            "autoTheme" -> Prefs.setAutoTheme(c, v)
-            "aliveOn" -> Prefs.setAliveOn(c, v)
-            "aliveWave" -> Prefs.setAliveWave(c, v)
-            "alivePanel" -> Prefs.setAlivePanel(c, v)
-            "swipeThrough" -> Prefs.setSwipeThrough(c, v)
-            "swipeTapAll" -> Prefs.setSwipeTapAll(c, v)
-            "backToTiles" -> Prefs.setBackToTiles(c, v)
-            "loop" -> Prefs.setLoop(c, v)
-            "pillPos" -> Prefs.setPillPos(c, if (v) 0 else 3)
-            "showUpdated" -> Weather.setShowUpdated(c, v)
-            "showUpdTime" -> Weather.setShowUpdTime(c, v)
-            "showUpdSource" -> Weather.setShowUpdSource(c, v)
-            "showUpdNote" -> Weather.setShowUpdNote(c, v)
-            "picInside" -> Prefs.setPicInside(c, v)
-            "swipeTapName" -> Prefs.setSwipeTapName(c, v)
-            "readRepeatNumbers" -> Prefs.setReadRepeatNumbers(c, v)
-            "noteDirect" -> Notes.setDirect(c, v)
-            "builtinRecorder" -> Recorder.setBuiltinOn(c, v)
-            "previewMini" -> Prefs.store(c).edit().putBoolean("ui_preview_mini", v).apply()
-            "showItem.w_title" -> Prefs.setShowItem(c, "w_title", v)
-            "showItem.w_count" -> Prefs.setShowItem(c, "w_count", v)
-            "showItem.w_mic" -> Prefs.setShowItem(c, "w_mic", v)
-            "showItem.w_note" -> Prefs.setShowItem(c, "w_note", v)
-            "showItem.w_clear" -> Prefs.setShowItem(c, "w_clear", v)
-            "showItem.w_gear" -> Prefs.setShowItem(c, "w_gear", v)
-            "showItem.t_app" -> Prefs.setShowItem(c, "t_app", v)
-            "showItem.t_cnt" -> Prefs.setShowItem(c, "t_cnt", v)
-            "showItem.t_title" -> Prefs.setShowItem(c, "t_title", v)
-            "showItem.t_text" -> Prefs.setShowItem(c, "t_text", v)
-            "showItem.p_title" -> Prefs.setShowItem(c, "p_title", v)
-            "showItem.p_badge" -> Prefs.setShowItem(c, "p_badge", v)
-            "showItem.p_note" -> Prefs.setShowItem(c, "p_note", v)
-            "showItem.p_clear" -> Prefs.setShowItem(c, "p_clear", v)
-            "showItem.p_gear" -> Prefs.setShowItem(c, "p_gear", v)
-            "showItem.p_back" -> Prefs.setShowItem(c, "p_back", v)
-            "showItem.p_mic" -> Prefs.setShowItem(c, "p_mic", v)
-            "showItem.p_edit" -> Prefs.setShowItem(c, "p_edit", v)
-            "showItem.p_refresh" -> Prefs.setShowItem(c, "p_refresh", v)
-            "showItem.p_icon" -> Prefs.setShowItem(c, "p_icon", v)
-            "showItem.p_cnt" -> Prefs.setShowItem(c, "p_cnt", v)
-            "showItem.p_title_t" -> Prefs.setShowItem(c, "p_title_t", v)
-            "showItem.p_text" -> Prefs.setShowItem(c, "p_text", v)
-            "hideEmpty.title" -> Prefs.setHideWhenEmpty(c, "title", v)
-            "hideEmpty.mic" -> Prefs.setHideWhenEmpty(c, "mic", v)
-            "hideEmpty.note" -> Prefs.setHideWhenEmpty(c, "note", v)
-            "hideEmpty.clear" -> Prefs.setHideWhenEmpty(c, "clear", v)
-            "showPart.clock" -> Prefs.setShow(c, "clock", v)
-            "showPart.weather" -> Prefs.setShow(c, "weather", v)
-            "showPart.date" -> Prefs.setShow(c, "date", v)
-            "showPart.maps" -> Prefs.setShow(c, "maps", v)
-            "showPart.dial" -> Prefs.setShow(c, "dial", v)
+            "quickOn" -> { Prefs.setQuickOn(c, v) }
+            "mergeHoriz" -> { Prefs.setMergeHoriz(c, v) }
+            "pillFirst" -> { Prefs.setPillFirst(c, v) }
+            "editBtn" -> { Prefs.setEditBtn(c, v) }
+            "freeOn" -> { Prefs.setFreeOn(c, v) }
+            "freePackCenter" -> { Prefs.setFreePackCenter(c, v) }
+            "freeSnap" -> { Prefs.setFreeSnap(c, v) }
+            "freeAuto" -> { Prefs.setFreeAuto(c, v) }
+            "oneSection" -> { Prefs.setOneSection(c, v) }
+            "rememberPlaces" -> { Prefs.setRememberPlaces(c, v) }
+            "suggestions" -> { Prefs.setSuggestions(c, v) }
+            "voiceButton" -> { Prefs.setVoiceButton(c, v) }
+            "navNow" -> { Prefs.setNavNow(c, v) }
+            "autoLocation" -> { Prefs.setAutoLocation(c, v) }
+            "autoLocationOff" -> { Prefs.setAutoLocationOff(c, v) }
+            "locOffAlways" -> { Prefs.setLocOffAlways(c, v) }
+            "exitOnPopupClose" -> { Prefs.setExitOnPopupClose(c, v) }
+            "mapsSearchDirect" -> { Prefs.setMapsSearchDirect(c, v) }
+            "borderPanel" -> { Prefs.setBorderPanel(c, v) }
+            "borderTiles" -> { Prefs.setBorderTiles(c, v) }
+            "borderWidget" -> { Prefs.setBorderWidget(c, v) }
+            "showEmptyText" -> { Prefs.setShowEmptyText(c, v) }
+            "dialAsk" -> { Prefs.setDialAsk(c, v) }
+            "italic" -> { Prefs.setItalic(c, v) }
+            "squareShape" -> { Prefs.setSquareShape(c, v) }
+            "refreshShow" -> { Prefs.setRefreshShow(c, v) }
+            "refreshTop" -> { Prefs.setRefreshTop(c, v) }
+            "icons3d" -> { Prefs.setIcons3d(c, v) }
+            "dialAdd" -> { Prefs.setDialAdd(c, v) }
+            "quickAdd" -> { Prefs.setQuickAdd(c, v) }
+            "keepPlusHidden" -> { Prefs.setKeepPlusHidden(c, v) }
+            "dialNames" -> { Prefs.setDialNames(c, v) }
+            "countRead" -> { Prefs.setCountRead(c, v) }
+            "countLeave" -> { Prefs.setCountLeave(c, v) }
+            "countReply" -> { Prefs.setCountReply(c, v) }
+            "dismissHandled" -> { Prefs.setDismissHandled(c, v) }
+            "cardBtnAuto" -> { Prefs.setCardBtnAuto(c, v) }
+            "quietOn" -> { Prefs.setQuietOn(c, v) }
+            "closeAfterClear" -> { Prefs.setCloseAfterClear(c, v) }
+            "autoTheme" -> { Prefs.setAutoTheme(c, v) }
+            "aliveOn" -> { Prefs.setAliveOn(c, v) }
+            "aliveWave" -> { Prefs.setAliveWave(c, v) }
+            "alivePanel" -> { Prefs.setAlivePanel(c, v) }
+            "swipeThrough" -> { Prefs.setSwipeThrough(c, v) }
+            "swipeTapAll" -> { Prefs.setSwipeTapAll(c, v) }
+            "backToTiles" -> { Prefs.setBackToTiles(c, v) }
+            "loop" -> { Prefs.setLoop(c, v) }
+            "pillPos" -> { Prefs.setPillPos(c, if (v) 0 else 3) }
+            "showUpdated" -> { Weather.setShowUpdated(c, v) }
+            "showUpdTime" -> { Weather.setShowUpdTime(c, v) }
+            "showUpdSource" -> { Weather.setShowUpdSource(c, v) }
+            "showUpdNote" -> { Weather.setShowUpdNote(c, v) }
+            "picInside" -> { Prefs.setPicInside(c, v) }
+            "swipeTapName" -> { Prefs.setSwipeTapName(c, v) }
+            "readRepeatNumbers" -> { Prefs.setReadRepeatNumbers(c, v) }
+            "noteDirect" -> { Notes.setDirect(c, v) }
+            "builtinRecorder" -> { Recorder.setBuiltinOn(c, v) }
+            "previewMini" -> { Prefs.store(c).edit().putBoolean("ui_preview_mini", v).apply() }
+            "showItem.w_title" -> { Prefs.setShowItem(c, "w_title", v) }
+            "showItem.w_count" -> { Prefs.setShowItem(c, "w_count", v) }
+            "showItem.w_mic" -> { Prefs.setShowItem(c, "w_mic", v) }
+            "showItem.w_note" -> { Prefs.setShowItem(c, "w_note", v) }
+            "showItem.w_clear" -> { Prefs.setShowItem(c, "w_clear", v) }
+            "showItem.w_gear" -> { Prefs.setShowItem(c, "w_gear", v) }
+            "showItem.t_app" -> { Prefs.setShowItem(c, "t_app", v) }
+            "showItem.t_cnt" -> { Prefs.setShowItem(c, "t_cnt", v) }
+            "showItem.t_title" -> { Prefs.setShowItem(c, "t_title", v) }
+            "showItem.t_text" -> { Prefs.setShowItem(c, "t_text", v) }
+            "showItem.p_title" -> { Prefs.setShowItem(c, "p_title", v) }
+            "showItem.p_badge" -> { Prefs.setShowItem(c, "p_badge", v) }
+            "showItem.p_note" -> { Prefs.setShowItem(c, "p_note", v) }
+            "showItem.p_clear" -> { Prefs.setShowItem(c, "p_clear", v) }
+            "showItem.p_gear" -> { Prefs.setShowItem(c, "p_gear", v) }
+            "showItem.p_back" -> { Prefs.setShowItem(c, "p_back", v) }
+            "showItem.p_mic" -> { Prefs.setShowItem(c, "p_mic", v) }
+            "showItem.p_edit" -> { Prefs.setShowItem(c, "p_edit", v) }
+            "showItem.p_refresh" -> { Prefs.setShowItem(c, "p_refresh", v) }
+            "showItem.p_icon" -> { Prefs.setShowItem(c, "p_icon", v) }
+            "showItem.p_cnt" -> { Prefs.setShowItem(c, "p_cnt", v) }
+            "showItem.p_title_t" -> { Prefs.setShowItem(c, "p_title_t", v) }
+            "showItem.p_text" -> { Prefs.setShowItem(c, "p_text", v) }
+            "hideEmpty.title" -> { Prefs.setHideWhenEmpty(c, "title", v) }
+            "hideEmpty.mic" -> { Prefs.setHideWhenEmpty(c, "mic", v) }
+            "hideEmpty.note" -> { Prefs.setHideWhenEmpty(c, "note", v) }
+            "hideEmpty.clear" -> { Prefs.setHideWhenEmpty(c, "clear", v) }
+            "showPart.clock" -> { Prefs.setShow(c, "clock", v) }
+            "showPart.weather" -> { Prefs.setShow(c, "weather", v) }
+            "showPart.date" -> { Prefs.setShow(c, "date", v) }
+            "showPart.maps" -> { Prefs.setShow(c, "maps", v) }
+            "showPart.dial" -> { Prefs.setShow(c, "dial", v) }
             else -> {}
         }
     }
@@ -622,13 +734,23 @@ object HelperSettings {
     fun getText(c: Context, id: String): String = when (id) {
         "emptyText" -> Prefs.emptyText(c)
         "updatedLabel" -> Prefs.updatedLabel(c)
+        "auto.muteWords" -> Prefs.muteWords(c)
+        "auto.vipNames" -> Prefs.vipNames(c)
+        "auto.replyTemplates" -> Prefs.replyTemplatesRaw(c)
+        "auto.fav.home" -> Prefs.fav(c, "home")
+        "auto.fav.work" -> Prefs.fav(c, "work")
         else -> ""
     }
 
     fun setText(c: Context, id: String, v: String) {
         when (id) {
-            "emptyText" -> Prefs.setEmptyText(c, v)
-            "updatedLabel" -> Prefs.setUpdatedLabel(c, v)
+            "emptyText" -> { Prefs.setEmptyText(c, v) }
+            "updatedLabel" -> { Prefs.setUpdatedLabel(c, v) }
+            "auto.muteWords" -> { Prefs.setMuteWords(c, v) }
+            "auto.vipNames" -> { Prefs.setVipNames(c, v) }
+            "auto.replyTemplates" -> { Prefs.setReplyTemplates(c, v) }
+            "auto.fav.home" -> { Prefs.setFav(c, "home", v) }
+            "auto.fav.work" -> { Prefs.setFav(c, "work", v) }
             else -> {}
         }
     }
