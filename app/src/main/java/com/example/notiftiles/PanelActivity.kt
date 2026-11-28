@@ -965,7 +965,8 @@ class PanelActivity : Activity() {
         card.addView(mediaBox, picLp)
         val hasPhotoWord = Feed.photoHint(this, sbn)
         Thread {
-            val md = if (sbn.packageName == "com.snapchat.android") null else Feed.media(this, sbn, 1024)
+            // Snapchat is tried like every other app now: when it gives a real picture it is shown, when it only gives an icon the note below stays
+            val md = Feed.media(this, sbn, 1024)
             val isSnapCard = sbn.packageName == "com.snapchat.android"
             if (md == null && !hasPhotoWord && (isSnapCard || (tt.isEmpty() && tx.isEmpty()))) {
                 // The app gave no text and no picture (for example Snapchat, which only sends a short alert, or a

@@ -1,5 +1,8 @@
 # Release notes
 
+## 1.1.113
+- **Snapchat pictures can now show in the panel.** Android's own shade shows the Story picture of a Snapchat notification, so the panel now asks for it too (before, Snapchat was skipped on purpose because it used to give only a chat-bubble icon). The picture check was also too strict: a big black card with white text counted as an "icon" and was thrown away. Now only small flat pictures and see-through ones count as icons. If Snapchat gives no picture for a notification, the panel still says "Photo · tap to view in the app". Long-press the card to see what the notification contains.
+
 ## 1.1.112
 - **The build page no longer warns about Node.js 20.** The build steps (checkout, Java, Gradle, upload, release) now use the versions that run on Node.js 24 (checkout 6, setup-java 5, setup-gradle 6, upload-artifact 7, action-gh-release 3). The app itself is unchanged from 1.1.111; only `.github/workflows/build.yml` changed.
 

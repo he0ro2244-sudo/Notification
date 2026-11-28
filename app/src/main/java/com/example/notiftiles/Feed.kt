@@ -232,7 +232,9 @@ object Feed {
                     if ((px ushr 24) < 40) clear++ else colours.add((px and 0xF0F0F0) or 0xFF000000.toInt())
                 }
             }
-            clear > n * n / 4 || colours.size <= 4
+            // few colours only means "icon" for a small picture: a big black story card with white text is a real picture
+            val big = maxOf(b.width, b.height) >= 200
+            clear > n * n / 4 || (colours.size <= 4 && !big)
         } catch (e: Exception) {
             false
         }
