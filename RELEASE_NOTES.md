@@ -1,5 +1,8 @@
 # Release notes
 
+## 1.1.96
+- **Fixed: the merged shape's Shape width slider did nothing (or only clipped).** Before, any width other than 100% replaced the shape's natural size with a fixed width (160 dp side by side, 70 dp stacked, times Size and Width), which was often no bigger than the shape already was and also overrode *Space between the parts*. Now the width slider adds to (or removes from) the shape's natural width, so every step shows, nothing is cut off, and *Space between the parts* still counts. At 250% the shape is about 180 dp wider; below 100% it gets narrower.
+
 ## 1.1.95
 Everything below is added or fixed; nothing old was removed.
 - **Rows: which item sits in which row.** The helper moves items between the top row (clock, weather, date, Where to?) and the Inbox row (title, count, mic, + Note, Clear all, pencil, gear), the same as the row lists in Arrange the widget.

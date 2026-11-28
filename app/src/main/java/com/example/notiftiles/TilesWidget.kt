@@ -757,8 +757,12 @@ class TilesWidget : AppWidgetProvider() {
                     rv.setTextViewTextSize(pid, TypedValue.COMPLEX_UNIT_SP, (if (pid == R.id.wmc_date) 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_merge") * psc(ctx, "merge"))
                 }
                 if (Prefs.itemW(ctx, "w_merge") != 100) {
-                    val baseW = if (Prefs.mergeHoriz(ctx)) 160f else 70f
-                    rv.setViewLayoutWidth(mid, baseW * isc(ctx, "w_merge") * wst(ctx, "w_merge"), TypedValue.COMPLEX_UNIT_DIP)
+                    // Grow (or shrink) from the shape's natural wrap_content width instead of forcing a fixed width,
+                    // so the Width slider always shows and the "Space between the parts" slider still counts.
+                    val d = ctx.resources.displayMetrics.density
+                    val extra = (wst(ctx, "w_merge") - 1f) * 120f // total dp added (negative = narrower)
+                    val side = Math.round((14f + extra / 2f).coerceAtLeast(0f) * d)
+                    rv.setViewPadding(mid, side, 0, side, 0)
                 }
             }
             for (i in W_LOC.indices) {
