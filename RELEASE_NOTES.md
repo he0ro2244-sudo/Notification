@@ -1,5 +1,12 @@
 # Release notes
 
+## 1.1.110
+- **"Make the mic, pic, notes and pencil the same size" now looks the same size.** Before, the helper made the boxes the same, but a key, a note and a crayon fill very different parts of their box, so they looked uneven (and sometimes worse). Now it measures how big each emoji really looks on screen and equalizes that. If you had already used it, say it again: it recalculates from the icons you have now. "Undo" still goes back.
+
+## 1.1.109
+- **Hide the word under one shortcut circle.** The word "Pic" (or any name) under a shortcut can now be hidden for that shortcut only: Settings > Shortcuts > *Hide name* / *Show name* on its row, or tell the helper: "remove the word pic from the picture icon", "hide the name of shortcut 2", "show the name of the pic again". The other circles keep their names, and the existing "names under circles" switch works as before.
+- **The helper no longer mixes up the pic shortcut with a background picture.** "Remove the picture" is still the background picture, but it now says "Which *background* picture?", and if none is set it says so instead of claiming "The widget picture is removed" when nothing changed.
+
 ## 1.1.108
 - **The animation picker now shows the style you tap, and only that one.** Before, every Clear all style (bin, sweep, sparkle) showed the same little broom hop in the live preview, so they looked like one thing. Now bin shows messages dropping into the bin, sweep shows a band wiping the tiles, and sparkle shows stars bursting out. Tapping another style also stops whatever the previous preview was still doing, so previews no longer pile up.
 

@@ -97,14 +97,17 @@ object HelperActions {
                 else -> null
             }
             if (kind == null) {
-                return Helper.Result(if (remove) "Which picture should I remove?" else "Which picture should I change?", false, "",
+                return Helper.Result(if (remove) "Which background picture should I remove? (For the word under a shortcut circle, say: hide the name of the pic shortcut.)" else "Which background picture should I change?", false, "",
                     choices = listOf(
-                        "Widget picture" to "$verb the widget picture",
-                        "Panel picture" to "$verb the panel picture",
-                        "Fast-dial picture" to "$verb the dial picture"
+                        "Widget background picture" to "$verb the widget picture",
+                        "Panel background picture" to "$verb the panel picture",
+                        "Fast-dial background picture" to "$verb the dial picture"
                     ))
             }
             if (remove) {
+                if (!Look.hasImage(c, kind)) {
+                    return Helper.Result("There is no $kind background picture set, so nothing was removed.", false, "")
+                }
                 Look.clearImage(c, kind)
                 redraw(c)
                 return Helper.Result("The $kind picture is removed.", true, "")
@@ -327,6 +330,30 @@ object HelperActions {
         return Helper.Result(if (backOn) "Shortcut $names has its background shape again." else "Shortcut $names now has no background shape. Say \"bring back the background of shortcut ${targets.first() + 1}\" to undo.", true, "")
     }
 
+    /**
+     * The word under a shortcut circle: "remove the word pic from the picture icon", "hide the name of shortcut 2",
+     * "show the name of the pic again". Only for the pinned pic or a numbered shortcut, so the sentences about the
+     * names under all circles (size, colour, on / off) work as before.
+     */
+    private fun shortcutName(c: Context, input: String): Helper.Result? {
+        val raw = input.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }.toSet()
+        if (raw.none { it in setOf("word", "words", "name", "names", "label", "labels", "caption") }) return null
+        if (raw.any { it in setOf("size", "bigger", "smaller", "colour", "color", "dial", "dials", "fast", "background", "bg") }) return null
+        val max = Prefs.QUICK_SLOTS
+        val (slot, _) = slotOf(input, words(input), max)
+        val aboutPic = raw.any { it in setOf("pic", "pics", "pinned", "picture") }
+        if (!aboutPic && slot == null) return null
+        val backOn = raw.any { it in setOf("bring", "restore", "show", "add", "enable", "with", "again", "back") } && !raw.any { it in REMOVE_WORDS || it in setOf("hide", "no", "without", "off", "disable") }
+        val targets: List<Int> = if (slot != null) listOf(slot - 1) else (0 until max).filter { Prefs.quick(c, it)?.type == "pic" }
+        if (targets.isEmpty() || targets.any { Prefs.quick(c, it) == null }) {
+            return Helper.Result("I did not find that shortcut. Say its number, for example: hide the name of shortcut 2.", false, "")
+        }
+        for (i in targets) Prefs.setQuickNoName(c, i, !backOn)
+        redraw(c)
+        val names = targets.joinToString(", ") { "${it + 1} (${Prefs.quick(c, it)?.name})" }
+        return Helper.Result(if (backOn) "Shortcut $names shows its name again." else "The name under shortcut $names is hidden. Say \"show the name of shortcut ${targets.first() + 1}\" to bring it back.", true, "")
+    }
+
     // ======================================================================================================
     // v1.1.94: more of Settings and the pencil menu by sentence (per-item size, per-app colour, mute one chat,
     // order of apps / top row / widget sections, snooze, tile border style, resets, merge, backup file, + dialog)
@@ -395,16 +422,20 @@ object HelperActions {
         }
         val head = Prefs.blockScale(c, "head") / 100f
         // the visible size of an icon at 100%
+        // What the eye sees is the drawn emoji, not its box: a key, a note and a crayon fill very different parts of the same box.
+        // An emoji picture (mic, gear, shortcut) is drawn at 78% of its box; a text emoji (notes, pencil) at its text size.
         fun per100(k: String): Float = when (k) {
-            "w_mic" -> Prefs.micSize(c) * head
-            "w_gear" -> Prefs.gearSize(c) * head
-            "w_edit" -> 16f * head
-            "w_note" -> 13f * head * Prefs.partSize(c, "note") / 100f
+            "w_mic" -> Prefs.micSize(c) * head * Look.inkFraction(Prefs.emojiOf(c, "mic")) * (if (Prefs.emojiOf(c, "mic").isEmpty()) 1f else 0.78f)
+            "w_gear" -> Prefs.gearSize(c) * head * Look.inkFraction(Prefs.emojiOf(c, "gear")) * (if (Prefs.emojiOf(c, "gear").isEmpty()) 1f else 0.78f)
+            "w_edit" -> 16f * head * Look.inkFraction(Prefs.emojiOf(c, "edit").ifEmpty { "✎" })
+            "w_note" -> 13f * head * Prefs.partSize(c, "note") / 100f * Look.scale(c) * Look.inkFraction(Prefs.emojiOf(c, "note").ifEmpty { "N" })
             else -> {
                 val i = k.drop(1).toIntOrNull() ?: 0
-                val pic = Prefs.quick(c, i)?.type == "pic" && Prefs.quickPicEmoji(c, i).isEmpty()
+                val pe = if (Prefs.quick(c, i)?.type == "pic") Prefs.quickPicEmoji(c, i) else ""
+                val pic = Prefs.quick(c, i)?.type == "pic" && pe.isEmpty()
                 val f = if (pic) (if (Prefs.picInside(c)) 0.72f else 0.94f) else 0.62f
-                Prefs.dialSize(c) * (Prefs.blockScale(c, "quick") / 100f) * minOf(Prefs.itemW(c, k), Prefs.itemH(c, k)) / 100f * f
+                val box = Prefs.dialSize(c) * (Prefs.blockScale(c, "quick") / 100f) * minOf(Prefs.itemW(c, k), Prefs.itemH(c, k)) / 100f * f
+                if (pe.isNotEmpty()) box * 0.78f * Look.inkFraction(pe) else box
             }
         }
         val list = keys.toList().filter { per100(it) > 0f }
@@ -875,6 +906,7 @@ object HelperActions {
     fun handle(c: Context, input: String, intent: String? = null): Helper.Result? {
         val w = words(input)
         if (w.isEmpty()) return null
+        shortcutName(c, input)?.let { return it }
         shortcutBackground(c, input)?.let { return it }
         more(c, input)?.let { return it }
         pencil(c, input)?.let { return it }

@@ -205,6 +205,41 @@ object Look {
     /** "+ Note" with the built-in icon, or just the emoji (no word) when an emoji is chosen. */
     fun noteLabel(ctx: Context, empty: Boolean = false): String = Prefs.emojiFor(ctx, "note", empty).let { if (it.isEmpty()) "+ Note" else it }
 
+    private val inkCache = HashMap<String, Float>()
+
+    /**
+     * How big an emoji really looks: the longest side of what is drawn (not its empty margin), as a fraction of its text size.
+     * A key, a note and a crayon fill very different parts of the same box, so equal boxes never look equal.
+     */
+    fun inkFraction(emoji: String): Float {
+        if (emoji.isEmpty()) return 0.84f
+        synchronized(inkCache) { inkCache[emoji]?.let { return it } }
+        val f = try {
+            val side = 320
+            val bmp = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+            val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            p.textSize = 100f
+            p.textAlign = Paint.Align.CENTER
+            val fm = p.fontMetrics
+            Canvas(bmp).drawText(emoji, side / 2f, side / 2f - (fm.ascent + fm.descent) / 2f, p)
+            val px = IntArray(side * side)
+            bmp.getPixels(px, 0, side, 0, 0, side, side)
+            var x0 = side; var y0 = side; var x1 = -1; var y1 = -1
+            for (y in 0 until side) for (x in 0 until side) {
+                if ((px[y * side + x] ushr 24) > 24) {
+                    if (x < x0) x0 = x; if (x > x1) x1 = x
+                    if (y < y0) y0 = y; if (y > y1) y1 = y
+                }
+            }
+            bmp.recycle()
+            if (x1 < 0) 0.84f else (maxOf(x1 - x0 + 1, y1 - y0 + 1) / 100f).coerceIn(0.3f, 1.6f)
+        } catch (e: Exception) {
+            0.84f
+        }
+        synchronized(inkCache) { inkCache[emoji] = f }
+        return f
+    }
+
     /** An emoji drawn into a square picture, for the widget's image buttons (mic, refresh). */
     fun emojiBitmap(ctx: Context, emoji: String, dpSize: Float): Bitmap? {
         if (emoji.isEmpty()) return null

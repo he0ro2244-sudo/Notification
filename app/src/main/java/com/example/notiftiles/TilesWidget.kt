@@ -873,7 +873,7 @@ class TilesWidget : AppWidgetProvider() {
                     txt(rv, ctx, Q_NAME[i], q?.name ?: "Add", 10f * psc(ctx, "quicknames"), false)
                     val dn = Prefs.partColor(ctx, "dialnames")
                     rv.setTextColor(Q_NAME[i], if (dn != 0) dn else sub)
-                    rv.setViewVisibility(Q_NAME[i], if (showNames) View.VISIBLE else View.GONE)
+                    rv.setViewVisibility(Q_NAME[i], if (showNames && !(q != null && Prefs.quickNoName(ctx, i))) View.VISIBLE else View.GONE)
                 }
             }
             // Space between the rows of the widget (rows layout; ignored when items are placed freely)

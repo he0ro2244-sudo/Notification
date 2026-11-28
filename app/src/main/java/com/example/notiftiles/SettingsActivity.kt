@@ -964,6 +964,15 @@ class SettingsActivity : Activity() {
                     rebuild()
                 }
                 row.addView(bgB)
+                val nmB = Button(this)
+                nmB.isAllCaps = false
+                nmB.text = if (Prefs.quickNoName(this, i)) "Show name" else "Hide name"
+                nmB.setOnClickListener {
+                    Prefs.setQuickNoName(this, i, !Prefs.quickNoName(this, i))
+                    applyLook()
+                    rebuild()
+                }
+                row.addView(nmB)
                 val cl = Button(this)
                 cl.isAllCaps = false
                 cl.text = "Clear"

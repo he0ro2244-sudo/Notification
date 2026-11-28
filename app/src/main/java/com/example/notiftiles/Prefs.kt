@@ -125,6 +125,9 @@ object Prefs {
     /** A shortcut circle with no shape behind it (just the icon / picture / emoji). Off = the shape is drawn as before. */
     fun quickNoBg(c: Context, i: Int): Boolean = sp(c).getBoolean("quick_nobg_$i", false)
     fun setQuickNoBg(c: Context, i: Int, v: Boolean) { sp(c).edit().putBoolean("quick_nobg_$i", v).apply() }
+    /** Hide the name (for example the word "Pic") under one shortcut circle; the other circles keep theirs. */
+    fun quickNoName(c: Context, i: Int): Boolean = sp(c).getBoolean("quick_noname_$i", false)
+    fun setQuickNoName(c: Context, i: Int, v: Boolean) { sp(c).edit().putBoolean("quick_noname_$i", v).apply() }
     /** Emoji shown in the circle of a pinned-picture shortcut (empty = show the picture itself). Tapping still opens the picture. */
     fun quickPicEmoji(c: Context, i: Int): String = emojiOf(c, "qpic$i")
 
