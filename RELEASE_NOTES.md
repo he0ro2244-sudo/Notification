@@ -1,5 +1,8 @@
 # Release notes
 
+## 1.1.100
+- **Fixed the red "Process completed with exit code 1" on GitHub.** It came from the helper coverage check (`tools/helper/check_settings.py`), not from the app: six Settings controls (Pin to top, Mute, Order of the tiles, Snooze, Notes, Voice recorder) were listed in `handled_elsewhere.tsv` by line number, and the line numbers moved when Settings changed. They are now listed by name, so the check passes and stays valid when lines move. The app itself is unchanged from 1.1.99.
+
 ## 1.1.99
 - **One rule for every item's size.** Clock, weather, date, merged shape, mic, + Note, gear, title, Clear all, pencil, count and the numbered fast-dial / shortcut circles now all use the same code to read *bigger / smaller / wider / taller / a number* (new file `ItemCommand.kt`). Before, each place had its own rules, so a fix for one item did not help the others.
   - A number alone sets the value: *"clock width 150"*, *"set the clock to 120"*.

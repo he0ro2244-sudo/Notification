@@ -24,3 +24,9 @@ line 1202	notes app choice: options are the apps installed on the phone
 line 1220	recorder app choice: options are the apps installed on the phone
 line 2002	imgAlpha per kind (EXTRA)
 Picture strength	imgAlpha per kind (EXTRA)
+Pin to top	pin: HelperActions.extras (by label, so a moved line does not break the check)
+Mute	mute: HelperActions.extras
+Order of the tiles	per-app colour: not yet by sentence
+Snooze	snooze: an action, not a stored value
+Notes	notes app choice: options are the apps installed on the phone
+Voice recorder	recorder app choice: options are the apps installed on the phone
