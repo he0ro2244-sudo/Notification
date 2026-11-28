@@ -244,11 +244,17 @@ class LivePreview(private val act: Activity) {
     private val endDemo = Runnable { demoing = false; box.setBackgroundColor(0x14808080); render() }
 
     /** Plays [key] in [style] (an entry of Alive.ELEMENTS, or "speed") for about 1.5 s in the preview area. */
+    private val running = ArrayList<android.animation.Animator>()
+
     fun demo(key: String, style: String) {
         if (!Prefs.aliveOn(act)) return
         val T = { ms: Long -> Alive.t(act, ms) }
         val fso = android.view.animation.PathInterpolator(0.4f, 0f, 0.2f, 1f)
         handler.removeCallbacks(endDemo); handler.removeCallbacks(again)
+        // a new demo stops everything the last one was still doing, so two styles never play on top of each other
+        for (i in 0 until box.childCount) box.getChildAt(i).animate().cancel()
+        for (a in running.toList()) a.cancel()
+        running.clear()
         demoing = true
         contentView = null
         box.removeAllViews()
@@ -304,6 +310,51 @@ class LivePreview(private val act: Activity) {
                     handler.postDelayed({ if (demoing) card.animate().alpha(0f).scaleX(0.9f).scaleY(0.9f).setDuration(T(300)).start() }, 1100)
                 }
             }
+            "clear" -> {
+                // each Clear all style gets its own preview, so you see the one you picked and nothing else
+                val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
+                when (style) {
+                    "off" -> put(icon, dp(60f), dp(60f))
+                    "sweep" -> {
+                        for (i in 0 until 3) {
+                            val bar = View(act).apply { background = cardView.background.constantState?.newDrawable()?.mutate() }
+                            box.addView(bar, FrameLayout.LayoutParams(dp(150f), dp(18f), Gravity.CENTER))
+                            bar.translationY = dp((i - 1) * 26f).toFloat()
+                            bar.animate().alpha(0f).setStartDelay(T(300L + i * 80L)).setDuration(T(300)).start()
+                        }
+                        val band = View(act).apply { setBackgroundColor(accent and 0x00FFFFFF or 0x66000000) }
+                        box.addView(band, FrameLayout.LayoutParams(dp(40f), dp(96f), Gravity.CENTER))
+                        band.translationX = -dp(110f).toFloat()
+                        band.animate().translationX(dp(110f).toFloat()).setDuration(T(700)).setInterpolator(fso).withEndAction { band.alpha = 0f }.start()
+                    }
+                    "sparkle" -> {
+                        put(icon, dp(60f), dp(60f))
+                        for (i in 0 until 10) {
+                            val star = tv("✨", if (i % 2 == 0) 18f else 13f)
+                            box.addView(star, FrameLayout.LayoutParams(wrap, wrap, Gravity.CENTER))
+                            star.alpha = 0f
+                            val ang = i * 2.0 * Math.PI / 10.0
+                            val rad = dp(52f + (i % 3) * 14f).toFloat()
+                            star.animate().alpha(1f).translationX((Math.cos(ang) * rad).toFloat()).translationY((Math.sin(ang) * rad * 0.7).toFloat())
+                                .setStartDelay(T(i * 40L)).setDuration(T(500))
+                                .withEndAction { star.animate().alpha(0f).setStartDelay(0).setDuration(T(300)).start() }.start()
+                        }
+                    }
+                    else -> {
+                        icon.text = "🗑️"
+                        put(icon, dp(60f), dp(60f))
+                        for (i in 0 until 3) {
+                            val doc = tv("📄", 15f)
+                            box.addView(doc, FrameLayout.LayoutParams(wrap, wrap, Gravity.CENTER))
+                            doc.alpha = 0f
+                            doc.translationY = -dp(46f).toFloat()
+                            doc.translationX = ((i - 1) * dp(22f)).toFloat()
+                            doc.animate().alpha(1f).translationY(0f).translationX(0f).scaleX(0.5f).scaleY(0.5f)
+                                .setStartDelay(T(i * 120L)).setDuration(T(420)).withEndAction { doc.alpha = 0f }.start()
+                        }
+                    }
+                }
+            }
             "press" -> { put(icon, dp(60f), dp(60f)); icon.animate().scaleX(0.92f).scaleY(0.92f).setDuration(T(110)).withEndAction { icon.animate().scaleX(1f).scaleY(1f).setDuration(T(380)).setInterpolator(android.view.animation.OvershootInterpolator(3f)).start() }.start() }
             "gear" -> { put(icon, dp(60f), dp(60f))
                 if (style == "off") { }
@@ -325,7 +376,7 @@ class LivePreview(private val act: Activity) {
                     ValueAnimator.ofFloat(0.2f, 1f).apply { duration = T(190L + i * 45L); repeatMode = ValueAnimator.REVERSE; repeatCount = 6
                         interpolator = android.view.animation.AccelerateDecelerateInterpolator()
                         addUpdateListener { b.scaleY = it.animatedValue as Float }
-                        addListener(object : AnimatorListenerAdapter() { override fun onAnimationEnd(a: Animator) { b.animate().scaleY(0.2f).setDuration(T(160)).start() } }) }.start() }
+                        addListener(object : AnimatorListenerAdapter() { override fun onAnimationEnd(a: Animator) { b.animate().scaleY(0.2f).setDuration(T(160)).start() } }) }.also { running.add(it) }.start() }
             }
             "note" -> { put(icon, dp(60f), dp(60f))
                 if (style == "ink") {

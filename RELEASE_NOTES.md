@@ -1,5 +1,8 @@
 # Release notes
 
+## 1.1.108
+- **The animation picker now shows the style you tap, and only that one.** Before, every Clear all style (bin, sweep, sparkle) showed the same little broom hop in the live preview, so they looked like one thing. Now bin shows messages dropping into the bin, sweep shows a band wiping the tiles, and sparkle shows stars bursting out. Tapping another style also stops whatever the previous preview was still doing, so previews no longer pile up.
+
 ## 1.1.107
 - **Clear all no longer plays several animations at once.** Before, one tap started the broom, the rows sliding out one by one, the bin (or sweep) and then the list being rebuilt, all on top of each other. Now the rows simply fade together and the chosen Clear all style (bin, sweep or the new sparkle) is the only thing that moves.
 - **New Clear all style: Sparkles.** Little stars burst out of the button while the list fades. Pick it in Settings > Animations > Messages > Clear all.
