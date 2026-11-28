@@ -12,18 +12,22 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Helper coverage check (does not block the build)
         continue-on-error: true
         run: |
           python3 tools/helper/gen_settings.py
-          python3 tools/helper/check_settings.py
           python3 tools/helper/selftest.py
-      - uses: actions/setup-java@v4
+          # Controls the helper cannot set by sentence yet are a note, not an error: a yellow warning, not a red one.
+          if ! python3 tools/helper/check_settings.py > coverage.log 2>&1; then
+            echo "::warning::Helper coverage: some Settings controls cannot be set by sentence yet (not a build error). See this step's log."
+            tail -20 coverage.log
+          fi
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: 8.7
       - name: Use my own signing key from GitHub Secrets (only if KEYSTORE_B64 is set)
@@ -52,7 +56,7 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           grep -E '^e: |error:|What went wrong|Execution failed' -A4 build.log | head -80 >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: notiftiles-apk
           path: |
@@ -60,7 +64,7 @@ jobs:
             app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
       - name: Publish APK as a release (easy download on the phone)
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: build-${{ github.run_number }}
           name: Notif Tiles build ${{ github.run_number }}

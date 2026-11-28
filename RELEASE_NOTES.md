@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.1.112
+- **The build page no longer warns about Node.js 20.** The build steps (checkout, Java, Gradle, upload, release) now use the versions that run on Node.js 24 (checkout 6, setup-java 5, setup-gradle 6, upload-artifact 7, action-gh-release 3). The app itself is unchanged from 1.1.111; only `.github/workflows/build.yml` changed.
+
+## 1.1.111
+- **No more red error on the build page.** The "helper coverage check" step always ended with exit code 1 because 15 Settings controls cannot be set by sentence yet, which GitHub showed as a red error even though the APK built fine. It is now a yellow note. A real failure of the helper self-test still shows red. The app itself is unchanged from 1.1.110.
+
 ## 1.1.110
 - **"Make the mic, pic, notes and pencil the same size" now looks the same size.** Before, the helper made the boxes the same, but a key, a note and a crayon fill very different parts of their box, so they looked uneven (and sometimes worse). Now it measures how big each emoji really looks on screen and equalizes that. If you had already used it, say it again: it recalculates from the icons you have now. "Undo" still goes back.
 
