@@ -409,14 +409,17 @@ class PanelActivity : Activity() {
     private fun refresh() {
         val page = Prefs.page(this, "p")
         val navChanged = lastExp == "?" || lastExp != expanded || page != lastPage
+        val lastPageBefore = lastPage
         lastExp = expanded
         lastPage = page
         refreshInner()
         Look.applyTree(list, this)
         PanelFx.pressAll(this, list)
-        if (navChanged) PanelFx.cascade(this, list)
-        else if (arrived) { arrived = false; list.getChildAt(0)?.let { PanelFx.newRow(this, it) } }
+        if (navChanged) {
+            if (pageDir != 0 && page != lastPageBefore) PanelFx.pageSlide(this, list, pageDir) else PanelFx.cascade(this, list)
+        } else if (arrived) { arrived = false; list.getChildAt(0)?.let { PanelFx.newRow(this, it) } }
         arrived = false
+        pageDir = 0
         lastSig = screenSig()
     }
 
@@ -496,6 +499,7 @@ class PanelActivity : Activity() {
             b.setPadding(dp(24), dp(2), dp(24), dp(2))
             b.setOnClickListener {
                 Arrange.move(this, "p", total, delta)
+                pageDir = if (delta > 0) 1 else -1
                 refresh()
             }
             return b
@@ -588,6 +592,8 @@ class PanelActivity : Activity() {
         return card
     }
 
+    private var pageDir = 0
+
     private val swipe by lazy {
         android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
             override fun onFling(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, velocityX: Float, velocityY: Float): Boolean {
@@ -596,6 +602,7 @@ class PanelActivity : Activity() {
                 if (Math.abs(dx) > dp(80) && Math.abs(velocityX) > Math.abs(velocityY) * 1.5f) {
                     val total = Arrange.tileCount(this@PanelActivity, Feed.items(this@PanelActivity, true))
                     Arrange.move(this@PanelActivity, "p", total, if (dx < 0) 1 else -1)
+                    pageDir = if (dx < 0) 1 else -1
                     refresh()
                     return true
                 }

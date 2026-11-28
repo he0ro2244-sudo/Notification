@@ -1,5 +1,5 @@
 # Notif Tiles - User Manual
-Version 1.1.80
+Version 1.1.107
 
 Notif Tiles is a home-screen widget that shows your notifications as tiles, together with a clock, weather, date, fast-dial contacts, app shortcuts, quick notes, a voice recorder and a "Where to?" button for Google Maps. Everything can be moved, resized and coloured.
 
@@ -279,3 +279,12 @@ The helper now puts what you say into plainer words before it reads it, so more 
 - **Wishes**: *I like blue* or *make it purple* (accent colour), *get rid of the clock*, *I don't need the shortcuts* (hide), *bring back the clock* (show), *go back* or *oops* (undo).
 - **The Where to? icon**: *change the pin icon to a car*.
 A command still means what it says: *make the text small* makes it smaller; *the text is too small* makes it bigger.
+
+## Offline language model, same-size icons and requests (1.1.101 to 1.1.106)
+- **Say it your own way.** The helper first uses its rules. When they do not understand a sentence, an offline language model (Qwen2.5 0.5B, about 550 MB, downloaded once) rewrites it in the helper's own words, shows *I read that as: ...* and runs it. Nothing you type leaves the phone; only the download needs internet. The model never confirms or erases anything. If it has nothing, you get the usual *Did you mean...?* buttons.
+- **Download or remove it.** Settings > Ask the helper > *Offline language model* shows whether it is installed and has a *Download* button (or *Remove*). You can also say *download the model* or *remove the model*. The helper offers the download the first time it does not understand a sentence.
+- **Same size for icons.** *make the mic, pencil, pic and notes icons the same size* gives every icon you name the same visible size (the biggest of them). Each icon starts at its own size, so the helper works out a different percentage for each. A shortcut is found by its name (*pic*). *undo* takes it back.
+- **Sizes of any item** (1.1.99): *increase merged widget 10%*, *make the clock wider by 30*, *clock width 150*. A number alone sets the value (50 to 250); a number with bigger / smaller is a step.
+- **Themes keep a see-through background** (1.1.105): if you set the widget opacity to 0, the panel colour fully see-through or the shadow strength to 0, changing the theme (or the automatic day / night switch) leaves those alone. Move the slider up again to get the theme's own background.
+- **A request for a setting that does not exist** (1.1.105): when the helper asks *Did you mean...?* or *What kind of change is it?*, the last button is *It is not here: write a request for Claude*. It writes a ready-to-paste request (what you asked, the closest settings, what to add). *Copy* or *Share* it.
+- **While you write a note** (1.1.103) the widget shows only the pen, without the word *Note*.

@@ -258,6 +258,7 @@ object PanelFx {
         val style = st(act, "clear")
         if (L == null || style == "off") { action(); return }
         if (style == "sweep") { clearSweep(act, L, tv, action); return }
+        if (style == "sparkle") { clearSparkle(act, L, tv, action); return }
         val d = dp(act, 1f)
         val r = rectIn(L, tv)
         val cx = r.centerX()
@@ -301,6 +302,33 @@ object PanelFx {
         }, end = { show(tv) })
         // the list is cleared as the messages land
         later(act, 620) { action() }
+    }
+
+    /** Little four-point stars burst out of the button while the list fades away. */
+    private fun clearSparkle(act: Activity, L: FxLayer, tv: TextView, action: () -> Unit) {
+        val d = dp(act, 1f)
+        val r = rectIn(L, tv)
+        val cx = r.centerX()
+        val cy = r.centerY()
+        val col = tv.currentTextColor
+        hide(tv)
+        anim(act, L, 900, draw = { cv, p ->
+            for (i in 0 until 16) {
+                val ang = i * 2f * PI_F / 16f + (i % 3) * 0.35f
+                val dist = (30f + (i % 4) * 30f) * d * outCubic(seg(p, 0f, 0.75f))
+                val x = cx + cos(ang) * dist
+                val y = cy + sin(ang) * dist * 1.5f
+                val life = seg(p, (i % 5) * 0.06f, 1f)
+                val a = sin(life * PI_F)
+                val s = (3f + (i % 3) * 2f) * d * (0.5f + a)
+                val star = Path().apply {
+                    moveTo(x, y - s); quadTo(x, y, x + s, y); quadTo(x, y, x, y + s)
+                    quadTo(x, y, x - s, y); quadTo(x, y, x, y - s); close()
+                }
+                cv.drawPath(star, paint(col, (255 * a).toInt()))
+            }
+        }, end = { show(tv) })
+        later(act, 350) { action() }
     }
 
     /** A soft band sweeps across the list and takes the messages with it. */
@@ -655,16 +683,23 @@ object PanelFx {
         }
     }
 
-    /** Clear all: the rows leave one after another (the last one first) before the list is cleared. */
+    /** Clear all: the rows just fade out together, so the bin / sweep / sparkle is the only thing that moves. */
     fun rowsOut(c: Context, list: ViewGroup) {
         if (st(c, "clear") == "off") return
-        val d = dp(c, 1f)
-        val n = list.childCount
-        for (i in 0 until n) {
-            val v = list.getChildAt(i)
-            v.animate().alpha(0f).translationX(if (i % 2 == 0) -48f * d else 48f * d)
-                .setStartDelay(t(c, 50L * (n - 1 - i))).setDuration(t(c, 260)).setInterpolator(DecelerateInterpolator()).start()
+        for (i in 0 until list.childCount) {
+            list.getChildAt(i).animate().alpha(0f).setStartDelay(0).setDuration(t(c, 260)).start()
         }
+    }
+
+    /** A page change: the tiles slide in from the side you swiped towards, and fade in. */
+    fun pageSlide(c: Context, list: ViewGroup, dir: Int) {
+        if (st(c, "list") == "off") return
+        val d = dp(c, 1f)
+        list.animate().cancel()
+        list.alpha = 0f
+        list.translationX = dir * 60f * d
+        list.animate().alpha(1f).translationX(0f).setStartDelay(0)
+            .setDuration(t(c, 260)).setInterpolator(DecelerateInterpolator()).start()
     }
 
     // ------------------------------------------------------------------ Panel closes

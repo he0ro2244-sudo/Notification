@@ -190,7 +190,7 @@ object Alive {
         Elem("note", "Note (the pen writes as you type)",
             listOf("ink" to "Pen writes", "ripple" to "Stamp only")),
         Elem("clear", "Clear all",
-            listOf("bin" to "Messages drop into the bin", "sweep" to "Band sweeps the list")),
+            listOf("bin" to "Messages drop into the bin", "sweep" to "Band sweeps the list", "sparkle" to "Sparkles burst and the list fades")),
         Elem("gear", "Gear (before Settings opens)",
             listOf("spin" to "One smooth turn", "turn" to "Turn and settle")),
         Elem("refresh", "Refresh",

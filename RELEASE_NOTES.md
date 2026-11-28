@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.1.107
+- **Clear all no longer plays several animations at once.** Before, one tap started the broom, the rows sliding out one by one, the bin (or sweep) and then the list being rebuilt, all on top of each other. Now the rows simply fade together and the chosen Clear all style (bin, sweep or the new sparkle) is the only thing that moves.
+- **New Clear all style: Sparkles.** Little stars burst out of the button while the list fades. Pick it in Settings > Animations > Messages > Clear all.
+- **Swiping between pages now has an animation.** The tiles slide in from the side you swiped towards and fade in (the ‹ › arrows do the same). It follows the "Tiles appear" setting, so it is off when that is off. Changing page by other ways still uses the normal rise-one-by-one.
+
+## 1.1.106
+- **README.txt and the user manual are up to date again.** README.txt stopped at v1.1.88 and the manual said "Version 1.1.80". Both now describe everything up to this version (the language model and its Download button, same-size icons, size words, themes that keep a see-through background, the request for Claude), and the manual's version line is 1.1.106. The app itself is unchanged from 1.1.105.
+
 ## 1.1.105
 - **Changing the theme no longer brings the background back.** Picking a theme (or the automatic day / night switch) used to set the widget opacity to 90-100% again, the panel colour to a solid colour, and the shadow behind the panel to its own strength. Now, if you set the widget background opacity to 0 (or almost), the panel colour to fully see-through, or the shadow strength to 0, the theme leaves that alone and only changes the colours. To get the theme's own background back, move the slider up again.
 - **A button to download the language model.** Settings > Ask the helper now has an *Offline language model* part: it shows whether the model is installed, with a *Download* button (or *Remove* once installed). The helper still offers the download when it does not understand a sentence, and "download the model" / "remove the model" still work.
