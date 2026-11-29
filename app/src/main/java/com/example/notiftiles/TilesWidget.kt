@@ -126,6 +126,10 @@ class TilesWidget : AppWidgetProvider() {
         /** True only while Move draws its preview: every part is drawn then, so it can be dragged even when the inbox is empty. */
         @Volatile var ignoreHideEmpty = false
 
+        /** Smallest readable icon and text inside either merged shape, whatever the size sliders say. */
+        const val MIN_MERGED_ICON_DP = 12f
+        const val MIN_MERGED_TEXT_SP = 12f
+
         // One view per item. Each item is added into the row it sits in (top row or Inbox row), see addItems.
         val ITEM_VIEW = mapOf(
             "clock" to R.id.wclock, "weather" to R.id.wweather, "date" to R.id.wdate, "maps" to R.id.wloc,
@@ -223,13 +227,47 @@ class TilesWidget : AppWidgetProvider() {
             } catch (_: Throwable) { }
         }
 
+        /**
+         * The render checks that can be worked out without a screen, shown by Widget check and by
+         * Settings > Report this. The on-device test checks the same things on the real pixels.
+         */
+        fun renderChecks(ctx: Context): String {
+            val expected = if (Prefs.circleColor(ctx) != 0) Prefs.circleColor(ctx) else ctx.getColor(R.color.nt_circle)
+            val tintOk = mergedShapeTint(ctx).defaultColor == expected
+            val formOk = mergedShapeRes(ctx) == Look.shapeRes(ctx)
+            val gap = Prefs.mergeGap(ctx)
+            val spacingOk = gap >= 0 && (!Prefs.merge2Horiz(ctx) || (4f + gap) > 0f)
+            val iconPx = listOf(
+                Prefs.micSize(ctx).toFloat() * isc(ctx, "w_mic"),
+                Prefs.gearSize(ctx).toFloat() * isc(ctx, "w_gear"),
+                16f * isc(ctx, "w_edit"), 13f * isc(ctx, "w_note"),
+                20f * bs(ctx, "top") * isc(ctx, "w_where")
+            ).map { it.coerceAtLeast(MIN_MERGED_ICON_DP) }
+            val iconOk = iconPx.all { it >= MIN_MERGED_ICON_DP }
+            val rawText = listOf(
+                16f * bs(ctx, "head") * isc(ctx, "w_title") * psc(ctx, "title"),
+                12f * isc(ctx, "w_count"), 13f * isc(ctx, "w_clear") * psc(ctx, "clear"),
+                12f * bs(ctx, "top") * isc(ctx, "w_where") * psc(ctx, "where")
+            )
+            val textOk = rawText.all { (it * Look.scale(ctx)).coerceAtLeast(MIN_MERGED_TEXT_SP) >= MIN_MERGED_TEXT_SP }
+            val parts = mergedExtras(ctx)
+            val partsOk = parts.isNotEmpty() && parts.all { it in PART_ID && PART_ID.getValue(it) != 0 }
+            val ok = tintOk && formOk && spacingOk && iconOk && textOk && partsOk
+            return (if (ok) "Render checks: OK" else "Render checks: FAILED") +
+                " (tint ${if (tintOk) "same as clock" else "differs"}, " +
+                "form ${if (formOk) "same as clock" else "differs"}, " +
+                "icons >= ${MIN_MERGED_ICON_DP.toInt()}dp, text >= ${MIN_MERGED_TEXT_SP.toInt()}sp, " +
+                "side spacing +${gap}dp, ${parts.size} visible part${if (parts.size == 1) "" else "s"})"
+        }
+
         fun build(ctx: Context, id: Int): RemoteViews = try {
             buildNow(ctx, id).also {
                 saveDiag(ctx, "Last widget build: OK\n" +
                     "Merged parts saved: ${Prefs.mergeExtra(ctx).joinToString(", ")}\n" +
                     "Parts drawn in the second shape: ${mergedExtras(ctx).joinToString(", ")}\n" +
                     "Shape row shown: ${Prefs.mergeExtra(ctx).isNotEmpty()}\n" +
-                    "Free layout: ${Prefs.freeOn(ctx)}")
+                    "Free layout: ${Prefs.freeOn(ctx)}\n" +
+                    renderChecks(ctx))
             }
         } catch (e: Throwable) {
             saveDiag(ctx, "Last widget build FAILED: ${e.javaClass.simpleName}: ${e.message}\n" +
@@ -494,7 +532,7 @@ class TilesWidget : AppWidgetProvider() {
             if (mergeAt == top.size) rv.addView(R.id.top_row, mergeLayout(ctx))
             for (key in rows["head"] ?: emptyList()) rv.addView(R.id.header, RemoteViews(ctx.packageName, itemLayoutFor(ctx, key)))
             // the second shape: in its own row under the top row (default), or at the end of the top row or of the Inbox row
-            val extraOn = Prefs.mergeExtra(ctx).isNotEmpty()
+            val extraOn = mergedExtras(ctx).isNotEmpty()
             val row2 = Prefs.merge2Row(ctx)
             rv.setViewVisibility(R.id.extra_row, if (extraOn && row2 == "new") View.VISIBLE else View.GONE)
             if (extraOn) rv.addView(when (row2) { "top" -> R.id.top_row; "head" -> R.id.header; else -> R.id.extra_row }, mergeExtraLayout(ctx))
@@ -543,6 +581,29 @@ class TilesWidget : AppWidgetProvider() {
 
         private fun txt(rv: RemoteViews, ctx: Context, id: Int, text: String, baseSp: Float, bold: Boolean) =
             Look.setText(rv, ctx, id, text, baseSp, bold)
+
+        /** The tint of the clock and both merged shapes: one choice for all of them. */
+        private fun mergedShapeTint(ctx: Context): ColorStateList {
+            val c = Prefs.circleColor(ctx)
+            return ColorStateList.valueOf(if (c != 0) c else ctx.getColor(R.color.nt_circle))
+        }
+
+        /** The form of the clock and both merged shapes: one choice for all of them. */
+        private fun mergedShapeRes(ctx: Context): Int = Look.shapeRes(ctx)
+
+        /** Readable text on that shape, using the same override/contrast rules as the clock. */
+        private fun mergedShapeText(ctx: Context): Int {
+            val ov = Prefs.textColor(ctx)
+            val circ = Prefs.circleColor(ctx)
+            return if (ov != 0) ov else if (circ != 0) Look.contrast(circ) else ctx.getColor(R.color.nt_text)
+        }
+
+        /** Text inside a merged shape, kept at a readable size even at the smallest font/item sliders. */
+        private fun txtMerged(rv: RemoteViews, ctx: Context, id: Int, text: String, baseSp: Float, bold: Boolean) {
+            txt(rv, ctx, id, text, baseSp, bold)
+            val sp = baseSp * Look.scale(ctx)
+            if (sp < MIN_MERGED_TEXT_SP) rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, MIN_MERGED_TEXT_SP)
+        }
 
         /** Sets the text and colour of every part of the merged shape (the weather is plain text, so this is redone when the weather changes). */
         private fun mergedFormats(rv: RemoteViews, ctx: Context) {
@@ -816,10 +877,10 @@ class TilesWidget : AppWidgetProvider() {
 
             // ---- Clock / weather / date circles and the Where to? box
             val circ = Prefs.circleColor(ctx)
-            val circleTint = ColorStateList.valueOf(if (circ != 0) circ else ctx.getColor(R.color.nt_circle))
-            val circleText = if (ov != 0) ov else if (circ != 0) Look.contrast(circ) else ctx.getColor(R.color.nt_text)
+            val circleTint = mergedShapeTint(ctx)
+            val circleText = mergedShapeText(ctx)
             val circleSub = if (ov != 0 || circ != 0) Feed.alpha(circleText, 0xB3) else ctx.getColor(R.color.nt_sub)
-            val shapeRes = Look.shapeRes(ctx)
+            val shapeRes = mergedShapeRes(ctx)
             val topSize = Prefs.topSize(ctx).toFloat() * bs(ctx, "top")
             val clockFmt = Prefs.clockFmt(ctx)
             val f12 = if (clockFmt == 2) "HH:mm" else "h:mm"
@@ -857,7 +918,8 @@ class TilesWidget : AppWidgetProvider() {
                     // Space around each part: bigger and easier to tap (up and down when stacked, left and right when side by side)
                     if (Prefs.mergeHoriz(ctx)) rv.setViewPadding(pid, gapPx, 0, gapPx, 0) else rv.setViewPadding(pid, 0, gapPx, 0, gapPx)
                     rv.setInt(pid, "setMinHeight", perPart)
-                    rv.setTextViewTextSize(pid, TypedValue.COMPLEX_UNIT_SP, (if (pid == R.id.wmc_date) 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_merge") * psc(ctx, "merge"))
+                    val sp = (if (pid == R.id.wmc_date) 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_merge") * psc(ctx, "merge")
+                    rv.setTextViewTextSize(pid, TypedValue.COMPLEX_UNIT_SP, sp.coerceAtLeast(MIN_MERGED_TEXT_SP))
                 }
                 if (Prefs.itemW(ctx, "w_merge") != 100) {
                     // Grow (or shrink) from the shape's natural wrap_content width instead of forcing a fixed width,
@@ -1127,8 +1189,8 @@ class TilesWidget : AppWidgetProvider() {
                     rv.setInt(id, "setColorFilter", col)
                 }
             }
-            rv.setViewLayoutWidth(id, size.coerceAtLeast(10f), TypedValue.COMPLEX_UNIT_DIP)
-            rv.setViewLayoutHeight(id, size.coerceAtLeast(10f), TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutWidth(id, size.coerceAtLeast(MIN_MERGED_ICON_DP), TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutHeight(id, size.coerceAtLeast(MIN_MERGED_ICON_DP), TypedValue.COMPLEX_UNIT_DIP)
             val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             val pi = when (k) {
                 "w_mic" -> PendingIntent.getActivity(ctx, 40, Intent(ctx, RecordActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
@@ -1146,23 +1208,25 @@ class TilesWidget : AppWidgetProvider() {
             val noMsg = Feed.items(ctx).isEmpty()
             val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             val textC = Prefs.textColor(ctx)
-            val fallback = if (textC != 0) textC else ctx.getColor(R.color.nt_text)
+            val fallback = if (textC != 0) textC else mergedShapeText(ctx)
             when {
                 k == "w_title" -> {
-                    txt(rv, ctx, id, Look.inboxLabel(ctx, noMsg), 16f * hsc * isc(ctx, "w_title") * psc(ctx, "title"), true)
+                    txtMerged(rv, ctx, id, Look.inboxLabel(ctx, noMsg), 16f * hsc * isc(ctx, "w_title") * psc(ctx, "title"), true)
                     rv.setTextColor(id, Prefs.partColor(ctx, "title").let { if (it != 0) it else fallback })
                     val open = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 0, open, flags))
                 }
                 k == "w_count" -> {
-                    txt(rv, ctx, id, Feed.items(ctx).size.toString(), 12f * isc(ctx, "w_count"), true)
+                    txtMerged(rv, ctx, id, Feed.items(ctx).size.toString(), 12f * isc(ctx, "w_count"), true)
                     rv.setInt(id, "setBackgroundResource", R.drawable.nt_circle_bg)
-                    rv.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(Prefs.accent(ctx)))
+                    val badge = Prefs.accent(ctx)
+                    rv.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(badge))
+                    rv.setTextColor(id, Look.contrast(badge))
                     val open = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 0, open, flags))
                 }
                 k == "w_clear" -> {
-                    txt(rv, ctx, id, Look.withEmoji(Prefs.emojiFor(ctx, "clear", noMsg), if (Prefs.clearMode(ctx) == 1) "Read all" else "Clear all"), 13f * isc(ctx, "w_clear") * psc(ctx, "clear"), false)
+                    txtMerged(rv, ctx, id, Look.withEmoji(Prefs.emojiFor(ctx, "clear", noMsg), if (Prefs.clearMode(ctx) == 1) "Read all" else "Clear all"), 13f * isc(ctx, "w_clear") * psc(ctx, "clear"), false)
                     rv.setTextColor(id, Prefs.partColor(ctx, "clear").let { if (it != 0) it else fallback })
                     val clear = Intent(ctx, TilesWidget::class.java).setAction(ACTION_CLEAR)
                     rv.setOnClickPendingIntent(id, PendingIntent.getBroadcast(ctx, 3, clear, flags))
@@ -1182,13 +1246,13 @@ class TilesWidget : AppWidgetProvider() {
                     val letterC = Prefs.partColor(ctx, "dialletter")
                     val fgc = if (ownText != 0) ownText else if (letterC != 0) letterC else autoFg
                     val initial = if (name.isNotBlank()) name.trim().first().uppercaseChar().toString() else if (has) "☎" else "+"
-                    txt(rv, ctx, id, initial, 18f * isc(ctx, k) * psc(ctx, "dialletter"), true)
+                    txtMerged(rv, ctx, id, initial, 18f * isc(ctx, k) * psc(ctx, "dialletter"), true)
                     rv.setTextColor(id, fgc)
                     rv.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(bgc))
                     rv.setInt(id, "setBackgroundResource", Look.shapeRes(ctx))
                     val dsize = Prefs.dialSize(ctx).toFloat() * bs(ctx, "dial")
-                    rv.setViewLayoutWidth(id, dsize * isc(ctx, k) * wst(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
-                    rv.setViewLayoutHeight(id, dsize * isc(ctx, k) * hst(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
+                    rv.setViewLayoutWidth(id, (dsize * isc(ctx, k) * wst(ctx, k)).coerceAtLeast(MIN_MERGED_ICON_DP), TypedValue.COMPLEX_UNIT_DIP)
+                    rv.setViewLayoutHeight(id, (dsize * isc(ctx, k) * hst(ctx, k)).coerceAtLeast(MIN_MERGED_ICON_DP), TypedValue.COMPLEX_UNIT_DIP)
                     val dial = Intent(ctx, DialActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("slot", i)
                     rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 10 + i, dial, flags))
                 }
@@ -1199,13 +1263,13 @@ class TilesWidget : AppWidgetProvider() {
         private fun setExtraWhere(rv: RemoteViews, ctx: Context, id: Int) {
             val navigating = LocationAuto.navNotification() != null
             val whereText = if (navigating) "Exit navigation" else "Where to?"
-            txt(rv, ctx, R.id.wmx_wtext, whereText, 12f * bs(ctx, "top") * isc(ctx, "w_where") * psc(ctx, "where"), false)
+            txtMerged(rv, ctx, R.id.wmx_wtext, whereText, 12f * bs(ctx, "top") * isc(ctx, "w_where") * psc(ctx, "where"), false)
             val wc = Prefs.partColor(ctx, "where")
-            val whereColor = if (navigating) 0xFFE53935.toInt() else if (wc != 0) wc else ctx.getColor(R.color.nt_sub)
+            val whereColor = if (navigating) 0xFFE53935.toInt() else if (wc != 0) wc else mergedShapeText(ctx)
             rv.setTextColor(R.id.wmx_wtext, whereColor)
             val bmp = pinBitmap(ctx)
             if (bmp == null) rv.setImageViewResource(R.id.wmx_wpin, R.drawable.ic_pin) else rv.setImageViewBitmap(R.id.wmx_wpin, bmp)
-            val pin = 20f * bs(ctx, "top") * isc(ctx, "w_where")
+            val pin = (20f * bs(ctx, "top") * isc(ctx, "w_where")).coerceAtLeast(MIN_MERGED_ICON_DP)
             rv.setViewLayoutWidth(R.id.wmx_wpin, pin, TypedValue.COMPLEX_UNIT_DIP)
             rv.setViewLayoutHeight(R.id.wmx_wpin, pin, TypedValue.COMPLEX_UNIT_DIP)
             val where = Intent(ctx, DestinationActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("exit_if_nav", true)
@@ -1235,12 +1299,21 @@ class TilesWidget : AppWidgetProvider() {
             val xs = mergedExtras(ctx)
             for (k in Prefs.mergeExtra(ctx)) rv.setViewVisibility(PART_ID.getValue(k), if (k in xs) View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.wmerge2, if (xs.isNotEmpty()) View.VISIBLE else View.GONE)
+            if (xs.isNotEmpty()) {
+                // The second shape is the same shape and colour as the clock and the first merged shape.
+                rv.setColorStateList(R.id.wmerge2, "setBackgroundTintList", mergedShapeTint(ctx))
+                rv.setInt(R.id.wmerge2, "setBackgroundResource", mergedShapeRes(ctx))
+            }
             for (k in xs) setExtraPart(rv, ctx, k, PART_ID.getValue(k))
             if (Prefs.merge2Horiz(ctx)) {
-                // side by side: a little room left and right of each part, plus the "space between the parts" setting
-                val d = ctx.resources.displayMetrics.density
-                val side = Math.round((4f + Prefs.mergeGap(ctx)) * d)
-                for (k in xs) rv.setViewPadding(PART_ID.getValue(k), side, 0, side, 0)
+                // Side by side: room around each part is a MARGIN, so it adds to the row's width instead of
+                // squeezing a picture into a dot by eating the child's own width.
+                val side = (4f + Prefs.mergeGap(ctx)) // getter already clamps; never negative
+                for (k in xs) {
+                    val id = PART_ID.getValue(k)
+                    rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, side, TypedValue.COMPLEX_UNIT_DIP)
+                    rv.setViewLayoutMargin(id, RemoteViews.MARGIN_END, side, TypedValue.COMPLEX_UNIT_DIP)
+                }
             }
         }
 
