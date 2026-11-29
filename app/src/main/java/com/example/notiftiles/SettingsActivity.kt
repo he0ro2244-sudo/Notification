@@ -516,6 +516,11 @@ class SettingsActivity : Activity() {
                     LocalModel.setAgent(this@SettingsActivity, !LocalModel.agentOn(this@SettingsActivity))
                     rebuild()
                 })
+                col.addView(smallBtn(if (LocalModel.rulesFallback(this)) "Keyword rules as a fallback: on. Tap for model only (no keyword rules)"
+                    else "Model only: the keyword rules are off. Tap to turn the fallback back on") {
+                    LocalModel.setRulesFallback(this@SettingsActivity, !LocalModel.rulesFallback(this@SettingsActivity))
+                    rebuild()
+                })
             } else if (!LocalModel.isDownloading()) {
                 col.addView(smallBtn("Download the ${LocalModel.size(this).label.lowercase()} language model (${LocalModel.mb(this)} MB)") { startModelDownload { rebuild() } })
             }
@@ -1906,6 +1911,11 @@ class SettingsActivity : Activity() {
             runAgent(said)
             return
         }
+        // Model only (rules fallback off): without a working model the helper does not guess with keyword rules
+        if (plain && !LocalModel.rulesFallback(this) && !(LocalModel.isReady(this) && !LocalModel.isBroken())) {
+            Toast.makeText(this, "Model-only mode is on, and the language model is not ready. Download it under Ask the helper, or turn the rules fallback back on.", Toast.LENGTH_LONG).show()
+            return
+        }
         if (plain && LocalModel.isReady(this) && !LocalModel.isBroken() && LocalModel.modelFirst(this)) {
             Toast.makeText(this, "Thinking...", Toast.LENGTH_SHORT).show()
             LocalModel.rewrite(this, said, HelperControl.candidateLabels(said)) { sentence ->
@@ -1937,7 +1947,7 @@ class SettingsActivity : Activity() {
 
     private fun applyAgent(said: String, actions: List<ModelAgent.Action>) {
         val first = actions.firstOrNull()
-        if (first == null) { runHelperRules(said, true); return } // the model had nothing: the rules and their questions
+        if (first == null) { noModelAnswer(said); return } // the model had nothing: the rules and their questions (or "did not understand")
         when (first) {
             is ModelAgent.Action.Ask -> {
                 // two settings could be meant: the model asks, and the button tapped is remembered as the answer
@@ -1945,6 +1955,17 @@ class SettingsActivity : Activity() {
                 ModelLearn.asked(said)
                 showControl(Helper.Result("Which one do you mean?", false, "", null, null,
                     entries.map { it.label to "~${it.id}|${first.value.ifEmpty { said }}" }))
+            }
+            is ModelAgent.Action.Merge, is ModelAgent.Action.Unmerge -> {
+                val r = if (first is ModelAgent.Action.Merge) ModelExec.merge(this, first) else ModelExec.unmerge(this)
+                Toast.makeText(this, r.message, Toast.LENGTH_LONG).show()
+                if (r.changed) {
+                    applyLook()
+                    rebuild()
+                    ModelLearn.done(this, said, if (first is ModelAgent.Action.Merge)
+                        "MERGE " + first.parts.joinToString(",") + (first.horiz?.let { if (it) " horizontal" else " vertical" } ?: "") + (first.row?.let { " $it" } ?: "")
+                        else "UNMERGE")
+                }
             }
             is ModelAgent.Action.Do -> {
                 Toast.makeText(this, "I read that as: \"${first.sentence}\"", Toast.LENGTH_SHORT).show()
@@ -1966,13 +1987,20 @@ class SettingsActivity : Activity() {
                     if (r.changed) changed = true
                     msgs.add(r.message)
                 }
-                if (!changed) { runHelperRules(said, true); return }
+                if (!changed) { noModelAnswer(said); return }
                 Toast.makeText(this, msgs.joinToString("\n"), Toast.LENGTH_LONG).show()
                 applyLook()
                 rebuild()
                 ModelLearn.done(this, said, sets.joinToString("\n") { "SET ${it.id} ${it.value}".trim() })
             }
         }
+    }
+
+    /** The model gave nothing usable: the rules try (fallback on), or the person is told plainly (model only). */
+    private fun noModelAnswer(said: String) {
+        if (LocalModel.rulesFallback(this)) { runHelperRules(said, true); return }
+        HelperLog.add(this, said)
+        Toast.makeText(this, "I did not understand that. Say it another way, or turn the rules fallback on.", Toast.LENGTH_LONG).show()
     }
 
     private fun runHelperRules(said: String, viaModel: Boolean) {
@@ -1988,6 +2016,13 @@ class SettingsActivity : Activity() {
         // "download the model", "remove the model": the offline language model's own commands
         if (!viaModel && modelCommand(said)) return
         val raw = Understand.rewrite(said)
+        // "make mic and pencil and notes and pic one merged widget horizontally": merging is checked before everything else,
+        // so the word "pic" or "widget" is not taken for a background picture
+        LayoutHelper.mergeExtraSentence(this, raw)?.let { r ->
+            Toast.makeText(this, r.message, Toast.LENGTH_LONG).show()
+            if (r.changed) { applyLook(); rebuild() }
+            return
+        }
         // The Where to? icon (the pin)
         val pin = Understand.pinIcon(this, raw)
         if (pin != null) {

@@ -12,6 +12,18 @@
 
 # Release notes
 
+## 1.1.128
+- **The model decides first, for merging too.** New typed actions the model can answer with: `MERGE parts direction row` and `UNMERGE`. The model turns your words (\"pic\", \"notes\", \"the microphone\") into exact part names; the app only checks the names exist and does it (new file ModelExec.kt, no word lists). Undo works as before.
+- **Pic means the pic shortcut** in the model's instructions, with examples; a request that says \"background\" still asks which background.
+- **New switch (Settings > Ask the helper): Keyword rules as a fallback.** On (default): the old rules run when the model is not installed or has nothing usable. Off = model only: no keyword rules guess; an unreadable sentence is answered \"I did not understand\" and goes to the missed-sentences list.
+- The rules are not deleted yet. Moving, sizes, layouts, shortcuts and notes still go through the model's DO sentence to the existing code, which is now the executor. Delete the rules part by part after this works on your phone.
+- Not tested on a phone yet. Tests: ModelAgentTest (merge, unmerge).
+
+## 1.1.127
+- **Fixed: "make mic and pencil and notes and pic one merged widget horizontally" asked "Which background picture should I change?"** The word "pic" (and "widget") was read as a background picture before the merge rule ran. Merge sentences are now checked first, the background-picture question ignores sentences that merge things. (From 1.1.128 the model reads merge sentences first, see below.)
+- Say "background picture" in the sentence if you do mean a background.
+- Not tested on a phone yet.
+
 ## 1.1.126
 - **The model now chooses the setting itself.** With the language model installed, the helper shows it a short menu of the real settings that look like your sentence (the exact name, what kind of value it takes and its value now) and the model answers with an action: change one listed setting, ask which of two you meant, or hand a sentence to the helper's rules (merging, moving, layouts, shortcuts, notes). "Widget background" and "Panel background" always appear together in the menu, so the model tells them apart instead of word luck.
 - The app checks every action: the setting must exist, the value is read by the same rules as a typed one, and reset / delete / restore are never allowed. If the model has nothing usable, the helper works as before.

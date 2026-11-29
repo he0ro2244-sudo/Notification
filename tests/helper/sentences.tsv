@@ -86,3 +86,4 @@ increase the clock by 20 percent	Clock size is 20% more than it was (100 becomes
 make the mic 20% bigger	Mic size is 20% more than it was (150 becomes 180)
 make the clock to 130%	Clock size is set to 130
 undo	All of the last sentence's changes are taken back, sizes and layout together
+make mic and pencil and notes and pic one merged widget horizontally	Merged into one shape, side by side (no background picture question)

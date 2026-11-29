@@ -15,7 +15,15 @@ object ModelAgent {
         class Set(val id: String, val value: String) : Action()
         class Ask(val ids: List<String>, val value: String) : Action()
         class Do(val sentence: String) : Action()
+        /** Merge parts into one shape. [parts] are names from [PARTS] (shortcut2, dial3 ...); [horiz] null = leave as is; [row] top / head / new or null. */
+        class Merge(val parts: List<String>, val horiz: Boolean?, val row: String?) : Action()
+        object Unmerge : Action()
     }
+
+    /** The only part names a MERGE line may use. The model turns the person's words (\"pic\", \"notes\", \"the microphone\") into these. */
+    val PARTS = setOf("clock", "weather", "date", "mic", "pencil", "notes", "gear", "title", "count", "clear", "where", "pic", "dials",
+        "shortcut1", "shortcut2", "shortcut3", "shortcut4", "shortcut5", "dial1", "dial2", "dial3", "dial4", "dial5")
+    private val PART_RE = Regex("\\b(clock|weather|date|mic|pencil|notes|gear|title|count|clear|where|pic|dials|(?:shortcut|dial)\\s*[1-5])\\b")
 
     private const val MAX_INPUT = 200
     private const val MAX_LINES = 3
@@ -25,14 +33,19 @@ object ModelAgent {
     private const val SYSTEM = "You run a phone home-screen widget app. Read the request and answer with action lines only, nothing else. " +
         "SET id value: change one listed setting (value: on, off, bigger, smaller, a number, or a colour). " +
         "ASK id1,id2 value: two listed settings could be meant. " +
-        "DO sentence: anything not listed (merge parts, move, layout, shortcuts, notes, themes), as one short plain sentence. " +
+        "MERGE parts direction row: put parts in one merged shape. direction is horizontal or vertical, row is top, inbox or new (both optional). " +
+        "UNMERGE: take everything out of the merged shape. " +
+        "DO sentence: anything not listed (move, layout, sizes, shortcuts, notes, themes), as one short plain sentence. " +
         "NONE: the request is not about the widget. Copy ids exactly as listed. " +
         "Parts: clock, weather, date, merged shape, mic, pencil, notes, gear, title, count, clear all, shortcut 1 to 5, pic, fast dial 1 to 5. " +
-        "A DO sentence can merge parts (merge the mic and pencil horizontally in the top row), unmerge, or make a part bigger."
+        "A DO sentence can make a part bigger or move it. Pic means the pic shortcut, not a background picture, unless the request says background."
 
     private val EXAMPLES = listOf(
         "make the widget background red" to "SET widgetBg red",
-        "make mic and pencil and notes one merged widget side by side" to "DO merge the mic and pencil and notes horizontally",
+        "make mic and pencil and notes and pic one merged widget horizontally" to "MERGE mic,pencil,notes,pic horizontal",
+        "put the gear and notes together in the top row" to "MERGE gear,notes top",
+        "separate them again" to "UNMERGE",
+        "change the pic background" to "ASK widgetBg,panelBg",
         "the words are too small" to "DO make the text bigger",
         "what is the capital of France" to "NONE"
     )
@@ -67,7 +80,7 @@ object ModelAgent {
         val all = text.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
         if (all.any { it in BLOCKED }) return emptyList()
         val out = ArrayList<Action>()
-        val head = Regex("^(SET|ASK|DO|NONE)\\b[:\\s]*(.*)$", RegexOption.IGNORE_CASE)
+        val head = Regex("^(SET|ASK|DO|MERGE|UNMERGE|NONE)\\b[:\\s]*(.*)$", RegexOption.IGNORE_CASE)
         for (line0 in text.lines()) {
             val line = line0.trim().trimStart('-', '*', '•', ' ').trim('`', '"', '\'', ' ')
             if (line.isEmpty()) continue
@@ -76,6 +89,17 @@ object ModelAgent {
             val rest = m.groupValues[2].trim().trimEnd('.', '!').trim('"', '\'', '`', ' ')
             when (kind) {
                 "NONE" -> return emptyList()
+                "UNMERGE" -> out.add(Action.Unmerge)
+                "MERGE" -> {
+                    val low = rest.lowercase()
+                    val parts = PART_RE.findAll(low).map { it.value.replace(Regex("\\s+"), "") }.distinct().filter { it in PARTS }.toList()
+                    if (parts.isNotEmpty()) {
+                        val horiz = when { Regex("\\bhorizontal").containsMatchIn(low) -> true; Regex("\\bvertical").containsMatchIn(low) -> false; else -> null }
+                        val row = when { Regex("\\btop\\b").containsMatchIn(low) -> "top"; Regex("\\b(inbox|head|header)\\b").containsMatchIn(low) -> "head"
+                            Regex("\\bnew\\b").containsMatchIn(low) -> "new"; else -> null }
+                        out.add(Action.Merge(parts, horiz, row))
+                    }
+                }
                 "DO" -> if (rest.length in 2..120 && rest.any { it.isLetter() }) out.add(Action.Do(rest))
                 "SET" -> {
                     val id = resolve(rest.substringBefore(' ').trim('`', ',', ':', '=', '"')) ?: continue
@@ -91,6 +115,6 @@ object ModelAgent {
         out.firstOrNull { it is Action.Ask }?.let { return listOf(it) }
         val sets = out.filterIsInstance<Action.Set>()
         if (sets.isNotEmpty()) return sets // exact settings win over a sentence
-        return listOfNotNull(out.firstOrNull { it is Action.Do })
+        return listOfNotNull(out.firstOrNull { it is Action.Merge || it is Action.Unmerge || it is Action.Do })
     }
 }

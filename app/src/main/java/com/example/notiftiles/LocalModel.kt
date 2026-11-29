@@ -58,6 +58,13 @@ object LocalModel {
     fun agentOn(c: Context): Boolean = prefs(c).getBoolean("agent", true)
     fun setAgent(c: Context, on: Boolean) { prefs(c).edit().putBoolean("agent", on).apply() }
 
+    /**
+     * Rules as a fallback (default on): when the model is missing, or has nothing usable, the old keyword rules run the sentence.
+     * Off = model only: the model decides everything, and a sentence it cannot read is answered with "I did not understand".
+     */
+    fun rulesFallback(c: Context): Boolean = prefs(c).getBoolean("rules_fallback", true)
+    fun setRulesFallback(c: Context, on: Boolean) { prefs(c).edit().putBoolean("rules_fallback", on).apply() }
+
     /** Where the model is saved: "private" (hidden, the default), "app" (the app's folder on shared storage) or "custom" (a path you type). */
     fun location(c: Context): String = prefs(c).getString("where", "private") ?: "private"
     fun customDir(c: Context): String = prefs(c).getString("dir", "/storage/emulated/0/Download/NotifTiles") ?: ""

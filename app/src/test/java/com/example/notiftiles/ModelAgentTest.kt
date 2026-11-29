@@ -50,4 +50,24 @@ class ModelAgentTest {
         assertTrue(p.trimEnd().endsWith("<|im_start|>assistant"))
         assertTrue(p.contains("widgets background red"))
     }
+
+    @Test fun mergeLineIsParsedIntoParts() {
+        val a = ModelAgent.parse("MERGE mic,pencil,notes,pic horizontal top", resolve)
+        val m = a[0] as ModelAgent.Action.Merge
+        assertEquals(listOf("mic", "pencil", "notes", "pic"), m.parts)
+        assertEquals(true, m.horiz)
+        assertEquals("top", m.row)
+        val v = ModelAgent.parse("MERGE gear, shortcut 2 vertical inbox", resolve)[0] as ModelAgent.Action.Merge
+        assertEquals(listOf("gear", "shortcut2"), v.parts)
+        assertEquals(false, v.horiz)
+        assertEquals("head", v.row)
+    }
+
+    @Test fun mergeWithNoRealPartIsNothing() {
+        assertTrue(ModelAgent.parse("MERGE the widget horizontally", resolve).isEmpty())
+    }
+
+    @Test fun unmergeIsAnAction() {
+        assertTrue(ModelAgent.parse("UNMERGE", resolve)[0] is ModelAgent.Action.Unmerge)
+    }
 }

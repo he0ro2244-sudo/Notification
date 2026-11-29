@@ -87,7 +87,9 @@ object HelperActions {
         val isPicture = w.any { it in pictureWords } || (w.contains("background") && w.any { it in setOf("remove", "clear", "delete") })
         val notPicture = w.any { it in setOf("strength", "opacity", "colour", "color", "size", "border", "gap", "sort", "transparent", "shadow",
             "shape", "shapes", "hexagon", "diamond", "octagon", "teardrop", "leaf", "square", "round", "rounded", "circle", "circles", "corner", "corners") }
-        if (isPicture && !notPicture) {
+        // a merge sentence names the pic shortcut, not a background picture ("merge the mic and pic horizontally")
+        val mergeSentence = w.any { it in setOf("merge", "merged", "merges", "merging", "combine", "combined", "join", "joined") } && !w.contains("background")
+        if (isPicture && !notPicture && !mergeSentence) {
             val remove = w.any { it in setOf("remove", "clear", "delete", "without", "no", "take", "off", "stop") }
             val verb = if (remove) "remove" else "change"
             val kind = when {
