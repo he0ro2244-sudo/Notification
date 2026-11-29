@@ -1,4 +1,22 @@
+## 1.1.119
+- **Match the mic:** "make the notes match the mic" copies the mic's size. The mic does not change. Works for any icon named after "match".
+- **Look like an icon:** "make the pic shortcut look like an icon" removes its background shape and its name, and gives it the size of the mic (or "look like the notes" for another icon). One Undo takes it back.
+- **All the icons:** "make all the icons the same size" covers the mic, pencil, notes, gear and every shortcut without naming them. "All the shortcuts" covers only the shortcuts.
+- **One Undo:** a sentence that changes the sizes and then lines up the free layout is one Undo step, not two.
+- **Exact percentages:** "increase the clock by 20 percent" or "make the mic 20% bigger" works from the current size (100 becomes 120). "To 130%" still sets 130, and "by 30" with no percent sign is still 30 steps.
+- **Merge anything:** the mic, pencil, gear, notes and the five shortcut circles can join the merged shape with the clock, weather and date. Tick them under Merge into one shape, or say "merge the mic and pencil" / "merge shortcut 2". Their taps are the same as before. "Unmerge" takes them all back out.
+- **Merged shape look:** a background shape list and a room slider (0-30 dp) under Merge into one shape in Arrange & resize.
+- **Self-test:** the new sentences are in tests/helper/sentences.tsv and the percentage rules are in ItemCommandTest.
+
 # Release notes
+
+## 1.1.118
+- **"Make ... the same size" now also fixes the row (free layout).** After the sizes are set, the helper separates items that now overlap or no longer fit (Auto-fix), puts the items of those rows on one line, and spaces them evenly. Only the rows that hold the resized icons are touched; other rows stay where you put them. Say "undo" to take back the sizes; the Undo button inside Move takes back the layout change.
+
+## 1.1.117
+- **Move is smoother.** When you let go of an item it used to jump back to where it started and then jump to the new place, and the preview was redrawn twice after every move (once more for Auto-fix). Now the item stays where you let go until the redraw, and the widget is redrawn once.
+- **Move guides line up icons properly.** The "click into line" guide used the middle of the whole item, so a shortcut circle (with its name under it) never lined up with an emoji next to it. It now uses the middle of the visible shape, like Tidy up and Fix layout.
+- If the items look scattered after making icons bigger (Auto-fix wrapped some to a new line), press **Fix layout** at the bottom of Move.
 
 ## 1.1.116
 - **The build page has no warning of its own any more.** The helper coverage list (Settings controls that cannot be set by a sentence yet) is only written in that step's log now, not as a yellow warning. The app is unchanged from 1.1.115. The grey "Gradle 8.7 is out of date" notice is GitHub's own advice and stays, see the note in the chat: moving to a newer Gradle also needs a newer Android build plugin.

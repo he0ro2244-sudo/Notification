@@ -47,9 +47,9 @@ object LayoutHelper {
     private fun widgetKey(item: String): String = when (item) { "maps" -> "w_where"; "merged" -> "w_merge"; else -> "w_$item" }
 
     /** Size / width / height of one item, by the rules in [ItemCommand] (the same for every item). */
-    private fun sizeChange(c: Context, item: String, words: List<String>, rawWords: List<String>, n: Int?): Helper.Result? {
+    private fun sizeChange(c: Context, item: String, words: List<String>, rawWords: List<String>, n: Int?, pct: Int? = null): Helper.Result? {
         val k = widgetKey(item)
-        val out = ItemCommand.parse(words, rawWords, item, n) { kind ->
+        val out = ItemCommand.parseWith(pct, words, rawWords, item, n) { kind ->
             when (kind) {
                 ItemCommand.Kind.WIDTH -> Prefs.itemW(c, k)
                 ItemCommand.Kind.HEIGHT -> Prefs.itemH(c, k)
@@ -70,6 +70,41 @@ object LayoutHelper {
         }
     }
 
+    /**
+     * The background shape and the room inside the merged shape: "make the merged shape a hexagon", "merged shape round",
+     * "room inside the merged shape 10", "merged shape padding 10", "reset the merged shape shape".
+     * Size sentences ("increase the merged shape 10%") are left to sizeChange.
+     */
+    private fun mergedLook(c: Context, words: List<String>, rawWords: List<String>, n: Int?): Helper.Result? {
+        if (!rawWords.contains("merged") && !rawWords.contains("mergedshape")) return null
+        val roomWord = rawWords.any { it == "room" || it == "padding" || it == "inside" || it == "pad" }
+        val shapeWord = rawWords.any { it == "shape" || it == "shapes" || it == "background" }
+        if (!roomWord && !shapeWord) return null
+        if (roomWord) {
+            if (n == null) return Helper.Result("How much room? For example: \"merged shape room inside 10\" (0 to 30 dp).", false, "")
+            val v = n.coerceIn(0, 30)
+            Prefs.setMergeRoom(c, v)
+            redraw(c)
+            return Helper.Result("Room inside the merged shape is $v dp.", true, "")
+        }
+        if (rawWords.any { it == "reset" || it == "default" || it == "normal" || it == "same" }) {
+            Prefs.setMergeShape(c, -1)
+            redraw(c)
+            return Helper.Result("The merged shape has the same background shape as the clock, weather and date again.", true, "")
+        }
+        val named = if (rawWords.contains("circle") || rawWords.contains("circles")) listOf("0" to "Round")
+            else Look.SHAPES.filter { (_, name) -> rawWords.contains(name.lowercase()) }.ifEmpty {
+                Look.SHAPES.filter { (_, name) -> name.lowercase().split(" ").any { it in rawWords } } }
+        if (named.isEmpty()) {
+            if (ItemCommand.isSizeTalk(words, rawWords, n)) return null
+            return Helper.Result("Which shape? Round, Rounded square, Square, Teardrop, Leaf, Diamond, Hexagon or Octagon. For example: \"make the merged shape a hexagon\".", false, "")
+        }
+        val (key, name) = named.first()
+        Prefs.setMergeShape(c, key.toInt())
+        redraw(c)
+        return Helper.Result("The merged shape background is now $name. Say \"reset the merged shape\" to go back to the clock's shape.", true, "")
+    }
+
     /** The value to save: the number said, or the current value moved one step up or down, kept inside the range. */
     private fun pick(n: Int?, current: Int, up: Boolean, down: Boolean, min: Int, max: Int, small: Int): Int = when {
         n != null -> n.coerceIn(min, max)
@@ -79,6 +114,33 @@ object LayoutHelper {
     }
 
     private fun redraw(c: Context) = TilesWidget.rebuildAll(c.applicationContext)
+
+    /** Icons and shortcuts the sentence names for the merged shape: mic, pencil, gear, notes, "shortcut 1" to "shortcut 5", "pic". */
+    private fun extrasIn(c: Context, input: String): List<String> {
+        val out = LinkedHashSet<String>()
+        val w = input.lowercase().split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
+        for (x in w) {
+            when (x) {
+                "mic", "microphone", "recorder" -> out.add("w_mic")
+                "pencil", "pen", "edit" -> out.add("w_edit")
+                "gear", "settings", "cog" -> out.add("w_gear")
+                "note", "notes" -> out.add("w_note")
+            }
+        }
+        Regex("shortcut\\s*#?\\s*([1-5])(?![0-9])").findAll(input.lowercase()).forEach { out.add("q" + (it.groupValues[1].toInt() - 1)) }
+        if (w.any { it == "pic" || it == "picture" || it == "pinned" }) {
+            for (i in 0 until Prefs.QUICK_SLOTS) if (Prefs.quick(c, i)?.type == "pic") out.add("q$i")
+        }
+        return out.toList()
+    }
+
+    private fun extraName(c: Context, k: String): String = when (k) {
+        "w_mic" -> "mic"
+        "w_edit" -> "pencil"
+        "w_gear" -> "gear"
+        "w_note" -> "notes"
+        else -> Prefs.quick(c, k.drop(1).toIntOrNull() ?: 0)?.name ?: "shortcut"
+    }
 
     /** Handles a layout sentence. Returns null when the sentence is not about the layout. */
     fun handle(c: Context, input: String): Helper.Result? {
@@ -91,6 +153,7 @@ object LayoutHelper {
         // Un-merge the top items
         if (words.contains("unmerge") || words.contains("split")) {
             Prefs.setMerged(c, emptySet())
+            Prefs.setMergeExtra(c, emptyList())
             redraw(c)
             return Helper.Result("The top items are separate again.", true, "")
         }
@@ -98,13 +161,20 @@ object LayoutHelper {
         // "increase merged widget size horizontally": "merged" here names the merged shape (the spell-corrector would
         // turn it into the command "merge"), so a size / width / height sentence changes the shape instead of merging.
         val rawWords = input.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
+        mergedLook(c, words, rawWords, n)?.let { return it }
         if ((rawWords.contains("merged") || rawWords.contains("mergedshape")) && ItemCommand.isSizeTalk(words, rawWords, n)) {
-            sizeChange(c, "merged", words, rawWords, n)?.let { return it }
+            sizeChange(c, "merged", words, rawWords, n, ItemCommand.percentOf(input))?.let { return it }
         }
 
-        // Merge two or more of clock, weather and date
+        // Merge two or more of clock, weather and date; icons and shortcuts can join the merged shape too
         if (words.contains("merge") || words.contains("combine")) {
+            val extra = extrasIn(c, input)
+            if (extra.isNotEmpty()) Prefs.setMergeExtra(c, Prefs.mergeExtra(c) + extra)
             val parts = words.mapNotNull { itemWord(it) }.filter { it in MERGEABLE }.distinct()
+            if (extra.isNotEmpty() && parts.size < 2) {
+                redraw(c)
+                return Helper.Result("Merged in: ${extra.joinToString(", ") { extraName(c, it) }}. They sit in the merged shape.", true, "")
+            }
             if (parts.size < 2) return Helper.Result("Name two of clock, weather or date to merge, for example: merge the clock and the date.", false, "")
             Prefs.setMerged(c, parts.toSet())
             redraw(c)
@@ -197,7 +267,7 @@ object LayoutHelper {
         }
 
         // Size of one item (a percentage, 50 to 250). Saved under the keys the widget reads (w_clock, w_mic ...).
-        sizeChange(c, item, words, rawWords, n)?.let { return it }
+        sizeChange(c, item, words, rawWords, n, ItemCommand.percentOf(input))?.let { return it }
         return null
     }
 }

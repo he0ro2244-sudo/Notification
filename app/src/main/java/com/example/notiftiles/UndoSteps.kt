@@ -16,9 +16,21 @@ import android.widget.LinearLayout
  * count as one step: the copy from just before the first of them is kept.
  */
 class ChangeTracker(context: Context, private val scope: String, private val onChange: () -> Unit = {}) {
-    private companion object {
+    companion object {
         // Trackers that are running now. Two screens of the same scope can run together (Settings and the Arrange screen opened from it).
         val active = ArrayList<ChangeTracker>()
+
+        /**
+         * A change the helper made itself (a sentence, not a screen): saved as ONE step in every open undo list, then the open
+         * screens start again from the new look so the same change is not saved a second time.
+         */
+        fun recordHelperStep(c: Context, before: String, label: String) {
+            val now = Prefs.fullJson(c)
+            if (now == before) return
+            val scopes = if (active.isEmpty()) listOf(Prefs.SCOPE_PENCIL) else active.map { it.scope }.distinct()
+            for (s in scopes) Prefs.pushSnapshot(c, s, before, label)
+            for (t in ArrayList(active)) { t.quietResync(); t.onChange() }
+        }
     }
 
     private val ctx: Context = context.applicationContext

@@ -262,6 +262,21 @@ class ArrangeActivity : Activity() {
         horiz.isChecked = Prefs.mergeHoriz(this)
         horiz.setOnCheckedChangeListener { _, v -> Prefs.setMergeHoriz(this, v); redraw() }
         col.addView(horiz)
+        col.addView(hint("Icons and shortcuts that join the merged shape as well:"))
+        val extraNow = Prefs.mergeExtra(this)
+        val extraItems = listOf("w_mic" to "Mic", "w_edit" to "Pencil", "w_gear" to "Gear", "w_note" to "Notes") +
+            (0 until Prefs.QUICK_SLOTS).mapNotNull { i -> Prefs.quick(this, i)?.let { "q$i" to "Shortcut ${i + 1}: ${it.name}" } }
+        for ((k, label) in extraItems) {
+            val cb = android.widget.CheckBox(this)
+            cb.text = label
+            cb.isChecked = k in extraNow
+            cb.setOnCheckedChangeListener { _, v ->
+                val now = Prefs.mergeExtra(this)
+                Prefs.setMergeExtra(this, if (v) now + k else now - k)
+                redraw()
+            }
+            col.addView(cb)
+        }
         val gapLabel = TextView(this)
         gapLabel.textSize = 12f
         gapLabel.alpha = 0.7f
@@ -279,6 +294,38 @@ class ArrangeActivity : Activity() {
             override fun onStopTrackingTouch(s: SeekBar) { redraw() }
         })
         col.addView(gapBar)
+
+        // Background shape of the merged shape, and the room inside it
+        col.addView(hint("Background shape of the merged shape (the clock, weather and date boxes keep their own shape)."))
+        val shapeNames = listOf("Same as the clock, weather and date") + Look.SHAPES.map { it.second }
+        val shapeSpin = android.widget.Spinner(this)
+        shapeSpin.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, shapeNames)
+        shapeSpin.setSelection(Prefs.mergeShape(this) + 1)
+        shapeSpin.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: android.widget.AdapterView<*>?, v: android.view.View?, pos: Int, id: Long) {
+                val nv = pos - 1
+                if (nv != Prefs.mergeShape(this@ArrangeActivity)) { Prefs.setMergeShape(this@ArrangeActivity, nv); redraw() }
+            }
+            override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
+        }
+        col.addView(shapeSpin)
+        val roomLabel = TextView(this)
+        roomLabel.textSize = 12f
+        roomLabel.alpha = 0.7f
+        roomLabel.text = "Room inside the merged shape: ${Prefs.mergeRoom(this)} dp (between its edge and the parts)"
+        col.addView(roomLabel)
+        val roomBar = SeekBar(this)
+        roomBar.max = 30
+        roomBar.progress = Prefs.mergeRoom(this)
+        roomBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
+                roomLabel.text = "Room inside the merged shape: $p dp (between its edge and the parts)"
+                if (fromUser) Prefs.setMergeRoom(this@ArrangeActivity, p)
+            }
+            override fun onStartTrackingTouch(s: SeekBar) {}
+            override fun onStopTrackingTouch(s: SeekBar) { redraw() }
+        })
+        col.addView(roomBar)
 
         // ---- 3. Order of the message tiles (apps)
         col.addView(title("Order of the message tiles (apps)", 16f, 20))

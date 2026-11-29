@@ -61,7 +61,10 @@ object Look {
         "7" to "Octagon"
     )
 
-    fun shapeRes(ctx: Context): Int = when (Prefs.shape(ctx)) {
+    fun shapeRes(ctx: Context): Int = shapeResFor(Prefs.shape(ctx))
+
+    /** The background drawable for a shape number from [SHAPES] (0 round, 1 rounded square ... 7 octagon). */
+    fun shapeResFor(n: Int): Int = when (n) {
         1 -> R.drawable.nt_squircle_bg
         2 -> R.drawable.nt_shape_square
         3 -> R.drawable.nt_shape_teardrop

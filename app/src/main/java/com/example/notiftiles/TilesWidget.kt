@@ -338,6 +338,39 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         private val MC_ID = mapOf("clock" to R.id.wmc_clock, "weather" to R.id.wmc_weather, "date" to R.id.wmc_date)
+        private val WMX_Q = intArrayOf(R.id.wmx_q0, R.id.wmx_q1, R.id.wmx_q2, R.id.wmx_q3, R.id.wmx_q4)
+        private val WMX_LAYOUT = intArrayOf(R.layout.item_mx_q0, R.layout.item_mx_q1, R.layout.item_mx_q2, R.layout.item_mx_q3, R.layout.item_mx_q4)
+        /** The view of every merged part: clock, weather, date, and the icons and shortcuts merged in. */
+        private val PART_ID: Map<String, Int> = MC_ID + mapOf("w_mic" to R.id.wmx_mic, "w_edit" to R.id.wmx_edit,
+            "w_gear" to R.id.wmx_gear, "w_note" to R.id.wmx_note) + (0 until Prefs.QUICK_SLOTS).associate { "q$it" to WMX_Q[it] }
+
+        /** Every part of the merged shape: clock, weather, date, then the icons and shortcuts merged in. */
+        private fun mergeAllKeys(ctx: Context): List<String> = mergeKeys(ctx) + Prefs.mergeExtra(ctx)
+
+        /** The layout of one icon or shortcut inside the merged shape. */
+        private fun extraLayout(k: String): Int = when (k) {
+            "w_mic" -> R.layout.item_mx_mic
+            "w_edit" -> R.layout.item_mx_edit
+            "w_gear" -> R.layout.item_mx_gear
+            "w_note" -> R.layout.item_mx_note
+            else -> WMX_LAYOUT[k.drop(1).toIntOrNull() ?: 0]
+        }
+
+        /** Whether an icon or shortcut merged into the shape is on now (its item is shown, or its shortcut is set). */
+        private fun extraShown(ctx: Context, k: String): Boolean =
+            if (k.startsWith("q")) Prefs.quick(ctx, k.drop(1).toIntOrNull() ?: -1) != null else Prefs.showItem(ctx, k)
+
+        /** The merged shape is on when two or more parts (clock, weather, date, icons, shortcuts) are on together. */
+        private fun mergeShapeOn(ctx: Context): Boolean {
+            val top = Prefs.rows(ctx)["top"] ?: emptyList()
+            val free = Prefs.freeOn(ctx)
+            val m = Prefs.merged(ctx).count { (free || it in top) && Prefs.show(ctx, it) }
+            return m + Prefs.mergeExtra(ctx).count { extraShown(ctx, it) } >= 2
+        }
+
+        /** The icons and shortcuts that sit in the merged shape now (none while the shape is off). */
+        private fun mergedExtras(ctx: Context): List<String> =
+            if (mergeShapeOn(ctx)) Prefs.mergeExtra(ctx).filter { extraShown(ctx, it) } else emptyList()
 
         /** The parts of the merged shape, in the top-row order. */
         private fun mergeKeys(ctx: Context): List<String> {
@@ -349,7 +382,8 @@ class TilesWidget : AppWidgetProvider() {
         private fun mergeLayout(ctx: Context): RemoteViews {
             val horiz = Prefs.mergeHoriz(ctx)
             val m = RemoteViews(ctx.packageName, if (horiz) R.layout.item_merge_h else R.layout.item_merge)
-            for (k in mergeKeys(ctx)) {
+            for (k in mergeAllKeys(ctx)) {
+                if (k in Prefs.MERGE_EXTRA_KEYS) { m.addView(R.id.wmerge, RemoteViews(ctx.packageName, extraLayout(k))); continue }
                 val lay = when (k) {
                     "clock" -> if (horiz) R.layout.item_mc_clock_h else R.layout.item_mc_clock_v
                     "weather" -> if (horiz) R.layout.item_mc_weather_h else R.layout.item_mc_weather_v
@@ -389,7 +423,8 @@ class TilesWidget : AppWidgetProvider() {
             val rows = Prefs.rows(ctx)
             val top = rows["top"] ?: emptyList()
             val merged = Prefs.merged(ctx).filter { it in top }
-            val mergeAt = if (merged.size >= 2) top.indexOfFirst { it in merged } else top.size
+            val at = top.indexOfFirst { it in merged }
+            val mergeAt = if (mergeShapeOn(ctx) && at >= 0) at else top.size
             for ((i, key) in top.withIndex()) {
                 if (i == mergeAt) rv.addView(R.id.top_row, mergeLayout(ctx))
                 rv.addView(R.id.top_row, RemoteViews(ctx.packageName, itemLayoutFor(ctx, key)))
@@ -445,7 +480,7 @@ class TilesWidget : AppWidgetProvider() {
         /** Sets the text and colour of every part of the merged shape (the weather is plain text, so this is redone when the weather changes). */
         private fun mergedFormats(rv: RemoteViews, ctx: Context) {
             val mk = mergedItems(ctx)
-            if (mk.isEmpty()) return
+            if (mk.isEmpty() && mergedExtras(ctx).isEmpty()) return
             val cf = Prefs.clockFmt(ctx)
             val f12 = if (cf == 2) "HH:mm" else "h:mm"
             val f24 = if (cf == 1) "h:mm" else "HH:mm"
@@ -457,11 +492,13 @@ class TilesWidget : AppWidgetProvider() {
             val circ = Prefs.circleColor(ctx)
             val base = if (ov != 0) ov else if (circ != 0) Look.contrast(circ) else ctx.getColor(R.color.nt_text)
             val whole = Prefs.partColor(ctx, "merge")
-            val all = mergeKeys(ctx)
-            for (k in all) rv.setViewVisibility(MC_ID.getValue(k), if (k in mk) View.VISIBLE else View.GONE)
-            val shown = all.filter { it in mk }
+            val xs = mergedExtras(ctx)
+            val all = mergeKeys(ctx) + Prefs.mergeExtra(ctx)
+            for (k in all) rv.setViewVisibility(PART_ID.getValue(k), if (k in mk || k in xs) View.VISIBLE else View.GONE)
+            val shown = all.filter { it in mk || it in xs }
             for ((i, k) in shown.withIndex()) {
-                val id = MC_ID.getValue(k)
+                val id = PART_ID.getValue(k)
+                if (k in Prefs.MERGE_EXTRA_KEYS) { setExtraPart(rv, ctx, k, id); continue }
                 val tail = if (horiz && i < shown.size - 1) " \u00B7" else ""
                 when (k) {
                     "clock" -> {
@@ -560,12 +597,13 @@ class TilesWidget : AppWidgetProvider() {
             (act["mic"] ?: if ("mic" in rest) Alive.Ev(-1, 0f) else null)?.let { ev ->
                 if (Prefs.showItem(ctx, "w_mic")) {
                     val sz = Prefs.micSize(ctx).toFloat() * hsc * isc(ctx, "w_mic")
+                    val micId = if ("w_mic" in mergedExtras(ctx)) R.id.wmx_mic else R.id.wmic
                     val rec = RecordService.running()
                     val pulse = if (ev.f < 0) 1f else floatArrayOf(1f, 1.14f, 1.22f, 1.14f)[ev.f % 4]
-                    if (rec) pic(R.id.wmic, "", R.drawable.ic_stop, 0xFFE53935.toInt(), sz, 0f, pulse)
+                    if (rec) pic(micId, "", R.drawable.ic_stop, 0xFFE53935.toInt(), sz, 0f, pulse)
                     else {
                         val base = Prefs.emojiFor(ctx, "mic", noMsg)
-                        pic(R.id.wmic, if (ev.f < 0) base else Alive.sw(base, ev.f / 2), R.drawable.ic_mic, col("mic", Prefs.accent(ctx)), sz, 0f, pulse)
+                        pic(micId, if (ev.f < 0) base else Alive.sw(base, ev.f / 2), R.drawable.ic_mic, col("mic", Prefs.accent(ctx)), sz, 0f, pulse)
                     }
                 }
             }
@@ -746,7 +784,7 @@ class TilesWidget : AppWidgetProvider() {
                 // The merged shape: the chosen parts in the top-row order, one under the other (or side by side).
                 val mid = W_MERGE[slot]
                 rv.setColorStateList(mid, "setBackgroundTintList", circleTint)
-                rv.setInt(mid, "setBackgroundResource", shapeRes)
+                rv.setInt(mid, "setBackgroundResource", if (Prefs.mergeShape(ctx) >= 0) Look.shapeResFor(Prefs.mergeShape(ctx)) else shapeRes)
                 val minH = Math.round(topSize * isc(ctx, "w_merge") * hst(ctx, "w_merge") * ctx.resources.displayMetrics.density)
                 val perPart = if (Prefs.mergeHoriz(ctx)) minH else minH / mergedItems(ctx).size.coerceAtLeast(1)
                 val gapPx = Math.round(Prefs.mergeGap(ctx) * ctx.resources.displayMetrics.density)
@@ -763,6 +801,13 @@ class TilesWidget : AppWidgetProvider() {
                     val extra = (wst(ctx, "w_merge") - 1f) * 120f // total dp added (negative = narrower)
                     val side = Math.round((14f + extra / 2f).coerceAtLeast(0f) * d)
                     rv.setViewPadding(mid, side, 0, side, 0)
+                }
+                // Room inside the merged shape: the parts sit this far from its edge (the width setting above still counts)
+                val roomPx = Math.round(Prefs.mergeRoom(ctx) * ctx.resources.displayMetrics.density)
+                if (roomPx > 0) {
+                    val sidePx = if (Prefs.itemW(ctx, "w_merge") != 100) Math.round((14f + ((wst(ctx, "w_merge") - 1f) * 120f) / 2f).coerceAtLeast(0f) * ctx.resources.displayMetrics.density) else 0
+                    val s = maxOf(sidePx, roomPx)
+                    rv.setViewPadding(mid, s, roomPx, s, roomPx)
                 }
             }
             for (i in W_LOC.indices) {
@@ -839,7 +884,7 @@ class TilesWidget : AppWidgetProvider() {
                     val has = q != null
                     val show = has || (!addShown && Prefs.quickAdd(ctx))
                     if (!has) addShown = true
-                    rv.setViewVisibility(Q_BOX[i], if (show) View.VISIBLE else if (free) View.GONE else View.INVISIBLE)
+                    rv.setViewVisibility(Q_BOX[i], if ("q$i" in mergedExtras(ctx)) View.GONE else if (show) View.VISIBLE else if (free) View.GONE else View.INVISIBLE)
                     if (free) {
                         val pdbg = Prefs.dialBg(ctx)
                         val plate = if (pdbg != 0) ((Prefs.dialBgAlpha(ctx) * 255 / 100) shl 24) or (pdbg and 0xFFFFFF) else 0
@@ -905,11 +950,12 @@ class TilesWidget : AppWidgetProvider() {
             val noMsgs = !ignoreHideEmpty && Prefs.HIDE_EMPTY_PARTS.any { Prefs.hideWhenEmpty(ctx, it.first) } && Feed.items(ctx).isEmpty()
             fun onNow(item: String, part: String) = Prefs.showItem(ctx, item) && !(noMsgs && Prefs.hideWhenEmpty(ctx, part))
             rv.setViewVisibility(R.id.hdr_title, vis(onNow("w_title", "title"), View.INVISIBLE))
-            rv.setViewVisibility(R.id.wmic, vis(onNow("w_mic", "mic"), View.GONE))
-            rv.setViewVisibility(R.id.wnote, vis(onNow("w_note", "note"), View.GONE))
+            val xs0 = mergedExtras(ctx)
+            rv.setViewVisibility(R.id.wmic, if ("w_mic" in xs0) View.GONE else vis(onNow("w_mic", "mic"), View.GONE))
+            rv.setViewVisibility(R.id.wnote, if ("w_note" in xs0) View.GONE else vis(onNow("w_note", "note"), View.GONE))
             rv.setViewVisibility(R.id.wclear, vis(onNow("w_clear", "clear"), View.GONE))
-            rv.setViewVisibility(R.id.wset, vis(Prefs.showItem(ctx, "w_gear"), View.GONE))
-            rv.setViewVisibility(R.id.wedit, if (Prefs.editBtn(ctx)) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.wset, if ("w_gear" in xs0) View.GONE else vis(Prefs.showItem(ctx, "w_gear"), View.GONE))
+            rv.setViewVisibility(R.id.wedit, if ("w_edit" in xs0) View.GONE else if (Prefs.editBtn(ctx)) View.VISIBLE else View.GONE)
             rv.setTextViewText(R.id.wedit, Prefs.emojiOf(ctx, "edit").ifEmpty { "✎" })
             rv.setTextViewTextSize(R.id.wedit, TypedValue.COMPLEX_UNIT_SP, 16f * bs(ctx, "head") * isc(ctx, "w_edit"))
             rv.setTextColor(R.id.wedit, Prefs.partColor(ctx, "edit").let { if (it != 0) it else if (Prefs.iconColor(ctx) != 0) Prefs.iconColor(ctx) else sub })
@@ -976,12 +1022,62 @@ class TilesWidget : AppWidgetProvider() {
             }
         }
 
-        /** Items merged into one shape: only when 2 or more of the shown items in the top row are chosen. */
+        /** One icon or shortcut inside the merged shape: its picture, its size, and the same tap as the standalone one. */
+        private fun setExtraPart(rv: RemoteViews, ctx: Context, k: String, id: Int) {
+            val qi = if (k.startsWith("q")) (k.drop(1).toIntOrNull() ?: 0) else -1
+            val q = if (qi >= 0) Prefs.quick(ctx, qi) else null
+            val emoji: String
+            val size: Float
+            val drawable: Int
+            when (k) {
+                "w_mic" -> { emoji = Prefs.emojiOf(ctx, "mic"); size = Prefs.micSize(ctx).toFloat() * isc(ctx, "w_mic"); drawable = R.drawable.ic_mic }
+                "w_gear" -> { emoji = Prefs.emojiOf(ctx, "gear"); size = Prefs.gearSize(ctx).toFloat() * isc(ctx, "w_gear"); drawable = R.drawable.ic_gear }
+                "w_edit" -> { emoji = Prefs.emojiOf(ctx, "edit").ifEmpty { "✎" }; size = 16f * isc(ctx, "w_edit"); drawable = 0 }
+                "w_note" -> { emoji = Prefs.emojiOf(ctx, "note").ifEmpty { "📝" }; size = 13f * isc(ctx, "w_note"); drawable = 0 }
+                else -> {
+                    emoji = if (q?.type == "pic") Prefs.quickPicEmoji(ctx, qi) else ""
+                    size = Prefs.dialSize(ctx).toFloat() * (Prefs.blockScale(ctx, "quick") / 100f) * 0.62f * isc(ctx, k)
+                    drawable = 0
+                }
+            }
+            val letter = q?.name?.trim()?.take(1)?.uppercase()?.ifEmpty { "•" } ?: "+"
+            val bmp: android.graphics.Bitmap? = when {
+                emoji.isNotEmpty() -> Look.emojiBitmap(ctx, emoji, size)
+                q == null -> null
+                q.type == "pic" -> PinnedPic.thumb(ctx, q.target) ?: Look.emojiBitmap(ctx, letter, size)
+                else -> appIconBitmap(ctx, q.pkg) ?: Look.emojiBitmap(ctx, letter, size)
+            }
+            if (k == "w_mic" && RecordService.running()) {
+                // recording: the stop icon in red, the same as the standalone mic
+                rv.setImageViewResource(id, R.drawable.ic_stop)
+                rv.setInt(id, "setColorFilter", 0xFFE53935.toInt())
+            } else {
+                if (bmp != null) rv.setImageViewBitmap(id, bmp)
+                else if (drawable != 0) rv.setImageViewResource(id, drawable)
+                if (drawable != 0) {
+                    val col = Prefs.partColor(ctx, k.removePrefix("w_")).let { if (it != 0) it else if (Prefs.iconColor(ctx) != 0) Prefs.iconColor(ctx) else ctx.getColor(R.color.nt_text) }
+                    rv.setInt(id, "setColorFilter", col)
+                }
+            }
+            rv.setViewLayoutWidth(id, size.coerceAtLeast(10f), TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutHeight(id, size.coerceAtLeast(10f), TypedValue.COMPLEX_UNIT_DIP)
+            val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            val pi = when (k) {
+                "w_mic" -> PendingIntent.getActivity(ctx, 40, Intent(ctx, RecordActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
+                "w_edit" -> PendingIntent.getActivity(ctx, 70, Intent(ctx, EditMenuActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
+                "w_gear" -> PendingIntent.getActivity(ctx, 8, Intent(ctx, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("from_widget", true), flags)
+                "w_note" -> PendingIntent.getActivity(ctx, 2, Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("key", "note:new"), flags)
+                else -> PendingIntent.getActivity(ctx, 60 + qi, Intent(ctx, QuickActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("slot", qi), flags)
+            }
+            rv.setOnClickPendingIntent(id, pi)
+        }
+
+        /** Items merged into one shape: the clock, weather and date that are on, when the shape is on. */
         private fun mergedItems(ctx: Context): Set<String> {
+            if (!mergeShapeOn(ctx)) return emptySet()
             val top = Prefs.rows(ctx)["top"] ?: emptyList()
             val free = Prefs.freeOn(ctx)
-            val m = Prefs.merged(ctx).filter { (free || it in top) && Prefs.show(ctx, it) }.toSet()
-            return if (m.size >= 2) m else emptySet()
+            return Prefs.merged(ctx).filter { (free || it in top) && Prefs.show(ctx, it) }.toSet()
         }
 
         private fun lit(s: String): String = "'" + s.replace("'", "''") + "'"
@@ -992,7 +1088,7 @@ class TilesWidget : AppWidgetProvider() {
             rv.setViewVisibility(R.id.wclock, if (Prefs.show(ctx, "clock") && "clock" !in mergedKeys) View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.wweather, if (Prefs.show(ctx, "weather") && "weather" !in mergedKeys) View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.wdate, if (Prefs.show(ctx, "date") && "date" !in mergedKeys) View.VISIBLE else View.GONE)
-            rv.setViewVisibility(R.id.wmerge, if (mergedKeys.isNotEmpty()) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.wmerge, if (mergeShapeOn(ctx)) View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.wloc, if (Prefs.show(ctx, "maps")) View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.dialwrap, if (Prefs.show(ctx, "dial")) View.VISIBLE else View.GONE)
             val accent = Prefs.accent(ctx)

@@ -99,4 +99,26 @@ class ItemCommandTest {
         assertEquals(null, now("hide the weather", "weather", c))
         assertEquals(null, now("row gap 10", "clock", c))
     }
+
+    private fun pct(sentence: String, item: String, cur: (ItemCommand.Kind) -> Int) =
+        ItemCommand.parseWith(ItemCommand.percentOf(sentence), toks(sentence), toks(sentence), item, num(sentence), cur)
+
+    @Test
+    fun percentageIsOfTheCurrentSize() {
+        val c = { _: ItemCommand.Kind -> 100 }
+        assertEquals(ItemCommand.Outcome.Set(listOf(ItemCommand.Kind.SIZE to 120)), pct("increase the clock by 20 percent", "clock", c))
+        assertEquals(ItemCommand.Outcome.Set(listOf(ItemCommand.Kind.SIZE to 120)), pct("make the clock 20% bigger", "clock", c))
+        assertEquals(ItemCommand.Outcome.Set(listOf(ItemCommand.Kind.SIZE to 80)), pct("make the clock 20% smaller", "clock", c))
+        val c150 = { _: ItemCommand.Kind -> 150 }
+        assertEquals(ItemCommand.Outcome.Set(listOf(ItemCommand.Kind.SIZE to 180)), pct("make the mic 20% bigger", "mic", c150))
+    }
+
+    @Test
+    fun plainNumbersStillWork() {
+        val c = { _: ItemCommand.Kind -> 100 }
+        // "to 130%" is a value, not a step
+        assertEquals(ItemCommand.Outcome.Set(listOf(ItemCommand.Kind.SIZE to 130)), pct("make the clock to 130%", "clock", c))
+        // no percent sign: "by 30" is still 30 steps
+        assertEquals(ItemCommand.Outcome.Set(listOf(ItemCommand.Kind.SIZE to 130)), pct("increase the clock by 30", "clock", c))
+    }
 }

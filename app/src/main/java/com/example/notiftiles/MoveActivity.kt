@@ -256,7 +256,16 @@ class MoveActivity : Activity() {
                 fixAllDone = true
                 Prefs.setTidyPending(this, false)
                 val mode = intent.getIntExtra("tidy_mode", 0)
-                holder.postDelayed({ tidy(mode); closeIfAuto() }, 500)
+                val only = intent.getStringArrayExtra("tidy_keys")?.toSet()
+                holder.postDelayed({
+                    if (mode == 3) {
+                        // The helper made icons the same size: separate what now overlaps, line the rows up on one line and space them evenly
+                        Prefs.saveFreePrev(this) // one Undo takes back all three
+                        fixOverlaps(true, true)
+                        tidy(1, false, only)
+                    } else tidy(mode)
+                    closeIfAuto()
+                }, 500)
             } else if (intent.getBooleanExtra("fix_all", false) && !fixAllDone) {
                 fixAllDone = true
                 Prefs.setTidyPending(this, false)
@@ -342,7 +351,7 @@ class MoveActivity : Activity() {
      * Lines items up. Items whose middles are within about 14dp of each other form a row and are put on one line;
      * with [space] the items of a row (3 or more) also get equal gaps between the first and the last.
      */
-    private fun tidy(mode: Int) {
+    private fun tidy(mode: Int, savePrev: Boolean = true, only: Set<String>? = null) {
         val space = mode == 1
         if (!Prefs.freeOn(this)) {
             showNote("Move an item first, then Tidy up lines the items up.")
@@ -350,7 +359,7 @@ class MoveActivity : Activity() {
         }
         val sz = sizes()
         val places = currentPlaces()
-        Prefs.saveFreePrev(this)
+        if (savePrev) Prefs.saveFreePrev(this)
         // Rows are lined up on the middle of the visible shape (the circle of a shortcut, not the circle plus its name),
         // so a shortcut circle, an emoji and a text button sit at the same height
         fun mid(k: String): Float = places.getValue(k).y + anchorOf(k, sz.getValue(k).second)
@@ -367,6 +376,7 @@ class MoveActivity : Activity() {
         }
         for (row in rows) {
             if (row.size < 2) continue
+            if (only != null && row.none { it in only }) continue // only the rows that hold the items the helper just resized
             val line = row.map { mid(it) }.average().toFloat()
             for (k in row) {
                 val p = places.getValue(k)
@@ -520,7 +530,7 @@ class MoveActivity : Activity() {
      *  2. else the items of that row are packed side by side in their order, the moved item last, if they all fit;
      *  3. else it goes to the right of what it overlaps, or to the next line.
      */
-    private fun fixOverlaps(auto: Boolean, quiet: Boolean = false) {
+    private fun fixOverlaps(auto: Boolean, quiet: Boolean = false, redrawAlways: Boolean = false) {
         if (!Prefs.freeOn(this)) {
             if (!auto) showNote("Move an item first, then Tidy up can fix overlaps.")
             return
@@ -619,6 +629,10 @@ class MoveActivity : Activity() {
             }
         }
         if (count == 0) {
+            if (redrawAlways) {
+                TilesWidget.rebuildAll(applicationContext)
+                holder.post { render() }
+            }
             if (!auto) showNote("Nothing overlaps.")
             if (!quiet) closeIfAuto()
             return
@@ -672,11 +686,15 @@ class MoveActivity : Activity() {
                     moving = false
                     val dx = ev.rawX - downX
                     val dy = ev.rawY - downY
-                    v.translationX = 0f
-                    v.translationY = 0f
                     v.elevation = 0f
                     v.alpha = 1f
-                    if (didMove && ev.actionMasked == MotionEvent.ACTION_UP) drop(v, key, dx / density, dy / density)
+                    if (didMove && ev.actionMasked == MotionEvent.ACTION_UP) {
+                        // The item stays where it was let go until the preview is redrawn: it no longer jumps back and forth
+                        drop(v, key, dx / density, dy / density)
+                    } else {
+                        v.translationX = 0f
+                        v.translationY = 0f
+                    }
                     true
                 }
                 else -> true
@@ -705,7 +723,9 @@ class MoveActivity : Activity() {
         val rl = rootLoc()
         val places = currentPlaces()
         Prefs.saveFreePrev(this)
-        val p0 = placeOf(dragged, rl)
+        val here = placeOf(dragged, rl)
+        // placeOf counts the drag offset the item still has: take it off to get the place it started from
+        val p0 = Pair(here.first - dragged.translationX / density, here.second - dragged.translationY / density)
         val old = places[key]
         val maxX = (widthDp - 24).toFloat().coerceAtLeast(0f)
         val maxY = (heightDp - 24).toFloat().coerceAtLeast(0f)
@@ -716,6 +736,7 @@ class MoveActivity : Activity() {
             val sz = sizes()
             val mw = dragged.width / density
             val mh = dragged.height / density
+            val myA = anchorOf(key, mh)
             var bestY = 9f
             var bestX = 7f
             val rawX = p0.first + dxDp
@@ -723,8 +744,10 @@ class MoveActivity : Activity() {
             for ((ok, op) in places) {
                 if (ok == key) continue
                 val s = sz[ok] ?: continue
-                val dyc = (op.y + s.second / 2f) - (rawY + mh / 2f)
-                if (kotlin.math.abs(dyc) < bestY) { bestY = kotlin.math.abs(dyc); y = (op.y + s.second / 2f - mh / 2f).coerceIn(0f, maxY) }
+                // Same height means the same middle of the visible shape (a circle without its name), like Tidy up
+                val oa = anchorOf(ok, s.second)
+                val dyc = (op.y + oa) - (rawY + myA)
+                if (kotlin.math.abs(dyc) < bestY) { bestY = kotlin.math.abs(dyc); y = (op.y + oa - myA).coerceIn(0f, maxY) }
                 val dl = op.x - rawX
                 val dr = (op.x + s.first) - (rawX + mw)
                 if (kotlin.math.abs(dl) < bestX) { bestX = kotlin.math.abs(dl); x = op.x.coerceIn(0f, maxX) }
@@ -742,10 +765,14 @@ class MoveActivity : Activity() {
             val gt = Prefs.freeGridTop(this)
             if (y < gt && y + h > gt - 2f) Prefs.setFreeGridTop(this, y + h + 8f)
         }
-        TilesWidget.rebuildAll(applicationContext)
-        holder.post { render() }
-        // ...and items that now sit on top of each other are separated (the one that moved last gives way)
-        if (Prefs.freeAuto(this)) fixOverlaps(true, true)
+        if (Prefs.freeAuto(this)) {
+            // Items that now sit on top of each other are separated (the one that moved last gives way); the widget is
+            // redrawn once, not twice
+            fixOverlaps(true, true, redrawAlways = true)
+        } else {
+            TilesWidget.rebuildAll(applicationContext)
+            holder.post { render() }
+        }
     }
 
     // ---- The bar where the message tiles start ----

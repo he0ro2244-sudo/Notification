@@ -65,6 +65,14 @@ object ItemCommand {
         }.coerceIn(MIN, MAX)
     }
 
+    /** The percentage said in a sentence: "20%", "20 percent", "20 per cent". Null when there is none. */
+    fun percentOf(input: String): Int? =
+        Regex("(?<![0-9])([0-9]{1,3})\\s*(?:%|percent\\b|per\\s?cent\\b)").find(input.lowercase())?.groupValues?.get(1)?.toIntOrNull()
+
+    /** [cur] moved up or down by [pct] percent of itself: 100 up 20 percent is 120, 150 down 10 percent is 135. */
+    fun pctValue(cur: Int, up: Boolean, pct: Int): Int =
+        Math.round(cur * (if (up) 1f + pct / 100f else 1f - pct / 100f)).coerceIn(MIN, MAX)
+
     /** Label for messages. */
     fun label(item: String): String = if (item == "merged") "Merged shape" else item.replaceFirstChar { it.uppercase() }
 
@@ -72,7 +80,11 @@ object ItemCommand {
      * Decides what a size sentence does to [item] ("clock", "mic", "merged" ...). Returns null when the sentence is not a size
      * sentence. [current] gives the value now for a kind.
      */
-    fun parse(words: List<String>, raw: List<String>, item: String, n: Int?, current: (Kind) -> Int): Outcome? {
+    fun parse(words: List<String>, raw: List<String>, item: String, n: Int?, current: (Kind) -> Int): Outcome? =
+        parseWith(null, words, raw, item, n, current)
+
+    /** [pct] = the percentage said ("20%", "20 percent"), or null. With an up or down word it moves the value by that share of itself. */
+    fun parseWith(pct: Int?, words: List<String>, raw: List<String>, item: String, n: Int?, current: (Kind) -> Int): Outcome? {
         if (!isSizeTalk(words, raw, n)) return null
         val up = words.any { it in UP }
         val down = words.any { it in DOWN }
@@ -89,9 +101,11 @@ object ItemCommand {
         val by = raw.contains("by")
         val to = raw.any { it == "to" || it == "at" }
         val out = ArrayList<Pair<Kind, Int>>()
-        if (wide) out.add(Kind.WIDTH to value(n, current(Kind.WIDTH), up, down, by, to))
-        if (tall) out.add(Kind.HEIGHT to value(n, current(Kind.HEIGHT), up, down, by, to))
-        if (!wide && !tall) out.add(Kind.SIZE to value(n, current(Kind.SIZE), up, down, by, to))
+        val percent = pct != null && up != down && !to
+        fun v(k: Kind): Int = if (percent) pctValue(current(k), up, pct ?: 0) else value(n, current(k), up, down, by, to)
+        if (wide) out.add(Kind.WIDTH to v(Kind.WIDTH))
+        if (tall) out.add(Kind.HEIGHT to v(Kind.HEIGHT))
+        if (!wide && !tall) out.add(Kind.SIZE to v(Kind.SIZE))
         return Outcome.Set(out)
     }
 

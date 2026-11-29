@@ -381,7 +381,7 @@ object HelperActions {
         val lower = raw.lowercase().replace(Regex("\\s+"), " ")
         val t = lower.split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
         if (t.isEmpty()) return null
-        return sameSize(c, lower, t) ?: confirmPending(c, lower, t) ?: rowControl(c, lower, t) ?: itemSize(c, lower, t) ?: appColour(c, raw, lower) ?: muteChat(c, raw, lower)
+        return looksLikeIcon(c, t) ?: sameSize(c, lower, t) ?: confirmPending(c, lower, t) ?: rowControl(c, lower, t) ?: itemSize(c, lower, t) ?: appColour(c, raw, lower) ?: muteChat(c, raw, lower)
             ?: appOrder(c, raw, lower, t) ?: topRowOrder(c, lower, t) ?: blocks(c, lower, t) ?: snooze(c, lower, t)
             ?: tileBorder(c, t) ?: resets(c, lower, t) ?: mergeItems(c, t) ?: backupFile(c, t) ?: plusDialog(c, t) ?: dragHint(t)
     }
@@ -391,22 +391,19 @@ object HelperActions {
         "match", "matches", "matching", "matched", "identical", "uniform", "uniformly", "alike", "consistent", "shortcut", "shortcuts", "in", "as", "with")
     private val PIC_WORDS = setOf("pic", "picture", "photo", "image")
 
-    /**
-     * "make the mic, pencil, pic and notes icons the same size": every icon named gets the same visible size, the biggest of them.
-     * Each icon has its own starting size (mic 22, pencil 16, notes 13 ...), so the same percentage would not look the same;
-     * this works out the percentage for each one instead. The shortcut icons are found by their name ("pic") or, for "pic" / "picture", by being a pinned picture.
-     */
-    private fun sameSize(c: Context, lower: String, t: List<String>): Helper.Result? {
-        // "same size", "equal size", and also "match in size", "matching size", "identical size", "uniform size"
-        val alike = setOf("same", "equal", "equally", "match", "matches", "matching", "matched", "identical", "uniform", "uniformly", "alike", "consistent")
-        if (t.none { it in alike } || t.none { it == "size" || it == "sized" || it == "sizes" }) return null
-        val fixed = mapOf("mic" to "w_mic", "microphone" to "w_mic", "recorder" to "w_mic", "pencil" to "w_edit", "pen" to "w_edit", "edit" to "w_edit",
-            "note" to "w_note", "notes" to "w_note", "gear" to "w_gear", "cog" to "w_gear", "settings" to "w_gear")
-        val names = mapOf("w_mic" to "Mic", "w_edit" to "Pencil", "w_note" to "Notes", "w_gear" to "Gear")
+    private val SAME_ALIKE = setOf("same", "equal", "equally", "match", "matches", "matching", "matched", "identical", "uniform", "uniformly", "alike", "consistent")
+    private val MATCH_WORDS = setOf("match", "matches", "matching", "matched")
+    private val COLOUR_WORDS = setOf("colour", "colours", "color", "colors", "theme", "font", "background", "style", "shape", "border", "borders")
+    private val FIXED_ICON = mapOf("mic" to "w_mic", "microphone" to "w_mic", "recorder" to "w_mic", "pencil" to "w_edit", "pen" to "w_edit", "edit" to "w_edit",
+        "note" to "w_note", "notes" to "w_note", "gear" to "w_gear", "cog" to "w_gear", "settings" to "w_gear")
+    private val FIXED_NAME = mapOf("w_mic" to "Mic", "w_edit" to "Pencil", "w_note" to "Notes", "w_gear" to "Gear")
+
+    /** The icons the words name: mic, pencil, notes, gear, and shortcuts by their name ("pic"). */
+    private fun iconKeys(c: Context, words: List<String>): LinkedHashSet<String> {
         val keys = LinkedHashSet<String>()
-        for (w in t) fixed[w]?.let { keys.add(it) }
-        for (w in t) {
-            if (w in fixed || w.length < 3 || w in SAME_FILLER) continue
+        for (w in words) FIXED_ICON[w]?.let { keys.add(it) }
+        for (w in words) {
+            if (w in FIXED_ICON || w.length < 3 || w in SAME_FILLER) continue
             val alts = if (w in PIC_WORDS) PIC_WORDS else setOf(w)
             var found = false
             for (i in 0 until Prefs.QUICK_SLOTS) {
@@ -414,20 +411,33 @@ object HelperActions {
                 val n = q.name.lowercase().trim()
                 if (alts.any { a -> n == a || (a.length >= 3 && n.startsWith(a)) }) { keys.add("q$i"); found = true }
             }
-            if (!found && w in PIC_WORDS) {
-                for (i in 0 until Prefs.QUICK_SLOTS) if (Prefs.quick(c, i)?.type == "pic") keys.add("q$i")
-            }
+            if (!found && w in PIC_WORDS) for (i in 0 until Prefs.QUICK_SLOTS) if (Prefs.quick(c, i)?.type == "pic") keys.add("q$i")
         }
-        if (keys.size < 2) {
-            return if (t.any { it == "icon" || it == "icons" })
-                Helper.Result("Which icons? Name at least two, for example: \"make the mic, pencil and notes icons the same size\".", false, "")
-            else null
-        }
+        return keys
+    }
+
+    /** "all the icons": the four fixed icons and every shortcut. "all the shortcuts": every shortcut only. */
+    private fun allIcons(c: Context, t: List<String>): List<String> {
+        val all = t.any { it == "all" || it == "every" || it == "each" }
+        val iconWord = t.any { it == "icon" || it == "icons" }
+        val shortcutWord = t.any { it == "shortcut" || it == "shortcuts" }
+        val out = ArrayList<String>()
+        if (all && iconWord) out.addAll(listOf("w_mic", "w_edit", "w_note", "w_gear"))
+        if (all && (iconWord || shortcutWord)) for (i in 0 until Prefs.QUICK_SLOTS) if (Prefs.quick(c, i) != null) out.add("q$i")
+        return out
+    }
+
+    private fun iconName(c: Context, k: String): String = FIXED_NAME[k]
+        ?: (Prefs.quick(c, k.drop(1).toIntOrNull() ?: 0)?.name?.let { "$it shortcut" } ?: k)
+
+    /**
+     * The visible size of an icon at 100%. What the eye sees is the drawn emoji, not its box: a key, a note and a crayon
+     * fill very different parts of the same box. An emoji picture (mic, gear, shortcut) is drawn at 78% of its box;
+     * a text emoji (notes, pencil) at its text size.
+     */
+    private fun iconSize100(c: Context, k: String): Float {
         val head = Prefs.blockScale(c, "head") / 100f
-        // the visible size of an icon at 100%
-        // What the eye sees is the drawn emoji, not its box: a key, a note and a crayon fill very different parts of the same box.
-        // An emoji picture (mic, gear, shortcut) is drawn at 78% of its box; a text emoji (notes, pencil) at its text size.
-        fun per100(k: String): Float = when (k) {
+        return when (k) {
             "w_mic" -> Prefs.micSize(c) * head * Look.inkFraction(Prefs.emojiOf(c, "mic")) * (if (Prefs.emojiOf(c, "mic").isEmpty()) 1f else 0.78f)
             "w_gear" -> Prefs.gearSize(c) * head * Look.inkFraction(Prefs.emojiOf(c, "gear")) * (if (Prefs.emojiOf(c, "gear").isEmpty()) 1f else 0.78f)
             "w_edit" -> 16f * head * Look.inkFraction(Prefs.emojiOf(c, "edit").ifEmpty { "✎" })
@@ -441,30 +451,107 @@ object HelperActions {
                 if (pe.isNotEmpty()) box * 0.78f * Look.inkFraction(pe) else box
             }
         }
-        val list = keys.toList().filter { per100(it) > 0f }
-        if (list.size < 2) return null
-        val target = list.maxOf { per100(it) * Prefs.itemScale(c, it) / 100f }
+    }
+
+    /** Sets each icon so it looks [target] big. Returns the words for the reply, and whether one hit the 50 to 250% limit. */
+    private fun setIconsTo(c: Context, keys: List<String>, target: Float): Pair<List<String>, Boolean> {
         val parts = ArrayList<String>()
         var clamped = false
-        for (k in list) {
-            val raw = Math.round(target / per100(k) * 100f)
+        for (k in keys) {
+            val raw = Math.round(target / iconSize100(c, k) * 100f)
             val v = raw.coerceIn(50, 250)
             if (v != raw) clamped = true
             Prefs.setItemScale(c, k, v)
-            val label = names[k] ?: (Prefs.quick(c, k.drop(1).toIntOrNull() ?: 0)?.name?.let { "$it shortcut" } ?: k)
-            parts.add("$label $v%")
+            parts.add("${iconName(c, k)} $v%")
         }
-        redraw(c)
-        val lined = Prefs.freeOn(c) && alignRows(c)
-        return Helper.Result("Same size now: ${parts.joinToString(", ")}." +
-            (if (lined) " They are also lined up on one line." else "") +
+        return parts to clamped
+    }
+
+    /** The reply after icons were set, plus the free-layout line-up (which joins the same Undo step as the sizes). */
+    private fun finishSameSize(c: Context, keys: List<String>, parts: List<String>, clamped: Boolean, lead: String): Helper.Result {
+        val lined = Prefs.freeOn(c) && alignRows(c, keys.map { it.removePrefix("w_") }).also { if (it) Prefs.joinNextStep() }
+        return Helper.Result(lead + parts.joinToString(", ") + "." +
+            (if (lined) " The rows are also fixed: nothing overlaps, they sit on one line and are spaced evenly." else "") +
             (if (clamped) " One of them could not go all the way (the limit is 50 to 250%), so it is as close as it can get." else "") +
             " Say \"undo\" to go back.", true, "")
     }
 
-    /** Free layout: opens Move for a moment to put the items of each row on one line (the same as "Tidy up: align items in each row"). */
-    private fun alignRows(c: Context): Boolean = try {
-        val i = Intent(c, MoveActivity::class.java).putExtra("auto_tidy", true).putExtra("tidy_mode", 0)
+    /**
+     * Icons of the same size, three ways to say it:
+     *  - "make the mic, pencil, pic and notes icons the same size": every icon named gets the biggest one's visible size.
+     *  - "make the notes match the mic": the icon after "match" is the reference and does not move; the others copy its size.
+     *  - "make all the icons the same size": the mic, pencil, notes and gear plus every shortcut ("all the shortcuts": every shortcut).
+     * Each icon has its own starting size, so the same percentage would not look the same. One Undo takes back the sizes and the line-up.
+     */
+    private fun sameSize(c: Context, lower: String, t: List<String>): Helper.Result? {
+        val sizeTalk = t.any { it in SAME_ALIKE } && t.any { it == "size" || it == "sized" || it == "sizes" }
+        val mi = t.indexOfFirst { it in MATCH_WORDS }
+        if (!sizeTalk && mi < 0) return null
+        val iconWord = t.any { it == "icon" || it == "icons" }
+
+        // "make the notes match the mic": the reference is the icon named after "match"
+        if (mi >= 0 && t.none { it in COLOUR_WORDS }) {
+            val ref = iconKeys(c, t.subList(mi + 1, t.size)).firstOrNull { iconSize100(c, it) > 0f }
+            if (ref != null) {
+                val others = LinkedHashSet<String>(iconKeys(c, t.subList(0, mi)))
+                others.addAll(allIcons(c, t))
+                others.remove(ref)
+                val list = others.filter { iconSize100(c, it) > 0f }
+                if (list.isEmpty()) return null
+                val before = Prefs.fullJson(c)
+                val target = iconSize100(c, ref) * Prefs.itemScale(c, ref) / 100f
+                val (parts, clamped) = setIconsTo(c, list, target)
+                redraw(c)
+                ChangeTracker.recordHelperStep(c, before, "Same size as ${iconName(c, ref)}")
+                return finishSameSize(c, list + ref, parts, clamped, "Same size as ${iconName(c, ref)} now: ")
+            }
+        }
+
+        val keys = LinkedHashSet<String>(iconKeys(c, t))
+        keys.addAll(allIcons(c, t))
+        if (keys.size < 2) {
+            return if (iconWord) Helper.Result("Which icons? Name at least two, for example: \"make the mic, pencil and notes icons the same size\".", false, "") else null
+        }
+        val list = keys.toList().filter { iconSize100(c, it) > 0f }
+        if (list.size < 2) return null
+        val before = Prefs.fullJson(c)
+        val target = list.maxOf { iconSize100(c, it) * Prefs.itemScale(c, it) / 100f }
+        val (parts, clamped) = setIconsTo(c, list, target)
+        redraw(c)
+        ChangeTracker.recordHelperStep(c, before, "Same size icons")
+        return finishSameSize(c, list, parts, clamped, "Same size now: ")
+    }
+
+    /**
+     * "make the pic shortcut look like an icon": removes its background shape and its name, and gives it the size of the mic
+     * (or of the icon named after "like", as in "look like the notes"). One step for Undo.
+     */
+    private fun looksLikeIcon(c: Context, t: List<String>): Helper.Result? {
+        val li = t.indexOfFirst { it == "look" || it == "looks" || it == "looking" }
+        if (li < 1 || t.getOrNull(li + 1) != "like") return null
+        val subject = iconKeys(c, t.subList(0, li)).filter { it.startsWith("q") && iconSize100(c, it) > 0f }
+        if (subject.isEmpty()) return null
+        val ref = iconKeys(c, t.subList(li + 2, t.size)).firstOrNull { it !in subject && iconSize100(c, it) > 0f } ?: "w_mic"
+        val before = Prefs.fullJson(c)
+        for (k in subject) {
+            val i = k.drop(1).toInt()
+            Prefs.setQuickNoBg(c, i, true)
+            Prefs.setQuickNoName(c, i, true)
+        }
+        val target = iconSize100(c, ref) * Prefs.itemScale(c, ref) / 100f
+        val (parts, clamped) = setIconsTo(c, subject, target)
+        redraw(c)
+        ChangeTracker.recordHelperStep(c, before, "Icon look")
+        return Helper.Result(parts.joinToString(", ") + " now looks like ${iconName(c, ref)}: no background shape, no name, the same size." +
+            (if (clamped) " It could not go all the way (the limit is 50 to 250%), so it is as close as it can get." else "") +
+            " Say \"undo\" to go back.", true, "")
+    }
+
+    /** Free layout: opens Move for a moment to fix overlaps, put the rows of these items on one line and space them evenly. */
+    private fun alignRows(c: Context, keys: List<String>): Boolean = try {
+        // mode 3: fix overlaps, line up, space evenly; only the rows that hold these items
+        val i = Intent(c, MoveActivity::class.java).putExtra("auto_tidy", true).putExtra("tidy_mode", 3)
+            .putExtra("tidy_keys", keys.toTypedArray())
         if (c !is Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         c.startActivity(i)
         true
@@ -606,8 +693,10 @@ object HelperActions {
         val big = t.any { it in setOf("much", "lot", "way", "far") }
         val upW = t.any { it in UP_WORDS }
         val downW = t.any { it in DOWN_WORDS }
+        val pct = ItemCommand.percentOf(lower)
         val v = when {
             t.any { it in setOf("reset", "normal", "default", "original") } -> 100
+            pct != null && (upW != downW) && t.none { it == "to" || it == "at" } -> ItemCommand.pctValue(cur, upW, pct)
             num == null && !upW && !downW ->
                 return Helper.Result("How big? For example: \"$label $what 150\" (50 to 250, 100 = as designed) or \"make $label bigger\".", false, "")
             // the same rules as every other item (see ItemCommand): "bigger 10%" is a step, "150" alone is the value

@@ -1,5 +1,5 @@
 # Notif Tiles - User Manual
-Version 1.1.116
+Version 1.1.118
 
 Notif Tiles is a home-screen widget that shows your notifications as tiles, together with a clock, weather, date, fast-dial contacts, app shortcuts, quick notes, a voice recorder and a "Where to?" button for Google Maps. Everything can be moved, resized and coloured.
 
@@ -43,6 +43,10 @@ Press and hold any item and drag it anywhere. It stays exactly where you drop it
 - **Where to? box width**: far left means it fills the row, otherwise a fixed width.
 - **Merge into one shape**: pick two or more of clock, weather and date to show them together, one under the other or side by side ("Side by side" switch).
 - **Space between the parts**: a slider (0-30 dp) under Merge into one shape. More space makes each part bigger, so it is easier to tap the clock, weather or date on its own.
+- **Background shape of the merged shape**: a list under the sliders (Round, Rounded square, Square, Teardrop, Leaf, Diamond, Hexagon, Octagon). "Same as the clock, weather and date" keeps the usual shape.
+- **Room inside the merged shape**: a slider (0-30 dp) between the edge of the shape and its parts. Works with the Width setting too.
+- **Merge anything**: tick the mic, pencil, gear, notes or a shortcut under Merge into one shape, or say *merge the mic and pencil*, *merge shortcut 2*. They then sit inside the merged shape and tap the same as before. *Unmerge* takes them back out.
+- Sentences: *make the merged shape a hexagon*, *merged shape round*, *room inside the merged shape 10*, *reset the merged shape*. Size sentences such as *increase merged widget 10%* still change its size.
 
 ### Themes
 Pick a ready-made look (colours, icons, font, shape, borders) straight from the pencil, or tap Random. There are 30 themes. Undo is in the same menu.

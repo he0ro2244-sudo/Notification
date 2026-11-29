@@ -79,3 +79,10 @@ clock width 150	Clock: shape width 150
 make dial 2 bigger by 20	Fast dial 2 size goes up by 20
 clock width	Asks: How much?
 merge the clock and the date	Clock and date are merged (not a size sentence)
+make the notes match the mic	Notes now the same size as the Mic (the Mic does not change)
+make the pic shortcut look like an icon	Pic shortcut loses its background shape and name, and gets the Mic's size (one undo)
+make all the icons the same size	Mic, Pencil, Notes, Gear and every shortcut get one visible size (one undo)
+increase the clock by 20 percent	Clock size is 20% more than it was (100 becomes 120)
+make the mic 20% bigger	Mic size is 20% more than it was (150 becomes 180)
+make the clock to 130%	Clock size is set to 130
+undo	All of the last sentence's changes are taken back, sizes and layout together

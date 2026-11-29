@@ -331,9 +331,17 @@ object Prefs {
     private fun uKey(scope: String) = "h2_$scope"
     private fun rKey(scope: String) = "r2_$scope"
 
+    @Volatile private var joinUntil = 0L
+
+    /** Helper: the next step saved in the next few seconds (the Move tidy after "same size") is part of the step just taken. */
+    fun joinNextStep(ms: Long = 15_000L) { joinUntil = System.currentTimeMillis() + ms }
+
     /** Adds a step (a new change always clears the redo list). [before] is the copy from just before the change. */
     fun pushSnapshot(c: Context, scope: String, before: String, label: String) {
         val l = listGet(c, uKey(scope))
+        val join = System.currentTimeMillis() < joinUntil
+        joinUntil = 0L
+        if (join && l.isNotEmpty()) { listPut(c, rKey(scope), emptyList()); return }
         if (l.isNotEmpty() && l[l.size - 1].s == before) return
         l.add(HistEntry(System.currentTimeMillis(), label, before))
         while (l.size > HIST_MAX) l.removeAt(0)
@@ -522,6 +530,21 @@ object Prefs {
     fun mergeGap(c: Context): Int = sp(c).getInt("lay_merge_gap", 0).coerceIn(0, 30)
     fun setMergeGap(c: Context, v: Int) = sp(c).edit().putInt("lay_merge_gap", v).apply()
 
+    /** Background shape of the merged shape: -1 = the same shape as the clock, weather and date boxes, else a number from Look.SHAPES. */
+    fun mergeShape(c: Context): Int = sp(c).getInt("lay_merge_shape", -1).let { if (it in 0..7) it else -1 }
+    fun setMergeShape(c: Context, v: Int) = sp(c).edit().putInt("lay_merge_shape", v).apply()
+
+    /** Room inside the merged shape: dp between its edge and its parts (0 to 30). */
+    fun mergeRoom(c: Context): Int = sp(c).getInt("lay_merge_room", 0).coerceIn(0, 30)
+    fun setMergeRoom(c: Context, v: Int) = sp(c).edit().putInt("lay_merge_room", v.coerceIn(0, 30)).apply()
+
+    /** Icons and shortcuts that can sit in the merged shape too: the mic, pencil, gear, notes and shortcut slots. */
+    val MERGE_EXTRA_KEYS = listOf("w_mic", "w_edit", "w_gear", "w_note") + (0 until QUICK_SLOTS).map { "q$it" }
+    fun mergeExtra(c: Context): List<String> =
+        (sp(c).getString("lay_merge_extra", "") ?: "").split(",").filter { it in MERGE_EXTRA_KEYS }
+    fun setMergeExtra(c: Context, v: List<String>) =
+        sp(c).edit().putString("lay_merge_extra", v.filter { it in MERGE_EXTRA_KEYS }.distinct().joinToString(",")).apply()
+
     fun pillFirst(c: Context): Boolean = sp(c).getBoolean("lay_pill_first", false)
     fun setPillFirst(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_pill_first", v).apply()
 
@@ -583,7 +606,7 @@ object Prefs {
     fun setBlockScale(c: Context, key: String, v: Int) = sp(c).edit().putInt("lay_scale_$key", v.coerceIn(50, 200)).apply()
     fun resetArrange(c: Context) {
         val e = sp(c).edit()
-        for (k in listOf("lay_blocks", "lay_order", "lay_pill_pos", "lay_pill_first", "lay_merge", "lay_merge_h", "lay_merge_gap", "lay_where_w", "lay_editbtn", "lay_row_top", "lay_row_head")) e.remove(k)
+        for (k in listOf("lay_blocks", "lay_order", "lay_pill_pos", "lay_pill_first", "lay_merge", "lay_merge_h", "lay_merge_gap", "lay_merge_shape", "lay_merge_room", "lay_merge_extra", "lay_where_w", "lay_editbtn", "lay_row_top", "lay_row_head")) e.remove(k)
         for (k in sp(c).all.keys) if (k.startsWith("lay_iscale_") || k.startsWith("lay_wscale_") || k.startsWith("lay_hscale_") || k.startsWith("lay_match_")) e.remove(k)
         for (k in BLOCKS) e.remove("lay_scale_$k")
         e.remove("free_on").remove("free_pos").remove("free_ref_w").remove("free_grid_top")
