@@ -1,5 +1,8 @@
 # Release notes
 
+## 1.1.116
+- **The build page has no warning of its own any more.** The helper coverage list (Settings controls that cannot be set by a sentence yet) is only written in that step's log now, not as a yellow warning. The app is unchanged from 1.1.115. The grey "Gradle 8.7 is out of date" notice is GitHub's own advice and stays, see the note in the chat: moving to a newer Gradle also needs a newer Android build plugin.
+
 ## 1.1.115
 - **Icons of the same size now also sit on the same line.** The sizes were right, but a shortcut circle was lined up by the middle of "circle + name", so the key of the pic shortcut sat higher than the notes, mic and pencil next to it. "Tidy up: align items in each row" now lines rows up on the middle of the visible shape, as "Fix layout" already did, and the helper's "make ... the same size" runs it by itself in the free layout.
 

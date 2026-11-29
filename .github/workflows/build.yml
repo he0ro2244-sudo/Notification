@@ -18,9 +18,9 @@ jobs:
         run: |
           python3 tools/helper/gen_settings.py
           python3 tools/helper/selftest.py
-          # Controls the helper cannot set by sentence yet are a note, not an error: a yellow warning, not a red one.
+          # Controls the helper cannot set by sentence yet are only listed in this step's log: no warning on the build page.
           if ! python3 tools/helper/check_settings.py > coverage.log 2>&1; then
-            echo "::warning::Helper coverage: some Settings controls cannot be set by sentence yet (not a build error). See this step's log."
+            echo "Helper coverage: some Settings controls cannot be set by sentence yet (not a build error):"
             tail -20 coverage.log
           fi
       - uses: actions/setup-java@v5
