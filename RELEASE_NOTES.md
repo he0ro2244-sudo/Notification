@@ -12,6 +12,12 @@
 
 # Release notes
 
+## 1.1.120
+- **A smarter offline model, your choice.** Settings > Ask the helper > Model shows which model is used and lets you switch. *Small* (550 MB, the one you may already have) or *Smarter* (about 1.6 GB, Qwen2.5 1.5B). Each is downloaded once to the phone and runs offline; nothing you type leaves the phone.
+- **The model reads first.** With the model installed and "Model reads every sentence first" on, your sentence is rewritten by the model into the helper's words and then the rules run it. Turn it off in the same place if a sentence gets worse. Nothing is changed without the rules.
+- **The helper knows more words for merging.** "merged", "merging", "combine" and "join" now work like "merge", and the model knows the pencil, shortcuts, pic and fast dial.
+- Not done: the rules are still the action layer. Removing them completely needs a test on the phone first.
+
 ## 1.1.118
 - **"Make ... the same size" now also fixes the row (free layout).** After the sizes are set, the helper separates items that now overlap or no longer fit (Auto-fix), puts the items of those rows on one line, and spaces them evenly. Only the rows that hold the resized icons are touched; other rows stay where you put them. Say "undo" to take back the sizes; the Undo button inside Move takes back the layout change.
 

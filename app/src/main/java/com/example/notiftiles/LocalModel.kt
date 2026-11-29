@@ -22,11 +22,13 @@ import java.util.concurrent.atomic.AtomicBoolean
  * changing the rest of the app.
  */
 object LocalModel {
-    /** A public (not gated) file from Google's LiteRT community on Hugging Face. */
-    const val MODEL_URL = "https://huggingface.co/litert-community/Qwen2.5-0.5B-Instruct/resolve/main/Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task"
-    const val MODEL_MB = 550
-    private const val MIN_BYTES = 450_000_000L
-    private const val NEED_FREE_BYTES = 800_000_000L
+    /** The two offline models the person can choose. Both are public (not gated) files from Google's LiteRT community on Hugging Face. */
+    enum class Size(val url: String, val fileName: String, val mb: Int, val minBytes: Long, val needFree: Long, val label: String) {
+        SMALL("https://huggingface.co/litert-community/Qwen2.5-0.5B-Instruct/resolve/main/Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task",
+            "qwen2.5-0.5b-q8.task", 550, 450_000_000L, 800_000_000L, "Small"),
+        BIG("https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task",
+            "qwen2.5-1.5b-q8.task", 1600, 1_400_000_000L, 2_000_000_000L, "Smarter")
+    }
     private const val IDLE_MS = 90_000L
 
     private val main = Handler(Looper.getMainLooper())
@@ -39,9 +41,22 @@ object LocalModel {
 
     private val idleClose = Runnable { worker.execute { closeEngine() } }
 
-    private fun file(c: Context): File = File(File(c.filesDir, "models").apply { mkdirs() }, "qwen2.5-0.5b-q8.task")
+    /** The model the person chose: Small (default, so an existing install keeps working) or Smarter. */
+    fun size(c: Context): Size = try { Size.valueOf(prefs(c).getString("size", Size.SMALL.name) ?: Size.SMALL.name) } catch (_: Exception) { Size.SMALL }
+    fun mb(c: Context): Int = size(c).mb
+    fun setSize(c: Context, s: Size) {
+        prefs(c).edit().putString("size", s.name).apply()
+        broken = false
+        worker.execute { closeEngine() }
+    }
 
-    fun isReady(c: Context): Boolean = file(c).let { it.isFile && it.length() >= MIN_BYTES }
+    /** When on, the model reads every sentence first and the rules then run its rewrite. */
+    fun modelFirst(c: Context): Boolean = prefs(c).getBoolean("first", true)
+    fun setModelFirst(c: Context, on: Boolean) { prefs(c).edit().putBoolean("first", on).apply() }
+
+    private fun file(c: Context, s: Size = size(c)): File = File(File(c.filesDir, "models").apply { mkdirs() }, s.fileName)
+
+    fun isReady(c: Context): Boolean = file(c).let { it.isFile && it.length() >= size(c).minBytes }
     fun isDownloading(): Boolean = downloading.get()
     /** True when the model file is there but this phone could not start it. */
     fun isBroken(): Boolean = broken
@@ -67,11 +82,12 @@ object LocalModel {
         Thread {
             var err: String? = null
             try {
-                val dest = file(app)
+                val s = size(app)
+                val dest = file(app, s)
                 val part = File(dest.path + ".part")
                 var have = if (part.exists()) part.length() else 0L
-                if (app.filesDir.usableSpace + have < NEED_FREE_BYTES) throw IOException("Not enough free space (about ${MODEL_MB + 250} MB needed).")
-                val conn = URL(MODEL_URL).openConnection() as HttpURLConnection
+                if (app.filesDir.usableSpace + have < s.needFree) throw IOException("Not enough free space (about ${s.mb + 250} MB needed).")
+                val conn = URL(s.url).openConnection() as HttpURLConnection
                 conn.connectTimeout = 20_000
                 conn.readTimeout = 30_000
                 conn.instanceFollowRedirects = true
@@ -98,7 +114,7 @@ object LocalModel {
                         }
                     }
                 }
-                if (part.length() < MIN_BYTES) throw IOException("The download stopped early. Try again to carry on.")
+                if (part.length() < s.minBytes) throw IOException("The download stopped early. Try again to carry on.")
                 if (!part.renameTo(dest)) throw IOException("Could not save the model file.")
                 broken = false
             } catch (e: Throwable) {

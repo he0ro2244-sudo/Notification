@@ -122,7 +122,8 @@ object LayoutHelper {
     fun mergeExtraSentence(c: Context, input: String): Helper.Result? {
         val lower = input.lowercase()
         val w = lower.split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
-        if (w.none { it == "merge" || it == "combine" || it == "join" }) return null
+        val mergeWords = setOf("merge", "merged", "merges", "merging", "combine", "combined", "combines", "combining", "join", "joined", "joins", "joining")
+        if (w.none { it in mergeWords }) return null
         val skip = setOf("unmerge", "unmerged", "split", "separate", "separated", "side", "horizontal", "horizontally", "gap", "colour", "color",
             "size", "text", "pill", "vertical", "stacked", "bigger", "smaller", "wider", "taller", "shape", "background", "padding", "room")
         if (w.any { it in skip }) return null

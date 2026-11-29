@@ -17,7 +17,8 @@ object ModelPrompt {
 
     private const val SYSTEM = "You turn a request about a phone home-screen widget into ONE short command in simple words. " +
         "Reply with the command only, nothing else. If the request is not about changing the widget or its settings, reply NONE. " +
-        "Parts you can name: clock, weather, date, merged shape, mic, note, gear, title, count, maps, fast dial, text, widget, panel, accent. " +
+        "Parts you can name: clock, weather, date, merged shape, mic, pencil, note, gear, title, count, maps, clear all, shortcut 1 to 5, pic, fast dial 1 to 5, text, widget, panel, accent. " +
+        "To group parts: merge X and Y into their own shape, or unmerge. " +
         "Ways to change a part: bigger, smaller, wider, taller, by a number, to a number, hide, show, on, off, a colour, undo."
 
     private val EXAMPLES = listOf(

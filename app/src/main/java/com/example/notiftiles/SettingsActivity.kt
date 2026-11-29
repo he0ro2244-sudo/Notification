@@ -478,10 +478,24 @@ class SettingsActivity : Activity() {
             // The offline language model: understands sentences the rules do not
             col.addView(title("Offline language model", 14f, 16))
             col.addView(hint(modelStatus()))
+            // Which model: the small one, or the smarter one (a bigger download)
+            if (!LocalModel.isDownloading()) {
+                val cur = LocalModel.size(this)
+                val other = if (cur == LocalModel.Size.SMALL) LocalModel.Size.BIG else LocalModel.Size.SMALL
+                col.addView(smallBtn("Model: ${cur.label}, ${cur.mb} MB. Tap to use ${other.label} (${other.mb} MB) instead") {
+                    LocalModel.setSize(this@SettingsActivity, other)
+                    rebuild()
+                })
+            }
             if (LocalModel.isReady(this)) {
                 col.addView(smallBtn("Remove the language model") { confirmRemoveModel() })
+                col.addView(smallBtn(if (LocalModel.modelFirst(this)) "Model reads every sentence first: on. Tap to turn off"
+                    else "Model reads every sentence first: off. Tap to turn on") {
+                    LocalModel.setModelFirst(this@SettingsActivity, !LocalModel.modelFirst(this@SettingsActivity))
+                    rebuild()
+                })
             } else if (!LocalModel.isDownloading()) {
-                col.addView(smallBtn("Download the language model (about ${LocalModel.MODEL_MB} MB)") { startModelDownload { rebuild() } })
+                col.addView(smallBtn("Download the ${LocalModel.size(this).label.lowercase()} language model (${LocalModel.mb(this)} MB)") { startModelDownload { rebuild() } })
             }
         }
 
@@ -1861,7 +1875,24 @@ class SettingsActivity : Activity() {
         return true
     }
 
+    /** With the model installed and "reads first" on, the model rewrites the sentence first and the rules then run it. */
     private fun runHelper(said: String, viaModel: Boolean = false) {
+        val plain = !viaModel && !said.startsWith("@request|") && !said.startsWith("~") && !said.startsWith("@topic ") &&
+            !Regex("\\bmodel\\b").containsMatchIn(said.lowercase())
+        if (plain && LocalModel.isReady(this) && !LocalModel.isBroken() && LocalModel.modelFirst(this)) {
+            Toast.makeText(this, "Thinking...", Toast.LENGTH_SHORT).show()
+            LocalModel.rewrite(this, said, HelperControl.candidateLabels(said)) { sentence ->
+                if (isFinishing || isDestroyed) return@rewrite
+                val use = if (sentence == null || sentence.equals(said.trim(), ignoreCase = true)) said else sentence
+                if (use != said) Toast.makeText(this, "I read that as: \"$use\"", Toast.LENGTH_SHORT).show()
+                runHelperRules(use, true)
+            }
+            return
+        }
+        runHelperRules(said, viaModel)
+    }
+
+    private fun runHelperRules(said: String, viaModel: Boolean) {
         // The buttons of a follow-up question carry the exact setting: go straight to it
         if (said.startsWith("@request|")) { showRequest(said.removePrefix("@request|")); return }
         if (said.startsWith("~") || said.startsWith("@topic ")) {
@@ -2065,7 +2096,7 @@ class SettingsActivity : Activity() {
         LocalModel.markOffered()
         android.app.AlertDialog.Builder(this)
             .setTitle("Understand any sentence?")
-            .setMessage("I did not understand that. I can download a small language model (about ${LocalModel.MODEL_MB} MB, Wi-Fi is best). " +
+            .setMessage("I did not understand that. I can download the language model (about ${LocalModel.mb(this)} MB, Wi-Fi is best). " +
                 "It runs on your phone with no internet, so your sentences stay private. You can remove it any time by saying \"remove the model\".")
             .setPositiveButton("Download") { _, _ -> startModelDownload { runHelper(input) } }
             .setNegativeButton("Not now") { _, _ -> runHelper(input, true) }
@@ -2105,7 +2136,7 @@ class SettingsActivity : Activity() {
 
     private fun confirmRemoveModel() {
         android.app.AlertDialog.Builder(this).setTitle("Remove the language model?")
-            .setMessage("This frees about ${LocalModel.MODEL_MB} MB. Everything else keeps working; you can download it again later.")
+            .setMessage("This frees about ${LocalModel.mb(this)} MB. Everything else keeps working; you can download it again later.")
             .setPositiveButton("Remove") { _, _ ->
                 LocalModel.remove(this)
                 Toast.makeText(this, "Removed.", Toast.LENGTH_SHORT).show()
