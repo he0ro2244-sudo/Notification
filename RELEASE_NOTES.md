@@ -12,6 +12,9 @@
 
 # Release notes
 
+## 1.1.123
+- **Widget check** in Settings > Ask the helper. It shows what the widget did on its last build: OK with the merged parts saved and drawn, or the error and where it happened. Use it when a merged shape does not show.
+
 ## 1.1.122
 - **The merged shape has its own row under the clock row.** Before, it was placed after "Where to?", so on a normal screen it was off the right edge and the merged icons looked missing.
 - **Inbox title, count and Clear all move into the merged shape** when they are merged, and their standalone copies are hidden.

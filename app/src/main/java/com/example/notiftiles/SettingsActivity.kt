@@ -478,6 +478,14 @@ class SettingsActivity : Activity() {
             // The offline language model: understands sentences the rules do not
             col.addView(title("Offline language model", 14f, 16))
             col.addView(hint(modelStatus()))
+            // Widget check: what the widget did on its last build, including any error
+            col.addView(smallBtn("Widget check: what the widget did last") {
+                android.app.AlertDialog.Builder(this@SettingsActivity)
+                    .setTitle("Widget check")
+                    .setMessage(TilesWidget.diag(this@SettingsActivity).ifEmpty { "Nothing yet. Make a change on the widget, then open this again." })
+                    .setPositiveButton("OK", null)
+                    .show()
+            })
             // Where the model is saved
             if (!LocalModel.isDownloading()) {
                 val where = when (LocalModel.location(this)) {

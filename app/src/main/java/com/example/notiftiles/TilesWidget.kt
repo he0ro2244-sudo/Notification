@@ -212,7 +212,32 @@ class TilesWidget : AppWidgetProvider() {
             null
         }
 
-        fun build(ctx: Context, id: Int): RemoteViews {
+        /** The last thing the widget did, shown by Settings > Widget check: "OK" with the merged parts, or the error. */
+        fun diag(ctx: Context): String = try {
+            ctx.getSharedPreferences("widget_diag", Context.MODE_PRIVATE).getString("text", "") ?: ""
+        } catch (_: Throwable) { "" }
+
+        private fun saveDiag(ctx: Context, text: String) {
+            try {
+                ctx.getSharedPreferences("widget_diag", Context.MODE_PRIVATE).edit().putString("text", text).apply()
+            } catch (_: Throwable) { }
+        }
+
+        fun build(ctx: Context, id: Int): RemoteViews = try {
+            buildNow(ctx, id).also {
+                saveDiag(ctx, "Last widget build: OK\n" +
+                    "Merged parts saved: ${Prefs.mergeExtra(ctx).joinToString(", ")}\n" +
+                    "Parts drawn in the second shape: ${mergedExtras(ctx).joinToString(", ")}\n" +
+                    "Shape row shown: ${Prefs.mergeExtra(ctx).isNotEmpty()}\n" +
+                    "Free layout: ${Prefs.freeOn(ctx)}")
+            }
+        } catch (e: Throwable) {
+            saveDiag(ctx, "Last widget build FAILED: ${e.javaClass.simpleName}: ${e.message}\n" +
+                e.stackTrace.take(8).joinToString("\n"))
+            throw e
+        }
+
+        private fun buildNow(ctx: Context, id: Int): RemoteViews {
             val rv = RemoteViews(ctx.packageName, R.layout.widget_tiles)
             // The sections above the tiles are added in the order chosen in Arrange (they must exist before anything below is set on them).
             // Clear first: the widget host re-applies these steps on every refresh and would otherwise stack a second copy.
