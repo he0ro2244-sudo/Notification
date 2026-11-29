@@ -478,6 +478,15 @@ class SettingsActivity : Activity() {
             // The offline language model: understands sentences the rules do not
             col.addView(title("Offline language model", 14f, 16))
             col.addView(hint(modelStatus()))
+            // Where the model is saved
+            if (!LocalModel.isDownloading()) {
+                val where = when (LocalModel.location(this)) {
+                    "app" -> "app folder on shared storage"
+                    "custom" -> LocalModel.customDir(this)
+                    else -> "phone, private to the app"
+                }
+                col.addView(smallBtn("Save the model to: $where. Tap to change") { chooseModelLocation() })
+            }
             // Which model: the small one, or the smarter one (a bigger download)
             if (!LocalModel.isDownloading()) {
                 val cur = LocalModel.size(this)
@@ -2105,26 +2114,61 @@ class SettingsActivity : Activity() {
             .show()
     }
 
+    /** The download runs in ModelDownloadService: it keeps going in the background and shows progress in a notification. */
     private fun startModelDownload(then: (() -> Unit)?) {
-        val dlg = android.app.AlertDialog.Builder(this)
-            .setTitle("Downloading the language model")
-            .setMessage("0%")
-            .setCancelable(false)
-            .setNegativeButton("Cancel") { _, _ -> LocalModel.cancel() }
-            .create()
-        dlg.show()
-        LocalModel.download(this, { p ->
-            if (dlg.isShowing) dlg.setMessage("$p%\nKeep this screen open. If it stops, say \"download the model\" to carry on.")
-        }) { err ->
-            try { dlg.dismiss() } catch (_: Exception) { }
-            if (isFinishing || isDestroyed) return@download
-            if (err == null) {
-                Toast.makeText(this, "Ready. Now you can say things your own way.", Toast.LENGTH_LONG).show()
-                then?.invoke()
-            } else {
-                Toast.makeText(this, "Download stopped: $err", Toast.LENGTH_LONG).show()
-            }
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 41)
         }
+        if (android.os.Build.VERSION.SDK_INT >= 30 && !android.os.Environment.isExternalStorageManager() && LocalModel.location(this) == "custom") {
+            startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                android.net.Uri.parse("package:$packageName")))
+            Toast.makeText(this, "Allow All files access for NotifTiles, then tap Download again.", Toast.LENGTH_LONG).show()
+            return
+        }
+        ModelDownloadService.start(this)
+        Toast.makeText(this, "Downloading in the background. The progress is in the notification, and Cancel stops it.", Toast.LENGTH_LONG).show()
+        then?.invoke()
+    }
+
+    private fun chooseModelLocation() {
+        val opts = arrayOf(
+            "Phone, private to the app (hidden)",
+            "App folder on shared storage (Android/data, visible in a file manager)",
+            "My own folder (type the path)"
+        )
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Where to save the model")
+            .setItems(opts) { _, i ->
+                when (i) {
+                    0 -> { LocalModel.setLocation(this, "private"); rebuild() }
+                    1 -> { LocalModel.setLocation(this, "app"); rebuild() }
+                    else -> askCustomModelFolder()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun askCustomModelFolder() {
+        val box = android.widget.EditText(this)
+        box.setText(LocalModel.customDir(this))
+        box.isSingleLine = true
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Your folder for the model")
+            .setMessage("Type the full path, for example /storage/emulated/0/Download/NotifTiles. " +
+                "The model is about ${LocalModel.size(this).mb} MB and the folder must exist or be creatable. " +
+                "A model already downloaded to another place is not moved; download it again to the new folder.")
+            .setView(box)
+            .setPositiveButton("Use this folder") { _, _ ->
+                val path = box.text.toString().trim()
+                if (path.isNotEmpty()) {
+                    LocalModel.setLocation(this, "custom", path)
+                    rebuild()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun modelStatus(): String = when {

@@ -12,6 +12,11 @@
 
 # Release notes
 
+## 1.1.121
+- **The model downloads in the background.** A notification shows the progress and has a Cancel button. It keeps going when you leave the app, and a stopped download carries on from where it stopped.
+- **You choose where the model is saved.** Settings > Ask the helper > Save the model to: the phone, private to the app (default); the app's folder on shared storage (Android/data, visible in a file manager); or a folder you type. A folder you type needs All files access, which the app asks for.
+- A model already downloaded to another place is not moved; download it again to the new folder.
+
 ## 1.1.120
 - **A smarter offline model, your choice.** Settings > Ask the helper > Model shows which model is used and lets you switch. *Small* (550 MB, the one you may already have) or *Smarter* (about 1.6 GB, Qwen2.5 1.5B). Each is downloaded once to the phone and runs offline; nothing you type leaves the phone.
 - **The model reads first.** With the model installed and "Model reads every sentence first" on, your sentence is rewritten by the model into the helper's words and then the rules run it. Turn it off in the same place if a sentence gets worse. Nothing is changed without the rules.

@@ -54,7 +54,27 @@ object LocalModel {
     fun modelFirst(c: Context): Boolean = prefs(c).getBoolean("first", true)
     fun setModelFirst(c: Context, on: Boolean) { prefs(c).edit().putBoolean("first", on).apply() }
 
-    private fun file(c: Context, s: Size = size(c)): File = File(File(c.filesDir, "models").apply { mkdirs() }, s.fileName)
+    /** Where the model is saved: "private" (hidden, the default), "app" (the app's folder on shared storage) or "custom" (a path you type). */
+    fun location(c: Context): String = prefs(c).getString("where", "private") ?: "private"
+    fun customDir(c: Context): String = prefs(c).getString("dir", "/storage/emulated/0/Download/NotifTiles") ?: ""
+    fun setLocation(c: Context, where: String, dir: String? = null) {
+        prefs(c).edit().putString("where", where).apply()
+        if (dir != null) prefs(c).edit().putString("dir", dir).apply()
+        broken = false
+        worker.execute { closeEngine() }
+    }
+
+    private fun dirFor(c: Context): File {
+        val d = when (location(c)) {
+            "app" -> c.getExternalFilesDir(null)?.let { File(it, "models") } ?: File(c.filesDir, "models")
+            "custom" -> File(customDir(c))
+            else -> File(c.filesDir, "models")
+        }
+        d.mkdirs()
+        return d
+    }
+
+    private fun file(c: Context, s: Size = size(c)): File = File(dirFor(c), s.fileName)
 
     fun isReady(c: Context): Boolean = file(c).let { it.isFile && it.length() >= size(c).minBytes }
     fun isDownloading(): Boolean = downloading.get()
@@ -86,7 +106,7 @@ object LocalModel {
                 val dest = file(app, s)
                 val part = File(dest.path + ".part")
                 var have = if (part.exists()) part.length() else 0L
-                if (app.filesDir.usableSpace + have < s.needFree) throw IOException("Not enough free space (about ${s.mb + 250} MB needed).")
+                if ((dest.parentFile?.usableSpace ?: app.filesDir.usableSpace) + have < s.needFree) throw IOException("Not enough free space (about ${s.mb + 250} MB needed).")
                 val conn = URL(s.url).openConnection() as HttpURLConnection
                 conn.connectTimeout = 20_000
                 conn.readTimeout = 30_000
