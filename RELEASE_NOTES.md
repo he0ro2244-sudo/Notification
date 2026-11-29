@@ -4,6 +4,8 @@
 - **All the icons:** "make all the icons the same size" covers the mic, pencil, notes, gear and every shortcut without naming them. "All the shortcuts" covers only the shortcuts.
 - **One Undo:** a sentence that changes the sizes and then lines up the free layout is one Undo step, not two.
 - **Exact percentages:** "increase the clock by 20 percent" or "make the mic 20% bigger" works from the current size (100 becomes 120). "To 130%" still sets 130, and "by 30" with no percent sign is still 30 steps.
+- **Also merged:** the Inbox title, the count, Clear all, Where to? and the five fast-dial circles can join the merged shape (tick them under Merge into one shape, or say "merge the inbox title", "merge dial 2", "merge where to").
+- **Not merged yet:** Refresh and the message tiles (the app cards).
 - **Merge anything:** the mic, pencil, gear, notes and the five shortcut circles can join the merged shape with the clock, weather and date. Tick them under Merge into one shape, or say "merge the mic and pencil" / "merge shortcut 2". Their taps are the same as before. "Unmerge" takes them all back out.
 - **Merged shape look:** a background shape list and a room slider (0-30 dp) under Merge into one shape in Arrange & resize.
 - **Self-test:** the new sentences are in tests/helper/sentences.tsv and the percentage rules are in ItemCommandTest.

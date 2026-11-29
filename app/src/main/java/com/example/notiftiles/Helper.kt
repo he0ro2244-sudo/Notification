@@ -344,6 +344,8 @@ object Helper {
     fun handle(c: Context, input: String, labels: List<String> = emptyList()): Result {
         val t = input.lowercase().trim()
         if (t.isEmpty()) return Result("Type what you want to change, for example: make the widget more transparent.", false, "")
+        // "merge the inbox title", "merge clear all", "merge dial 2": checked before every other sentence
+        LayoutHelper.mergeExtraSentence(c, t)?.let { return it }
         // Words, with "see-through" and "see through" both read as "see" + "through"
         val words = t.replace("see-through", "seethrough").replace("see through", "seethrough")
             .split(Regex("[^a-z]+")).filter { it.isNotEmpty() }.map { if (it == "seethrough") "transparent" else canon(it) }

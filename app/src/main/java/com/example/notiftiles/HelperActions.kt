@@ -383,7 +383,7 @@ object HelperActions {
         if (t.isEmpty()) return null
         return looksLikeIcon(c, t) ?: sameSize(c, lower, t) ?: confirmPending(c, lower, t) ?: rowControl(c, lower, t) ?: itemSize(c, lower, t) ?: appColour(c, raw, lower) ?: muteChat(c, raw, lower)
             ?: appOrder(c, raw, lower, t) ?: topRowOrder(c, lower, t) ?: blocks(c, lower, t) ?: snooze(c, lower, t)
-            ?: tileBorder(c, t) ?: resets(c, lower, t) ?: mergeItems(c, t) ?: backupFile(c, t) ?: plusDialog(c, t) ?: dragHint(t)
+            ?: tileBorder(c, t) ?: resets(c, lower, t) ?: mergeItems(c, lower, t) ?: backupFile(c, t) ?: plusDialog(c, t) ?: dragHint(t)
     }
 
     private val SAME_FILLER = setOf("make", "the", "and", "all", "same", "size", "sizes", "sized", "equal", "equally", "icon", "icons", "them", "these", "those",
@@ -942,18 +942,28 @@ object HelperActions {
     }
 
     /** "merge the clock and weather", "merge clock weather and date", "unmerge", "stop merging". */
-    private fun mergeItems(c: Context, t: List<String>): Helper.Result? {
+    private fun mergeItems(c: Context, lower: String, t: List<String>): Helper.Result? {
         if (t.any { it in setOf("side", "horizontal", "horizontally", "gap", "colour", "color", "size", "text", "pill", "vertical", "stacked") }) return null
         val mentions = t.any { it.startsWith("merg") || it == "unmerge" || it == "unmerged" }
         val unWord = t.any { it in setOf("unmerge", "unmerged", "split", "separate", "separated") } || (t.contains("stop") && mentions)
         if (unWord && (mentions || t.any { it in setOf("clock", "weather", "date") })) {
             Prefs.setMerged(c, emptySet())
+            Prefs.setMergeExtra(c, emptyList())
             redraw(c)
-            return Helper.Result("The clock, weather and date are separate circles again.", true, "")
+            return Helper.Result("The merged shape is split up again: every part is a separate circle.", true, "")
         }
         if (t.none { it == "merge" || it == "combine" || it == "join" }) return null
         val items = t.filter { it in setOf("clock", "weather", "date") }.distinct()
-        if (items.size < 2) return Helper.Result("Which ones? For example: \"merge the clock and weather\".", false, "")
+        // Icons and shortcuts that join the merged shape: mic, pencil, gear, notes, shortcut 1 to 5, pic
+        val extra = LayoutHelper.extrasIn(c, lower)
+        if (extra.isNotEmpty()) Prefs.setMergeExtra(c, Prefs.mergeExtra(c) + extra)
+        if (items.size < 2 && extra.isNotEmpty()) {
+            if (items.size == 1) Prefs.setMerged(c, items.toSet())
+            redraw(c)
+            return Helper.Result("Merged into one shape: ${extra.joinToString(", ") { LayoutHelper.extraName(c, it) }}" +
+                (if (items.size == 1) " and ${items[0]}" else "") + ". Say \"unmerge\" to split them.", true, "")
+        }
+        if (items.size < 2) return Helper.Result("Which ones? For example: \"merge the clock and weather\" or \"merge the mic and pencil\".", false, "")
         Prefs.setMerged(c, items.toSet())
         redraw(c)
         return Helper.Result("${items.joinToString(" and ")} are now one merged shape. Say \"unmerge\" to split them.", true, "")

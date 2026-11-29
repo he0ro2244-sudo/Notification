@@ -264,7 +264,9 @@ class ArrangeActivity : Activity() {
         col.addView(horiz)
         col.addView(hint("Icons and shortcuts that join the merged shape as well:"))
         val extraNow = Prefs.mergeExtra(this)
-        val extraItems = listOf("w_mic" to "Mic", "w_edit" to "Pencil", "w_gear" to "Gear", "w_note" to "Notes") +
+        val extraItems = listOf("w_mic" to "Mic", "w_edit" to "Pencil", "w_gear" to "Gear", "w_note" to "Notes",
+            "w_title" to "Inbox title", "w_count" to "Count", "w_clear" to "Clear all", "w_where" to "Where to?") +
+            (0 until Prefs.DIAL_SLOTS).map { "d$it" to "Fast dial ${it + 1}" } +
             (0 until Prefs.QUICK_SLOTS).mapNotNull { i -> Prefs.quick(this, i)?.let { "q$i" to "Shortcut ${i + 1}: ${it.name}" } }
         for ((k, label) in extraItems) {
             val cb = android.widget.CheckBox(this)

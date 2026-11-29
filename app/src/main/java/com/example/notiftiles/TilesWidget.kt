@@ -328,6 +328,7 @@ class TilesWidget : AppWidgetProvider() {
                 applyFree(rv, ctx, id)
             }
             setDynamic(rv, ctx)
+            hideMergedParts(rv, ctx)
             return rv
         }
 
@@ -341,8 +342,12 @@ class TilesWidget : AppWidgetProvider() {
         private val WMX_Q = intArrayOf(R.id.wmx_q0, R.id.wmx_q1, R.id.wmx_q2, R.id.wmx_q3, R.id.wmx_q4)
         private val WMX_LAYOUT = intArrayOf(R.layout.item_mx_q0, R.layout.item_mx_q1, R.layout.item_mx_q2, R.layout.item_mx_q3, R.layout.item_mx_q4)
         /** The view of every merged part: clock, weather, date, and the icons and shortcuts merged in. */
+        private val WMX_D = intArrayOf(R.id.wmx_d0, R.id.wmx_d1, R.id.wmx_d2, R.id.wmx_d3, R.id.wmx_d4)
+        private val WMX_DLAYOUT = intArrayOf(R.layout.item_mx_d0, R.layout.item_mx_d1, R.layout.item_mx_d2, R.layout.item_mx_d3, R.layout.item_mx_d4)
         private val PART_ID: Map<String, Int> = MC_ID + mapOf("w_mic" to R.id.wmx_mic, "w_edit" to R.id.wmx_edit,
-            "w_gear" to R.id.wmx_gear, "w_note" to R.id.wmx_note) + (0 until Prefs.QUICK_SLOTS).associate { "q$it" to WMX_Q[it] }
+            "w_gear" to R.id.wmx_gear, "w_note" to R.id.wmx_note, "w_title" to R.id.wmx_title, "w_count" to R.id.wmx_count,
+            "w_clear" to R.id.wmx_clear, "w_where" to R.id.wmx_where) + (0 until Prefs.QUICK_SLOTS).associate { "q$it" to WMX_Q[it] } +
+            (0 until Prefs.DIAL_SLOTS).associate { "d$it" to WMX_D[it] }
 
         /** Every part of the merged shape: clock, weather, date, then the icons and shortcuts merged in. */
         private fun mergeAllKeys(ctx: Context): List<String> = mergeKeys(ctx) + Prefs.mergeExtra(ctx)
@@ -353,12 +358,21 @@ class TilesWidget : AppWidgetProvider() {
             "w_edit" -> R.layout.item_mx_edit
             "w_gear" -> R.layout.item_mx_gear
             "w_note" -> R.layout.item_mx_note
-            else -> WMX_LAYOUT[k.drop(1).toIntOrNull() ?: 0]
+            "w_title" -> R.layout.item_mx_title
+            "w_count" -> R.layout.item_mx_count
+            "w_clear" -> R.layout.item_mx_clear
+            "w_where" -> R.layout.item_mx_where
+            else -> if (k.startsWith("d")) WMX_DLAYOUT[k.drop(1).toIntOrNull() ?: 0] else WMX_LAYOUT[k.drop(1).toIntOrNull() ?: 0]
         }
 
         /** Whether an icon or shortcut merged into the shape is on now (its item is shown, or its shortcut is set). */
         private fun extraShown(ctx: Context, k: String): Boolean =
-            if (k.startsWith("q")) Prefs.quick(ctx, k.drop(1).toIntOrNull() ?: -1) != null else Prefs.showItem(ctx, k)
+            when {
+                k.startsWith("q") -> Prefs.quick(ctx, k.drop(1).toIntOrNull() ?: -1) != null
+                k.startsWith("d") -> Prefs.show(ctx, "dial")
+                k == "w_count" -> Feed.items(ctx).isNotEmpty() && Prefs.showItem(ctx, k)
+                else -> Prefs.showItem(ctx, k)
+            }
 
         /** The merged shape is on when two or more parts (clock, weather, date, icons, shortcuts) are on together. */
         private fun mergeShapeOn(ctx: Context): Boolean {
@@ -1024,6 +1038,8 @@ class TilesWidget : AppWidgetProvider() {
 
         /** One icon or shortcut inside the merged shape: its picture, its size, and the same tap as the standalone one. */
         private fun setExtraPart(rv: RemoteViews, ctx: Context, k: String, id: Int) {
+            if (k == "w_title" || k == "w_count" || k == "w_clear" || k.startsWith("d")) { setExtraText(rv, ctx, k, id); return }
+            if (k == "w_where") { setExtraWhere(rv, ctx, id); return }
             val qi = if (k.startsWith("q")) (k.drop(1).toIntOrNull() ?: 0) else -1
             val q = if (qi >= 0) Prefs.quick(ctx, qi) else null
             val emoji: String
@@ -1072,6 +1088,96 @@ class TilesWidget : AppWidgetProvider() {
             rv.setOnClickPendingIntent(id, pi)
         }
 
+        /** Inbox title, count, Clear all and a fast-dial circle inside the merged shape: the same text, colours and tap as the standalone ones. */
+        private fun setExtraText(rv: RemoteViews, ctx: Context, k: String, id: Int) {
+            val hsc = bs(ctx, "head")
+            val noMsg = Feed.items(ctx).isEmpty()
+            val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            val textC = Prefs.textColor(ctx)
+            val fallback = if (textC != 0) textC else ctx.getColor(R.color.nt_text)
+            when {
+                k == "w_title" -> {
+                    txt(rv, ctx, id, Look.inboxLabel(ctx, noMsg), 16f * hsc * isc(ctx, "w_title") * psc(ctx, "title"), true)
+                    rv.setTextColor(id, Prefs.partColor(ctx, "title").let { if (it != 0) it else fallback })
+                    val open = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 0, open, flags))
+                }
+                k == "w_count" -> {
+                    txt(rv, ctx, id, Feed.items(ctx).size.toString(), 12f * isc(ctx, "w_count"), true)
+                    rv.setInt(id, "setBackgroundResource", R.drawable.nt_circle_bg)
+                    rv.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(Prefs.accent(ctx)))
+                    val open = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 0, open, flags))
+                }
+                k == "w_clear" -> {
+                    txt(rv, ctx, id, Look.withEmoji(Prefs.emojiFor(ctx, "clear", noMsg), if (Prefs.clearMode(ctx) == 1) "Read all" else "Clear all"), 13f * isc(ctx, "w_clear") * psc(ctx, "clear"), false)
+                    rv.setTextColor(id, Prefs.partColor(ctx, "clear").let { if (it != 0) it else fallback })
+                    val clear = Intent(ctx, TilesWidget::class.java).setAction(ACTION_CLEAR)
+                    rv.setOnClickPendingIntent(id, PendingIntent.getBroadcast(ctx, 3, clear, flags))
+                }
+                else -> {
+                    // fast-dial circle: the letter on the same circle as the standalone one, opens the same dial slot
+                    val i = k.drop(1).toIntOrNull() ?: 0
+                    val dark = Feed.isDark(ctx)
+                    val name = Prefs.dialName(ctx, i)
+                    val has = Prefs.dialNumber(ctx, i).isNotEmpty()
+                    val st = if (has) Feed.style("com.whatsapp") else Feed.style("")
+                    val dc = Prefs.dialCircle(ctx)
+                    val own = Prefs.dialCircleOf(ctx, i)
+                    val bgc = if (own != 0) own else if (dc != 0) dc else st.bg(dark)
+                    val autoFg = if (own != 0) Look.contrast(own) else if (dc != 0) Look.contrast(dc) else st.fg(dark)
+                    val ownText = Prefs.dialTextOf(ctx, i)
+                    val letterC = Prefs.partColor(ctx, "dialletter")
+                    val fgc = if (ownText != 0) ownText else if (letterC != 0) letterC else autoFg
+                    val initial = if (name.isNotBlank()) name.trim().first().uppercaseChar().toString() else if (has) "☎" else "+"
+                    txt(rv, ctx, id, initial, 18f * isc(ctx, k) * psc(ctx, "dialletter"), true)
+                    rv.setTextColor(id, fgc)
+                    rv.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(bgc))
+                    rv.setInt(id, "setBackgroundResource", Look.shapeRes(ctx))
+                    val dsize = Prefs.dialSize(ctx).toFloat() * bs(ctx, "dial")
+                    rv.setViewLayoutWidth(id, dsize * isc(ctx, k) * wst(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
+                    rv.setViewLayoutHeight(id, dsize * isc(ctx, k) * hst(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
+                    val dial = Intent(ctx, DialActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("slot", i)
+                    rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 10 + i, dial, flags))
+                }
+            }
+        }
+
+        /** The Where to? box inside the merged shape: the pin and the words, and the same tap as the standalone box. */
+        private fun setExtraWhere(rv: RemoteViews, ctx: Context, id: Int) {
+            val navigating = LocationAuto.navNotification() != null
+            val whereText = if (navigating) "Exit navigation" else "Where to?"
+            txt(rv, ctx, R.id.wmx_wtext, whereText, 12f * bs(ctx, "top") * isc(ctx, "w_where") * psc(ctx, "where"), false)
+            val wc = Prefs.partColor(ctx, "where")
+            val whereColor = if (navigating) 0xFFE53935.toInt() else if (wc != 0) wc else ctx.getColor(R.color.nt_sub)
+            rv.setTextColor(R.id.wmx_wtext, whereColor)
+            val bmp = pinBitmap(ctx)
+            if (bmp == null) rv.setImageViewResource(R.id.wmx_wpin, R.drawable.ic_pin) else rv.setImageViewBitmap(R.id.wmx_wpin, bmp)
+            val pin = 20f * bs(ctx, "top") * isc(ctx, "w_where")
+            rv.setViewLayoutWidth(R.id.wmx_wpin, pin, TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutHeight(R.id.wmx_wpin, pin, TypedValue.COMPLEX_UNIT_DIP)
+            val where = Intent(ctx, DestinationActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("exit_if_nav", true)
+            rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 5, where, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+        }
+
+        /** The same picture the standalone Where to? box shows (Maps icon, red pin, emoji or your own picture). */
+        private fun pinBitmap(ctx: Context): android.graphics.Bitmap? = when (Prefs.pinMode(ctx)) {
+            1 -> null
+            2 -> Prefs.emojiOf(ctx, "pin").let { if (it.isEmpty()) null else emojiBitmap(it) }
+            3 -> Prefs.pinPic(ctx)?.let { PinnedPic.thumb(ctx, it) }
+            else -> appIconBitmap(ctx, "com.google.android.apps.maps")
+        }
+
+        /** Hides the standalone copies of the parts that sit in the merged shape. Runs last, so it wins over the normal layout. */
+        private fun hideMergedParts(rv: RemoteViews, ctx: Context) {
+            val xs = mergedExtras(ctx)
+            if ("w_title" in xs) rv.setViewVisibility(R.id.hdr_title, View.GONE)
+            if ("w_count" in xs) rv.setViewVisibility(R.id.count, View.GONE)
+            if ("w_clear" in xs) rv.setViewVisibility(R.id.wclear, View.GONE)
+            if ("w_where" in xs) for (w in W_LOC) rv.setViewVisibility(w, View.GONE)
+            for (i in 0 until Prefs.DIAL_SLOTS) if ("d$i" in xs) rv.setViewVisibility(DIAL_BOX[i], View.GONE)
+        }
+
         /** Items merged into one shape: the clock, weather and date that are on, when the shape is on. */
         private fun mergedItems(ctx: Context): Set<String> {
             if (!mergeShapeOn(ctx)) return emptySet()
@@ -1105,7 +1211,7 @@ class TilesWidget : AppWidgetProvider() {
         private fun setCount(rv: RemoteViews, ctx: Context) {
             val n = Feed.items(ctx).size
             txt(rv, ctx, R.id.count, n.toString(), 12f * isc(ctx, "w_count"), true)
-            rv.setViewVisibility(R.id.count, if (n > 0 && Prefs.showItem(ctx, "w_count")) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.count, if (n > 0 && Prefs.showItem(ctx, "w_count") && "w_count" !in mergedExtras(ctx)) View.VISIBLE else View.GONE)
         }
 
         fun refresh(ctx: Context) {

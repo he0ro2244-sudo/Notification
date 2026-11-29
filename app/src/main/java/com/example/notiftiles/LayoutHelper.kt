@@ -115,8 +115,29 @@ object LayoutHelper {
 
     private fun redraw(c: Context) = TilesWidget.rebuildAll(c.applicationContext)
 
+    /**
+     * "merge the inbox title", "merge clear all", "merge where to", "merge dial 2", "merge the mic and pencil".
+     * Checked FIRST by Helper.handle, so no other sentence (clear, where, title ...) takes it. Size, colour and shape sentences are left alone.
+     */
+    fun mergeExtraSentence(c: Context, input: String): Helper.Result? {
+        val lower = input.lowercase()
+        val w = lower.split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
+        if (w.none { it == "merge" || it == "combine" || it == "join" }) return null
+        val skip = setOf("unmerge", "unmerged", "split", "separate", "separated", "side", "horizontal", "horizontally", "gap", "colour", "color",
+            "size", "text", "pill", "vertical", "stacked", "bigger", "smaller", "wider", "taller", "shape", "background", "padding", "room")
+        if (w.any { it in skip }) return null
+        val extra = extrasIn(c, lower)
+        if (extra.isEmpty()) return null
+        Prefs.setMergeExtra(c, Prefs.mergeExtra(c) + extra)
+        val items = w.filter { it == "clock" || it == "weather" || it == "date" }.distinct()
+        if (items.size >= 2) Prefs.setMerged(c, items.toSet())
+        redraw(c)
+        return Helper.Result("Merged into one shape: ${extra.joinToString(", ") { extraName(c, it) }}" +
+            (if (items.size >= 2) " with ${items.joinToString(" and ")}" else "") + ". Say \"unmerge\" to split them.", true, "")
+    }
+
     /** Icons and shortcuts the sentence names for the merged shape: mic, pencil, gear, notes, "shortcut 1" to "shortcut 5", "pic". */
-    private fun extrasIn(c: Context, input: String): List<String> {
+    fun extrasIn(c: Context, input: String): List<String> {
         val out = LinkedHashSet<String>()
         val w = input.lowercase().split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
         for (x in w) {
@@ -125,21 +146,31 @@ object LayoutHelper {
                 "pencil", "pen", "edit" -> out.add("w_edit")
                 "gear", "settings", "cog" -> out.add("w_gear")
                 "note", "notes" -> out.add("w_note")
+                "title", "inbox" -> out.add("w_title")
+                "count" -> out.add("w_count")
+                "clear" -> out.add("w_clear")
+                "where", "maps" -> out.add("w_where")
             }
         }
         Regex("shortcut\\s*#?\\s*([1-5])(?![0-9])").findAll(input.lowercase()).forEach { out.add("q" + (it.groupValues[1].toInt() - 1)) }
+        Regex("dial\\s*#?\\s*([1-5])(?![0-9])").findAll(input.lowercase()).forEach { out.add("d" + (it.groupValues[1].toInt() - 1)) }
+        if (w.contains("dial") && !Regex("dial\\s*#?\\s*[1-5]").containsMatchIn(input.lowercase())) for (i in 0 until Prefs.DIAL_SLOTS) out.add("d$i")
         if (w.any { it == "pic" || it == "picture" || it == "pinned" }) {
             for (i in 0 until Prefs.QUICK_SLOTS) if (Prefs.quick(c, i)?.type == "pic") out.add("q$i")
         }
         return out.toList()
     }
 
-    private fun extraName(c: Context, k: String): String = when (k) {
+    fun extraName(c: Context, k: String): String = when (k) {
         "w_mic" -> "mic"
         "w_edit" -> "pencil"
         "w_gear" -> "gear"
         "w_note" -> "notes"
-        else -> Prefs.quick(c, k.drop(1).toIntOrNull() ?: 0)?.name ?: "shortcut"
+        "w_title" -> "Inbox title"
+        "w_count" -> "count"
+        "w_clear" -> "Clear all"
+        "w_where" -> "Where to?"
+        else -> if (k.startsWith("d")) "fast dial ${(k.drop(1).toIntOrNull() ?: 0) + 1}" else Prefs.quick(c, k.drop(1).toIntOrNull() ?: 0)?.name ?: "shortcut"
     }
 
     /** Handles a layout sentence. Returns null when the sentence is not about the layout. */
