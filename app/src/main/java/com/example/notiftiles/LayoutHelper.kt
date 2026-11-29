@@ -124,17 +124,44 @@ object LayoutHelper {
         val w = lower.split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
         val mergeWords = setOf("merge", "merged", "merges", "merging", "combine", "combined", "combines", "combining", "join", "joined", "joins", "joining")
         if (w.none { it in mergeWords }) return null
-        val skip = setOf("unmerge", "unmerged", "split", "separate", "separated", "side", "horizontal", "horizontally", "gap", "colour", "color",
-            "size", "text", "pill", "vertical", "stacked", "bigger", "smaller", "wider", "taller", "shape", "background", "padding", "room")
+        val skip = setOf("unmerge", "unmerged", "split", "separate", "separated", "gap", "colour", "color",
+            "size", "text", "pill", "bigger", "smaller", "wider", "taller", "shape", "background", "padding", "room")
         if (w.any { it in skip }) return null
-        val extra = extrasIn(c, lower)
+        // "horizontally" / "side by side" / "vertically" and a row ("in the top row", "in the inbox row", "in a new row") now come with the
+        // icons: "make mic and pencil and notes and pic one merged widget horizontally in the top row"
+        val wantH = w.any { it in setOf("horizontal", "horizontally", "sideways") } || Regex("\\bside\\s+by\\s+side\\b").containsMatchIn(lower)
+        val wantV = w.any { it in setOf("vertical", "vertically", "stacked") }
+        val topRow = Regex("\\btop\\s+(row|line)\\b")
+        val headRow = Regex("\\b(inbox|header|head)\\s+(row|line)\\b")
+        val newRow = Regex("\\b(new|own|second|extra|another)\\s+(row|line)\\b")
+        val row = when {
+            topRow.containsMatchIn(lower) -> "top"
+            headRow.containsMatchIn(lower) -> "head"
+            newRow.containsMatchIn(lower) -> "new"
+            else -> null
+        }
+        // the row's own words ("inbox row") must not be read as the Inbox title
+        val cleaned = lower.replace(topRow, " ").replace(headRow, " ").replace(newRow, " ")
+        val extra = extrasIn(c, cleaned)
         if (extra.isEmpty()) return null
         Prefs.setMergeExtra(c, Prefs.mergeExtra(c) + extra)
+        if (wantH) Prefs.setMerge2Horiz(c, true) else if (wantV) Prefs.setMerge2Horiz(c, false)
+        if (row != null) Prefs.setMerge2Row(c, row)
         val items = w.filter { it == "clock" || it == "weather" || it == "date" }.distinct()
-        if (items.size >= 2) Prefs.setMerged(c, items.toSet())
+        if (items.size >= 2) {
+            Prefs.setMerged(c, items.toSet())
+            if (wantH) Prefs.setMergeHoriz(c, true) else if (wantV) Prefs.setMergeHoriz(c, false)
+        }
         redraw(c)
-        return Helper.Result("Merged into their own shape: ${extra.joinToString(", ") { extraName(c, it) }}" +
-            (if (items.size >= 2) " with ${items.joinToString(" and ")}" else "") + ". Say \"unmerge\" to split them.", true, "")
+        val how = if (Prefs.merge2Horiz(c)) "side by side" else "one under the other"
+        val where = if (Prefs.freeOn(c)) "as one item you can drag in Move" else when (Prefs.merge2Row(c)) {
+            "top" -> "in the top row"
+            "head" -> "in the Inbox row"
+            else -> "in a new row under the top row"
+        }
+        return Helper.Result("Merged into one shape, $how, $where: ${extra.joinToString(", ") { extraName(c, it) }}" +
+            (if (items.size >= 2) " with ${items.joinToString(" and ")}" else "") +
+            ". Say \"unmerge\" to split them, or \"in the top row\" / \"in the inbox row\" / \"in a new row\" to move it.", true, "")
     }
 
     /** Icons and shortcuts the sentence names for the merged shape: mic, pencil, gear, notes, "shortcut 1" to "shortcut 5", "pic". */

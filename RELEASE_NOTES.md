@@ -12,6 +12,20 @@
 
 # Release notes
 
+## 1.1.126
+- **The model now chooses the setting itself.** With the language model installed, the helper shows it a short menu of the real settings that look like your sentence (the exact name, what kind of value it takes and its value now) and the model answers with an action: change one listed setting, ask which of two you meant, or hand a sentence to the helper's rules (merging, moving, layouts, shortcuts, notes). "Widget background" and "Panel background" always appear together in the menu, so the model tells them apart instead of word luck.
+- The app checks every action: the setting must exist, the value is read by the same rules as a typed one, and reset / delete / restore are never allowed. If the model has nothing usable, the helper works as before.
+- **It learns from you.** A sentence you do not undo is remembered as it was answered. If you press Undo and say it another way, the second answer is remembered as the fix. A choice you tap on "Which one do you mean?" is remembered too. The three most similar remembered sentences are shown to the model next time. Kept on the phone, 40 at most.
+- Settings > Ask the helper has a new switch: *Model chooses the setting itself* (on by default). Off = the model only rewrites the sentence, as in 1.1.125.
+- Undo, redo, help, cancel and confirm sentences skip the model.
+- Not tested on a phone yet. Tests: ModelAgentTest.
+
+## 1.1.125
+- **Merge icons horizontally, in the row you choose.** Say *make mic and pencil and notes and pic one merged widget horizontally*, optionally with *in the top row*, *in the inbox row* or *in a new row*. Before, the helper turned the sentence down because of the word "horizontally". *Vertically* puts them one under the other again.
+- The icons and shortcuts shape has its own **side by side** setting and a **row** choice (a new row under the top row, the top row, or the Inbox row) in Pencil > Arrange & resize > Merge into one shape. The default is unchanged: one under the other, in a new row.
+- Free layout: the shape is one item you drag in Move, so the row choice does not apply there.
+- Not tested on a phone yet.
+
 ## 1.1.124
 - **The merged shape now shows in the free layout.** The second shape (the mic, pencil, notes, Pic and the other icons you merge in) was only added to the rows layout, so in the free layout the icons were hidden from the widget and the shape was never drawn. It is now an item of its own in the free layout: Move can drag it like any other item, and its place is saved.
 - A shape that has no saved place yet starts at the left edge, under the lowest item. When you merge another part in while the free layout is on, Move opens for a moment and moves overlapping items apart, as for other added items.

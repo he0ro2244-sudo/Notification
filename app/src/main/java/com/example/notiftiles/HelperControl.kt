@@ -330,6 +330,44 @@ Small spelling mistakes are fine, and "make" and "change" mean the same.
     fun candidateLabels(input: String, count: Int = 8): List<String> =
         rank(tokens(input)).filter { it.score > 0.0 }.distinctBy { it.entry.id }.take(count).map { it.entry.label }
 
+    /**
+     * The settings the model is shown as its menu: the closest ones first, then their look-alikes ("Widget background colour" and
+     * "Panel background colour" always come together), so the model is the one that tells them apart.
+     */
+    fun candidates(input: String, count: Int = 8): List<HelperSettings.Entry> {
+        val top = rank(tokens(input)).filter { it.score > 0.0 }.distinctBy { it.entry.id }.take(5).map { it.entry }
+        val out = LinkedHashMap<String, HelperSettings.Entry>()
+        for (e in top) out[e.id] = e
+        for (e in top) {
+            val tail = e.label.substringAfter(' ', "")
+            if (tail.length < 6) continue
+            for (o in HelperSettings.ENTRIES) if (o.id != e.id && o.label.substringAfter(' ', "") == tail) out[o.id] = o
+        }
+        return out.values.take(count)
+    }
+
+    /** What kind of value a setting takes, in a few words for the model's menu. */
+    fun kindNote(e: HelperSettings.Entry): String = when (e.kind) {
+        HelperSettings.BOOL -> "on or off"
+        HelperSettings.INT -> "number ${e.min} to ${e.max}"
+        HelperSettings.COLOUR -> "colour"
+        HelperSettings.CHOICE -> "one of: " + e.choices.take(6).joinToString(", ")
+        HelperSettings.TIME -> "time"
+        else -> "text"
+    }
+
+    /** The value a setting has now, in words, for the model's menu. */
+    fun currentText(c: Context, e: HelperSettings.Entry): String = try {
+        when (e.kind) {
+            HelperSettings.BOOL -> if (HelperSettings.getBool(c, e.id)) "now on" else "now off"
+            HelperSettings.INT -> "now " + HelperSettings.getInt(c, e.id)
+            HelperSettings.COLOUR -> HelperSettings.getInt(c, e.id).let { if (it == 0) "now auto" else "now " + String.format("#%06X", it and 0xFFFFFF) }
+            HelperSettings.CHOICE -> e.choices.getOrNull(HelperSettings.getInt(c, e.id))?.let { "now $it" } ?: ""
+            HelperSettings.TEXT -> "now " + HelperSettings.getText(c, e.id).take(20)
+            else -> ""
+        }
+    } catch (_: Throwable) { "" }
+
     private fun topicList(body: String): Helper.Result {
         val kind = body.substringBefore("|")
         val said = body.substringAfter("|", "")

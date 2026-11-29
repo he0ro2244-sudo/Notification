@@ -47,6 +47,8 @@ Press and hold any item and drag it anywhere. It stays exactly where you drop it
 - **Room inside the merged shape**: a slider (0-30 dp) between the edge of the shape and its parts. Works with the Width setting too.
 - **Merge anything**: tick the mic, pencil, gear, notes or a shortcut under Merge into one shape, or say *merge the mic and pencil*, *merge shortcut 2*. They then sit inside the merged shape and tap the same as before. *Unmerge* takes them back out.
 - Sentences: *make the merged shape a hexagon*, *merged shape round*, *room inside the merged shape 10*, *reset the merged shape*. Size sentences such as *increase merged widget 10%* still change its size.
+- **The model chooses the setting**: with the language model installed, it is shown the real settings that look like your sentence and picks one (or asks which of two). Everything it does can be undone. It learns from you: a sentence you do not undo is remembered, an undone one is replaced by the answer you give next. Switch: Settings > Ask the helper > *Model chooses the setting itself*.
+- **Icons and shortcuts shape, side by side and its row**: *make mic and pencil and notes and pic one merged widget horizontally*, add *in the top row*, *in the inbox row* or *in a new row* to choose the row (default: a new row under the top row). *vertically* stacks them again. Same choices in Arrange & resize > Merge into one shape.
 - **Second shape in the free layout**: the icons and shortcuts you merge in (mic, pencil, notes, Pic ...) sit in their own shape. In the free layout it is an item you can press, hold and drag in Move, like any other. If it has no place yet it starts at the left edge under the lowest item.
 
 ### Themes

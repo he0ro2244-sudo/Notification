@@ -95,6 +95,7 @@ class ChangeTracker(context: Context, private val scope: String, private val onC
 
     /** Takes back the last [n] steps. Returns false when there is nothing to take back. */
     fun undo(n: Int = 1): Boolean {
+        ModelLearn.onUndo() // the model's last answer was not wanted: the next one becomes its correction
         flush()
         val ok = Prefs.undoLook(ctx, scope, n)
         resync()

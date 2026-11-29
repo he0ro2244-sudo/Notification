@@ -550,6 +550,14 @@ object Prefs {
         if (v.any { it in MERGE_EXTRA_KEYS && it !in before }) markTidy(c, true)
     }
 
+    /** The second shape (icons and shortcuts merged in): false = one under the other (as before), true = side by side on one line. */
+    fun merge2Horiz(c: Context): Boolean = sp(c).getBoolean("lay_merge2_h", false)
+    fun setMerge2Horiz(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_merge2_h", v).apply()
+
+    /** Which row the second shape sits in (rows layout): "new" = its own row under the top row (as before), "top" = the top row, "head" = the Inbox row. */
+    fun merge2Row(c: Context): String = (sp(c).getString("lay_merge2_row", "new") ?: "new").let { if (it == "top" || it == "head") it else "new" }
+    fun setMerge2Row(c: Context, v: String) = sp(c).edit().putString("lay_merge2_row", if (v == "top" || v == "head") v else "new").apply()
+
     fun pillFirst(c: Context): Boolean = sp(c).getBoolean("lay_pill_first", false)
     fun setPillFirst(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_pill_first", v).apply()
 
@@ -611,7 +619,7 @@ object Prefs {
     fun setBlockScale(c: Context, key: String, v: Int) = sp(c).edit().putInt("lay_scale_$key", v.coerceIn(50, 200)).apply()
     fun resetArrange(c: Context) {
         val e = sp(c).edit()
-        for (k in listOf("lay_blocks", "lay_order", "lay_pill_pos", "lay_pill_first", "lay_merge", "lay_merge_h", "lay_merge_gap", "lay_merge_shape", "lay_merge_room", "lay_merge_extra", "lay_where_w", "lay_editbtn", "lay_row_top", "lay_row_head")) e.remove(k)
+        for (k in listOf("lay_blocks", "lay_order", "lay_pill_pos", "lay_pill_first", "lay_merge", "lay_merge_h", "lay_merge_gap", "lay_merge_shape", "lay_merge_room", "lay_merge_extra", "lay_merge2_h", "lay_merge2_row", "lay_where_w", "lay_editbtn", "lay_row_top", "lay_row_head")) e.remove(k)
         for (k in sp(c).all.keys) if (k.startsWith("lay_iscale_") || k.startsWith("lay_wscale_") || k.startsWith("lay_hscale_") || k.startsWith("lay_match_")) e.remove(k)
         for (k in BLOCKS) e.remove("lay_scale_$k")
         e.remove("free_on").remove("free_pos").remove("free_ref_w").remove("free_grid_top")

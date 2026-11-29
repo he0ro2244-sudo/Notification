@@ -390,7 +390,7 @@ class TilesWidget : AppWidgetProvider() {
 
         /** The second shape: the icons, shortcuts and text parts merged in, drawn in their own rounded shape. */
         private fun mergeExtraLayout(ctx: Context): RemoteViews {
-            val m = RemoteViews(ctx.packageName, R.layout.item_merge2)
+            val m = RemoteViews(ctx.packageName, if (Prefs.merge2Horiz(ctx)) R.layout.item_merge2_h else R.layout.item_merge2)
             for (k in Prefs.mergeExtra(ctx)) m.addView(R.id.wmerge2, RemoteViews(ctx.packageName, extraLayout(k)))
             return m
         }
@@ -492,10 +492,12 @@ class TilesWidget : AppWidgetProvider() {
                 rv.addView(R.id.top_row, RemoteViews(ctx.packageName, itemLayoutFor(ctx, key)))
             }
             if (mergeAt == top.size) rv.addView(R.id.top_row, mergeLayout(ctx))
-            // the second shape goes after the first, at the end of the top row
-            rv.setViewVisibility(R.id.extra_row, if (Prefs.mergeExtra(ctx).isNotEmpty()) View.VISIBLE else View.GONE)
-            if (Prefs.mergeExtra(ctx).isNotEmpty()) rv.addView(R.id.extra_row, mergeExtraLayout(ctx))
             for (key in rows["head"] ?: emptyList()) rv.addView(R.id.header, RemoteViews(ctx.packageName, itemLayoutFor(ctx, key)))
+            // the second shape: in its own row under the top row (default), or at the end of the top row or of the Inbox row
+            val extraOn = Prefs.mergeExtra(ctx).isNotEmpty()
+            val row2 = Prefs.merge2Row(ctx)
+            rv.setViewVisibility(R.id.extra_row, if (extraOn && row2 == "new") View.VISIBLE else View.GONE)
+            if (extraOn) rv.addView(when (row2) { "top" -> R.id.top_row; "head" -> R.id.header; else -> R.id.extra_row }, mergeExtraLayout(ctx))
         }
 
         /** The Where to? box fills the rest of its row; with a chosen width it uses the fixed-width layout instead. */
@@ -1234,6 +1236,12 @@ class TilesWidget : AppWidgetProvider() {
             for (k in Prefs.mergeExtra(ctx)) rv.setViewVisibility(PART_ID.getValue(k), if (k in xs) View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.wmerge2, if (xs.isNotEmpty()) View.VISIBLE else View.GONE)
             for (k in xs) setExtraPart(rv, ctx, k, PART_ID.getValue(k))
+            if (Prefs.merge2Horiz(ctx)) {
+                // side by side: a little room left and right of each part, plus the "space between the parts" setting
+                val d = ctx.resources.displayMetrics.density
+                val side = Math.round((4f + Prefs.mergeGap(ctx)) * d)
+                for (k in xs) rv.setViewPadding(PART_ID.getValue(k), side, 0, side, 0)
+            }
         }
 
         /** Items merged into one shape: the clock, weather and date that are on, when the shape is on. */

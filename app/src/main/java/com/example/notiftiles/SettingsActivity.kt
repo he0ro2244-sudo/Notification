@@ -511,6 +511,11 @@ class SettingsActivity : Activity() {
                     LocalModel.setModelFirst(this@SettingsActivity, !LocalModel.modelFirst(this@SettingsActivity))
                     rebuild()
                 })
+                col.addView(smallBtn(if (LocalModel.agentOn(this)) "Model chooses the setting itself: on. Tap to turn off (it then only rewrites the sentence)"
+                    else "Model chooses the setting itself: off. Tap to turn on") {
+                    LocalModel.setAgent(this@SettingsActivity, !LocalModel.agentOn(this@SettingsActivity))
+                    rebuild()
+                })
             } else if (!LocalModel.isDownloading()) {
                 col.addView(smallBtn("Download the ${LocalModel.size(this).label.lowercase()} language model (${LocalModel.mb(this)} MB)") { startModelDownload { rebuild() } })
             }
@@ -1895,7 +1900,12 @@ class SettingsActivity : Activity() {
     /** With the model installed and "reads first" on, the model rewrites the sentence first and the rules then run it. */
     private fun runHelper(said: String, viaModel: Boolean = false) {
         val plain = !viaModel && !said.startsWith("@request|") && !said.startsWith("~") && !said.startsWith("@topic ") &&
-            !Regex("\\bmodel\\b").containsMatchIn(said.lowercase())
+            !Regex("\\bmodel\\b").containsMatchIn(said.lowercase()) &&
+            !Regex("^\\s*(undo|redo|help|cancel|confirm)\\b", RegexOption.IGNORE_CASE).containsMatchIn(said)
+        if (plain && LocalModel.isReady(this) && !LocalModel.isBroken() && LocalModel.modelFirst(this) && LocalModel.agentOn(this)) {
+            runAgent(said)
+            return
+        }
         if (plain && LocalModel.isReady(this) && !LocalModel.isBroken() && LocalModel.modelFirst(this)) {
             Toast.makeText(this, "Thinking...", Toast.LENGTH_SHORT).show()
             LocalModel.rewrite(this, said, HelperControl.candidateLabels(said)) { sentence ->
@@ -1909,11 +1919,70 @@ class SettingsActivity : Activity() {
         runHelperRules(said, viaModel)
     }
 
+    /**
+     * The model as the helper's brain: it is shown a menu of the real settings that look like the sentence (with the value each has
+     * now) and answers with actions. The app checks every action, so a wrong answer can only be "not understood" or an ordinary
+     * change that Undo reverses. When the model has nothing usable the rules run the sentence as before.
+     */
+    private fun runAgent(said: String) {
+        Toast.makeText(this, "Thinking...", Toast.LENGTH_SHORT).show()
+        val menu = HelperControl.candidates(said).map { ModelAgent.Line(it.id, it.label, HelperControl.kindNote(it) + ", " + HelperControl.currentText(this, it)) }
+        val prompt = ModelAgent.build(said, menu, ModelLearn.similar(this, said, 3))
+        LocalModel.complete(this, prompt) { raw ->
+            if (isFinishing || isDestroyed) return@complete
+            val actions = ModelAgent.parse(raw) { t -> HelperSettings.ENTRIES.firstOrNull { it.id.equals(t, ignoreCase = true) }?.id }
+            applyAgent(said, actions)
+        }
+    }
+
+    private fun applyAgent(said: String, actions: List<ModelAgent.Action>) {
+        val first = actions.firstOrNull()
+        if (first == null) { runHelperRules(said, true); return } // the model had nothing: the rules and their questions
+        when (first) {
+            is ModelAgent.Action.Ask -> {
+                // two settings could be meant: the model asks, and the button tapped is remembered as the answer
+                val entries = first.ids.mapNotNull { id -> HelperSettings.ENTRIES.firstOrNull { it.id == id } }
+                ModelLearn.asked(said)
+                showControl(Helper.Result("Which one do you mean?", false, "", null, null,
+                    entries.map { it.label to "~${it.id}|${first.value.ifEmpty { said }}" }))
+            }
+            is ModelAgent.Action.Do -> {
+                Toast.makeText(this, "I read that as: \"${first.sentence}\"", Toast.LENGTH_SHORT).show()
+                // remembered only when the sentence really changed something (a sentence the rules did not understand teaches nothing)
+                val before = Prefs.fullJson(this)
+                runHelperRules(first.sentence, true)
+                android.os.Handler(mainLooper).postDelayed({
+                    if (!isFinishing && !isDestroyed && Prefs.fullJson(this) != before) ModelLearn.done(this, said, "DO ${first.sentence}")
+                }, 1500)
+            }
+            is ModelAgent.Action.Set -> {
+                val sets = actions.filterIsInstance<ModelAgent.Action.Set>()
+                val msgs = ArrayList<String>()
+                var changed = false
+                for (a in sets) {
+                    val r = HelperControl.handle(this, "~${a.id}|${a.value}") ?: continue
+                    // the value was not clear: ask with buttons, or open the row to type it
+                    if (r.choices.isNotEmpty() || r.rowLabel != null) { showControl(r); return }
+                    if (r.changed) changed = true
+                    msgs.add(r.message)
+                }
+                if (!changed) { runHelperRules(said, true); return }
+                Toast.makeText(this, msgs.joinToString("\n"), Toast.LENGTH_LONG).show()
+                applyLook()
+                rebuild()
+                ModelLearn.done(this, said, sets.joinToString("\n") { "SET ${it.id} ${it.value}".trim() })
+            }
+        }
+    }
+
     private fun runHelperRules(said: String, viaModel: Boolean) {
         // The buttons of a follow-up question carry the exact setting: go straight to it
         if (said.startsWith("@request|")) { showRequest(said.removePrefix("@request|")); return }
         if (said.startsWith("~") || said.startsWith("@topic ")) {
-            HelperControl.handle(this, said)?.let { showControl(it) }
+            HelperControl.handle(this, said)?.let { r ->
+                if (r.changed && said.startsWith("~")) ModelLearn.chose(this, said) // the button tapped on the model's question
+                showControl(r)
+            }
             return
         }
         // "download the model", "remove the model": the offline language model's own commands

@@ -54,6 +54,10 @@ object LocalModel {
     fun modelFirst(c: Context): Boolean = prefs(c).getBoolean("first", true)
     fun setModelFirst(c: Context, on: Boolean) { prefs(c).edit().putBoolean("first", on).apply() }
 
+    /** The model chooses the setting itself from a menu of the real settings (see ModelAgent). Off = it only rewrites the sentence. */
+    fun agentOn(c: Context): Boolean = prefs(c).getBoolean("agent", true)
+    fun setAgent(c: Context, on: Boolean) { prefs(c).edit().putBoolean("agent", on).apply() }
+
     /** Where the model is saved: "private" (hidden, the default), "app" (the app's folder on shared storage) or "custom" (a path you type). */
     fun location(c: Context): String = prefs(c).getString("where", "private") ?: "private"
     fun customDir(c: Context): String = prefs(c).getString("dir", "/storage/emulated/0/Download/NotifTiles") ?: ""
@@ -196,6 +200,32 @@ object LocalModel {
                     LlmInferenceSession.createFromOptions(llm, sessionOptions).use { session ->
                         session.addQueryChunk(ModelPrompt.build(sentence, settingNames))
                         out = ModelPrompt.cleanReply(session.generateResponse())
+                    }
+                }
+            } catch (_: Throwable) {
+                out = null
+            }
+            main.postDelayed(idleClose, IDLE_MS)
+            main.post { onResult(out) }
+        }
+    }
+
+    /** Runs a finished prompt and gives the model's raw answer (null when the model is not ready or failed). [onResult] runs on the main thread. */
+    fun complete(c: Context, prompt: String, onResult: (String?) -> Unit) {
+        val app = c.applicationContext
+        worker.execute {
+            var out: String? = null
+            try {
+                if (isReady(app) && !broken) {
+                    main.removeCallbacks(idleClose)
+                    val llm = engine ?: createEngine(app)
+                    val sessionOptions = LlmInferenceSession.LlmInferenceSessionOptions.builder()
+                        .setTopK(1)
+                        .setTemperature(0.1f)
+                        .build()
+                    LlmInferenceSession.createFromOptions(llm, sessionOptions).use { session ->
+                        session.addQueryChunk(prompt)
+                        out = session.generateResponse()
                     }
                 }
             } catch (_: Throwable) {

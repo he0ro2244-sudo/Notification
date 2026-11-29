@@ -279,6 +279,22 @@ class ArrangeActivity : Activity() {
             }
             col.addView(cb)
         }
+        val horiz2 = android.widget.CheckBox(this)
+        horiz2.text = "Icons and shortcuts shape: side by side (one line)"
+        horiz2.isChecked = Prefs.merge2Horiz(this)
+        horiz2.setOnCheckedChangeListener { _, v -> Prefs.setMerge2Horiz(this, v); redraw() }
+        col.addView(horiz2)
+        col.addView(hint("Which row the icons and shortcuts shape sits in (rows layout):"))
+        val rowGroup = android.widget.RadioGroup(this)
+        for ((rk, rl) in listOf("new" to "In a new row under the top row", "top" to "In the top row", "head" to "In the Inbox row")) {
+            val rb = android.widget.RadioButton(this)
+            rb.text = rl
+            rb.id = View.generateViewId()
+            rb.isChecked = Prefs.merge2Row(this) == rk
+            rb.setOnClickListener { Prefs.setMerge2Row(this, rk); redraw() }
+            rowGroup.addView(rb)
+        }
+        col.addView(rowGroup)
         val gapLabel = TextView(this)
         gapLabel.textSize = 12f
         gapLabel.alpha = 0.7f
