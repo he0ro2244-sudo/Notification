@@ -387,7 +387,8 @@ object HelperActions {
     }
 
     private val SAME_FILLER = setOf("make", "the", "and", "all", "same", "size", "sizes", "sized", "equal", "equally", "icon", "icons", "them", "these", "those",
-        "every", "each", "set", "please", "to", "of", "for", "a", "an", "should", "be", "let", "lets", "button", "buttons", "item", "items", "widget", "one", "like", "then")
+        "every", "each", "set", "please", "to", "of", "for", "a", "an", "should", "be", "let", "lets", "button", "buttons", "item", "items", "widget", "one", "like", "then",
+        "match", "matches", "matching", "matched", "identical", "uniform", "uniformly", "alike", "consistent", "shortcut", "shortcuts", "in", "as", "with")
     private val PIC_WORDS = setOf("pic", "picture", "photo", "image")
 
     /**
@@ -396,7 +397,9 @@ object HelperActions {
      * this works out the percentage for each one instead. The shortcut icons are found by their name ("pic") or, for "pic" / "picture", by being a pinned picture.
      */
     private fun sameSize(c: Context, lower: String, t: List<String>): Helper.Result? {
-        if (!(t.contains("same") || t.contains("equal") || t.contains("equally")) || t.none { it == "size" || it == "sized" || it == "sizes" }) return null
+        // "same size", "equal size", and also "match in size", "matching size", "identical size", "uniform size"
+        val alike = setOf("same", "equal", "equally", "match", "matches", "matching", "matched", "identical", "uniform", "uniformly", "alike", "consistent")
+        if (t.none { it in alike } || t.none { it == "size" || it == "sized" || it == "sizes" }) return null
         val fixed = mapOf("mic" to "w_mic", "microphone" to "w_mic", "recorder" to "w_mic", "pencil" to "w_edit", "pen" to "w_edit", "edit" to "w_edit",
             "note" to "w_note", "notes" to "w_note", "gear" to "w_gear", "cog" to "w_gear", "settings" to "w_gear")
         val names = mapOf("w_mic" to "Mic", "w_edit" to "Pencil", "w_note" to "Notes", "w_gear" to "Gear")

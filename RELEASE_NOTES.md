@@ -1,5 +1,8 @@
 # Release notes
 
+## 1.1.114
+- **"Make mic, pencil, notes and the pic shortcut match in size" now works.** The same-size rule only understood the words "same" and "equal", so a sentence with "match in size" fell through to the shortcut rules, which opened the icon picker of the pic shortcut. It now also understands match / matching / identical / uniform / alike, with "size". "Same size" worked before and still does.
+
 ## 1.1.113
 - **Snapchat pictures can now show in the panel.** Android's own shade shows the Story picture of a Snapchat notification, so the panel now asks for it too (before, Snapchat was skipped on purpose because it used to give only a chat-bubble icon). The picture check was also too strict: a big black card with white text counted as an "icon" and was thrown away. Now only small flat pictures and see-through ones count as icons. If Snapchat gives no picture for a notification, the panel still says "Photo · tap to view in the app". Long-press the card to see what the notification contains.
 
