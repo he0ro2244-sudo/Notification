@@ -132,7 +132,7 @@ object LayoutHelper {
         val items = w.filter { it == "clock" || it == "weather" || it == "date" }.distinct()
         if (items.size >= 2) Prefs.setMerged(c, items.toSet())
         redraw(c)
-        return Helper.Result("Merged into one shape: ${extra.joinToString(", ") { extraName(c, it) }}" +
+        return Helper.Result("Merged into their own shape: ${extra.joinToString(", ") { extraName(c, it) }}" +
             (if (items.size >= 2) " with ${items.joinToString(" and ")}" else "") + ". Say \"unmerge\" to split them.", true, "")
     }
 

@@ -960,7 +960,7 @@ object HelperActions {
         if (items.size < 2 && extra.isNotEmpty()) {
             if (items.size == 1) Prefs.setMerged(c, items.toSet())
             redraw(c)
-            return Helper.Result("Merged into one shape: ${extra.joinToString(", ") { LayoutHelper.extraName(c, it) }}" +
+            return Helper.Result("Merged into their own shape: ${extra.joinToString(", ") { LayoutHelper.extraName(c, it) }}" +
                 (if (items.size == 1) " and ${items[0]}" else "") + ". Say \"unmerge\" to split them.", true, "")
         }
         if (items.size < 2) return Helper.Result("Which ones? For example: \"merge the clock and weather\" or \"merge the mic and pencil\".", false, "")
