@@ -12,6 +12,14 @@
 
 # Release notes
 
+## 1.1.129
+- **Verified build.** GitHub Actions now blocks the APK on unit-test failures; helper coverage stays a non-blocking note. A new emulator job renders the real widget, checks it, and uploads screenshots and test reports (free layout, rows, top/head/new rows, vertical/horizontal, light/dark and custom circle colours, all shapes, font scale 70-160, Arabic RTL).
+- **Second merged shape matches the clock.** Its background colour and form now follow the same choice as the clock and the first merged shape instead of staying a default white oval. Text on it uses the same readable colour rule, the count badge has contrasting text, and icons, dial letters and the pin are never drawn smaller than 12dp (text never below 12sp).
+- **Side-by-side spacing adds room instead of squeezing pictures.** The gap is now a margin around each part, so pictures stay full size and the shape grows wider. The spacing setting is clamped so it can never become negative.
+- **Widget check** now includes the render checks as well as the last build result, and Settings has a *Report this* button that collects the sentence, the helper's decision, what changed, the widget check and the app version.
+- **Helper decisions are typed and checked.** More model answers are exact actions (move, layout, shortcut, size, note, theme) validated against real settings and parts; uncertain answers still ask with buttons, and reset / delete / restore / import are still blocked. The whole sentence list in `tests/helper/sentences.tsv` is now run by a model-free JUnit harness. No helper rule or setting was removed.
+- Not tested on a phone here. Tests: ModelAgentTest, HelperSentenceTest, WidgetRenderTest (emulator), existing unit tests.
+
 ## 1.1.128
 - **The model decides first, for merging too.** New typed actions the model can answer with: `MERGE parts direction row` and `UNMERGE`. The model turns your words (\"pic\", \"notes\", \"the microphone\") into exact part names; the app only checks the names exist and does it (new file ModelExec.kt, no word lists). Undo works as before.
 - **Pic means the pic shortcut** in the model's instructions, with examples; a request that says \"background\" still asks which background.

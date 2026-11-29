@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main, master]
+  pull_request:
+    branches: [main, master]
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
@@ -41,9 +43,15 @@ jobs:
         run: |
           set -o pipefail
           gradle assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
-      - name: Unit tests (a failure here does not stop the APK)
-        continue-on-error: true
+      - name: Unit tests (a failure blocks the APK)
         run: gradle testDebugUnitTest --no-daemon --console=plain
+      - name: Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-reports
+          path: app/build/reports/tests/testDebugUnitTest/**
+          if-no-files-found: warn
       - name: Smaller, faster release build (a failure here does not stop the debug APK)
         continue-on-error: true
         env:
@@ -64,6 +72,7 @@ jobs:
             app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
       - name: Publish APK as a release (easy download on the phone)
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: build-${{ github.run_number }}
@@ -73,3 +82,36 @@ jobs:
           files: |
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/release/app-release.apk
+  emulator-tests:
+    name: Widget render tests (emulator)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: 8.7
+      - name: Emulator: render the real widget and check it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: gradle connectedDebugAndroidTest --no-daemon --console=plain
+      - name: Pull the rendered widget screenshots
+        if: always()
+        run: adb pull /sdcard/Android/data/com.example.notiftiles/files/widget-render-tests widget-screenshots || true
+      - name: Upload render tests and screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: widget-render-screenshots
+          path: |
+            widget-screenshots/**
+            app/build/reports/androidTests/connected/**
+            app/build/outputs/androidTest-results/connected/**
+          if-no-files-found: warn
