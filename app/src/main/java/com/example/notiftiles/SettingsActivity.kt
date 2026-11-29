@@ -33,6 +33,10 @@ class SettingsActivity : Activity() {
     private var helperBox: EditText? = null
     /** What the helper changed last, so "it" and "that" can mean it. */
     private var lastTarget: String? = null
+    // Phase 4 report: the sentence, the decision and the state before it, so the report can say what really changed.
+    private var helperSentence: String = ""
+    private var helperDecision: String = "Nothing yet"
+    private var helperBefore: String = ""
     private val REQ_VOICE = 4711
     private val REQ_PIN_PIC = 4712
     private lateinit var live: LivePreview
@@ -475,14 +479,20 @@ class SettingsActivity : Activity() {
                 // One sentence can hold several changes: "make the text bigger and turn animations off"
                 for (part in Understand.parts(box.text.toString())) runHelper(part)
             })
+            // Phase 4: one tap sends the last sentence, the decision, the changes and the widget's own checks
+            col.addView(smallBtn("Report this") { reportHelper() })
             // The offline language model: understands sentences the rules do not
             col.addView(title("Offline language model", 14f, 16))
             col.addView(hint(modelStatus()))
-            // Widget check: what the widget did on its last build, including any error
+            // Widget check: diag() already includes the Phase 1 render checks from TilesWidget.renderChecks(), so show it once.
             col.addView(smallBtn("Widget check: what the widget did last") {
+                val diag = TilesWidget.diag(this@SettingsActivity)
+                val text = if (diag.isEmpty())
+                    "Render checks: " + TilesWidget.renderChecks(this@SettingsActivity) + "\nNo widget build recorded yet."
+                else diag
                 android.app.AlertDialog.Builder(this@SettingsActivity)
-                    .setTitle("Widget check")
-                    .setMessage(TilesWidget.diag(this@SettingsActivity).ifEmpty { "Nothing yet. Make a change on the widget, then open this again." })
+                    .setTitle("Widget check (render checks included)")
+                    .setMessage(text)
                     .setPositiveButton("OK", null)
                     .show()
             })
@@ -1902,8 +1912,90 @@ class SettingsActivity : Activity() {
         return true
     }
 
+    /** The keys that really differ since the last helper sentence, or "nothing". No values are invented for the report. */
+    private fun helperChanges(): String {
+        val now = Prefs.fullJson(this)
+        if (helperBefore.isEmpty() || now == helperBefore) return "nothing"
+        return try {
+            val before = org.json.JSONObject(helperBefore.ifEmpty { now })
+            val after = org.json.JSONObject(now)
+            val keys = (before.keys().asSequence() + after.keys().asSequence()).distinct().toList()
+                .filter { k -> before.opt(k)?.toString() != after.opt(k)?.toString() }
+            if (keys.isEmpty()) "nothing" else keys.take(12).joinToString(", ") +
+                (if (keys.size > 12) " (+${keys.size - 12} more)" else "")
+        } catch (_: Exception) {
+            "one or more saved settings changed"
+        }
+    }
+
+    /** Phase 4: everything a person needs to understand a helper answer, from this app and from the widget itself. */
+    private fun reportHelper() {
+        val sentence = helperSentence.ifEmpty { helperBox?.text?.toString()?.trim().orEmpty() }
+        val text = listOf(
+            "NotifTiles " + try {
+                packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"
+            } catch (_: Exception) { "unknown" },
+            "Sentence: ${sentence.ifEmpty { "(none yet)" }}",
+            "Helper decision: $helperDecision",
+            "Changes: ${helperChanges()}",
+            TilesWidget.renderChecks(this@SettingsActivity),
+            TilesWidget.diag(this@SettingsActivity).ifEmpty { "No widget build recorded yet." }
+        ).joinToString("\n\n")
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Report this")
+            .setMessage(text)
+            .setPositiveButton("OK", null)
+            .setNeutralButton("Copy") { _, _ ->
+                try {
+                    val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("NotifTiles helper report", text))
+                    Toast.makeText(this, "Report copied.", Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) { }
+            }
+            .show()
+    }
+
+    /** A typed action can also ask for a picker or a Settings row; the same UI the keyword rules use handles it. */
+    private fun typedUi(ui: ModelExec.Ui) {
+        when (ui) {
+            is ModelExec.Ui.OpenSlot -> when {
+                ui.slot.startsWith("pic:") -> pickImage(ui.slot.removePrefix("pic:"))
+                ui.slot.startsWith("quick:") -> {
+                    val n = ui.slot.removePrefix("quick:").toIntOrNull() ?: 0
+                    startActivity(Intent(this, QuickActivity::class.java).putExtra("slot", n).putExtra("pick", true))
+                }
+                else -> EmojiPicker.SLOTS.firstOrNull { it.key == ui.slot }?.let { slot ->
+                    EmojiPicker.pick(this, slot) { applyLook(); rebuild() }
+                }
+            }
+            is ModelExec.Ui.Search -> {
+                searchBox.setText(ui.text)
+                revealRow(ui.text)
+            }
+            ModelExec.Ui.ClearMessage -> helperBox?.text?.clear()
+            ModelExec.Ui.None -> Unit
+        }
+    }
+
+    /** One checked typed action: validate, preview, write through Prefs (one undo step), then show the same UI as the rules. */
+    private fun applyTyped(said: String, action: ModelAgent.Action): Boolean {
+        val applied = ModelExec.apply(this, action) ?: return false
+        helperDecision = applied.plan.signature
+        Toast.makeText(this, applied.result.message, Toast.LENGTH_LONG).show()
+        typedUi(applied.plan.ui)
+        if (applied.result.changed) {
+            applyLook()
+            rebuild()
+            ModelLearn.done(this, said, applied.plan.signature)
+        }
+        return true
+    }
+
     /** With the model installed and "reads first" on, the model rewrites the sentence first and the rules then run it. */
     private fun runHelper(said: String, viaModel: Boolean = false) {
+        helperSentence = said
+        helperDecision = "not decided yet"
+        helperBefore = Prefs.fullJson(this)
         val plain = !viaModel && !said.startsWith("@request|") && !said.startsWith("~") && !said.startsWith("@topic ") &&
             !Regex("\\bmodel\\b").containsMatchIn(said.lowercase()) &&
             !Regex("^\\s*(undo|redo|help|cancel|confirm)\\b", RegexOption.IGNORE_CASE).containsMatchIn(said)
@@ -1952,22 +2044,19 @@ class SettingsActivity : Activity() {
             is ModelAgent.Action.Ask -> {
                 // two settings could be meant: the model asks, and the button tapped is remembered as the answer
                 val entries = first.ids.mapNotNull { id -> HelperSettings.ENTRIES.firstOrNull { it.id == id } }
+                helperDecision = "ASK ${first.ids.joinToString(",")} ${first.value}".trim()
                 ModelLearn.asked(said)
                 showControl(Helper.Result("Which one do you mean?", false, "", null, null,
                     entries.map { it.label to "~${it.id}|${first.value.ifEmpty { said }}" }))
             }
-            is ModelAgent.Action.Merge, is ModelAgent.Action.Unmerge -> {
-                val r = if (first is ModelAgent.Action.Merge) ModelExec.merge(this, first) else ModelExec.unmerge(this)
-                Toast.makeText(this, r.message, Toast.LENGTH_LONG).show()
-                if (r.changed) {
-                    applyLook()
-                    rebuild()
-                    ModelLearn.done(this, said, if (first is ModelAgent.Action.Merge)
-                        "MERGE " + first.parts.joinToString(",") + (first.horiz?.let { if (it) " horizontal" else " vertical" } ?: "") + (first.row?.let { " $it" } ?: "")
-                        else "UNMERGE")
-                }
+            is ModelAgent.Action.Merge, is ModelAgent.Action.Unmerge, is ModelAgent.Action.Move,
+            is ModelAgent.Action.Layout, is ModelAgent.Action.Shortcut, is ModelAgent.Action.Size,
+            is ModelAgent.Action.AddNote, is ModelAgent.Action.Theme -> {
+                // One checked plan, one undo step, through Prefs only. A bad answer changes nothing.
+                if (!applyTyped(said, first)) noModelAnswer(said)
             }
             is ModelAgent.Action.Do -> {
+                helperDecision = "DO ${first.sentence}"
                 Toast.makeText(this, "I read that as: \"${first.sentence}\"", Toast.LENGTH_SHORT).show()
                 // remembered only when the sentence really changed something (a sentence the rules did not understand teaches nothing)
                 val before = Prefs.fullJson(this)
@@ -1980,11 +2069,18 @@ class SettingsActivity : Activity() {
                 val sets = actions.filterIsInstance<ModelAgent.Action.Set>()
                 val msgs = ArrayList<String>()
                 var changed = false
+                val answer = sets.joinToString("\n") { "SET ${it.id} ${it.value}".trim() }
+                helperDecision = answer
                 for (a in sets) {
+                    val before = Prefs.fullJson(this)
                     val r = HelperControl.handle(this, "~${a.id}|${a.value}") ?: continue
                     // the value was not clear: ask with buttons, or open the row to type it
                     if (r.choices.isNotEmpty() || r.rowLabel != null) { showControl(r); return }
-                    if (r.changed) changed = true
+                    if (r.changed) {
+                        changed = true
+                        ChangeTracker.recordHelperStep(this, before,
+                            HelperSettings.ENTRIES.firstOrNull { it.id == a.id }?.label ?: a.id)
+                    }
                     msgs.add(r.message)
                 }
                 if (!changed) { noModelAnswer(said); return }
@@ -1999,26 +2095,41 @@ class SettingsActivity : Activity() {
     /** The model gave nothing usable: the rules try (fallback on), or the person is told plainly (model only). */
     private fun noModelAnswer(said: String) {
         if (LocalModel.rulesFallback(this)) { runHelperRules(said, true); return }
+        helperDecision = "model had no answer"
         HelperLog.add(this, said)
         Toast.makeText(this, "I did not understand that. Say it another way, or turn the rules fallback on.", Toast.LENGTH_LONG).show()
     }
 
     private fun runHelperRules(said: String, viaModel: Boolean) {
         // The buttons of a follow-up question carry the exact setting: go straight to it
-        if (said.startsWith("@request|")) { showRequest(said.removePrefix("@request|")); return }
+        if (said.startsWith("@request|")) {
+            helperDecision = "request choices"
+            showRequest(said.removePrefix("@request|")); return
+        }
         if (said.startsWith("~") || said.startsWith("@topic ")) {
             HelperControl.handle(this, said)?.let { r ->
                 if (r.changed && said.startsWith("~")) ModelLearn.chose(this, said) // the button tapped on the model's question
+                helperDecision = "rule choice: ${r.message}"
                 showControl(r)
             }
             return
         }
         // "download the model", "remove the model": the offline language model's own commands
-        if (!viaModel && modelCommand(said)) return
+        if (!viaModel && modelCommand(said)) { helperDecision = "model command"; return }
         val raw = Understand.rewrite(said)
+        helperDecision = "keyword rules"
+        // The known bug: "pic" in a merge is the pic shortcut, never a background picture question. The typed seam
+        // claims that one case first and writes through Prefs with one undo step; every other sentence keeps its rule.
+        if (Regex("\\b(merge|merged|combine|join)\\b", RegexOption.IGNORE_CASE).containsMatchIn(raw)) {
+            val state = ModelExec.snapshot(this)
+            val typed = ModelExec.decideAction(raw, state)
+            val checked = ModelExec.decide(raw, state) // the same pure plan the JUnit harness checks
+            if (checked != null && typed is ModelAgent.Action.Merge && typed.parts.contains("pic") && applyTyped(raw, typed)) return
+        }
         // "make mic and pencil and notes and pic one merged widget horizontally": merging is checked before everything else,
         // so the word "pic" or "widget" is not taken for a background picture
         LayoutHelper.mergeExtraSentence(this, raw)?.let { r ->
+            helperDecision = "rule merge: ${r.message}"
             Toast.makeText(this, r.message, Toast.LENGTH_LONG).show()
             if (r.changed) { applyLook(); rebuild() }
             return
@@ -2026,6 +2137,7 @@ class SettingsActivity : Activity() {
         // The Where to? icon (the pin)
         val pin = Understand.pinIcon(this, raw)
         if (pin != null) {
+            helperDecision = "rule pin: ${pin.message}"
             when (pin.openSlot) {
                 "pin" -> EmojiPicker.pickPin(this, { pickPinPicture() }) { applyLook(); rebuild() }
                 "pin_pic" -> pickPinPicture()
@@ -2061,11 +2173,13 @@ class SettingsActivity : Activity() {
         if (act != null) {
             if (act.choices.isNotEmpty()) {
                 // Not sure what was meant: ask with buttons; each button runs its own clear sentence
+                helperDecision = "ask: ${act.message}"
                 android.app.AlertDialog.Builder(this).setTitle(act.message)
                     .setItems(act.choices.map { it.first }.toTypedArray()) { _, i -> runHelper(act.choices[i].second) }
                     .setNegativeButton("Cancel", null).show()
                 return
             }
+            helperDecision = "rule action: ${act.message}"
             Toast.makeText(this, act.message, Toast.LENGTH_LONG).show()
             if (act.changed) { applyLook(); rebuild() }
             act.openSlot?.takeIf { it.startsWith("pic:") }?.let { pickImage(it.removePrefix("pic:")) }
@@ -2082,6 +2196,7 @@ class SettingsActivity : Activity() {
         val inWords = input.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
         if (Helper.wordIn(inWords, "undo", "redo")) {
             val undoIt = Helper.wordIn(inWords, "undo")
+            helperDecision = if (undoIt) "undo" else "redo"
             tracker.flush()
             val ok = if (undoIt) tracker.undo(1) else tracker.redo(1)
             applyLook()
@@ -2103,6 +2218,7 @@ class SettingsActivity : Activity() {
         // Layout sentences: gaps, sizes, rows, merging, show / hide
         val lay = LayoutHelper.handle(this, input)
         if (lay != null) {
+            helperDecision = "rule layout: ${lay.message}"
             Toast.makeText(this, lay.message, Toast.LENGTH_LONG).show()
             if (lay.changed) {
                 LayoutHelper.itemOf(input)?.let { lastTarget = it }
@@ -2115,6 +2231,7 @@ class SettingsActivity : Activity() {
         if (ctl != null) {
             if (ctl.choices.isNotEmpty()) {
                 // Not sure which setting or which option: ask with buttons; each button runs its own clear sentence
+                helperDecision = "ask: ${ctl.message}"
                 android.app.AlertDialog.Builder(this).setTitle(ctl.message)
                     .setItems(ctl.choices.map { it.first }.toTypedArray()) { _, i -> runHelper(ctl.choices[i].second) }
                     .setNegativeButton("Cancel", null).show()
@@ -2123,9 +2240,11 @@ class SettingsActivity : Activity() {
             val row = ctl.rowLabel
             if (row != null) {
                 val shown = revealRow(row)
+                helperDecision = "ask row: $row"
                 Toast.makeText(this, if (shown) "Found \"$row\": tell me the new value, or change it here." else "I found \"$row\" but could not show it.", Toast.LENGTH_LONG).show()
                 return
             }
+            helperDecision = "rule control: ${ctl.message}"
             Toast.makeText(this, ctl.message, Toast.LENGTH_LONG).show()
             if (ctl.changed) { applyLook(); rebuild() }
             return
@@ -2137,6 +2256,7 @@ class SettingsActivity : Activity() {
             val res = sentenceCommand(cmd.first, cmd.second, cmd.third, labels)
             if (res.first) {
                 lastTarget = cmd.second
+                helperDecision = "rule sentence: ${res.second}"
                 Toast.makeText(this, res.second, Toast.LENGTH_LONG).show()
                 rebuild()
                 return
@@ -2169,15 +2289,25 @@ class SettingsActivity : Activity() {
             else -> {
                 val text = if (r.changed) r.message else (note ?: r.message)
                 if (r.changed) {
+                    helperDecision = "rule helper: $text"
                     Toast.makeText(this, text, Toast.LENGTH_LONG).show()
                     rebuild()
                 } else {
+                    // Pure typed seam: no Android rule claimed the sentence, so try the same checked plan the JUnit tests use.
+                    val state = ModelExec.snapshot(this)
+                    val typed = ModelExec.decideAction(input, state)
+                    val checked = ModelExec.decide(input, state)
+                    if (checked != null && typed != null && applyTyped(input, typed)) return
                     // Last resort before asking: the offline language model rewrites the sentence in the helper's own words
                     if (!viaModel && askModel(input)) return
                     // Not understood: keep the sentence for review, offer the closest names and a way to teach the helper
+                    helperDecision = "not understood"
                     HelperLog.add(this, raw)
                     // Ask instead of giving up: the closest settings, or the kinds of setting; the answer names the right one
-                    HelperControl.fallback(input)?.let { showControl(it); return }
+                    HelperControl.fallback(input)?.let {
+                        helperDecision = "ask: ${it.message}"
+                        showControl(it); return
+                    }
                     val close = HelperControl.suggestions(input, labels)
                     val did = if (close.isNotEmpty()) "\nDid you mean: " + close.joinToString(" / ") + "?" else ""
                     Toast.makeText(this, text + did + "\nTip: teach me your words with \"learn <your words> means <what to do>\".", Toast.LENGTH_LONG).show()

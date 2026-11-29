@@ -12,20 +12,29 @@ object HelperLog {
     private const val MAX = 200
 
     fun add(c: Context, sentence: String) {
-        val clean = sentence.trim().replace("\n", " ")
-        if (clean.isEmpty()) return
         try {
             val f = File(c.filesDir, NAME)
-            val lines = (if (f.exists()) f.readLines() else emptyList()) + clean
-            f.writeText(lines.takeLast(MAX).joinToString("\n") + "\n")
+            val lines = if (f.exists()) lines(f.readText()) else emptyList()
+            f.writeText(format(lines, sentence))
         } catch (e: Exception) {
             // Logging must never stop the helper from answering
         }
     }
 
+    /** Pure read path: the same rules as the file, callable from JUnit without a phone. */
+    fun lines(raw: String): List<String> =
+        raw.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList().takeLast(MAX)
+
+    /** Pure write path: a missed sentence is appended, newest last, and the list never grows past [MAX]. */
+    fun format(lines: List<String>, sentence: String = ""): String {
+        val clean = sentence.trim().replace("\n", " ").replace("\r", " ")
+        val all = (lines + clean).filter { it.isNotEmpty() }.takeLast(MAX)
+        return if (all.isEmpty()) "" else all.joinToString("\n") + "\n"
+    }
+
     fun recent(c: Context, n: Int = 30): List<String> = try {
         val f = File(c.filesDir, NAME)
-        if (f.exists()) f.readLines().filter { it.isNotBlank() }.takeLast(n) else emptyList()
+        if (f.exists()) lines(f.readText()).takeLast(n) else emptyList()
     } catch (e: Exception) {
         emptyList()
     }
