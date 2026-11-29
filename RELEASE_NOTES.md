@@ -12,6 +12,11 @@
 
 # Release notes
 
+## 1.1.122
+- **The merged shape has its own row under the clock row.** Before, it was placed after "Where to?", so on a normal screen it was off the right edge and the merged icons looked missing.
+- **Inbox title, count and Clear all move into the merged shape** when they are merged, and their standalone copies are hidden.
+- Not tested on a phone yet.
+
 ## 1.1.121
 - **The model downloads in the background.** A notification shows the progress and has a Cancel button. It keeps going when you leave the app, and a stopped download carries on from where it stopped.
 - **You choose where the model is saved.** Settings > Ask the helper > Save the model to: the phone, private to the app (default); the app's folder on shared storage (Android/data, visible in a file manager); or a folder you type. A folder you type needs All files access, which the app asks for.

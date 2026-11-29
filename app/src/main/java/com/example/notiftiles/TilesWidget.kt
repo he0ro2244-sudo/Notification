@@ -223,7 +223,13 @@ class TilesWidget : AppWidgetProvider() {
                 // Free layout: no rows and no sections, every item is added on its own and placed by applyFree
                 addFree(rv, ctx)
             } else {
-                for (key in Prefs.blockOrder(ctx)) rv.addView(R.id.blocks, RemoteViews(ctx.packageName, BLOCK_LAYOUT.getValue(key)))
+                // The second shape (merged icons, title, count, Clear all, Where to?, fast dial) gets its own row under the top row
+                val order = Prefs.blockOrder(ctx)
+                for (key in order) {
+                    rv.addView(R.id.blocks, RemoteViews(ctx.packageName, BLOCK_LAYOUT.getValue(key)))
+                    if (key == "top") rv.addView(R.id.blocks, RemoteViews(ctx.packageName, R.layout.widget_blk_extra))
+                }
+                if ("top" !in order) rv.addView(R.id.blocks, RemoteViews(ctx.packageName, R.layout.widget_blk_extra))
                 addItems(rv, ctx)
             }
 
@@ -456,7 +462,8 @@ class TilesWidget : AppWidgetProvider() {
             }
             if (mergeAt == top.size) rv.addView(R.id.top_row, mergeLayout(ctx))
             // the second shape goes after the first, at the end of the top row
-            if (Prefs.mergeExtra(ctx).isNotEmpty()) rv.addView(R.id.top_row, mergeExtraLayout(ctx))
+            rv.setViewVisibility(R.id.extra_row, if (Prefs.mergeExtra(ctx).isNotEmpty()) View.VISIBLE else View.GONE)
+            if (Prefs.mergeExtra(ctx).isNotEmpty()) rv.addView(R.id.extra_row, mergeExtraLayout(ctx))
             for (key in rows["head"] ?: emptyList()) rv.addView(R.id.header, RemoteViews(ctx.packageName, itemLayoutFor(ctx, key)))
         }
 
@@ -951,6 +958,7 @@ class TilesWidget : AppWidgetProvider() {
             val dens = ctx.resources.displayMetrics.density
             val rgPx = Math.round(rg * dens)
             rv.setViewPadding(R.id.top_row, Math.round(4 * dens), 0, Math.round(4 * dens), rgPx)
+            rv.setViewPadding(R.id.extra_row, Math.round(4 * dens), 0, Math.round(4 * dens), rgPx)
             rv.setViewPadding(R.id.header, Math.round(6 * dens), 0, Math.round(6 * dens), rgPx)
             rv.setViewLayoutMargin(R.id.dialwrap, RemoteViews.MARGIN_BOTTOM, rg.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
             rv.setViewLayoutMargin(R.id.quickwrap, RemoteViews.MARGIN_BOTTOM, rg.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
@@ -974,11 +982,11 @@ class TilesWidget : AppWidgetProvider() {
             // A part set to "only when there are messages" goes while the inbox is empty and comes back with the next message
             val noMsgs = !ignoreHideEmpty && Prefs.HIDE_EMPTY_PARTS.any { Prefs.hideWhenEmpty(ctx, it.first) } && Feed.items(ctx).isEmpty()
             fun onNow(item: String, part: String) = Prefs.showItem(ctx, item) && !(noMsgs && Prefs.hideWhenEmpty(ctx, part))
-            rv.setViewVisibility(R.id.hdr_title, vis(onNow("w_title", "title"), View.INVISIBLE))
             val xs0 = mergedExtras(ctx)
+            rv.setViewVisibility(R.id.hdr_title, if ("w_title" in xs0) View.GONE else vis(onNow("w_title", "title"), View.INVISIBLE))
             rv.setViewVisibility(R.id.wmic, if ("w_mic" in xs0) View.GONE else vis(onNow("w_mic", "mic"), View.GONE))
             rv.setViewVisibility(R.id.wnote, if ("w_note" in xs0) View.GONE else vis(onNow("w_note", "note"), View.GONE))
-            rv.setViewVisibility(R.id.wclear, vis(onNow("w_clear", "clear"), View.GONE))
+            rv.setViewVisibility(R.id.wclear, if ("w_clear" in xs0) View.GONE else vis(onNow("w_clear", "clear"), View.GONE))
             rv.setViewVisibility(R.id.wset, if ("w_gear" in xs0) View.GONE else vis(Prefs.showItem(ctx, "w_gear"), View.GONE))
             rv.setViewVisibility(R.id.wedit, if ("w_edit" in xs0) View.GONE else if (Prefs.editBtn(ctx)) View.VISIBLE else View.GONE)
             rv.setTextViewText(R.id.wedit, Prefs.emojiOf(ctx, "edit").ifEmpty { "✎" })
