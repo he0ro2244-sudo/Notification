@@ -12,6 +12,12 @@
 
 # Release notes
 
+## 1.1.124
+- **The merged shape now shows in the free layout.** The second shape (the mic, pencil, notes, Pic and the other icons you merge in) was only added to the rows layout, so in the free layout the icons were hidden from the widget and the shape was never drawn. It is now an item of its own in the free layout: Move can drag it like any other item, and its place is saved.
+- A shape that has no saved place yet starts at the left edge, under the lowest item. When you merge another part in while the free layout is on, Move opens for a moment and moves overlapping items apart, as for other added items.
+- The rows layout is unchanged. Nothing else was removed or changed.
+- Not tested on a phone yet: use Settings > Widget check, it should still say OK and list the merged parts.
+
 ## 1.1.123
 - **Widget check** in Settings > Ask the helper. It shows what the widget did on its last build: OK with the merged parts saved and drawn, or the error and where it happened. Use it when a merged shape does not show.
 

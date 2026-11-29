@@ -129,7 +129,7 @@ class TilesWidget : AppWidgetProvider() {
         // One view per item. Each item is added into the row it sits in (top row or Inbox row), see addItems.
         val ITEM_VIEW = mapOf(
             "clock" to R.id.wclock, "weather" to R.id.wweather, "date" to R.id.wdate, "maps" to R.id.wloc,
-            "merge" to R.id.wmerge, "title" to R.id.hdr_title, "count" to R.id.count, "mic" to R.id.wmic,
+            "merge" to R.id.wmerge, "merge2" to R.id.wmerge2, "title" to R.id.hdr_title, "count" to R.id.count, "mic" to R.id.wmic,
             "note" to R.id.wnote, "clear" to R.id.wclear, "edit" to R.id.wedit, "gear" to R.id.wset
         )
         private val ITEM_LAYOUT = mapOf(
@@ -146,7 +146,7 @@ class TilesWidget : AppWidgetProvider() {
         )
         private val FREE_LAYOUT = mapOf(
             "clock" to R.layout.item_clock, "weather" to R.layout.item_weather, "date" to R.layout.item_date,
-            "maps" to R.layout.item_free_where, "merge" to R.layout.item_merge, "title" to R.layout.item_free_title,
+            "maps" to R.layout.item_free_where, "merge" to R.layout.item_merge, "merge2" to R.layout.item_merge2, "title" to R.layout.item_free_title,
             "count" to R.layout.item_count, "mic" to R.layout.item_mic, "note" to R.layout.item_note,
             "clear" to R.layout.item_clear, "edit" to R.layout.item_edit, "gear" to R.layout.item_gear,
             "d0" to R.layout.item_dial0, "d1" to R.layout.item_dial1, "d2" to R.layout.item_dial2,
@@ -367,7 +367,11 @@ class TilesWidget : AppWidgetProvider() {
         /** Free layout: adds every item to the canvas (the views are placed by applyFree). */
         private fun addFree(rv: RemoteViews, ctx: Context) {
             for (key in Prefs.FREE_KEYS) rv.addView(R.id.canvas,
-                if (key == "merge") mergeLayout(ctx) else RemoteViews(ctx.packageName, FREE_LAYOUT.getValue(key)))
+                when (key) {
+                    "merge" -> mergeLayout(ctx)
+                    "merge2" -> mergeExtraLayout(ctx) // the second shape (mic, pencil, notes, Pic ...) is an item of its own here
+                    else -> RemoteViews(ctx.packageName, FREE_LAYOUT.getValue(key))
+                })
         }
 
         private val MC_ID = mapOf("clock" to R.id.wmc_clock, "weather" to R.id.wmc_weather, "date" to R.id.wmc_date)
@@ -461,8 +465,10 @@ class TilesWidget : AppWidgetProvider() {
             for ((n, key) in Prefs.FREE_KEYS.withIndex()) {
                 val id = FREE_VIEW.getValue(key)
                 val p = pos[key]
-                val x = if (p != null) p.x * scale else (8f + (n % 8) * 34f)
-                val y = p?.y ?: (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
+                // The second shape has no place yet: start it under the lowest saved item, at the left edge (Move can separate overlaps)
+                val below = if (key == "merge2" && p == null) pos.filterKeys { it != "merge2" }.values.maxOfOrNull { it.y } else null
+                val x = if (p != null) p.x * scale else if (below != null) 8f else (8f + (n % 8) * 34f)
+                val y = p?.y ?: if (below != null) below + 44f else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, x, TypedValue.COMPLEX_UNIT_DIP)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, y, TypedValue.COMPLEX_UNIT_DIP)
                 if (key == "maps" && p != null && p.w > 0f) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)

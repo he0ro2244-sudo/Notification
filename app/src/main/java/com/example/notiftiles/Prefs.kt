@@ -543,8 +543,12 @@ object Prefs {
         (0 until QUICK_SLOTS).map { "q$it" } + (0 until DIAL_SLOTS).map { "d$it" }
     fun mergeExtra(c: Context): List<String> =
         (sp(c).getString("lay_merge_extra", "") ?: "").split(",").filter { it in MERGE_EXTRA_KEYS }
-    fun setMergeExtra(c: Context, v: List<String>) =
+    fun setMergeExtra(c: Context, v: List<String>) {
+        val before = mergeExtra(c)
         sp(c).edit().putString("lay_merge_extra", v.filter { it in MERGE_EXTRA_KEYS }.distinct().joinToString(",")).apply()
+        // Free layout: a part joined the second shape, which may now sit on top of other items (Move separates them)
+        if (v.any { it in MERGE_EXTRA_KEYS && it !in before }) markTidy(c, true)
+    }
 
     fun pillFirst(c: Context): Boolean = sp(c).getBoolean("lay_pill_first", false)
     fun setPillFirst(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_pill_first", v).apply()
@@ -619,7 +623,7 @@ object Prefs {
     class FreePos(val x: Float, val y: Float, val w: Float)
 
     /** Every item that can be placed freely: the 11 items, the merged shape, the 5 fast-dial and the 5 shortcut circles. */
-    val FREE_KEYS: List<String> = ALL_ITEMS + listOf("merge") +
+    val FREE_KEYS: List<String> = ALL_ITEMS + listOf("merge", "merge2") +
         (0 until DIAL_SLOTS).map { "d$it" } + (0 until QUICK_SLOTS).map { "q$it" }
 
     /**
