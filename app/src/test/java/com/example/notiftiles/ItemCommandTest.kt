@@ -117,7 +117,7 @@ class ItemCommandTest {
     fun plainNumbersStillWork() {
         val c = { _: ItemCommand.Kind -> 100 }
         // "to 130%" is a value, not a step
-        assertEquals(ItemCommand.Outcome.Set(listOf(ItemCommand.Kind.SIZE to 130)), pct("make the clock to 130%", "clock", c))
+        assertEquals(ItemCommand.Outcome.Set(listOf(ItemCommand.Kind.SIZE to 130)), pct("make the clock bigger to 130%", "clock", c))
         // no percent sign: "by 30" is still 30 steps
         assertEquals(ItemCommand.Outcome.Set(listOf(ItemCommand.Kind.SIZE to 130)), pct("increase the clock by 30", "clock", c))
     }
