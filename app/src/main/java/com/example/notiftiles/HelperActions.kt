@@ -455,9 +455,21 @@ object HelperActions {
             parts.add("$label $v%")
         }
         redraw(c)
+        val lined = Prefs.freeOn(c) && alignRows(c)
         return Helper.Result("Same size now: ${parts.joinToString(", ")}." +
+            (if (lined) " They are also lined up on one line." else "") +
             (if (clamped) " One of them could not go all the way (the limit is 50 to 250%), so it is as close as it can get." else "") +
             " Say \"undo\" to go back.", true, "")
+    }
+
+    /** Free layout: opens Move for a moment to put the items of each row on one line (the same as "Tidy up: align items in each row"). */
+    private fun alignRows(c: Context): Boolean = try {
+        val i = Intent(c, MoveActivity::class.java).putExtra("auto_tidy", true).putExtra("tidy_mode", 0)
+        if (c !is Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        c.startActivity(i)
+        true
+    } catch (e: Exception) {
+        false
     }
 
     private fun number(s: String): Int? = Regex("(?<![0-9.])([0-9]{1,3})(?![0-9])").find(s)?.groupValues?.get(1)?.toIntOrNull()

@@ -351,23 +351,26 @@ class MoveActivity : Activity() {
         val sz = sizes()
         val places = currentPlaces()
         Prefs.saveFreePrev(this)
-        val keys = places.keys.filter { it in sz }.sortedBy { places.getValue(it).y + sz.getValue(it).second / 2f }
+        // Rows are lined up on the middle of the visible shape (the circle of a shortcut, not the circle plus its name),
+        // so a shortcut circle, an emoji and a text button sit at the same height
+        fun mid(k: String): Float = places.getValue(k).y + anchorOf(k, sz.getValue(k).second)
+        val keys = places.keys.filter { it in sz }.sortedBy { mid(it) }
         val rows = ArrayList<MutableList<String>>()
         for (k in keys) {
-            val c = places.getValue(k).y + sz.getValue(k).second / 2f
+            val c = mid(k)
             val row = rows.lastOrNull()
             if (row != null) {
-                val mean = row.map { places.getValue(it).y + sz.getValue(it).second / 2f }.average().toFloat()
+                val mean = row.map { mid(it) }.average().toFloat()
                 if (kotlin.math.abs(c - mean) <= 14f) { row.add(k); continue }
             }
             rows.add(mutableListOf(k))
         }
         for (row in rows) {
             if (row.size < 2) continue
-            val mid = row.map { places.getValue(it).y + sz.getValue(it).second / 2f }.average().toFloat()
+            val line = row.map { mid(it) }.average().toFloat()
             for (k in row) {
                 val p = places.getValue(k)
-                places[k] = Prefs.FreePos(p.x, (mid - sz.getValue(k).second / 2f).coerceAtLeast(0f), p.w)
+                places[k] = Prefs.FreePos(p.x, (line - anchorOf(k, sz.getValue(k).second)).coerceAtLeast(0f), p.w)
             }
             if (mode == 2) {
                 // Pack: the items of the row sit side by side with the chosen gap, from the first item's place or centred

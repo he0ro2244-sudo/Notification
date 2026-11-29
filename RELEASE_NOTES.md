@@ -1,5 +1,8 @@
 # Release notes
 
+## 1.1.115
+- **Icons of the same size now also sit on the same line.** The sizes were right, but a shortcut circle was lined up by the middle of "circle + name", so the key of the pic shortcut sat higher than the notes, mic and pencil next to it. "Tidy up: align items in each row" now lines rows up on the middle of the visible shape, as "Fix layout" already did, and the helper's "make ... the same size" runs it by itself in the free layout.
+
 ## 1.1.114
 - **"Make mic, pencil, notes and the pic shortcut match in size" now works.** The same-size rule only understood the words "same" and "equal", so a sentence with "match in size" fell through to the shortcut rules, which opened the icon picker of the pic shortcut. It now also understands match / matching / identical / uniform / alike, with "size". "Same size" worked before and still does.
 
