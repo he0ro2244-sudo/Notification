@@ -877,6 +877,34 @@ class TilesWidget : AppWidgetProvider() {
                     val s = maxOf(sidePx, roomPx)
                     rv.setViewPadding(mid, s, roomPx, s, roomPx)
                 }
+                // Keep every part inside the drawn shape (a hexagon, a circle or a diamond does not fill its box), whatever the
+                // shape, the Width / Height sliders, the text size, the font or the number of parts. Only ever adds room.
+                run {
+                    val d = ctx.resources.displayMetrics.density
+                    val horizM = Prefs.mergeHoriz(ctx)
+                    val inShape = mergeKeys(ctx).filter { it in mergedItems(ctx) }
+                    if (inShape.isEmpty()) return@run
+                    val shapeNo = if (Prefs.mergeShape(ctx) >= 0) Prefs.mergeShape(ctx) else Prefs.shape(ctx)
+                    val parts = ArrayList<Pair<String, Float>>()
+                    for ((i, k) in inShape.withIndex()) {
+                        val tail = if (horizM && i < inShape.size - 1) " \u00B7" else ""
+                        val sp = (if (k == "date") 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_merge") * psc(ctx, "merge")
+                        val txt = when (k) {
+                            "clock" -> "00:00"
+                            "date" -> ShapeFit.dateText(Prefs.DATE_FORMATS[Prefs.dateFmt(ctx)].first)
+                            else -> Weather.text(ctx)
+                        }
+                        parts.add((txt + tail) to sp)
+                    }
+                    val need = ShapeFit.need(ctx, shapeNo, horizM, gapPx, parts)
+                    val wantSide = if (roomPx > 0 || Prefs.itemW(ctx, "w_merge") != 100) {
+                        val sidePx = Math.round((14f + ((wst(ctx, "w_merge") - 1f) * 120f) / 2f).coerceAtLeast(0f) * d)
+                        maxOf(sidePx, roomPx)
+                    } else Math.round(14f * d)
+                    val finalSide = maxOf(wantSide, need.sidePx)
+                    val finalVert = maxOf(roomPx, need.vertPx)
+                    if (finalSide != wantSide || finalVert != roomPx) rv.setViewPadding(mid, finalSide, finalVert, finalSide, finalVert)
+                }
             }
             for (i in W_LOC.indices) {
                 if (!Prefs.freeOn(ctx) && Prefs.whereWidth(ctx) > 0)

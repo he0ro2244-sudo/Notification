@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.1.131
+- **Fixed: text stuck out of the merged shape.** The clock, weather and date in a merged shape (the hexagon most of all) ran past its left and right edges, because the hexagon is drawn 8% in from its box and the room around the text was a fixed 14 dp. The merged shape now measures its text (size, font, date format, weather, number of parts, side by side or stacked, the space between parts) and adds the room its shape needs: sides and top / bottom, for every shape (round, rounded square, square, teardrop, leaf, diamond, hexagon, octagon).
+- **It also holds when you resize.** The Width and Height sliders, the text size and the "Space between the parts" slider can no longer squeeze the shape smaller than its text; the shape stops shrinking where the text would touch the edge. Room you set yourself ("Room inside the merged shape") still counts and is only ever added to.
+- Nothing else changed. The second shape (mic, pencil, notes, key) and the single clock, weather and date circles are not touched yet.
+- Not tested on a phone yet. Tests: ShapeFitTest.
+
 ## 1.1.130
 - **One complete helper makeover; the model now does the work.** Settings > Ask the helper > *Keyword rules as a fallback* is **off by default**. The model reads every sentence; a sentence it cannot read is answered "I did not understand" and goes to the missed-sentences list. The old rules still run behind the model as the executor for its `DO` sentences (moving, sizes, layouts, notes); they no longer guess.
 - **Fixed: fast dial would not merge.** The model now understands "fast dial", "the dials", "shortcuts", "icons" (mic, pencil, notes, gear) and numbered ones ("fast dial 3", "shortcut 2") as parts of MERGE. "merge the fast dial shortcuts into one shape" works: the word "shape" no longer cancels a merge sentence in the rules either, and "dials" in the plural is read.
