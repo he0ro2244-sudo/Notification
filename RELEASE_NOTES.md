@@ -12,6 +12,23 @@
 
 # Release notes
 
+## 1.1.130
+- **First-run helper setup.** Settings > Ask the helper now shows a state-driven card until the offline model is ready and the three model switches are on. No new saved preference was added. The report dialog also has **Share report**, so the same sentence, decision, changes, widget checks and version can be sent with the phone's share sheet.
+- **More typed helper actions, still checked twice.** `ANIM part style`, `PICK_PHOTO target`, `PAGE_SHORTCUT page|app` and `OPEN_PAGE page` join the existing move/layout/shortcut/size/note/theme actions. Shape is checked when the answer is parsed (no phone state needed); real parts, styles, pages and installed apps are checked again before a write is planned. Prompts stay short for the 1280-token model. Reset, delete, erase, forget, wipe, logout, import, export, restore and confirm remain blocked.
+- **Pinned-circle pictures.** "change the picture in shortcut 2" opens only that circle's gallery. The helper no longer mistakes it for a background picture, and the shortcuts row write is now a real, undoable step.
+- **Shortcuts on My pages.** "add shortcut WhatsApp to page Work" adds one installed launcher app to an existing page's `shortcuts`. `pg_custom` keeps the same `n` / `a` / `s` JSON shape and the write is one Undo step. "put shortcut 1 on page Work" opens Work's picker and never changes the saved circle type.
+- **Pencil buttons by voice.** "align items in each row", "align and space items evenly", "pack items closer", "use the Auto theme now" and "back to the old rows layout" now reach the same screens and confirmations as the buttons. The built-in Auto theme is no longer confused with the day/night switch.
+- **Checks and docs.** `tests/helper/sentences.tsv` gained offline rows for every new sentence; `tests/helper/DEVICE_CHECK.md` lists the short real-device pass. Unit tests, helper coverage and widget render checks stay in CI; the emulator render job is advisory so a free GitHub runner without KVM cannot block the pull request.
+- Not tested on a phone here. Computer tests: ModelAgentTest, ModelExecTest, PencilVoiceRuleTest, HelperSentenceTest, FreeCodecTest, ItemCommandTest, RequestPromptTest, ModelPromptTest.
+
+## 1.1.129
+- **Verified build.** GitHub Actions now blocks the APK on unit-test failures; helper coverage stays a non-blocking note. A new emulator job renders the real widget, checks it, and uploads screenshots and test reports (free layout, rows, top/head/new rows, vertical/horizontal, light/dark and custom circle colours, all shapes, font scale 70-160, Arabic RTL).
+- **Second merged shape matches the clock.** Its background colour and form now follow the same choice as the clock and the first merged shape instead of staying a default white oval. Text on it uses the same readable colour rule, the count badge has contrasting text, and icons, dial letters and the pin are never drawn smaller than 12dp (text never below 12sp).
+- **Side-by-side spacing adds room instead of squeezing pictures.** The gap is now a margin around each part, so pictures stay full size and the shape grows wider. The spacing setting is clamped so it can never become negative.
+- **Widget check** now includes the render checks as well as the last build result, and Settings has a *Report this* button that collects the sentence, the helper's decision, what changed, the widget check and the app version.
+- **Helper decisions are typed and checked.** More model answers are exact actions (move, layout, shortcut, size, note, theme) validated against real settings and parts; uncertain answers still ask with buttons, and reset / delete / restore / import are still blocked. The whole sentence list in `tests/helper/sentences.tsv` is now run by a model-free JUnit harness. No helper rule or setting was removed.
+- Not tested on a phone here. Tests: ModelAgentTest, HelperSentenceTest, WidgetRenderTest (emulator), existing unit tests.
+
 ## 1.1.128
 - **The model decides first, for merging too.** New typed actions the model can answer with: `MERGE parts direction row` and `UNMERGE`. The model turns your words (\"pic\", \"notes\", \"the microphone\") into exact part names; the app only checks the names exist and does it (new file ModelExec.kt, no word lists). Undo works as before.
 - **Pic means the pic shortcut** in the model's instructions, with examples; a request that says \"background\" still asks which background.

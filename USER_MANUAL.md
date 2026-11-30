@@ -303,6 +303,10 @@ The helper now puts what you say into plainer words before it reads it, so more 
 - **The Where to? icon**: *change the pin icon to a car*.
 A command still means what it says: *make the text small* makes it smaller; *the text is too small* makes it bigger.
 
+## Verified widget and helper report (1.1.129)
+- **The second merged shape** (mic, pencil, notes, pic and the other merged parts) now uses the same colour and form as the clock, with readable text, icons at least 12dp and spacing that adds room rather than shrinking pictures. Settings > Widget check lists those checks with the last widget build.
+- **Report this** (Settings > Ask the helper): if the helper misunderstands you, tap *Report this*. It gathers what you said, what the helper decided, what changed, the widget check and the app version so you can copy it. Nothing is sent from the app.
+
 ## Offline language model, same-size icons and requests (1.1.101 to 1.1.106)
 - **Say it your own way.** The helper first uses its rules. When they do not understand a sentence, an offline language model (Qwen2.5 0.5B, about 550 MB, downloaded once) rewrites it in the helper's own words, shows *I read that as: ...* and runs it. Nothing you type leaves the phone; only the download needs internet. The model never confirms or erases anything. If it has nothing, you get the usual *Did you mean...?* buttons.
 - **Download or remove it.** Settings > Ask the helper > *Offline language model* shows whether it is installed and has a *Download* button (or *Remove*). You can also say *download the model* or *remove the model*. The helper offers the download the first time it does not understand a sentence.

@@ -212,6 +212,12 @@ My pages
 
 Pictures
   "remove the widget picture", "change the panel picture" (opens the picker)
+  "change the Where to? picture", "change the picture in shortcut 2" (opens that picker)
+  "add shortcut WhatsApp to page Work", "put shortcut 1 on page Work" (opens the page picker)
+
+Pencil buttons by voice
+  "align items in each row", "align and space items evenly", "pack items closer"
+  "use the Auto theme now", "back to the old rows layout" (then "confirm reset free layout")
 
 More (v1.1.94)
   Per item: "dial 2 size 150", "make shortcut 3 wider", "make the clock taller", "mic size 120 item only"

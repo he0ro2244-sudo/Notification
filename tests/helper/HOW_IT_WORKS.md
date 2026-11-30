@@ -33,11 +33,14 @@ buttons instead of guessing. Example: "remove the pic background shape" asks whi
 
 ## Known limits
 
-- Pictures inside the pinned circles are not covered.
+- A picture inside a numbered pinned circle is covered ("change the picture in shortcut 2"), but the helper still
+  cannot choose which photo you mean; it opens that slot's own gallery.
 - Animation styles only work when the sentence names both the part and a style the part has.
 - Choosing a photo opens the picker; the helper cannot pick the photo itself.
-- Adding a shortcut to a page is not supported; only apps can go on pages.
-- The helper cannot be tested on a phone from here. Use `tests/helper/sentences.tsv` as the checklist.
+- A shortcut added to a page must be an installed launcher app on a page that already exists. A saved circle shortcut
+  keeps its own `quick_i` type, so "put shortcut 1 on page Work" opens the page's picker instead of changing the circle.
+- The helper cannot be tested on a phone from here. Use `tests/helper/sentences.tsv` for computer checks and
+  `tests/helper/DEVICE_CHECK.md` for the short real-device list.
 
 ## The complete map and the offline ranking model (v1.1.89)
 
@@ -83,3 +86,21 @@ When every step above fails, the helper can ask a small language model (`LocalMo
 - If the model has nothing, or is not installed, the old "Did you mean ...?" questions appear as before.
 - To teach it a new kind of sentence, add an example pair to `EXAMPLES` in `ModelPrompt.kt` (keep the list short: every example costs memory).
 - To switch to another model or runtime, change `LocalModel.kt` only.
+
+## Typed actions, page shortcuts and Pencil wording (v1.1.130)
+
+- `ModelAgent.kt` emits short typed actions (`SET`, `MERGE`, `SHORTCUT`, `ANIM`, `PICK_PHOTO`, `PAGE_SHORTCUT`,
+  `OPEN_PAGE`, ...). `ModelExec.kt` checks the shape first (the same check `ModelAgent.parse` uses with no phone
+  state), then checks real settings, parts, pages and installed apps again before planning a write. Prompts stay short
+  for the 1280-token model; no sentence is sent off the phone.
+- `PAGE_SHORTCUT Work|WhatsApp` appends one installed launcher package to an existing page's `shortcuts` in `pg_custom`.
+  The JSON keeps the same `n` / `a` / `s` shape, and the write is one undo step. `OPEN_PAGE Work` opens the existing
+  picker and writes nothing, so a circle shortcut never changes its saved type.
+- `SHORTCUT 2 pic` opens only shortcut 2's gallery; `PICK_PHOTO pin|widget|dial|panel` opens those separate pickers.
+  The `quick_on` and `pg_custom` writes are now honoured by `ModelExec.write` and recorded by `ChangeTracker`.
+- Three Pencil buttons now have voice wording: "align items in each row" (tidy mode 0), "use the Auto theme now"
+  (the built-in theme, not the day/night switch) and "back to the old rows layout" (the existing confirm step for
+  resetting free layout). No preference key, saved-layout format or confirmation was removed.
+- Reset, delete, erase, forget, wipe, logout, import, export, restore and confirm are still blocked from every
+  model-driven answer. The typed seam only claims sentences it can validate; everything else falls through to the
+  old rules exactly as before.

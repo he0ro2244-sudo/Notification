@@ -51,6 +51,11 @@ undo	Undo the last change
 add fast dial Mom 0501234567	A fast dial named Mom is added
 add shortcut WhatsApp	WhatsApp shortcut is added
 tidy the spaces between rows	Rows are tidied
+align items in each row	Opens Move and aligns items in their rows only (tidy mode 0)
+align and space items evenly	Opens Move with equal spaces (tidy mode 1)
+pack items closer	Opens Move with packed rows (tidy mode 2)
+use the Auto theme now	Applies the built-in Auto theme now; "auto theme on" still means day/night
+back to the old rows layout	Asks to confirm reset free layout; does nothing yet
 help	Opens the full list in a dialog
 what can you do	Opens the full list in a dialog
 xyzzy plugh	Not understood: shows the closest names, a tip to teach, and logs the sentence
@@ -87,3 +92,53 @@ make the mic 20% bigger	Mic size is 20% more than it was (150 becomes 180)
 make the clock to 130%	Clock size is set to 130
 undo	All of the last sentence's changes are taken back, sizes and layout together
 make mic and pencil and notes and pic one merged widget horizontally	Merged into one shape, side by side (no background picture question)
+# Phase 4: PLAN rows are checked offline by HelperSentenceTest with the pure ModelExec.decide seam. Prose rows stay device checks.
+make mic and pencil and notes and pic one merged widget horizontally	PLAN: MERGE mic,pencil,notes,pic horizontal (known bug: pic is the pic shortcut, not a background picture question)
+change the pic background	REJECT (a picture question is not a merge)
+merge mic and pencil vertically in the top row	PLAN: MERGE mic,pencil vertical top
+move the clock to 40,72	PLAN: MOVE clock TO 40,72
+put the mic in the inbox row	PLAN: LAYOUT ROW mic head
+hide the weather	PLAN: LAYOUT VISIBLE weather off
+show the gear	PLAN: LAYOUT VISIBLE gear on
+turn free layout on	PLAN: LAYOUT FREE on
+turn free layout off	PLAN: LAYOUT FREE off
+make the merged gap 8	PLAN: LAYOUT GAP merge 8
+stack the merged shape	PLAN: LAYOUT DIRECTION vertical
+make the merged shape horizontal	PLAN: LAYOUT DIRECTION horizontal
+put the merged shape in the top row	PLAN: LAYOUT MERGEROW top
+make shortcut 2 the pic	PLAN: SHORTCUT 2 pic
+use 🌙 emoji on shortcut 2	PLAN: SHORTCUT 2 emoji 🌙
+call shortcut 3 Work	PLAN: SHORTCUT 3 name Work
+make the mic 130 percent	PLAN: SIZE mic 130
+note: buy milk	PLAN: ADD_NOTE buy milk
+use the Light theme by day	PLAN: THEME day Light
+use the Midnight theme at night	PLAN: THEME night Midnight
+set text size to 160	PLAN: SET fontScale 160 (top of the 70-160 range)
+set text size to 70	PLAN: SET fontScale 70 (bottom of the 70-160 range)
+set the shape to rounded square	PLAN: SET auto.shape 1 (all eight shapes are checked in JUnit)
+make the circle color red	PLAN_PREFIX: SET circleColor (colour set)
+make the circle color automatic	PLAN_PREFIX: SET circleColor (colour unset, value 0)
+اجعل الاختصار ٢ صورة	PLAN: SHORTCUT 2 pic (Arabic RTL)
+استخدم 🌙 للاختصار 2	PLAN: SHORTCUT 2 emoji 🌙 (Arabic RTL)
+MERGE mic,banana	REJECT (an unknown part is never guessed)
+SHORTCUT 9 pic	REJECT (slots are only 1 to 5)
+please reset the widget	REJECT (destructive words are blocked even inside a sentence)
+make the mic pulse	PLAN: ANIM mic pulse (animation part and style are both checked)
+turn off the gear animation	PLAN: ANIM gear off (explicit off is a real style)
+change the Where to? picture	PLAN: PICK_PHOTO pin (opens the Where to? gallery, writes nothing)
+make the unicorn spin	REJECT (unknown animation part)
+ANIM mic flying	REJECT (unknown style for a real part)
+make the mic spin	REJECT (spin is not a mic style)
+PICK_PHOTO unicorn	REJECT (unknown picture target)
+delete the mic animation	REJECT (destructive word blocks the whole answer)
+change the picture in shortcut 2	PLAN: SHORTCUT 2 pic (opens that circle's own gallery)
+add shortcut WhatsApp to page Work	PLAN: PAGE_SHORTCUT Work com.whatsapp (one page's shortcuts only)
+put shortcut 1 on page Work	PLAN: OPEN_PAGE Work (opens the picker; the circle itself is unchanged)
+change the background picture in shortcut 2	REJECT (a picture in a circle is not a background picture)
+add shortcut Netflix to page Work	REJECT (only an installed launcher app can be added)
+add shortcut WhatsApp to page Nowhere	REJECT (the page must already exist)
+PAGE_SHORTCUT Work|delete WhatsApp	REJECT (destructive word blocks the whole answer)
+PICK_PHOTO shortcut2	REJECT (shortcut pictures are not background pictures)
+align items in each row	REJECT (the Pencil rule opens Move; the typed seam stays quiet)
+use the Auto theme now	REJECT (the Pencil rule applies the built-in theme; not THEME day/night)
+back to the old rows layout	REJECT (the rule asks for confirm; typed destructive words stay blocked)

@@ -30,6 +30,8 @@ class QuickActivity : Activity() {
             return
         }
         if (forPkg.isNotEmpty()) { chooseKind(); return }
+        // The helper's "change the picture in shortcut N" opens this same gallery straight away; all other kinds stay listed.
+        if (savedInstanceState == null && intent.getBooleanExtra("pick_pic", false)) { pickPic(); return }
         val q = Prefs.quick(this, slot)
         if (q == null || intent.getBooleanExtra("pick", false)) chooseKind() else launch(q)
     }

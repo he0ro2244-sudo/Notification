@@ -70,4 +70,29 @@ class ModelAgentTest {
     @Test fun unmergeIsAnAction() {
         assertTrue(ModelAgent.parse("UNMERGE", resolve)[0] is ModelAgent.Action.Unmerge)
     }
+
+    @Test fun animationAndPictureActionsAreParsedAndChecked() {
+        val anim = ModelAgent.parse("ANIM mic pulse", resolve)[0] as ModelAgent.Action.Anim
+        assertEquals("mic", anim.part)
+        assertEquals("pulse", anim.style)
+        assertTrue(ModelAgent.parse("PICK_PHOTO pin", resolve)[0] is ModelAgent.Action.PickPhoto)
+        // A bad part, a bad style and a bad target are all rejected before any write is planned.
+        assertTrue(ModelAgent.parse("ANIM unicorn spin", resolve).isEmpty())
+        assertTrue(ModelAgent.parse("ANIM mic flying", resolve).isEmpty())
+        assertTrue(ModelAgent.parse("PICK_PHOTO unicorn", resolve).isEmpty())
+        assertTrue(ModelAgent.parse("ANIM mic delete", resolve).isEmpty())
+    }
+
+    @Test fun pageActionsAreParsedAndChecked() {
+        val add = ModelAgent.parse("PAGE_SHORTCUT Work|WhatsApp", resolve)[0] as ModelAgent.Action.PageShortcut
+        assertEquals("Work", add.page)
+        assertEquals("WhatsApp", add.app)
+        assertTrue(ModelAgent.parse("OPEN_PAGE Work", resolve)[0] is ModelAgent.Action.OpenPage)
+        assertTrue(ModelAgent.parse("SHORTCUT 2 pic", resolve)[0] is ModelAgent.Action.Shortcut)
+        assertTrue(ModelAgent.parse("PAGE_SHORTCUT |WhatsApp", resolve).isEmpty())
+        assertTrue(ModelAgent.parse("PAGE_SHORTCUT Work|", resolve).isEmpty())
+        assertTrue(ModelAgent.parse("PAGE_SHORTCUT Work|delete WhatsApp", resolve).isEmpty())
+        assertTrue(ModelAgent.parse("OPEN_PAGE reset", resolve).isEmpty())
+        assertTrue(ModelAgent.parse("PICK_PHOTO shortcut2", resolve).isEmpty())
+    }
 }

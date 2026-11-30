@@ -528,7 +528,7 @@ object Prefs {
 
     /** Extra space around each part of the merged shape, in dp (a bigger area to tap for each app). 0 = as before. */
     fun mergeGap(c: Context): Int = sp(c).getInt("lay_merge_gap", 0).coerceIn(0, 30)
-    fun setMergeGap(c: Context, v: Int) = sp(c).edit().putInt("lay_merge_gap", v).apply()
+    fun setMergeGap(c: Context, v: Int) = sp(c).edit().putInt("lay_merge_gap", v.coerceIn(0, 30)).apply()
 
     /** Background shape of the merged shape: -1 = the same shape as the clock, weather and date boxes, else a number from Look.SHAPES. */
     fun mergeShape(c: Context): Int = sp(c).getInt("lay_merge_shape", -1).let { if (it in 0..7) it else -1 }

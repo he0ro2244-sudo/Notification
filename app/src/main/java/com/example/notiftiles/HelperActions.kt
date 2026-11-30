@@ -38,6 +38,40 @@ object HelperActions {
     private fun words(input: String): List<String> =
         input.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }.map { Helper.canon(it) }
 
+    /** The four things the pencil's Tidy up / Fix layout button can do, kept pure so voice rules can be checked offline. */
+    enum class TidyIntent { ALIGN, EVEN, PACK, FIX_ALL }
+
+    /**
+     * Picks one tidy mode from the words alone. Vague "tidy the spaces between rows" keeps the old Fix layout
+     * behaviour; only an explicit align / even / pack request takes the narrower mode.
+     */
+    fun tidyIntent(input: String): TidyIntent {
+        val w = input.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
+        val pack = w.any { it in setOf("pack", "packed", "packing", "closer", "tight", "tighter") }
+        val even = w.any { it in setOf("even", "evenly", "equal", "equally") }
+        val fix = w.any { it in setOf("fix", "fixed", "reflow", "overlap", "overlapping") }
+        val align = w.any { it in setOf("align", "aligned", "alignment", "straighten", "line") }
+        return when {
+            pack -> TidyIntent.PACK
+            even && !fix -> TidyIntent.EVEN
+            align && !even && !fix && !pack -> TidyIntent.ALIGN
+            else -> TidyIntent.FIX_ALL
+        }
+    }
+
+    /** Only "use/apply the Auto theme now" applies the built-in theme; the day/night setting keeps its own words. */
+    fun themeNow(input: String): Boolean {
+        val s = input.trim().trimEnd('.', '!', '?').lowercase().replace(Regex("\\s+"), " ")
+        return Regex("^(?:please\\s+)?(?:use|apply|set|switch\\s+to)\\s+(?:the\\s+)?auto\\s+theme\\s+now$").matches(s) ||
+            Regex("^(?:please\\s+)?(?:set\\s+theme\\s+to|theme)\\s+auto\\s+now$").matches(s)
+    }
+
+    /** The pencil button "Back to the old rows layout" means reset free layout, but only after the usual confirm. */
+    fun wantsOldRows(input: String): Boolean {
+        val s = input.trim().trimEnd('.', '!', '?').lowercase().replace(Regex("\\s+"), " ")
+        return Regex("^(?:take\\s+me\\s+|go\\s+)?back\\s+to\\s+(?:the\\s+)?old\\s+rows\\s+layout$").matches(s)
+    }
+
     private fun cap(s: String): String = s.split(" ").filter { it.isNotEmpty() }.joinToString(" ") { it.replaceFirstChar { ch -> ch.uppercase() } }
 
     /** Hours and minutes from a time such as 23, 23:30, 11pm or 7 am. -1 when it is not a time. */
@@ -257,6 +291,16 @@ object HelperActions {
     private fun pencil(c: Context, input: String): Helper.Result? {
         val raw = input.trim().trimEnd('.', '!', '?')
         val lower = raw.lowercase().replace(Regex("\\s+"), " ")
+
+        // The pencil's built-in "Auto" theme is a theme of its own, not the day/night switch.
+        // "now" is required so "turn auto theme on" still reaches the normal setting rule.
+        if (themeNow(raw)) {
+            val before = Prefs.fullJson(c)
+            Themes.apply(c, Themes.LIST[0])
+            redraw(c)
+            ChangeTracker.recordHelperStep(c, before, "Auto theme now")
+            return Helper.Result("The built-in Auto theme is on now. You can undo it from the pencil menu.", true, "")
+        }
 
         Regex("^(?:please )?(?:save|store|keep)\\s+(?:this |the |my |current )?(?:layout|look|widget|arrangement)(?:\\s+(?:as|called|named))?\\s+(.+)$", RegexOption.IGNORE_CASE)
             .find(raw)?.let {
@@ -921,6 +965,11 @@ object HelperActions {
 
     /** Resets that are safe to say (clear recent places, button counts) and the two that need a confirm (arrangement, free layout). */
     private fun resets(c: Context, lower: String, t: List<String>): Helper.Result? {
+        // The pencil's literal wording has no "reset" in it, but it is the same two-step free-layout reset.
+        if (wantsOldRows(lower)) {
+            pendingKind = "free"; pendingAt = System.currentTimeMillis(); resetAskedAt = 0L
+            return Helper.Result("This switches the free layout off and forgets every moved place. Say \"confirm reset free layout\" within two minutes to do it.", false, "")
+        }
         val clearWord = t.any { it in setOf("clear", "remove", "forget", "delete", "erase", "empty", "reset") }
         if (!clearWord) return null
         if (t.any { it == "recent" || it == "recents" } && t.any { it in setOf("places", "place", "destinations", "searches", "history") }) {
@@ -1058,8 +1107,11 @@ object HelperActions {
         val moreLess = w.any { it in setOf("bigger", "larger", "more", "less", "smaller", "increase", "decrease", "reduce", "wider", "narrower") }
         val sentenceOk = w.any { it in TIDY_WORDS } && w.any { it in TIDY_OBJECTS || it.startsWith("space") || it.startsWith("gap") }
         if (!asked && (!sentenceOk || moreLess)) return null
-        val pack = intent == "tidy_pack" || w.any { it == "pack" || it == "packed" || it == "closer" || it == "tight" }
-        val even = intent == "tidy_even" || w.any { it == "even" || it == "evenly" || it == "equal" || it == "equally" }
+        val mode = when (intent) {
+            "tidy_pack" -> TidyIntent.PACK
+            "tidy_even" -> TidyIntent.EVEN
+            else -> tidyIntent(input)
+        }
         if (!Prefs.freeOn(c)) {
             // Rows layout: one gap value is shared by every row, so the spaces are already equal. Back to the designed 6.
             Prefs.setRowGap(c, 6)
@@ -1067,11 +1119,21 @@ object HelperActions {
             return Helper.Result("The rows now share one equal gap (6, as designed). To tidy items you placed by hand, use Move first.", true, "")
         }
         val i = Intent(c, MoveActivity::class.java).putExtra("auto_tidy", true)
-        if (pack) i.putExtra("tidy_mode", 2) else if (even && !w.contains("fix")) i.putExtra("tidy_mode", 1) else i.putExtra("fix_all", true)
+        when (mode) {
+            TidyIntent.PACK -> i.putExtra("tidy_mode", 2)
+            TidyIntent.EVEN -> i.putExtra("tidy_mode", 1)
+            TidyIntent.ALIGN -> i.putExtra("tidy_mode", 0)
+            TidyIntent.FIX_ALL -> i.putExtra("fix_all", true)
+        }
         if (c !is Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
             c.startActivity(i)
-            val what = if (pack) "packed closer" else if (even && !w.contains("fix")) "lined up with equal spaces" else "laid out again with the same space between every two rows"
+            val what = when (mode) {
+                TidyIntent.PACK -> "packed closer"
+                TidyIntent.EVEN -> "lined up with equal spaces"
+                TidyIntent.ALIGN -> "lined up within each row"
+                TidyIntent.FIX_ALL -> "laid out again with the same space between every two rows"
+            }
             Helper.Result("Tidying: the items are $what, like the pencil's Fix layout. It closes by itself.", true, "")
         } catch (e: Exception) {
             Helper.Result("I could not open Move to tidy. Open the pencil and press Fix layout.", false, "")
