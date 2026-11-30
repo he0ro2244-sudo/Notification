@@ -34,7 +34,6 @@ buttons instead of guessing. Example: "remove the pic background shape" asks whi
 ## Known limits
 
 - Pictures inside the pinned circles are not covered.
-- Animation styles only work when the sentence names both the part and a style the part has.
 - Choosing a photo opens the picker; the helper cannot pick the photo itself.
 - Adding a shortcut to a page is not supported; only apps can go on pages.
 - The helper cannot be tested on a phone from here. Use `tests/helper/sentences.tsv` as the checklist.
@@ -83,3 +82,11 @@ When every step above fails, the helper can ask a small language model (`LocalMo
 - If the model has nothing, or is not installed, the old "Did you mean ...?" questions appear as before.
 - To teach it a new kind of sentence, add an example pair to `EXAMPLES` in `ModelPrompt.kt` (keep the list short: every example costs memory).
 - To switch to another model or runtime, change `LocalModel.kt` only.
+
+## Describing a setting instead of naming it (v1.1.137)
+`tools/helper/descriptions.tsv` holds everyday descriptions per setting id ("stop notifications at night" for Quiet hours). The generator adds them
+to the setting's phrases, so both the exact-phrase step and the ranking model find it from a description. Keep each description specific (3+ words).
+
+## Per-app colour and animation styles by sentence (v1.1.139)
+- Per-app colour: "make WhatsApp tiles red", "make WhatsApp green", "Gmail tiles #224466", "WhatsApp tiles auto". With no colour ("colour for WhatsApp tiles") it asks with colour buttons.
+- Animation: "gear animation spin" sets it. A part with no style ("change the mic animation") asks with that part's own styles and Off. A style with no part ("animation fade") asks which part has it, or "all animations fade" sets every part that has it. "what animations can the mic have" lists them.

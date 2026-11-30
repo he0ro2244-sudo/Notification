@@ -1,6 +1,26 @@
 # Release notes
 
-## 1.1.134
+## 1.1.139
+- **Per-app colour by sentence, fully.** "make WhatsApp green" works without the word tiles (only for an app that has tiles, and only when the sentence names no other part, so "make the clock red" is untouched). "colour for WhatsApp tiles" and "WhatsApp tiles another colour" ask which colour, with buttons (Red ... Automatic).
+- **Animation styles by sentence, fully.** A part with no style ("change the mic animation") asks with that part's own styles and Off. A style with no part ("animation fade") asks which part has it, with an "All of them" button. "all animations fade" sets every part that has fade. "what animations can the mic have" lists them. Speed words ("mic animation faster") are left to the speed setting.
+- Helper test sentences added (tests/helper/sentences.tsv). Not compiled or tried on a phone: the code was written without a Kotlin compiler here, so the GitHub build is the first compile.
+
+## 1.1.138
+- **Every single setting now has everyday descriptions** (about 55 more in `tools/helper/descriptions.tsv`: "make the contact bubbles bigger", "the outline around the inbox", "change the typeface").
+- **Per-part settings too.** Show/hide switches also answer to "get rid of the mic", "stop showing the note", "bring back the ..."; text colours answer to "colour of the ...".
+- 5 more test sentences (58 of 58 pick the right setting in the Python copy). Not tested on a phone yet.
+
+## 1.1.137
+- **The helper finds a setting from a description, not only from its name.** New file `tools/helper/descriptions.tsv` lists everyday ways to describe about 90 settings ("stop notifications at night", "see my wallpaper behind the widget", "stop everything moving", "ready made answers"). `gen_settings.py` adds them to each setting's phrases, so a person who has never read the Settings screen can still reach the right one. To teach it more, add a line to that file and run `gen_settings.py`.
+- **Build check fixed.** `handled_elsewhere.tsv` pointed at old line numbers in SettingsActivity.kt, so `check_settings.py` reported 16 uncovered controls and failed. The numbers are updated; it reports 0.
+- Helper test sentences: 14 new descriptive sentences in `tests/helper/control.tsv` (53 of 53 pick the right setting in the Python copy).
+- Not tested on a phone yet. No app code changed besides the regenerated `HelperSettings.kt`.
+
+## 1.1.136
+- **Helper knows the animation styles.** Each animation part (panel open, note, clear all, gear, refresh, mic, pencil, inbox title, count badge, new message, touch feedback, tiles appear, panel close) has its own setting: "gear animation spin", "change the mic animation to rings".
+- **Helper test sentences** added for the new switches and animation settings (tests/helper/sentences.tsv).
+
+## 1.1.135
 - **No "+" on the merged widget.** An empty fast-dial place inside the merged shape no longer shows a "+" (its circle is hidden). The standalone fast dial still follows "Show the + (Add) circles for empty fast-dial places".
 - **The mic stops a recording in both modes.** Built-in recorder (helper off): a second tap stops and saves, as before. Phone's Recorder app (helper on): a second tap brings the Recorder forward and presses its stop button. This needs the Accessibility helper on; without it the Recorder only opens and you stop it there.
 - **The red stop shows while recording** on the widget and on the panel's mic (both recorders).
@@ -8,6 +28,9 @@
 - **Merged shortcut circles follow their own width and height sliders**, as the standalone ones do.
 - **Undo note corrected.** Helper changes to shortcuts and fast dial are in Undo (the snapshot holds all settings except a short list of live values). The older note in 1.1.81 that said otherwise is out of date.
 - Manual version and mic text updated.
+- **Helper knows the new switches.** "hide the word inbox", "show clear all word" and one switch per message button ("hide the snooze button", "show the mute button", for Snooze, Mute chat, Open, Mark as read, the app's own buttons, Clear all of the app).
+- **Language model found in any folder.** The check looked only in the folder chosen in settings, so a model in the other folder (private, app or custom) was reported as not downloaded. It now looks in all of them, and either size counts. The engine loads the model it finds.
+- Checked, already covered: the other Settings switches and checkboxes, the pencil menu (Move is the one part the helper does only by row or order), and the top-row order.
 - **Hide the words "Inbox" and "Clear all" only.** Two new switches under Settings > Widget header: the word Inbox, and the words Clear all / Read all. The text turns invisible, so the title and the Clear all button keep their size and still work. (Widget only; the panel is unchanged.)
 - **Language model "not ready" fixed.** The check looked only at the size chosen in settings, so a model downloaded as the other size was reported as missing. Either installed size now counts.
 - **Checked and not changed:** "Hide the + after choosing a shortcut (free layout)" is the setting that does this on purpose. The model's word filter already matches whole words only. Not verified on a phone: whether changing fast-dial or shortcut settings opens the Move screen. Not fixed: if the Recorder app is not in the known list, the phone-Recorder start can fail after six tries.
@@ -45,9 +68,9 @@
 
 
 ## 1.1.128
-- **The model decides first, for merging too.** New typed actions the model can answer with: `MERGE parts direction row` and `UNMERGE`. The model turns your words (\"pic\", \"notes\", \"the microphone\") into exact part names; the app only checks the names exist and does it (new file ModelExec.kt, no word lists). Undo works as before.
-- **Pic means the pic shortcut** in the model's instructions, with examples; a request that says \"background\" still asks which background.
-- **New switch (Settings > Ask the helper): Keyword rules as a fallback.** On (default): the old rules run when the model is not installed or has nothing usable. Off = model only: no keyword rules guess; an unreadable sentence is answered \"I did not understand\" and goes to the missed-sentences list.
+- **The model decides first, for merging too.** New typed actions the model can answer with: `MERGE parts direction row` and `UNMERGE`. The model turns your words ("pic", "notes", "the microphone") into exact part names; the app only checks the names exist and does it (new file ModelExec.kt, no word lists). Undo works as before.
+- **Pic means the pic shortcut** in the model's instructions, with examples; a request that says "background" still asks which background.
+- **New switch (Settings > Ask the helper): Keyword rules as a fallback.** On (default): the old rules run when the model is not installed or has nothing usable. Off = model only: no keyword rules guess; an unreadable sentence is answered "I did not understand" and goes to the missed-sentences list.
 - The rules are not deleted yet. Moving, sizes, layouts, shortcuts and notes still go through the model's DO sentence to the existing code, which is now the executor. Delete the rules part by part after this works on your phone.
 - Not tested on a phone yet. Tests: ModelAgentTest (merge, unmerge).
 

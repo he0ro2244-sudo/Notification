@@ -327,6 +327,31 @@ hand = [normalise(s) for s in SPEC] + extra_entries()
 ALL = hand + auto_entries(hand)
 for e in ALL:
     e["phrases"] = e["phrases"] + [a for a in ALIASES.get(e["id"], []) if a not in e["phrases"]]
+# everyday descriptions (descriptions.tsv): a person who has never read the settings can still find one by describing it
+_known = {e["id"] for e in ALL}
+_dpath = os.path.join(HERE, "descriptions.tsv")
+if os.path.exists(_dpath):
+    for _line in open(_dpath, encoding="utf-8"):
+        if not _line.strip() or _line.startswith("#"):
+            continue
+        _id, _ph = (_line.rstrip("\n").split("\t") + [""])[:2]
+        assert _id in _known, "descriptions.tsv: no setting called %s" % _id
+        for _e in ALL:
+            if _e["id"] == _id:
+                _e["phrases"] = _e["phrases"] + [x.strip() for x in _ph.split("|") if x.strip() and x.strip() not in _e["phrases"]]
+# families: the same everyday wording for every part ("get rid of the mic", "stop showing the note")
+for _e in ALL:
+    if _e["id"].startswith(("showItem.", "showPart.")):
+        _n = clean(_e["label"])
+        if _n and len(_n.split()) >= 1 and _n != "back":
+            for _w in ("get rid of the " + _n, "stop showing the " + _n, "bring back the " + _n):
+                if _w not in _e["phrases"]:
+                    _e["phrases"].append(_w)
+    if _e["id"].startswith(("partColor.", "grpColor.")):
+        _n = clean(_e["label"])
+        _w = "colour of the " + _n
+        if _w not in _e["phrases"]:
+            _e["phrases"].append(_w)
 for e in ALL:
     e.setdefault("values", []); e.setdefault("extra", []); e.setdefault("section", "")
 # a phrase belongs to the first entry that has it (hand entries first, then families, then the scanned ones)

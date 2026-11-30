@@ -223,14 +223,24 @@ object HelperActions {
             }
         }
 
-        // Animation of one part: "animation for the panel open fade", "turn off the mic animation"
+        // Animation of one part: "animation for the panel open fade", "turn off the mic animation".
+        // Also: a part with no style asks which style (buttons), a style with no part asks which part (buttons),
+        // "all animations fade" sets every part that has that style, "what animations can the mic have" lists them.
         if (w.contains("animation") || w.contains("animations")) {
             val el = Alive.ELEMENTS.firstOrNull { e -> ANIM_WORDS[e.key].orEmpty().any { it in w } }
+            val allWords = w.any { it in setOf("all", "every", "everything", "each") }
+            val off = w.any { it == "off" || it == "none" }
+            val asksList = w.any { it in setOf("what", "which", "options", "styles", "list", "choices", "available", "kinds") }
+            val aboutSpeed = w.any { it in setOf("faster", "slower", "quicker", "speed", "slow", "fast", "normal", "quick") }
             if (el != null) {
+                val name = el.label.substringBefore(" (")
+                val partWord = ANIM_WORDS[el.key]?.firstOrNull() ?: el.key
+                if (asksList) {
+                    return Helper.Result("$name can use: " + el.styles.joinToString(", ") { it.second } + ", or Off.", false, "")
+                }
                 val style = el.styles.firstOrNull { st ->
                     w.contains(st.first) || st.second.lowercase().split(Regex("[^a-z]+")).any { it.length >= 4 && it in w }
                 }
-                val off = w.any { it == "off" || it == "none" }
                 val pick = when {
                     style != null -> style.first
                     off -> "off"
@@ -239,8 +249,24 @@ object HelperActions {
                 if (pick != null) {
                     Prefs.setAnimStyle(c, el.key, pick)
                     redraw(c)
-                    val name = el.label.substringBefore(" (")
                     return Helper.Result(if (pick == "off") "$name has no animation." else "$name now uses ${style!!.second}.", true, "")
+                }
+                if (!aboutSpeed) {
+                    return Helper.Result("Which animation for $name?", false, "",
+                        choices = (el.styles.map { it.second to "$partWord animation ${it.first}" } + listOf("Off" to "$partWord animation off")).take(8))
+                }
+            } else if (!(allWords && off)) {
+                val styleKey = Alive.ELEMENTS.flatMap { it.styles }.firstOrNull { st -> w.contains(st.first) }?.first
+                if (styleKey != null) {
+                    val parts = Alive.ELEMENTS.filter { e -> e.styles.any { it.first == styleKey } }
+                    if (allWords) {
+                        for (e in parts) Prefs.setAnimStyle(c, e.key, styleKey)
+                        redraw(c)
+                        return Helper.Result("${parts.size} animations now use $styleKey.", true, "")
+                    }
+                    return Helper.Result("Which part should use $styleKey?", false, "",
+                        choices = (parts.take(6).map { e -> e.label.substringBefore(" (") to "${ANIM_WORDS[e.key]?.firstOrNull() ?: e.key} animation $styleKey" } +
+                            listOf("All of them" to "all animations $styleKey")).take(8))
                 }
             }
         }
@@ -737,11 +763,29 @@ object HelperActions {
     private fun appColour(c: Context, raw: String, lower: String): Helper.Result? {
         val m1 = Regex("^(?:please\\s+)?(?:make|set|change|colou?r|paint|turn)?\\s*(?:the\\s+)?(.+?)\\s+(?:tiles?|cards?)(?:\\s+colou?r)?\\s*(?:to|=|:)?\\s*(.+)$", RegexOption.IGNORE_CASE).find(raw)
         val m2 = Regex("^(?:please\\s+)?(?:set|change|make)\\s+(?:the\\s+)?colou?r\\s+of\\s+(?:the\\s+)?(.+?)\\s+(?:tiles?|cards?)\\s*(?:to|=|:)\\s*(.+)$", RegexOption.IGNORE_CASE).find(raw)
-        val m = m2 ?: m1 ?: return null
+        // "colour for WhatsApp tiles", "change the Gmail tiles colour": the app and no colour yet
+        val m0 = Regex("^(?:please\\s+)?(?:make|set|change|colou?r|paint)?\\s*(?:the\\s+)?(?:colou?r\\s+(?:of|for)\\s+)?(.+?)\\s+(?:tiles?|cards?)(?:\\s+colou?r)?$", RegexOption.IGNORE_CASE).find(raw)
+        // "make WhatsApp green", "Gmail colour red": no word "tiles", so only for an app that has tiles and a sentence that names no other part
+        val partWords = setOf("clock", "weather", "date", "text", "widget", "panel", "background", "accent", "icon", "icons", "border", "circle", "circles",
+            "dial", "mic", "gear", "note", "title", "pill", "shadow", "settings", "font", "button", "buttons", "shortcut", "shortcuts", "pic", "page")
+        val words = lower.split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
+        val m3 = if (words.none { it in partWords }) Regex("^(?:please\\s+)?(?:make|set|change|colou?r|paint)\\s+(?:the\\s+)?(.+?)\\s+(?:colou?r\\s+)?(?:to\\s+)?(auto|automatic|default|reset|#[0-9a-fA-F]{6}|[a-z]+)$", RegexOption.IGNORE_CASE).find(raw) else null
+        val m = m2 ?: m1 ?: m3 ?: m0 ?: return null
         val app = strongApp(c, m.groupValues[1]) ?: return null
+        if (m === m3 && app.first !in Prefs.enabled(c)) return null
+        val asks = listOf("Red" to "red", "Orange" to "orange", "Yellow" to "yellow", "Green" to "green", "Blue" to "blue", "Purple" to "purple", "Pink" to "pink", "Automatic" to "auto")
+        val ask = Helper.Result("Which colour for ${app.second} tiles? (Or say a hex code like #224466.)", false, "",
+            choices = asks.take(8).map { it.first to "make ${app.second} tiles ${it.second}" })
+        if (m === m0) return ask
         val tail = m.groupValues[2].trim()
-        val reset = tail.lowercase().split(Regex("[^a-z]+")).any { it in setOf("auto", "automatic", "default", "normal", "reset", "none") }
-        val col = if (reset) 0 else (colourFrom(tail) ?: return null)
+        val tailWords = tail.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
+        val reset = tailWords.any { it in setOf("auto", "automatic", "default", "normal", "reset", "none") }
+        val col = if (reset) 0 else colourFrom(tail)
+        if (col == null) {
+            // only a question when the person is asking for a colour; "WhatsApp tiles bigger" belongs to another handler
+            val wantsColour = tail.lowercase().contains("colo") || tailWords.all { it in setOf("a", "another", "different", "new", "own", "other", "nice", "pretty", "better", "to") }
+            return if (wantsColour) ask else null
+        }
         Prefs.setAppColor(c, app.first, col)
         redraw(c)
         return Helper.Result(if (reset) "${app.second} tiles use the automatic colour again." else "${app.second} tiles now have their own colour.", true, "")

@@ -87,3 +87,22 @@ make the mic 20% bigger	Mic size is 20% more than it was (150 becomes 180)
 make the clock to 130%	Clock size is set to 130
 undo	All of the last sentence's changes are taken back, sizes and layout together
 make mic and pencil and notes and pic one merged widget horizontally	Merged into one shape, side by side (no background picture question)
+hide the word inbox	hideWord.title
+show the inbox word	hideWord.title
+hide the words clear all	hideWord.clear
+show the clear all word	hideWord.clear
+hide the snooze button	cardBtn.snooze
+show the mute button	cardBtn.mute
+hide the open button	cardBtn.open
+show the mark as read button	cardBtn.read
+gear animation spin	anim.gear
+change the mic animation to rings	anim.mic
+panel open animation spring	anim.open
+change the tiles appear animation	anim.list
+make WhatsApp green	WhatsApp tiles get their own colour
+colour for WhatsApp tiles	Asks which colour with buttons
+WhatsApp tiles another colour	Asks which colour with buttons
+change the mic animation	Asks which style, with the mic's styles and Off
+animation fade	Asks which part, with the parts that have fade and All of them
+all animations fade	Every part that has fade now uses it
+what animations can the mic have	Lists the mic's styles

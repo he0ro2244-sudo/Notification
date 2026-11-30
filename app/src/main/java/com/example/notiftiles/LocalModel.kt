@@ -75,24 +75,36 @@ object LocalModel {
         worker.execute { closeEngine() }
     }
 
-    private fun dirFor(c: Context): File {
-        val d = when (location(c)) {
+    private fun dirFor(c: Context, where: String = location(c), create: Boolean = true): File {
+        val d = when (where) {
             "app" -> c.getExternalFilesDir(null)?.let { File(it, "models") } ?: File(c.filesDir, "models")
             "custom" -> File(customDir(c))
             else -> File(c.filesDir, "models")
         }
-        d.mkdirs()
+        if (create) d.mkdirs()
         return d
     }
 
-    private fun complete(c: Context, s: Size): Boolean = File(dirFor(c), s.fileName).let { it.isFile && it.length() >= s.minBytes }
+    /** The model file in full, in any folder the app uses (the chosen folder first) and of either size. */
+    private fun installedFile(c: Context): File? {
+        val sizes = listOf(size(c), Size.values().first { it != size(c) })
+        for (where in listOf(location(c), "private", "app", "custom")) for (s in sizes) {
+            val f = File(dirFor(c, where, false), s.fileName)
+            if (f.isFile && f.length() >= s.minBytes) return f
+        }
+        return null
+    }
 
-    /** The model on the phone in full: the chosen size first, then the other one (a download of the other size still works). */
-    fun installedSize(c: Context): Size? = listOf(size(c), Size.values().first { it != size(c) }).firstOrNull { complete(c, it) }
+    /** The size of the model on the phone in full (null when there is none). */
+    fun installedSize(c: Context): Size? = installedFile(c)?.let { f -> Size.values().first { it.fileName == f.name } }
 
-    private fun file(c: Context, s: Size = installedSize(c) ?: size(c)): File = File(dirFor(c), s.fileName)
+    /** Where a download goes: the chosen size in the chosen folder. */
+    private fun file(c: Context, s: Size = size(c)): File = File(dirFor(c), s.fileName)
 
-    fun isReady(c: Context): Boolean = installedSize(c) != null
+    /** The file the engine loads: the installed model, else the chosen size's file. */
+    private fun modelPath(c: Context): File = installedFile(c) ?: file(c)
+
+    fun isReady(c: Context): Boolean = installedFile(c) != null
     fun isDownloading(): Boolean = downloading.get()
     /** True when the model file is there but this phone could not start it. */
     fun isBroken(): Boolean = broken
@@ -165,8 +177,7 @@ object LocalModel {
     fun remove(c: Context) {
         worker.execute {
             closeEngine()
-            file(c).delete()
-            File(file(c).path + ".part").delete()
+            for (f in listOfNotNull(installedFile(c), file(c))) { f.delete(); File(f.path + ".part").delete() }
             broken = false
         }
     }
@@ -181,7 +192,7 @@ object LocalModel {
     private fun createEngine(app: Context): LlmInference {
         try {
             val options = LlmInference.LlmInferenceOptions.builder()
-                .setModelPath(file(app).absolutePath)
+                .setModelPath(modelPath(app).absolutePath)
                 .setMaxTokens(1024)
                 .setPreferredBackend(LlmInference.Backend.CPU)
                 .build()

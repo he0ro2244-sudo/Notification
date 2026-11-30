@@ -38,3 +38,22 @@ change dark theme to ocean	auto.autoNightTheme
 make the temprature fahrenheit	auto.weather.unit
 make notifs tiles rounder	tileRadius
 the notificatin card corners smaller	tileRadius
+stop notifications at night	quietOn
+i want to see my wallpaper behind the widget	widgetAlpha
+stop everything moving	aliveOn
+make the writing thicker	auto.boldMode
+show 24 hours	auto.clockFmt
+put messages from one app together	auto.groupMode
+never show messages with these words	auto.muteWords
+ready made answers	auto.replyTemplates
+make icons look solid	icons3d
+stop accidental calls	dialAsk
+put things anywhere	freeOn
+the temperature is a few degrees off	weatherOffset
+hide old messages	maxAgeHours
+make circles into squares	squareShape
+make the circle shape diamond	auto.shape
+the outline around the inbox	borderPanel
+make the contact bubbles bigger	dialSize
+change the typeface	auto.fontFamily
+move the maps box to the left	pillPos
