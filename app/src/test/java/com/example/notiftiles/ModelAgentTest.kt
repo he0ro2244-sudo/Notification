@@ -70,4 +70,29 @@ class ModelAgentTest {
     @Test fun unmergeIsAnAction() {
         assertTrue(ModelAgent.parse("UNMERGE", resolve)[0] is ModelAgent.Action.Unmerge)
     }
+
+    @Test fun fastDialWordsMeanAllFiveCircles() {
+        for (line in listOf("MERGE dials", "MERGE fast dial", "MERGE Fast Dials horizontal", "MERGE dial")) {
+            val m = ModelAgent.parse(line, resolve)[0] as ModelAgent.Action.Merge
+            assertEquals(listOf("dials"), m.parts)
+        }
+    }
+
+    @Test fun numberedAndPlainPartsAreNormalised() {
+        val m = ModelAgent.parse("MERGE fast dial 3, shortcuts, icons, shortcut 2, pic", resolve)[0] as ModelAgent.Action.Merge
+        assertEquals(listOf("dial3", "shortcuts", "icons", "shortcut2", "pic"), m.parts)
+        assertEquals("dials", ModelAgent.normPart("Fast  dials"))
+        assertEquals("notes", ModelAgent.normPart("notes"))
+    }
+
+    @Test fun queryNeedsARealId() {
+        val q = ModelAgent.parse("QUERY micSize", resolve)[0] as ModelAgent.Action.Query
+        assertEquals("micSize", q.id)
+        assertTrue(ModelAgent.parse("QUERY nothing", resolve).isEmpty())
+    }
+
+    @Test fun moreLinesAreAllowed() {
+        val a = ModelAgent.parse("SET widgetBg red\nSET panelBg blue\nSET micSize 20\nSET widgetBg green\nSET panelBg red", resolve)
+        assertEquals(5, a.size)
+    }
 }

@@ -1967,6 +1967,12 @@ class SettingsActivity : Activity() {
                         else "UNMERGE")
                 }
             }
+            is ModelAgent.Action.Query -> {
+                // a question about a setting: answer with its value now, change nothing
+                val e = HelperSettings.ENTRIES.firstOrNull { it.id == first.id }
+                if (e == null) { noModelAnswer(said); return }
+                Toast.makeText(this, e.label + ": " + HelperControl.currentText(this, e), Toast.LENGTH_LONG).show()
+            }
             is ModelAgent.Action.Do -> {
                 Toast.makeText(this, "I read that as: \"${first.sentence}\"", Toast.LENGTH_SHORT).show()
                 // remembered only when the sentence really changed something (a sentence the rules did not understand teaches nothing)

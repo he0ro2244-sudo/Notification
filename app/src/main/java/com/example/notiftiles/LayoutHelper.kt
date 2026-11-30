@@ -125,7 +125,7 @@ object LayoutHelper {
         val mergeWords = setOf("merge", "merged", "merges", "merging", "combine", "combined", "combines", "combining", "join", "joined", "joins", "joining")
         if (w.none { it in mergeWords }) return null
         val skip = setOf("unmerge", "unmerged", "split", "separate", "separated", "gap", "colour", "color",
-            "size", "text", "pill", "bigger", "smaller", "wider", "taller", "shape", "background", "padding", "room")
+            "size", "text", "pill", "bigger", "smaller", "wider", "taller", "background", "padding", "room")
         if (w.any { it in skip }) return null
         // "horizontally" / "side by side" / "vertically" and a row ("in the top row", "in the inbox row", "in a new row") now come with the
         // icons: "make mic and pencil and notes and pic one merged widget horizontally in the top row"
@@ -182,7 +182,14 @@ object LayoutHelper {
         }
         Regex("shortcut\\s*#?\\s*([1-5])(?![0-9])").findAll(input.lowercase()).forEach { out.add("q" + (it.groupValues[1].toInt() - 1)) }
         Regex("dial\\s*#?\\s*([1-5])(?![0-9])").findAll(input.lowercase()).forEach { out.add("d" + (it.groupValues[1].toInt() - 1)) }
-        if (w.contains("dial") && !Regex("dial\\s*#?\\s*[1-5]").containsMatchIn(input.lowercase())) for (i in 0 until Prefs.DIAL_SLOTS) out.add("d$i")
+        // "shortcuts" with no number = every shortcut that is set; "icons" = mic, pencil, notes, gear
+        if (w.any { it == "shortcuts" || it == "shortcut" } && !Regex("shortcut\\s*#?\\s*[1-5]").containsMatchIn(input.lowercase()) && w.none { it == "pic" || it == "picture" } &&
+            !Regex("dials?\\s+shortcuts?").containsMatchIn(input.lowercase())) {
+            // ("fast dial shortcuts" names the fast-dial circles, not the shortcut row)
+            for (i in 0 until Prefs.QUICK_SLOTS) if (Prefs.quick(c, i) != null) out.add("q$i")
+        }
+        if (w.any { it == "icons" || it == "icon" }) { out.add("w_mic"); out.add("w_edit"); out.add("w_gear"); out.add("w_note") }
+        if ((w.contains("dial") || w.contains("dials")) && !Regex("dial\\s*#?\\s*[1-5]").containsMatchIn(input.lowercase())) for (i in 0 until Prefs.DIAL_SLOTS) out.add("d$i")
         if (w.any { it == "pic" || it == "picture" || it == "pinned" }) {
             for (i in 0 until Prefs.QUICK_SLOTS) if (Prefs.quick(c, i)?.type == "pic") out.add("q$i")
         }

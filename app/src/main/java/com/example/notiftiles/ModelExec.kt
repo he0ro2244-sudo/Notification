@@ -22,8 +22,10 @@ object ModelExec {
             p == "clear" -> extra.add("w_clear")
             p == "where" -> extra.add("w_where")
             p == "dials" -> for (i in 0 until Prefs.DIAL_SLOTS) extra.add("d$i")
-            p.startsWith("shortcut") -> extra.add("q" + (p.removePrefix("shortcut").toInt() - 1))
-            p.startsWith("dial") -> extra.add("d" + (p.removePrefix("dial").toInt() - 1))
+            p == "shortcuts" -> for (i in 0 until Prefs.QUICK_SLOTS) if (Prefs.quick(c, i) != null) extra.add("q$i")
+            p == "icons" -> { extra.add("w_mic"); extra.add("w_edit"); extra.add("w_gear"); extra.add("w_note") }
+            p.startsWith("shortcut") -> p.removePrefix("shortcut").toIntOrNull()?.let { if (it in 1..Prefs.QUICK_SLOTS) extra.add("q" + (it - 1)) }
+            p.startsWith("dial") -> p.removePrefix("dial").toIntOrNull()?.let { if (it in 1..Prefs.DIAL_SLOTS) extra.add("d" + (it - 1)) }
             p == "pic" -> {
                 val before = extra.size
                 for (i in 0 until Prefs.QUICK_SLOTS) if (Prefs.quick(c, i)?.type == "pic") extra.add("q$i")

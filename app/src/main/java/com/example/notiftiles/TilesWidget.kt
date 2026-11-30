@@ -462,6 +462,8 @@ class TilesWidget : AppWidgetProvider() {
                 AppWidgetManager.getInstance(ctx).getAppWidgetOptions(widgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).toFloat()
             } catch (e: Exception) { 0f }
             val scale = Prefs.freeScaleFor(ctx, curW)
+            // A merged shape with no saved place goes under the lowest item: the message tiles then start below it (they used to start under the saved line and sit on top of it)
+            var gridTop = Prefs.freeGridTop(ctx)
             for ((n, key) in Prefs.FREE_KEYS.withIndex()) {
                 val id = FREE_VIEW.getValue(key)
                 val p = pos[key]
@@ -471,10 +473,11 @@ class TilesWidget : AppWidgetProvider() {
                 val y = p?.y ?: if (below != null) below + 44f else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, x, TypedValue.COMPLEX_UNIT_DIP)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, y, TypedValue.COMPLEX_UNIT_DIP)
+                if (key == "merge2" && p == null && extraShapeOn(ctx)) gridTop = maxOf(gridTop, y + 48f)
                 if (key == "maps" && p != null && p.w > 0f) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
             }
             // The content area has an 8dp padding of its own
-            rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_TOP, (Prefs.freeGridTop(ctx) - 8f).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_TOP, (gridTop - 8f).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
         }
 
         /**

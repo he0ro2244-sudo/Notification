@@ -1,16 +1,14 @@
-## 1.1.119
-- **Match the mic:** "make the notes match the mic" copies the mic's size. The mic does not change. Works for any icon named after "match".
-- **Look like an icon:** "make the pic shortcut look like an icon" removes its background shape and its name, and gives it the size of the mic (or "look like the notes" for another icon). One Undo takes it back.
-- **All the icons:** "make all the icons the same size" covers the mic, pencil, notes, gear and every shortcut without naming them. "All the shortcuts" covers only the shortcuts.
-- **One Undo:** a sentence that changes the sizes and then lines up the free layout is one Undo step, not two.
-- **Exact percentages:** "increase the clock by 20 percent" or "make the mic 20% bigger" works from the current size (100 becomes 120). "To 130%" still sets 130, and "by 30" with no percent sign is still 30 steps.
-- **Also merged:** the Inbox title, the count, Clear all, Where to? and the five fast-dial circles can join the merged shape (tick them under Merge into one shape, or say "merge the inbox title", "merge dial 2", "merge where to").
-- **Not merged yet:** Refresh and the message tiles (the app cards).
-- **Merge anything:** the mic, pencil, gear, notes and the five shortcut circles can join the merged shape with the clock, weather and date. Tick them under Merge into one shape, or say "merge the mic and pencil" / "merge shortcut 2". Their taps are the same as before. "Unmerge" takes them all back out.
-- **Merged shape look:** a background shape list and a room slider (0-30 dp) under Merge into one shape in Arrange & resize.
-- **Self-test:** the new sentences are in tests/helper/sentences.tsv and the percentage rules are in ItemCommandTest.
-
 # Release notes
+
+## 1.1.130
+- **One complete helper makeover; the model now does the work.** Settings > Ask the helper > *Keyword rules as a fallback* is **off by default**. The model reads every sentence; a sentence it cannot read is answered "I did not understand" and goes to the missed-sentences list. The old rules still run behind the model as the executor for its `DO` sentences (moving, sizes, layouts, notes); they no longer guess.
+- **Fixed: fast dial would not merge.** The model now understands "fast dial", "the dials", "shortcuts", "icons" (mic, pencil, notes, gear) and numbered ones ("fast dial 3", "shortcut 2") as parts of MERGE. "merge the fast dial shortcuts into one shape" works: the word "shape" no longer cancels a merge sentence in the rules either, and "dials" in the plural is read.
+- **Fixed: the merged shape sat on top of the messages (free layout).** A merged shape with no saved place now pushes the message tiles down below it instead of landing on them.
+- **New: ask a question.** "how big is my text" answers with the setting's value (QUERY). Nothing changes.
+- **Bigger answers.** The model reads sentences up to 300 characters and may answer with up to 6 lines.
+- Cleaned the repo: the old copy of the whole project in the NotifTiles/ folder (v1.1.95) is removed, and the 1.1.119 notes are back in order.
+- Not tested on a phone yet. Tests: ModelAgentTest (fast dial words, normalised parts, QUERY, more lines).
+
 
 ## 1.1.128
 - **The model decides first, for merging too.** New typed actions the model can answer with: `MERGE parts direction row` and `UNMERGE`. The model turns your words (\"pic\", \"notes\", \"the microphone\") into exact part names; the app only checks the names exist and does it (new file ModelExec.kt, no word lists). Undo works as before.
@@ -62,6 +60,18 @@
 - **The model reads first.** With the model installed and "Model reads every sentence first" on, your sentence is rewritten by the model into the helper's words and then the rules run it. Turn it off in the same place if a sentence gets worse. Nothing is changed without the rules.
 - **The helper knows more words for merging.** "merged", "merging", "combine" and "join" now work like "merge", and the model knows the pencil, shortcuts, pic and fast dial.
 - Not done: the rules are still the action layer. Removing them completely needs a test on the phone first.
+
+## 1.1.119
+- **Match the mic:** "make the notes match the mic" copies the mic's size. The mic does not change. Works for any icon named after "match".
+- **Look like an icon:** "make the pic shortcut look like an icon" removes its background shape and its name, and gives it the size of the mic (or "look like the notes" for another icon). One Undo takes it back.
+- **All the icons:** "make all the icons the same size" covers the mic, pencil, notes, gear and every shortcut without naming them. "All the shortcuts" covers only the shortcuts.
+- **One Undo:** a sentence that changes the sizes and then lines up the free layout is one Undo step, not two.
+- **Exact percentages:** "increase the clock by 20 percent" or "make the mic 20% bigger" works from the current size (100 becomes 120). "To 130%" still sets 130, and "by 30" with no percent sign is still 30 steps.
+- **Also merged:** the Inbox title, the count, Clear all, Where to? and the five fast-dial circles can join the merged shape (tick them under Merge into one shape, or say "merge the inbox title", "merge dial 2", "merge where to").
+- **Not merged yet:** Refresh and the message tiles (the app cards).
+- **Merge anything:** the mic, pencil, gear, notes and the five shortcut circles can join the merged shape with the clock, weather and date. Tick them under Merge into one shape, or say "merge the mic and pencil" / "merge shortcut 2". Their taps are the same as before. "Unmerge" takes them all back out.
+- **Merged shape look:** a background shape list and a room slider (0-30 dp) under Merge into one shape in Arrange & resize.
+- **Self-test:** the new sentences are in tests/helper/sentences.tsv and the percentage rules are in ItemCommandTest.
 
 ## 1.1.118
 - **"Make ... the same size" now also fixes the row (free layout).** After the sizes are set, the helper separates items that now overlap or no longer fit (Auto-fix), puts the items of those rows on one line, and spaces them evenly. Only the rows that hold the resized icons are touched; other rows stay where you put them. Say "undo" to take back the sizes; the Undo button inside Move takes back the layout change.
