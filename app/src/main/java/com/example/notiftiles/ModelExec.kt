@@ -1,6 +1,7 @@
 package com.example.notiftiles
 
 import android.content.Context
+import android.content.Intent
 
 /**
  * Carries out the actions the model chose (see ModelAgent), and holds the pure planning seam used by both the app and
@@ -31,7 +32,12 @@ object ModelExec {
         val free: Map<String, Point> = emptyMap(),
         val quick: Map<Int, QuickState> = emptyMap(),
         val notes: List<String> = emptyList(),
-        val values: Map<String, Int> = emptyMap()
+        val values: Map<String, Int> = emptyMap(),
+        /** My pages as saved in pg_custom. Empty means the page is not there yet. */
+        val pages: List<CPage> = emptyList(),
+        /** Lowercase launcher label to package, from the same query as the Settings page editor. */
+        val launcherApps: Map<String, String> = emptyMap(),
+        val scrollMode: Int = 0
     )
 
     /** One real SharedPreferences write in a preview. [key] is exactly the key Prefs uses; [value] is its saved text form. */
@@ -42,6 +48,8 @@ object ModelExec {
         object None : Ui()
         data class OpenSlot(val slot: String) : Ui()
         data class Search(val text: String) : Ui()
+        /** Open the existing My pages editor and the shortcut picker for one named page. */
+        data class OpenPages(val page: String) : Ui()
         object ClearMessage : Ui()
     }
 
@@ -156,6 +164,10 @@ object ModelExec {
         }()
         is ModelAgent.Action.Anim -> ANIM_STYLES[a.part]?.contains(a.style) == true
         is ModelAgent.Action.PickPhoto -> a.target in PHOTO_TARGETS
+        // Format-only here: ModelAgent.parse calls valid with no state. Existence is checked in plan().
+        is ModelAgent.Action.PageShortcut -> a.page.isNotBlank() && a.page.length <= 30 && !blocked(a.page) &&
+            a.app.isNotBlank() && a.app.length <= 150 && !blocked(a.app)
+        is ModelAgent.Action.OpenPage -> a.page.isNotBlank() && a.page.length <= 30 && !blocked(a.page)
         else -> false
     }
 
@@ -257,7 +269,8 @@ object ModelExec {
     private fun esc(s: String): String = buildString {
         for (ch in s) when (ch) {
             '\\' -> append("\\\\"); '"' -> append("\\\""); '\n' -> append("\\n"); '\r' -> append("\\r"); '\t' -> append("\\t")
-            else -> append(ch)
+            '\b' -> append("\\b"); '\u000C' -> append("\\f")
+            else -> if (ch.code < 0x20) append("\\u").append(ch.code.toString(16).padStart(4, '0')) else append(ch)
         }
     }
 
@@ -275,6 +288,101 @@ object ModelExec {
 
     private fun notesJson(notes: List<String>): String =
         notes.joinToString(prefix = "[", postfix = "]") { "{\"id\":\"new\",\"text\":\"${esc(it)}\"}" }
+
+    private fun List<String>.jsonArray(): String = joinToString(prefix = "[", postfix = "]") { "\"${esc(it)}\"" }
+
+    /** The exact n/a/s JSON shape Prefs.customPages writes for pg_custom. Pure Kotlin, so tests can read it. */
+    fun pagesJson(pages: List<CPage>): String = pages.joinToString(prefix = "[", postfix = "]") { p ->
+        "{\"n\":\"${esc(p.name)}\",\"a\":${p.apps.jsonArray()},\"s\":${p.shortcuts.jsonArray()}}"
+    }
+
+    /** Reads only that shape back, without Android's org.json (which is a stub in unit tests). */
+    fun parsePages(value: String): List<CPage> {
+        val s = value.trim()
+        if (s.length < 2 || s[0] != '[' || s[s.lastIndex] != ']') return emptyList()
+        var i = 1
+        fun ws() { while (i < s.length && s[i].isWhitespace()) i++ }
+        fun str(): String? {
+            ws()
+            if (i >= s.length || s[i] != '"') return null
+            i++
+            val b = StringBuilder()
+            while (i < s.length) {
+                val c = s[i++]
+                if (c == '"') return b.toString()
+                if (c != '\\') { b.append(c); continue }
+                if (i >= s.length) return null
+                when (val e = s[i++]) {
+                    '"', '\\', '/' -> b.append(e)
+                    'n' -> b.append('\n')
+                    'r' -> b.append('\r')
+                    't' -> b.append('\t')
+                    'b' -> b.append('\b')
+                    'f' -> b.append('\u000C')
+                    'u' -> {
+                        if (i + 4 > s.length) return null
+                        val code = s.substring(i, i + 4).toIntOrNull(16) ?: return null
+                        b.append(code.toChar()); i += 4
+                    }
+                    else -> return null
+                }
+            }
+            return null
+        }
+        fun strings(): List<String>? {
+            ws()
+            if (i >= s.length || s[i] != '[') return null
+            i++
+            val list = ArrayList<String>()
+            while (i < s.length) {
+                ws()
+                if (s[i] == ']') { i++; return list }
+                if (s[i] == ',') { i++; continue }
+                list.add(str() ?: return null)
+            }
+            return null
+        }
+        val out = ArrayList<CPage>()
+        while (i < s.lastIndex) {
+            ws()
+            if (i >= s.lastIndex) break
+            if (s[i] == ',') { i++; continue }
+            if (s[i++] != '{') return emptyList()
+            var name: String? = null
+            var apps = emptyList<String>()
+            var shortcuts = emptyList<String>()
+            while (i < s.length) {
+                ws()
+                if (s[i] == '}') { i++; break }
+                if (s[i] == ',') { i++; continue }
+                val key = str() ?: return emptyList()
+                ws()
+                if (i >= s.length || s[i] != ':') return emptyList()
+                i++
+                when (key) {
+                    "n" -> name = str() ?: return emptyList()
+                    "a" -> apps = strings() ?: return emptyList()
+                    "s" -> shortcuts = strings() ?: return emptyList()
+                    else -> return emptyList()
+                }
+            }
+            out.add(CPage(name ?: "Page", apps, shortcuts))
+        }
+        return out
+    }
+
+    private fun onePage(state: State, name: String): CPage? {
+        val matches = state.pages.filter { it.name.equals(name.trim(), ignoreCase = true) }
+        return if (matches.size == 1) matches[0] else null
+    }
+
+    private fun appPackage(state: State, app: String): String? {
+        val q = app.trim().lowercase()
+        if (q.isEmpty() || q == "com.example.notiftiles") return null
+        if (state.launcherApps.values.any { it.equals(q, ignoreCase = true) }) return q
+        state.launcherApps[q]?.let { return it }
+        return state.launcherApps.entries.firstOrNull { it.key.contains(q) }?.value
+    }
 
     /**
      * The pure plan for one checked action. Returns null (nothing planned, nothing written) when a field does not name
@@ -371,7 +479,7 @@ object ModelExec {
                 val i = a.slot - 1
                 when (a.target) {
                     "pic" -> Plan("SHORTCUT ${a.slot} pic", listOf(Write("quick_on", "true", "Shortcuts row")),
-                        "Choose the picture for shortcut ${a.slot}.", Ui.OpenSlot("quick:$i"), "Shortcut picture")
+                        "Choose the picture for shortcut ${a.slot}.", Ui.OpenSlot("shortcutpic:$i"), "Shortcut picture")
                     "emoji" -> {
                         val e = firstEmoji(a.value) ?: return null
                         Plan("SHORTCUT ${a.slot} emoji $e", listOf(
@@ -412,6 +520,27 @@ object ModelExec {
             }
             is ModelAgent.Action.PickPhoto -> Plan("PICK_PHOTO ${a.target}", emptyList(),
                 "Choose the picture now.", Ui.OpenSlot("pic:${a.target}"), "Choose picture")
+            is ModelAgent.Action.PageShortcut -> {
+                val page = onePage(state, a.page) ?: return null
+                val pkg = appPackage(state, a.app) ?: return null
+                val sig = "PAGE_SHORTCUT ${page.name} $pkg"
+                if (pkg in page.shortcuts) Plan(sig, emptyList(),
+                    "${a.app} is already a shortcut on \"${page.name}\".", Ui.ClearMessage, "Add shortcut to page")
+                else {
+                    val updated = state.pages.map { p ->
+                        if (p.name == page.name) p.copy(shortcuts = p.shortcuts + pkg) else p
+                    }
+                    Plan(sig, listOf(Write("pg_custom", pagesJson(updated), "My pages")),
+                        "${a.app} is now a shortcut on \"${page.name}\".", Ui.ClearMessage, "Add shortcut to page")
+                }
+            }
+            is ModelAgent.Action.OpenPage -> {
+                val page = onePage(state, a.page)
+                if (state.scrollMode != 2 || page == null) Plan("OPEN_PAGE ${a.page}", emptyList(),
+                    "Turn on My pages and add \"${a.page}\" first.", Ui.Search("My pages"), "Open page")
+                else Plan("OPEN_PAGE ${page.name}", emptyList(), "Choose the shortcut for \"${page.name}\".",
+                    Ui.OpenPages(page.name), "Open page")
+            }
         }
     }
 
@@ -429,7 +558,17 @@ object ModelExec {
         }
         val values = HashMap<String, Int>()
         for (e in HelperSettings.ENTRIES) if (e.kind == HelperSettings.INT) values[e.id] = HelperSettings.getInt(c, e.id)
-        return State(Prefs.freeOn(c), rows, free, quick, Prefs.notes(c).map { it.text }, values)
+        val launcher = LinkedHashMap<String, String>()
+        val apps = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        for (ri in c.packageManager.queryIntentActivities(apps, 0)) {
+            val pkg = ri.activityInfo.packageName
+            if (pkg != c.packageName && !launcher.values.contains(pkg)) launcher[Feed.label(c, pkg).lowercase()] = pkg
+        }
+        return State(
+            freeOn = Prefs.freeOn(c), rows = rows, free = free, quick = quick,
+            notes = Prefs.notes(c).map { it.text }, values = values,
+            pages = Prefs.customPages(c), launcherApps = launcher, scrollMode = Prefs.scrollMode(c)
+        )
     }
 
     /** Writes one planned value through Prefs. The switch is exact: an unknown key is never written. */
@@ -449,6 +588,8 @@ object ModelExec {
             w.key == "lay_merge2_row" -> Prefs.setMerge2Row(c, w.value)
             w.key == "lay_merge_gap" -> Prefs.setMergeGap(c, w.value.toIntOrNull() ?: 0)
             w.key == "free_on" -> Prefs.setFreeOn(c, w.value.toBoolean())
+            w.key == "quick_on" -> Prefs.setQuickOn(c, w.value.toBoolean())
+            w.key == "pg_custom" -> Prefs.setCustomPages(c, parsePages(w.value))
             w.key.startsWith("anim_") -> Prefs.setAnimStyle(c, w.key.removePrefix("anim_"), w.value)
             w.key == "look_auto" -> Prefs.setAutoTheme(c, w.value.toBoolean())
             w.key == "look_auto_day" -> Prefs.setAutoDayTheme(c, w.value.toIntOrNull() ?: 6)
@@ -493,7 +634,8 @@ object ModelExec {
             '٥' to '5', '٦' to '6', '٧' to '7', '٨' to '8', '٩' to '9')
         var s = raw.lowercase().map { digits[it] ?: it }.joinToString("")
         // Longest first: "للاختصار" must become one word before the shorter aliases are tried.
-        for ((from, to) in listOf("للاختصار" to "shortcut", "الاختصار" to "shortcut", "اختصار" to "shortcut",
+        // "للاختصار" already carries the preposition: keep it so "picture for shortcut 2" matches the English rule.
+        for ((from, to) in listOf("للاختصار" to "for shortcut", "الاختصار" to "shortcut", "اختصار" to "shortcut",
             "استخدم" to "use", "الصورة" to "pic", "صورة" to "pic", "الرمز" to "emoji", "رمز" to "emoji",
             "الاسم" to "name", "اسم" to "name", "اجعل" to "make", "ضع" to "set", "غير" to "change")) {
             s = s.replace(from, to)
@@ -534,6 +676,25 @@ object ModelExec {
                 return ModelAgent.Action.Merge(parts.toList(), if (horiz) true else if (vert) false else null, row)
             }
         }
+        // A picture in a numbered shortcut circle is a per-slot pinned picture, not a background picture.
+        // It needs the word "in/for/on shortcut N", so "change the widget picture" stays a background request.
+        if (!t.contains("background")) {
+            Regex("(?:(?:change|replace|use|set|pick|choose)\\s+)?(?:the\\s+)?(?:picture|photo|image|pic)\\s+(?:in|for|on|of)\\s+(?:the\\s+)?(?:shortcut|circle)\\s*#?([1-5])\\b").find(t)?.let {
+                return ModelAgent.Action.Shortcut(it.groupValues[1].toInt(), "pic", "")
+            }
+        }
+        // Voice for My pages. Claim it before HelperActions reads the words as an app named "shortcut WhatsApp".
+        Regex("(?:add|put)\\s+(?:a\\s+)?shortcut\\s+(.+?)\\s+(?:to|on)\\s+(?:the\\s+)?page\\s+(.+)", RegexOption.IGNORE_CASE)
+            .find(raw)?.let { m ->
+                val what = m.groupValues[1].trim().trim('"', '\'')
+                val page = m.groupValues[2].trim().trimEnd('.', '!')
+                if (what.isNotEmpty() && page.isNotEmpty()) {
+                    // A numbered or circle shortcut cannot be saved as a page tile without changing quick_i;
+                    // open the existing picker instead, where the person chooses the app.
+                    return if (Regex("\\b(?:circle\\s+shortcut|shortcut\\s*[1-5])\\b", RegexOption.IGNORE_CASE).containsMatchIn(raw))
+                        ModelAgent.Action.OpenPage(page) else ModelAgent.Action.PageShortcut(page, what)
+                }
+            }
         // The Where to? icon has its own picker; keep it out of the background-picture rules below.
         if (words.any { it in setOf("where", "pin") } && words.any { it in setOf("picture", "photo", "image", "icon") }) {
             return ModelAgent.Action.PickPhoto("pin")

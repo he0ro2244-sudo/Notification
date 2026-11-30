@@ -39,6 +39,7 @@ class SettingsActivity : Activity() {
     private var helperBefore: String = ""
     private val REQ_VOICE = 4711
     private val REQ_PIN_PIC = 4712
+    private val REQ_QUICK_PIC = 4713
     private lateinit var live: LivePreview
     private var scrimView: View? = null
     private var sheetView: View? = null
@@ -1986,6 +1987,12 @@ class SettingsActivity : Activity() {
             is ModelExec.Ui.OpenSlot -> when {
                 ui.slot == "pic:pin" -> pickPinPicture()
                 ui.slot.startsWith("pic:") -> pickImage(ui.slot.removePrefix("pic:"))
+                ui.slot.startsWith("shortcutpic:") -> {
+                    val n = ui.slot.removePrefix("shortcutpic:").toIntOrNull() ?: 0
+                    // Start for result so ChangeTracker stays on while QuickActivity saves the picture.
+                    startActivityForResult(Intent(this, QuickActivity::class.java)
+                        .putExtra("slot", n).putExtra("pick_pic", true), REQ_QUICK_PIC)
+                }
                 ui.slot.startsWith("quick:") -> {
                     val n = ui.slot.removePrefix("quick:").toIntOrNull() ?: 0
                     startActivity(Intent(this, QuickActivity::class.java).putExtra("slot", n).putExtra("pick", true))
@@ -1993,6 +2000,15 @@ class SettingsActivity : Activity() {
                 else -> EmojiPicker.SLOTS.firstOrNull { it.key == ui.slot }?.let { slot ->
                     EmojiPicker.pick(this, slot) { applyLook(); rebuild() }
                 }
+            }
+            is ModelExec.Ui.OpenPages -> {
+                if ("Pages, shortcuts & grouping" !in openSections) {
+                    openSections.add("Pages, shortcuts & grouping")
+                    rebuild()
+                }
+                revealRow("My pages")
+                val i = Prefs.customPages(this).indexOfFirst { it.name.equals(ui.page, ignoreCase = true) }
+                if (i >= 0) pickPageShortcuts(i)
             }
             is ModelExec.Ui.Search -> {
                 searchBox.setText(ui.text)
@@ -2054,7 +2070,9 @@ class SettingsActivity : Activity() {
      */
     private fun runAgent(said: String) {
         Toast.makeText(this, "Thinking...", Toast.LENGTH_SHORT).show()
-        val menu = HelperControl.candidates(said).map { ModelAgent.Line(it.id, it.label, HelperControl.kindNote(it) + ", " + HelperControl.currentText(this, it)) }
+        val menu = ArrayList(HelperControl.candidates(said).map { ModelAgent.Line(it.id, it.label, HelperControl.kindNote(it) + ", " + HelperControl.currentText(this, it)) })
+        // Real page names help the model copy them exactly for PAGE_SHORTCUT / OPEN_PAGE; they are not fake setting ids.
+        for (p in Prefs.customPages(this).take(3)) menu.add(ModelAgent.Line("page:${p.name}", "My page ${p.name}", "existing page for shortcuts"))
         val prompt = ModelAgent.build(said, menu, ModelLearn.similar(this, said, 3))
         LocalModel.complete(this, prompt) { raw ->
             if (isFinishing || isDestroyed) return@complete
@@ -2078,7 +2096,7 @@ class SettingsActivity : Activity() {
             is ModelAgent.Action.Merge, is ModelAgent.Action.Unmerge, is ModelAgent.Action.Move,
             is ModelAgent.Action.Layout, is ModelAgent.Action.Shortcut, is ModelAgent.Action.Size,
             is ModelAgent.Action.AddNote, is ModelAgent.Action.Theme, is ModelAgent.Action.Anim,
-            is ModelAgent.Action.PickPhoto -> {
+            is ModelAgent.Action.PickPhoto, is ModelAgent.Action.PageShortcut, is ModelAgent.Action.OpenPage -> {
                 // One checked plan, one undo step, through Prefs only. A bad answer changes nothing.
                 if (!applyTyped(said, first)) noModelAnswer(said)
             }
@@ -2152,6 +2170,14 @@ class SettingsActivity : Activity() {
             val typed = ModelExec.decideAction(raw, state)
             val checked = ModelExec.decide(raw, state) // the same pure plan the JUnit harness checks
             if (checked != null && typed is ModelAgent.Action.Merge && typed.parts.contains("pic") && applyTyped(raw, typed)) return
+        }
+        // Pinned-circle pictures and My pages sentences must be claimed before the generic picture/app rules.
+        // The pure seam returns null unless both the part and the value are real, so a vague sentence keeps its old rule.
+        val earlyState = ModelExec.snapshot(this)
+        when (val early = ModelExec.decideAction(raw, earlyState)) {
+            is ModelAgent.Action.Shortcut -> if (early.target == "pic" && applyTyped(raw, early)) return
+            is ModelAgent.Action.PageShortcut, is ModelAgent.Action.OpenPage -> if (applyTyped(raw, early)) return
+            else -> Unit
         }
         // "make mic and pencil and notes and pic one merged widget horizontally": merging is checked before everything else,
         // so the word "pic" or "widget" is not taken for a background picture
@@ -2554,6 +2580,8 @@ class SettingsActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        // QuickActivity saved the pinned picture itself; this code exists only to keep the tracker on while it was open.
+        if (requestCode == REQ_QUICK_PIC) { applyLook(); rebuild(); return }
         if (requestCode == REQ_VOICE && resultCode == RESULT_OK) {
             val heard = data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
             if (heard != null) {

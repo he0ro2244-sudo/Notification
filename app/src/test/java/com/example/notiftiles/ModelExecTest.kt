@@ -158,7 +158,9 @@ class ModelExecTest {
 
     @Test fun uiActionsAskForThePickerOrClearTheSentence() {
         val pic = ModelExec.plan(ModelAgent.Action.Shortcut(2, "pic", ""))!!
-        assertEquals(ModelExec.Ui.OpenSlot("quick:1"), pic.ui)
+        assertEquals(ModelExec.Ui.OpenSlot("shortcutpic:1"), pic.ui)
+        assertEquals("quick_on", pic.writes.first().key)
+        assertEquals("true", pic.writes.first().value)
         val emoji = ModelExec.plan(ModelAgent.Action.Shortcut(2, "emoji", "🌙"))!!
         assertEquals(ModelExec.Ui.ClearMessage, emoji.ui)
         val notes = ModelExec.plan(ModelAgent.Action.AddNote("buy milk"))!!
@@ -186,5 +188,63 @@ class ModelExecTest {
         assertEquals("ANIM gear off", ModelExec.decide("turn off the gear animation")?.signature)
         assertEquals("PICK_PHOTO pin", ModelExec.decide("change the Where to? picture")?.signature)
         assertNull(ModelExec.decide("make the mic spin"))
+    }
+
+    @Test fun pinnedCirclePicturesClaimTheSlotBeforeBackgroundPictures() {
+        assertEquals("SHORTCUT 2 pic", ModelExec.decide("change the picture in shortcut 2")?.signature)
+        assertEquals("SHORTCUT 4 pic", ModelExec.decide("replace the photo on shortcut 4")?.signature)
+        assertEquals("SHORTCUT 2 pic", ModelExec.decide("الصورة للاختصار ٢")?.signature)
+        assertNull(ModelExec.decide("change the background picture in shortcut 2"))
+        assertNull(ModelExec.decide("PICK_PHOTO shortcut2"))
+    }
+
+    @Test fun pageShortcutsChangeOnlyOnePageAndKeepTheSavedShape() {
+        val state = ModelExec.State(
+            pages = listOf(
+                CPage("Work", listOf("com.google.android.gm"), listOf("com.instagram.android")),
+                CPage("Home", emptyList(), emptyList())
+            ),
+            launcherApps = mapOf("whatsapp" to "com.whatsapp", "gmail" to "com.google.android.gm"),
+            scrollMode = 2
+        )
+        val plan = ModelExec.decide("add shortcut WhatsApp to page Work", state)!!
+        assertEquals("PAGE_SHORTCUT Work com.whatsapp", plan.signature)
+        assertEquals(1, plan.writes.size)
+        assertEquals("pg_custom", plan.writes.first().key)
+        val pages = ModelExec.parsePages(plan.writes.first().value)
+        assertEquals(2, pages.size)
+        assertEquals("Work", pages[0].name)
+        assertEquals(listOf("com.google.android.gm"), pages[0].apps)
+        assertEquals(listOf("com.instagram.android", "com.whatsapp"), pages[0].shortcuts)
+        assertEquals("Home", pages[1].name)
+        assertTrue(pages[1].shortcuts.isEmpty())
+        assertEquals(plan.writes.first().key, "pg_custom")
+        assertEquals("work", (one("PAGE_SHORTCUT work|WhatsApp") as ModelAgent.Action.PageShortcut).page)
+
+        val twice = state.copy(pages = pages)
+        val noChange = ModelExec.plan(ModelAgent.Action.PageShortcut("Work", "WhatsApp"), twice)!!
+        assertTrue(noChange.writes.isEmpty())
+        assertTrue(noChange.message.contains("already"))
+
+        assertNull(ModelExec.plan(ModelAgent.Action.PageShortcut("Nowhere", "WhatsApp"), state))
+        assertNull(ModelExec.plan(ModelAgent.Action.PageShortcut("Work", "Netflix"), state))
+        assertNull(ModelExec.plan(ModelAgent.Action.PageShortcut("Work", "delete WhatsApp"), state))
+        assertNull(ModelExec.decide("add Gmail to page Work", state)) // the old messages-on-a-page rule is untouched
+    }
+
+    @Test fun openPageOpensTheExistingPickerWithoutWritingAnything() {
+        val state = ModelExec.State(
+            pages = listOf(CPage("Work", emptyList(), emptyList())), scrollMode = 2
+        )
+        val plan = ModelExec.decide("put shortcut 1 on page Work", state)!!
+        assertEquals("OPEN_PAGE Work", plan.signature)
+        assertTrue(plan.writes.isEmpty())
+        assertEquals(ModelExec.Ui.OpenPages("Work"), plan.ui)
+        val off = ModelExec.plan(ModelAgent.Action.OpenPage("Work"), state.copy(scrollMode = 0))!!
+        assertTrue(off.writes.isEmpty())
+        assertEquals(ModelExec.Ui.Search("My pages"), off.ui)
+        val missing = ModelExec.plan(ModelAgent.Action.OpenPage("Nowhere"), state)!!
+        assertTrue(missing.writes.isEmpty())
+        assertEquals(ModelExec.Ui.Search("My pages"), missing.ui)
     }
 }

@@ -38,6 +38,10 @@ object ModelAgent {
         data class Anim(val part: String, val style: String) : Action()
         /** Open the gallery for a real picture target: widget/dial/panel background, or the Where to? pin. */
         data class PickPhoto(val target: String) : Action()
+        /** Add one installed launcher app as a shortcut tile on an existing My pages page. */
+        data class PageShortcut(val page: String, val app: String) : Action()
+        /** Open the existing page's shortcut picker. Used for circle shortcuts, which keep their own saved type. */
+        data class OpenPage(val page: String) : Action()
     }
 
     /** The only part names a MERGE line may use. The model turns the person's words ("pic", "notes", "the microphone") into these. */
@@ -63,6 +67,9 @@ object ModelAgent {
         "ANIM part style: set one panel part's animation (part is open, close, note, clear, gear, refresh, mic, edit, " +
         "title, badge, row, press or list; style is off or one of that part's real styles such as spin, fade, bounce). " +
         "PICK_PHOTO target: open the gallery for widget, dial, panel or pin (the Where to? icon). " +
+        "A picture in shortcut 1-5 is SHORTCUT slot pic: that opens the slot's own picker, never a background picture. " +
+        "PAGE_SHORTCUT page|app: add one installed app as a shortcut tile on a listed My pages page. " +
+        "OPEN_PAGE page: open that page's shortcut picker (for a circle shortcut; never change the circle itself). " +
         "DO sentence: only a short safe rewrite the rules already know, such as 'make the text bigger'. " +
         "NONE: the request is not about the widget. Copy ids, parts and choices exactly. " +
         "Parts: clock, weather, date, merged, mic, pencil, notes, gear, title, count, clear, where, pic, dials, shortcut 1 to 5, dial 1 to 5. " +
@@ -90,6 +97,9 @@ object ModelAgent {
         "make the mic pulse" to "ANIM mic pulse",
         "turn off the gear animation" to "ANIM gear off",
         "change the Where to? picture" to "PICK_PHOTO pin",
+        "change the picture in shortcut 2" to "SHORTCUT 2 pic",
+        "add shortcut WhatsApp to page Work" to "PAGE_SHORTCUT Work|WhatsApp",
+        "put shortcut 1 on page Work" to "OPEN_PAGE Work",
         "the words are too small" to "DO make the text bigger",
         "what is the capital of France" to "NONE"
     )
@@ -129,7 +139,7 @@ object ModelAgent {
         val text = raw?.substringBefore("<|im_end|>") ?: return emptyList()
         if (blocked(text)) return emptyList()
         val out = ArrayList<Action>()
-        val head = Regex("^(SET|ASK|DO|MERGE|UNMERGE|MOVE|LAYOUT|SHORTCUT|SIZE|ADD_NOTE|THEME|ANIM|PICK_PHOTO|NONE)\\b[:\\s]*(.*)$", RegexOption.IGNORE_CASE)
+        val head = Regex("^(SET|ASK|DO|MERGE|UNMERGE|MOVE|LAYOUT|SHORTCUT|SIZE|ADD_NOTE|THEME|ANIM|PICK_PHOTO|PAGE_SHORTCUT|OPEN_PAGE|NONE)\\b[:\\s]*(.*)$", RegexOption.IGNORE_CASE)
         for (line0 in text.lines()) {
             val line = line0.trim().trimStart('-', '*', '•', ' ').trim('`', '"', '\'', ' ')
             if (line.isEmpty()) continue
@@ -186,6 +196,12 @@ object ModelAgent {
                     val target = rest.trim().lowercase()
                     if (target.isEmpty()) null else Action.PickPhoto(target)
                 }
+                "PAGE_SHORTCUT" -> {
+                    val bits = rest.split('|', limit = 2)
+                    if (bits.size == 2 && bits[0].isNotBlank() && bits[1].isNotBlank())
+                        Action.PageShortcut(bits[0].trim(), bits[1].trim()) else null
+                }
+                "OPEN_PAGE" -> if (rest.isNotBlank()) Action.OpenPage(rest.trim()) else null
                 "DO" -> if (rest.length in 2..120 && rest.any { it.isLetter() }) Action.Do(rest) else null
                 "SET" -> {
                     val id = resolve(rest.substringBefore(' ').trim('`', ',', ':', '=', '"')) ?: continue

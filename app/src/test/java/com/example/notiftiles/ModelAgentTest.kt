@@ -82,4 +82,17 @@ class ModelAgentTest {
         assertTrue(ModelAgent.parse("PICK_PHOTO unicorn", resolve).isEmpty())
         assertTrue(ModelAgent.parse("ANIM mic delete", resolve).isEmpty())
     }
+
+    @Test fun pageActionsAreParsedAndChecked() {
+        val add = ModelAgent.parse("PAGE_SHORTCUT Work|WhatsApp", resolve)[0] as ModelAgent.Action.PageShortcut
+        assertEquals("Work", add.page)
+        assertEquals("WhatsApp", add.app)
+        assertTrue(ModelAgent.parse("OPEN_PAGE Work", resolve)[0] is ModelAgent.Action.OpenPage)
+        assertTrue(ModelAgent.parse("SHORTCUT 2 pic", resolve)[0] is ModelAgent.Action.Shortcut)
+        assertTrue(ModelAgent.parse("PAGE_SHORTCUT |WhatsApp", resolve).isEmpty())
+        assertTrue(ModelAgent.parse("PAGE_SHORTCUT Work|", resolve).isEmpty())
+        assertTrue(ModelAgent.parse("PAGE_SHORTCUT Work|delete WhatsApp", resolve).isEmpty())
+        assertTrue(ModelAgent.parse("OPEN_PAGE reset", resolve).isEmpty())
+        assertTrue(ModelAgent.parse("PICK_PHOTO shortcut2", resolve).isEmpty())
+    }
 }

@@ -19,6 +19,13 @@ class HelperSentenceTest {
         if (fromParent.isFile) fromParent else File("tests/helper/sentences.tsv")
     }
 
+    /** A small, fixed phone state so page and shortcut rows are checked without Android or a launcher query. */
+    private val deviceState = ModelExec.State(
+        pages = listOf(CPage("Work", listOf("com.google.android.gm"), emptyList())),
+        launcherApps = mapOf("whatsapp" to "com.whatsapp"),
+        scrollMode = 2
+    )
+
     private fun rows(): List<Row> {
         assertTrue("Missing helper checklist: ${checklist.absolutePath}", checklist.isFile)
         return checklist.readLines().mapIndexed { i, line ->
@@ -42,14 +49,14 @@ class HelperSentenceTest {
         rows().filter { it.expected.startsWith("PLAN:") }.forEach { row ->
             val expected = row.expected.removePrefix("PLAN:").substringBefore("(").trim()
             assertEquals("Line ${row.line}: ${row.sentence}", expected,
-                ModelExec.decide(row.sentence)?.signature)
+                ModelExec.decide(row.sentence, deviceState)?.signature)
         }
     }
 
     @Test fun prefixRowsMatchTheRealPreferenceKey() {
         rows().filter { it.expected.startsWith("PLAN_PREFIX:") }.forEach { row ->
             val expected = row.expected.removePrefix("PLAN_PREFIX:").substringBefore("(").trim()
-            val signature = ModelExec.decide(row.sentence)?.signature
+            val signature = ModelExec.decide(row.sentence, deviceState)?.signature
             assertNotNull("Line ${row.line}: ${row.sentence}", signature)
             assertTrue("Line ${row.line}: $signature", signature!!.startsWith(expected))
         }
@@ -57,7 +64,7 @@ class HelperSentenceTest {
 
     @Test fun rejectRowsAreNotClaimedByThePureSeam() {
         rows().filter { it.expected.startsWith("REJECT") }.forEach { row ->
-            assertNull("Line ${row.line}: ${row.sentence}", ModelExec.decide(row.sentence))
+            assertNull("Line ${row.line}: ${row.sentence}", ModelExec.decide(row.sentence, deviceState))
         }
     }
 

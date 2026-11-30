@@ -51,6 +51,11 @@ undo	Undo the last change
 add fast dial Mom 0501234567	A fast dial named Mom is added
 add shortcut WhatsApp	WhatsApp shortcut is added
 tidy the spaces between rows	Rows are tidied
+align items in each row	Opens Move and aligns items in their rows only (tidy mode 0)
+align and space items evenly	Opens Move with equal spaces (tidy mode 1)
+pack items closer	Opens Move with packed rows (tidy mode 2)
+use the Auto theme now	Applies the built-in Auto theme now; "auto theme on" still means day/night
+back to the old rows layout	Asks to confirm reset free layout; does nothing yet
 help	Opens the full list in a dialog
 what can you do	Opens the full list in a dialog
 xyzzy plugh	Not understood: shows the closest names, a tip to teach, and logs the sentence
@@ -126,3 +131,14 @@ ANIM mic flying	REJECT (unknown style for a real part)
 make the mic spin	REJECT (spin is not a mic style)
 PICK_PHOTO unicorn	REJECT (unknown picture target)
 delete the mic animation	REJECT (destructive word blocks the whole answer)
+change the picture in shortcut 2	PLAN: SHORTCUT 2 pic (opens that circle's own gallery)
+add shortcut WhatsApp to page Work	PLAN: PAGE_SHORTCUT Work com.whatsapp (one page's shortcuts only)
+put shortcut 1 on page Work	PLAN: OPEN_PAGE Work (opens the picker; the circle itself is unchanged)
+change the background picture in shortcut 2	REJECT (a picture in a circle is not a background picture)
+add shortcut Netflix to page Work	REJECT (only an installed launcher app can be added)
+add shortcut WhatsApp to page Nowhere	REJECT (the page must already exist)
+PAGE_SHORTCUT Work|delete WhatsApp	REJECT (destructive word blocks the whole answer)
+PICK_PHOTO shortcut2	REJECT (shortcut pictures are not background pictures)
+align items in each row	REJECT (the Pencil rule opens Move; the typed seam stays quiet)
+use the Auto theme now	REJECT (the Pencil rule applies the built-in theme; not THEME day/night)
+back to the old rows layout	REJECT (the rule asks for confirm; typed destructive words stay blocked)
