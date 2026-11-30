@@ -1907,6 +1907,15 @@ class SettingsActivity : Activity() {
         val plain = !viaModel && !said.startsWith("@request|") && !said.startsWith("~") && !said.startsWith("@topic ") &&
             !Regex("\\bmodel\\b").containsMatchIn(said.lowercase()) &&
             !Regex("^\\s*(undo|redo|help|cancel|confirm)\\b", RegexOption.IGNORE_CASE).containsMatchIn(said)
+        if (plain) {
+            // "do X and then Y": every clause runs on its own ("its" / "it" become the part named before)
+            val clauses = PartCommand.clauses(said)
+            if (clauses.size > 1) { for (cl in clauses) runHelperRules(cl, true); return }
+            // "change the pic shortcut": a part and nothing to change yet: ask what, with buttons that are full sentences
+            PartCommand.askProperty(said)?.let { showControl(it); return }
+        }
+        // The pic shortcut's emoji and shape name exactly what to do: no model, no guessing
+        if (plain) PicShortcut.handle(this, said)?.let { showControl(it); return }
         if (plain && LocalModel.isReady(this) && !LocalModel.isBroken() && LocalModel.modelFirst(this) && LocalModel.agentOn(this)) {
             runAgent(said)
             return
@@ -2006,7 +2015,13 @@ class SettingsActivity : Activity() {
     private fun noModelAnswer(said: String) {
         if (LocalModel.rulesFallback(this)) { runHelperRules(said, true); return }
         HelperLog.add(this, said)
-        Toast.makeText(this, "I did not understand that. Say it another way, or turn the rules fallback on.", Toast.LENGTH_LONG).show()
+        // Never a dead end: offer the settings that look closest, and a way to send the sentence to Claude as a request
+        val cands = HelperControl.candidates(said, 4)
+        val choices = cands.map { it.label to "~${it.id}|$said" } + listOf("None of these: write a request for Claude" to "@request|$said")
+        showControl(Helper.Result(
+            if (cands.isEmpty()) "I did not understand that. Say which part (clock, mic, pic shortcut, widget background...) and what to change about it."
+            else "I was not sure what you meant. Is it one of these?",
+            false, "", null, null, choices))
     }
 
     private fun runHelperRules(said: String, viaModel: Boolean) {
@@ -2021,6 +2036,7 @@ class SettingsActivity : Activity() {
         }
         // "download the model", "remove the model": the offline language model's own commands
         if (!viaModel && modelCommand(said)) return
+        if (viaModel) PicShortcut.handle(this, said)?.let { showControl(it); return }
         val raw = Understand.rewrite(said)
         // "make mic and pencil and notes and pic one merged widget horizontally": merging is checked before everything else,
         // so the word "pic" or "widget" is not taken for a background picture
@@ -2054,6 +2070,12 @@ class SettingsActivity : Activity() {
                     android.app.AlertDialog.Builder(this).setTitle("Sentences it missed")
                         .setMessage(if (miss.isEmpty()) "Nothing yet." else miss.joinToString("\n"))
                         .setPositiveButton("OK", null)
+                        .setNegativeButton("Copy") { _, _ ->
+                            // to paste into a message to Claude, so the missed sentences can be fixed together
+                            val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            cm.setPrimaryClip(android.content.ClipData.newPlainText("missed sentences", miss.joinToString("\n")))
+                            Toast.makeText(this, "Copied. Paste them to Claude.", Toast.LENGTH_SHORT).show()
+                        }
                         .setNeutralButton("Clear") { _, _ -> HelperLog.clear(this) }
                         .show()
                 }.show()

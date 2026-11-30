@@ -60,7 +60,8 @@ object ModelAgent {
         "put all my shortcuts together" to "MERGE shortcuts",
         "separate them again" to "UNMERGE",
         "how big is my text" to "QUERY fontScale",
-        "change the pic background" to "ASK widgetBg,panelBg",
+        "change the background" to "ASK widgetBg,panelBg",
+        "change the pic shortcut to an emoji and remove its shape" to "DO make the pic shortcut an emoji and remove its shape background",
         "the words are too small" to "DO make the text bigger",
         "what is the capital of France" to "NONE"
     )

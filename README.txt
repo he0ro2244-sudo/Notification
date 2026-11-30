@@ -1,3 +1,7 @@
+NEW IN v1.1.133: The helper handles two requests in one sentence ("change the pic shortcut to an emoji and remove its shape"), asks with buttons only for what is missing ("change the pic shortcut" asks what to change), and Sentences it missed has a Copy button.
+
+NEW IN v1.1.132: The helper can set the pic shortcut to an emoji and remove its shape in one sentence (it shows emoji buttons if you did not type one), and when it does not understand it now asks with buttons instead of giving up.
+
 NEW IN v1.1.131: Text no longer sticks out of the merged shape. The clock, weather and date in the hexagon (and every other shape) are measured and the shape adds the room they need, also after you change Width, Height, text size or the space between parts. Nothing else changed.
 
 NEW IN v1.1.106: Nothing new in the app. README.txt and the user manual are brought up to date (they stopped at v1.1.88 and v1.1.80). Since v1.1.88: size words for every item (1.1.97 to 1.1.100, see RELEASE_NOTES.md), the offline language model that understands sentences the rules do not, with a Download button in Settings > Ask the helper (1.1.101, 1.1.102 fixes the release build), no "Note" word beside the pen while you write a note (1.1.103), "make the mic, pencil, pic and notes icons the same size" (1.1.104), themes that keep a see-through background and a "write a request for Claude" button for settings that do not exist (1.1.105). The full list is in RELEASE_NOTES.md.

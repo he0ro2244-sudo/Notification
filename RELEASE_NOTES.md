@@ -1,5 +1,20 @@
 # Release notes
 
+## 1.1.133
+- **The helper reads every sentence as "which part + what to change + the new value".** New file PartCommand.kt, the same for the pic shortcut, shortcuts 1 to 5, fast dials, mic, pencil, notes, gear, clear all, title, where to, clock, weather and date.
+- **Two requests in one sentence both get done.** "Change the pic shortcut to an emoji and remove its shape background", "hide the mic, then make the pic shortcut bigger". The sentence is split at "and / then / also / a comma" when the next part starts with an action word, and "its / it / them" become the part named before. "Merge the clock and weather" and "make mic and pencil bigger" are not split.
+- **It asks only for what is missing, with buttons.** "Change the pic shortcut" (a part and nothing else) answers "What do you want to change about the pic shortcut?" with: Emoji icon, Remove the shape behind it, Bigger, Smaller, Colour, Hide it, and "Something else: write a request for Claude". Each button is a full sentence. "Change the date format" is not caught by this.
+- **Undo.** The Undo / Redo bar at the top of Settings already takes back each helper change; the helper's answers now say exactly what was changed.
+- **Missed sentences: new Copy button** (Ask the helper > Sentences it missed), so the list can be pasted into a message to Claude and fixed together.
+- Not tested on a phone yet. Tests: PartCommandTest.
+
+## 1.1.132
+- **Fixed: "change the pic shortcut to an emoji and remove its shape background" did nothing and asked "which widget?".** The helper had no command for the pic shortcut's emoji, and the model's built-in example turned any "pic background" into a widget / panel question. Now a sentence that names the pic (or a numbered shortcut) and an emoji, a shape, a background or a hexagon is done directly, before the model, in one go: it removes (or brings back) the shape behind the shortcut and sets the emoji. "use the picture itself again" puts the picture back.
+- **No emoji in the sentence? It shows the emoji to choose from** (buttons), and keeps whatever it could already do (the shape is already gone) instead of asking everything again.
+- **No more dead end.** When the model gives nothing usable and the keyword rules are off, the helper no longer just says "I did not understand". It shows the settings that look closest as buttons, plus "None of these: write a request for Claude", or says which part and what to change it needs.
+- The model's examples changed: "change the background" is the widget / panel question; the pic shortcut sentence has its own example.
+- Not tested on a phone yet.
+
 ## 1.1.131
 - **Fixed: text stuck out of the merged shape.** The clock, weather and date in a merged shape (the hexagon most of all) ran past its left and right edges, because the hexagon is drawn 8% in from its box and the room around the text was a fixed 14 dp. The merged shape now measures its text (size, font, date format, weather, number of parts, side by side or stacked, the space between parts) and adds the room its shape needs: sides and top / bottom, for every shape (round, rounded square, square, teardrop, leaf, diamond, hexagon, octagon).
 - **It also holds when you resize.** The Width and Height sliders, the text size and the "Space between the parts" slider can no longer squeeze the shape smaller than its text; the shape stops shrinking where the text would touch the edge. Room you set yourself ("Room inside the merged shape") still counts and is only ever added to.
