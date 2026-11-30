@@ -1280,6 +1280,10 @@ object Prefs {
     )
     // Items added later start hidden, so nothing changes until they are switched on
     private val OFF_BY_DEFAULT = setOf("p_mic", "p_edit", "p_refresh")
+    /** Hide only the word of the Inbox title or Clear all (key "title" / "clear"): the button keeps its size and tap. */
+    fun hideWord(c: Context, key: String): Boolean = sp(c).getBoolean("hide_word_$key", false)
+    fun setHideWord(c: Context, key: String, v: Boolean) { sp(c).edit().putBoolean("hide_word_$key", v).apply() }
+
     fun showItem(c: Context, k: String): Boolean = sp(c).getBoolean("lay_item_$k", k !in OFF_BY_DEFAULT)
     fun setShowItem(c: Context, k: String, v: Boolean) { sp(c).edit().putBoolean("lay_item_$k", v).apply(); markTidy(c, v) }
 

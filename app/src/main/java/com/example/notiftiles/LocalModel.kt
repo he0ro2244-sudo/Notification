@@ -85,9 +85,14 @@ object LocalModel {
         return d
     }
 
-    private fun file(c: Context, s: Size = size(c)): File = File(dirFor(c), s.fileName)
+    private fun complete(c: Context, s: Size): Boolean = File(dirFor(c), s.fileName).let { it.isFile && it.length() >= s.minBytes }
 
-    fun isReady(c: Context): Boolean = file(c).let { it.isFile && it.length() >= size(c).minBytes }
+    /** The model on the phone in full: the chosen size first, then the other one (a download of the other size still works). */
+    fun installedSize(c: Context): Size? = listOf(size(c), Size.values().first { it != size(c) }).firstOrNull { complete(c, it) }
+
+    private fun file(c: Context, s: Size = installedSize(c) ?: size(c)): File = File(dirFor(c), s.fileName)
+
+    fun isReady(c: Context): Boolean = installedSize(c) != null
     fun isDownloading(): Boolean = downloading.get()
     /** True when the model file is there but this phone could not start it. */
     fun isBroken(): Boolean = broken

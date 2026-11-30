@@ -8,6 +8,8 @@
 - **Merged shortcut circles follow their own width and height sliders**, as the standalone ones do.
 - **Undo note corrected.** Helper changes to shortcuts and fast dial are in Undo (the snapshot holds all settings except a short list of live values). The older note in 1.1.81 that said otherwise is out of date.
 - Manual version and mic text updated.
+- **Hide the words "Inbox" and "Clear all" only.** Two new switches under Settings > Widget header: the word Inbox, and the words Clear all / Read all. The text turns invisible, so the title and the Clear all button keep their size and still work. (Widget only; the panel is unchanged.)
+- **Language model "not ready" fixed.** The check looked only at the size chosen in settings, so a model downloaded as the other size was reported as missing. Either installed size now counts.
 - **Checked and not changed:** "Hide the + after choosing a shortcut (free layout)" is the setting that does this on purpose. The model's word filter already matches whole words only. Not verified on a phone: whether changing fast-dial or shortcut settings opens the Move screen. Not fixed: if the Recorder app is not in the known list, the phone-Recorder start can fail after six tries.
 - Not tested on a phone yet. No unit tests changed (the changes are in widget and accessibility code).
 
