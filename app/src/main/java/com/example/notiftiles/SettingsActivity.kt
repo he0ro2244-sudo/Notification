@@ -469,6 +469,11 @@ class SettingsActivity : Activity() {
         category("✨  HELPER", "Type what you want to change. Works offline.")
         section("Ask the helper", "Type a change or a setting name in plain words") {
             col.addView(hint("Works without internet. It makes the changes it knows, and for any other setting it opens the one with the closest name."))
+            // First-run card: no new preference key. It disappears as soon as the model and the three switches are ready.
+            if (!LocalModel.isReady(this) || LocalModel.isBroken() || !LocalModel.modelFirst(this) ||
+                !LocalModel.agentOn(this) || !LocalModel.rulesFallback(this)) {
+                col.addView(hint("First time: install the offline model below, then leave the three model switches on. After that it works without internet."))
+            }
             val box = EditText(this)
             box.hint = "e.g. make the widget more transparent"
             box.isSingleLine = true
@@ -479,8 +484,11 @@ class SettingsActivity : Activity() {
                 // One sentence can hold several changes: "make the text bigger and turn animations off"
                 for (part in Understand.parts(box.text.toString())) runHelper(part)
             })
-            // Phase 4: one tap sends the last sentence, the decision, the changes and the widget's own checks
-            col.addView(smallBtn("Report this") { reportHelper() })
+            // Phase 4: one tap shows the last sentence, decision, changes and widget checks; Share sends the same text.
+            val reportRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            reportRow.addView(smallBtn("Report this") { reportHelper() }, LinearLayout.LayoutParams(0, WRAP, 1f))
+            reportRow.addView(smallBtn("Share report") { shareHelper() }, LinearLayout.LayoutParams(0, WRAP, 1f))
+            col.addView(reportRow)
             // The offline language model: understands sentences the rules do not
             col.addView(title("Offline language model", 14f, 16))
             col.addView(hint(modelStatus()))
@@ -1929,9 +1937,9 @@ class SettingsActivity : Activity() {
     }
 
     /** Phase 4: everything a person needs to understand a helper answer, from this app and from the widget itself. */
-    private fun reportHelper() {
+    private fun helperReportText(): String {
         val sentence = helperSentence.ifEmpty { helperBox?.text?.toString()?.trim().orEmpty() }
-        val text = listOf(
+        return listOf(
             "NotifTiles " + try {
                 packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"
             } catch (_: Exception) { "unknown" },
@@ -1941,6 +1949,11 @@ class SettingsActivity : Activity() {
             TilesWidget.renderChecks(this@SettingsActivity),
             TilesWidget.diag(this@SettingsActivity).ifEmpty { "No widget build recorded yet." }
         ).joinToString("\n\n")
+    }
+
+    /** Phase 4: everything a person needs to understand a helper answer, from this app and from the widget itself. */
+    private fun reportHelper() {
+        val text = helperReportText()
         android.app.AlertDialog.Builder(this)
             .setTitle("Report this")
             .setMessage(text)
@@ -1953,6 +1966,18 @@ class SettingsActivity : Activity() {
                 } catch (_: Exception) { }
             }
             .show()
+    }
+
+    /** Same report as Report this, but handed straight to the phone's share sheet. */
+    private fun shareHelper() {
+        startActivity(
+            Intent.createChooser(
+                Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, helperReportText()),
+                "Send the helper report"
+            )
+        )
     }
 
     /** A typed action can also ask for a picker or a Settings row; the same UI the keyword rules use handles it. */
