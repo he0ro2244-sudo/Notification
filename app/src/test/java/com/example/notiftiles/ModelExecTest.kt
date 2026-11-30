@@ -52,6 +52,9 @@ class ModelExecTest {
             "ADD_NOTE buy milk" to "ADD_NOTE buy milk",
             "THEME day Light" to "THEME day Light",
             "THEME night Midnight" to "THEME night Midnight",
+            "ANIM mic pulse" to "ANIM mic pulse",
+            "ANIM gear off" to "ANIM gear off",
+            "PICK_PHOTO pin" to "PICK_PHOTO pin",
             "UNMERGE" to "UNMERGE"
         )
         for ((answer, signature) in expected) {
@@ -160,5 +163,28 @@ class ModelExecTest {
         assertEquals(ModelExec.Ui.ClearMessage, emoji.ui)
         val notes = ModelExec.plan(ModelAgent.Action.AddNote("buy milk"))!!
         assertEquals(ModelExec.Ui.ClearMessage, notes.ui)
+        val pin = ModelExec.plan(ModelAgent.Action.PickPhoto("pin"))!!
+        assertEquals(ModelExec.Ui.OpenSlot("pic:pin"), pin.ui)
+    }
+
+    @Test fun animationWritesTheRealStyleKeyAndPicturesOnlyOpenAPicker() {
+        val anim = ModelExec.plan(ModelAgent.Action.Anim("mic", "pulse"))!!
+        assertEquals("anim_mic", anim.writes.first().key)
+        assertEquals("pulse", anim.writes.first().value)
+        assertEquals("ANIM mic pulse", anim.signature)
+        val off = ModelExec.plan(ModelAgent.Action.Anim("gear", "off"))!!
+        assertEquals("off", off.writes.first().value)
+        assertEquals("ANIM gear off", off.signature)
+        // The picture action writes nothing: the gallery handles the file, so Undo has nothing to reverse yet.
+        val photo = ModelExec.plan(ModelAgent.Action.PickPhoto("widget"))!!
+        assertTrue(photo.writes.isEmpty())
+        assertEquals("PICK_PHOTO widget", photo.signature)
+        assertFalse(ModelExec.valid(ModelAgent.Action.Anim("unicorn", "spin")))
+        assertFalse(ModelExec.valid(ModelAgent.Action.Anim("mic", "flying")))
+        assertFalse(ModelExec.valid(ModelAgent.Action.PickPhoto("unicorn")))
+        assertEquals("ANIM mic pulse", ModelExec.decide("make the mic pulse")?.signature)
+        assertEquals("ANIM gear off", ModelExec.decide("turn off the gear animation")?.signature)
+        assertEquals("PICK_PHOTO pin", ModelExec.decide("change the Where to? picture")?.signature)
+        assertNull(ModelExec.decide("make the mic spin"))
     }
 }

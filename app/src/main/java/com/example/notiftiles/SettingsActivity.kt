@@ -1984,6 +1984,7 @@ class SettingsActivity : Activity() {
     private fun typedUi(ui: ModelExec.Ui) {
         when (ui) {
             is ModelExec.Ui.OpenSlot -> when {
+                ui.slot == "pic:pin" -> pickPinPicture()
                 ui.slot.startsWith("pic:") -> pickImage(ui.slot.removePrefix("pic:"))
                 ui.slot.startsWith("quick:") -> {
                     val n = ui.slot.removePrefix("quick:").toIntOrNull() ?: 0
@@ -2076,7 +2077,8 @@ class SettingsActivity : Activity() {
             }
             is ModelAgent.Action.Merge, is ModelAgent.Action.Unmerge, is ModelAgent.Action.Move,
             is ModelAgent.Action.Layout, is ModelAgent.Action.Shortcut, is ModelAgent.Action.Size,
-            is ModelAgent.Action.AddNote, is ModelAgent.Action.Theme -> {
+            is ModelAgent.Action.AddNote, is ModelAgent.Action.Theme, is ModelAgent.Action.Anim,
+            is ModelAgent.Action.PickPhoto -> {
                 // One checked plan, one undo step, through Prefs only. A bad answer changes nothing.
                 if (!applyTyped(said, first)) noModelAnswer(said)
             }

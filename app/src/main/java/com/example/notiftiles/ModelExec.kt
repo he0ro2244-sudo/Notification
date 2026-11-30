@@ -61,6 +61,30 @@ object ModelExec {
     private val ROWS = setOf("top", "head", "new")
     private val ROW_WORDS = mapOf("top" to "top", "inbox" to "head", "head" to "head", "new" to "new")
 
+    /** The animation parts and style ids Alive.ELEMENTS really accepts. Absent keys and bad styles are rejected, never guessed. */
+    val ANIM_STYLES: Map<String, Set<String>> = mapOf(
+        "open" to setOf("spring", "slide", "circle", "zoom", "flip", "drop", "unfold", "swing", "tiltup", "burst"),
+        "note" to setOf("ink", "ripple"),
+        "clear" to setOf("bin", "sweep", "sparkle"),
+        "gear" to setOf("spin", "turn", "wobble", "bounce", "tada", "jelly"),
+        "refresh" to setOf("arc", "spin", "pulse", "flip", "spiral", "swirl"),
+        "mic" to setOf("bars", "rings", "blink", "pulse", "jump"),
+        "edit" to setOf("trail", "tilt"),
+        "title" to setOf("envelope", "bounce", "shake", "flip", "heart", "tada"),
+        "badge" to setOf("roll", "pop", "shake", "flip", "heart", "tada"),
+        "row" to setOf("slide", "fade", "pop", "drop", "spin", "swing"),
+        "press" to setOf("squish", "dim", "pulse", "tilt", "jelly", "lift"),
+        "list" to setOf("cascade", "fade", "slide", "zoom", "wave", "flipin", "bounce"),
+        "close" to setOf("drop", "fade")
+    ).mapValues { it.value + "off" }
+    private val ANIM_ALIASES = mapOf(
+        "open" to "open", "close" to "close", "note" to "note", "clear" to "clear", "gear" to "gear",
+        "refresh" to "refresh", "mic" to "mic", "pencil" to "edit", "edit" to "edit", "title" to "title",
+        "inbox" to "title", "badge" to "badge", "count" to "badge", "row" to "row", "message" to "row",
+        "press" to "press", "touch" to "press", "list" to "list", "tiles" to "list"
+    )
+    private val PHOTO_TARGETS = setOf("widget", "dial", "panel", "pin")
+
     private fun defaultRows(): Map<String, List<String>> = mapOf(
         "top" to Prefs.TOP_ITEMS,
         "head" to Prefs.HEAD_ITEMS
@@ -130,6 +154,8 @@ object ModelExec {
             val id = if (a.phase == "day") "auto.autoDayTheme" else "auto.autoNightTheme"
             entry(id)?.choices?.any { it.equals(a.choice, ignoreCase = true) } == true
         }()
+        is ModelAgent.Action.Anim -> ANIM_STYLES[a.part]?.contains(a.style) == true
+        is ModelAgent.Action.PickPhoto -> a.target in PHOTO_TARGETS
         else -> false
     }
 
@@ -379,6 +405,13 @@ object ModelExec {
                 Plan("THEME ${a.phase} ${e.choices[i]}", listOf(Write(key, i.toString(), "${a.phase} theme"), Write("look_auto", "true", "Automatic day / night themes")),
                     "${a.phase.replaceFirstChar { it.uppercase() }} theme is now ${e.choices[i]}.", label = "Theme")
             }
+            is ModelAgent.Action.Anim -> {
+                val style = if (a.style == "off") "off" else a.style
+                Plan("ANIM ${a.part} $style", listOf(Write("anim_${a.part}", style, "${a.part} animation")),
+                    if (style == "off") "${a.part} animation is off." else "${a.part} animation is now $style.", label = "Animation")
+            }
+            is ModelAgent.Action.PickPhoto -> Plan("PICK_PHOTO ${a.target}", emptyList(),
+                "Choose the picture now.", Ui.OpenSlot("pic:${a.target}"), "Choose picture")
         }
     }
 
@@ -416,6 +449,7 @@ object ModelExec {
             w.key == "lay_merge2_row" -> Prefs.setMerge2Row(c, w.value)
             w.key == "lay_merge_gap" -> Prefs.setMergeGap(c, w.value.toIntOrNull() ?: 0)
             w.key == "free_on" -> Prefs.setFreeOn(c, w.value.toBoolean())
+            w.key.startsWith("anim_") -> Prefs.setAnimStyle(c, w.key.removePrefix("anim_"), w.value)
             w.key == "look_auto" -> Prefs.setAutoTheme(c, w.value.toBoolean())
             w.key == "look_auto_day" -> Prefs.setAutoDayTheme(c, w.value.toIntOrNull() ?: 6)
             w.key == "look_auto_night" -> Prefs.setAutoNightTheme(c, w.value.toIntOrNull() ?: 1)
@@ -499,6 +533,20 @@ object ModelExec {
                 }
                 return ModelAgent.Action.Merge(parts.toList(), if (horiz) true else if (vert) false else null, row)
             }
+        }
+        // The Where to? icon has its own picker; keep it out of the background-picture rules below.
+        if (words.any { it in setOf("where", "pin") } && words.any { it in setOf("picture", "photo", "image", "icon") }) {
+            return ModelAgent.Action.PickPhoto("pin")
+        }
+        // Animation needs both a real part and a real style (or an explicit off), so a vague complaint stays with the old rules.
+        val animPart = ANIM_ALIASES.entries.firstOrNull { words.contains(it.key) }?.value
+        if (animPart != null) {
+            val styles = ANIM_STYLES.getValue(animPart)
+            val style = when {
+                words.any { it in setOf("off", "none", "disable") } -> "off"
+                else -> words.firstOrNull { it in styles }
+            }
+            if (style != null) return ModelAgent.Action.Anim(animPart, style)
         }
         Regex("(?:move|put)\\s+(?:the\\s+)?(.+?)\\s+(?:to|at)\\s+(-?\\d+)\\s*[, ]\\s*(-?\\d+)").find(t)?.let { m ->
             val p = partKey(m.groupValues[1].trim()) ?: return@let

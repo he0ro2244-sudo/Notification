@@ -34,6 +34,10 @@ object ModelAgent {
         data class AddNote(val text: String) : Action()
         /** A built-in theme for day or night. [choice] must be one of HelperSettings' real theme choices. */
         data class Theme(val phase: String, val choice: String) : Action()
+        /** One panel part's animation style. [style] is a real style id from Alive.ELEMENTS, or "off". */
+        data class Anim(val part: String, val style: String) : Action()
+        /** Open the gallery for a real picture target: widget/dial/panel background, or the Where to? pin. */
+        data class PickPhoto(val target: String) : Action()
     }
 
     /** The only part names a MERGE line may use. The model turns the person's words ("pic", "notes", "the microphone") into these. */
@@ -56,6 +60,9 @@ object ModelAgent {
         "LAYOUT DIRECTION horizontal|vertical, LAYOUT MERGEROW top|inbox|new. " +
         "SHORTCUT slot pic, SHORTCUT slot emoji EMOJI, SHORTCUT slot name WORDS (slot is 1-5). " +
         "SIZE part 50-250, ADD_NOTE text, THEME day|night CHOICE (a choice from the theme list). " +
+        "ANIM part style: set one panel part's animation (part is open, close, note, clear, gear, refresh, mic, edit, " +
+        "title, badge, row, press or list; style is off or one of that part's real styles such as spin, fade, bounce). " +
+        "PICK_PHOTO target: open the gallery for widget, dial, panel or pin (the Where to? icon). " +
         "DO sentence: only a short safe rewrite the rules already know, such as 'make the text bigger'. " +
         "NONE: the request is not about the widget. Copy ids, parts and choices exactly. " +
         "Parts: clock, weather, date, merged, mic, pencil, notes, gear, title, count, clear, where, pic, dials, shortcut 1 to 5, dial 1 to 5. " +
@@ -80,6 +87,9 @@ object ModelAgent {
         "make the mic 130 percent" to "SIZE mic 130",
         "note: buy milk" to "ADD_NOTE buy milk",
         "use the Light theme by day" to "THEME day Light",
+        "make the mic pulse" to "ANIM mic pulse",
+        "turn off the gear animation" to "ANIM gear off",
+        "change the Where to? picture" to "PICK_PHOTO pin",
         "the words are too small" to "DO make the text bigger",
         "what is the capital of France" to "NONE"
     )
@@ -119,7 +129,7 @@ object ModelAgent {
         val text = raw?.substringBefore("<|im_end|>") ?: return emptyList()
         if (blocked(text)) return emptyList()
         val out = ArrayList<Action>()
-        val head = Regex("^(SET|ASK|DO|MERGE|UNMERGE|MOVE|LAYOUT|SHORTCUT|SIZE|ADD_NOTE|THEME|NONE)\\b[:\\s]*(.*)$", RegexOption.IGNORE_CASE)
+        val head = Regex("^(SET|ASK|DO|MERGE|UNMERGE|MOVE|LAYOUT|SHORTCUT|SIZE|ADD_NOTE|THEME|ANIM|PICK_PHOTO|NONE)\\b[:\\s]*(.*)$", RegexOption.IGNORE_CASE)
         for (line0 in text.lines()) {
             val line = line0.trim().trimStart('-', '*', '•', ' ').trim('`', '"', '\'', ' ')
             if (line.isEmpty()) continue
@@ -167,6 +177,14 @@ object ModelAgent {
                     val phase = r?.groupValues?.get(1)?.lowercase().orEmpty().ifEmpty { "day" }
                     val choice = r?.groupValues?.get(2)?.trim().orEmpty()
                     if (choice.isNotEmpty()) Action.Theme(phase, choice) else null
+                }
+                "ANIM" -> {
+                    val bits = rest.split(Regex("\\s+")).filter { it.isNotEmpty() }
+                    if (bits.size == 2) Action.Anim(bits[0].lowercase(), bits[1].lowercase()) else null
+                }
+                "PICK_PHOTO" -> {
+                    val target = rest.trim().lowercase()
+                    if (target.isEmpty()) null else Action.PickPhoto(target)
                 }
                 "DO" -> if (rest.length in 2..120 && rest.any { it.isLetter() }) Action.Do(rest) else null
                 "SET" -> {

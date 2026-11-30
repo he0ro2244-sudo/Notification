@@ -70,4 +70,16 @@ class ModelAgentTest {
     @Test fun unmergeIsAnAction() {
         assertTrue(ModelAgent.parse("UNMERGE", resolve)[0] is ModelAgent.Action.Unmerge)
     }
+
+    @Test fun animationAndPictureActionsAreParsedAndChecked() {
+        val anim = ModelAgent.parse("ANIM mic pulse", resolve)[0] as ModelAgent.Action.Anim
+        assertEquals("mic", anim.part)
+        assertEquals("pulse", anim.style)
+        assertTrue(ModelAgent.parse("PICK_PHOTO pin", resolve)[0] is ModelAgent.Action.PickPhoto)
+        // A bad part, a bad style and a bad target are all rejected before any write is planned.
+        assertTrue(ModelAgent.parse("ANIM unicorn spin", resolve).isEmpty())
+        assertTrue(ModelAgent.parse("ANIM mic flying", resolve).isEmpty())
+        assertTrue(ModelAgent.parse("PICK_PHOTO unicorn", resolve).isEmpty())
+        assertTrue(ModelAgent.parse("ANIM mic delete", resolve).isEmpty())
+    }
 }
