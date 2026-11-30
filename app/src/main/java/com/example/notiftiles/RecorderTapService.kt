@@ -54,6 +54,47 @@ class RecorderTapService : AccessibilityService() {
 
     override fun onInterrupt() {}
 
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        instance = this
+    }
+
+    override fun onDestroy() {
+        instance = null
+        super.onDestroy()
+    }
+
+    private var stopTries = 0
+
+    /** Second press in phone-Recorder mode: bring the Recorder forward, then press its save (stop) button. */
+    fun stopRecorder() {
+        stopTries = 0
+        Recorder.open(this, true)
+        handler.postDelayed({ stopStep() }, 1200)
+    }
+
+    private fun stopStep() {
+        val root = rootInActiveWindow
+        val inRecorder = root != null && Recorder.KNOWN.any { it.first == root.packageName?.toString() }
+        if (root != null && inRecorder) {
+            val id = Recorder.learnedId(this).ifBlank { root.packageName.toString() + ":id/recorder_save" }
+            val node = root.findAccessibilityNodeInfosByViewId(id).firstOrNull { it.isVisibleToUser }
+            if (node != null) {
+                var n: AccessibilityNodeInfo? = node
+                while (n != null && !n.isClickable) n = n.parent
+                (n ?: node).performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                Recorder.setPhoneOn(this, false)
+                toast("recording saved")
+                return
+            }
+        }
+        if (++stopTries >= 6) {
+            toast("could not find the stop button in the Recorder")
+            return
+        }
+        handler.postDelayed({ stopStep() }, 1000)
+    }
+
     // ---- Closing the Google Maps pop-up (picture-in-picture window) ends the navigation ----
     // While Maps is navigating we look once a second: if the Maps pop-up was there and is gone, and Maps is not open
     // full screen either, the pop-up was closed, so "Exit navigation" is pressed for you.
@@ -302,6 +343,7 @@ class RecorderTapService : AccessibilityService() {
         }
         if (attempts >= 6) {
             toast("could not start recording")
+            Recorder.setPhoneOn(this, false)
             running = false
             return
         }
@@ -360,6 +402,9 @@ class RecorderTapService : AccessibilityService() {
     }
 
     companion object {
+        /** The running helper, so the mic can ask it to stop a phone-Recorder recording. */
+        @Volatile
+        var instance: RecorderTapService? = null
         /** Time up to which the next Recorder window should get its red button pressed. */
         @Volatile
         var pendingUntil = 0L

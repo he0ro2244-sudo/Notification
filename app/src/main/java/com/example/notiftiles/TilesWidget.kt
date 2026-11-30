@@ -414,6 +414,8 @@ class TilesWidget : AppWidgetProvider() {
                 k.startsWith("q") -> Prefs.quick(ctx, k.drop(1).toIntOrNull() ?: -1) != null
                 k.startsWith("d") -> Prefs.show(ctx, "dial")
                 k == "w_count" -> Feed.items(ctx).isNotEmpty() && Prefs.showItem(ctx, k)
+                k == "w_edit" -> Prefs.editBtn(ctx)
+                k == "w_where" -> Prefs.show(ctx, "maps")
                 else -> Prefs.showItem(ctx, k)
             }
 
@@ -666,7 +668,7 @@ class TilesWidget : AppWidgetProvider() {
                 if (Prefs.showItem(ctx, "w_mic")) {
                     val sz = Prefs.micSize(ctx).toFloat() * hsc * isc(ctx, "w_mic")
                     val micId = if ("w_mic" in mergedExtras(ctx)) R.id.wmx_mic else R.id.wmic
-                    val rec = RecordService.running()
+                    val rec = Recorder.recording(ctx)
                     val pulse = if (ev.f < 0) 1f else floatArrayOf(1f, 1.14f, 1.22f, 1.14f)[ev.f % 4]
                     if (rec) pic(micId, "", R.drawable.ic_stop, 0xFFE53935.toInt(), sz, 0f, pulse)
                     else {
@@ -1082,7 +1084,7 @@ class TilesWidget : AppWidgetProvider() {
             if (Prefs.icons3d(ctx)) {
                 val gearC = Prefs.partColor(ctx, "gear").let { if (it != 0) it else if (ic != 0) ic else sub }
                 val refC = Prefs.partColor(ctx, "refresh").let { if (it != 0) it else if (ic != 0) ic else sub }
-                val rec = RecordService.running()
+                val rec = Recorder.recording(ctx)
                 val micC = if (rec) 0xFFE53935.toInt() else Prefs.partColor(ctx, "mic").let { if (it != 0) it else if (ic != 0) ic else Prefs.accent(ctx) }
                 set3d(rv, ctx, R.id.wset, R.drawable.ic_gear, gearC, Prefs.gearSize(ctx).toFloat() * bs(ctx, "head") * isc(ctx, "w_gear"))
                 set3d(rv, ctx, R.id.wrefresh, R.drawable.ic_refresh, refC, Prefs.refreshSize(ctx).toFloat() * isc(ctx, "w_refresh"))
@@ -1097,7 +1099,7 @@ class TilesWidget : AppWidgetProvider() {
         // Emoji instead of the built-in mic / refresh icons (the red stop icon stays while recording)
         private fun applyEmoji(rv: RemoteViews, ctx: Context) {
             val em = Prefs.emojiFor(ctx, "mic", Feed.items(ctx).isEmpty())
-            if (em.isNotEmpty() && !RecordService.running()) {
+            if (em.isNotEmpty() && !Recorder.recording(ctx)) {
                 Look.emojiBitmap(ctx, em, Prefs.micSize(ctx).toFloat() * bs(ctx, "head") * isc(ctx, "w_mic"))?.let {
                     rv.setImageViewBitmap(R.id.wmic, it)
                     rv.setInt(R.id.wmic, "setColorFilter", 0)
@@ -1146,7 +1148,7 @@ class TilesWidget : AppWidgetProvider() {
                 q.type == "pic" -> PinnedPic.thumb(ctx, q.target) ?: Look.emojiBitmap(ctx, letter, size)
                 else -> appIconBitmap(ctx, q.pkg) ?: Look.emojiBitmap(ctx, letter, size)
             }
-            if (k == "w_mic" && RecordService.running()) {
+            if (k == "w_mic" && Recorder.recording(ctx)) {
                 // recording: the stop icon in red, the same as the standalone mic
                 rv.setImageViewResource(id, R.drawable.ic_stop)
                 rv.setInt(id, "setColorFilter", 0xFFE53935.toInt())
@@ -1158,8 +1160,11 @@ class TilesWidget : AppWidgetProvider() {
                     rv.setInt(id, "setColorFilter", col)
                 }
             }
-            rv.setViewLayoutWidth(id, size.coerceAtLeast(10f), TypedValue.COMPLEX_UNIT_DIP)
-            rv.setViewLayoutHeight(id, size.coerceAtLeast(10f), TypedValue.COMPLEX_UNIT_DIP)
+            // shortcut circles follow their own width and height sliders, the same as the standalone ones
+            val wf = if (qi >= 0) wst(ctx, k) else 1f
+            val hf = if (qi >= 0) hst(ctx, k) else 1f
+            rv.setViewLayoutWidth(id, (size * wf).coerceAtLeast(10f), TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutHeight(id, (size * hf).coerceAtLeast(10f), TypedValue.COMPLEX_UNIT_DIP)
             val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             val pi = when (k) {
                 "w_mic" -> PendingIntent.getActivity(ctx, 40, Intent(ctx, RecordActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
@@ -1204,6 +1209,9 @@ class TilesWidget : AppWidgetProvider() {
                     val dark = Feed.isDark(ctx)
                     val name = Prefs.dialName(ctx, i)
                     val has = Prefs.dialNumber(ctx, i).isNotEmpty()
+                    // An empty fast-dial place never shows a "+" inside the merged shape: its circle is hidden instead
+                    if (!has && name.isBlank()) { rv.setViewVisibility(id, View.GONE); return }
+                    rv.setViewVisibility(id, View.VISIBLE)
                     val st = if (has) Feed.style("com.whatsapp") else Feed.style("")
                     val dc = Prefs.dialCircle(ctx)
                     val own = Prefs.dialCircleOf(ctx, i)
@@ -1296,7 +1304,7 @@ class TilesWidget : AppWidgetProvider() {
             rv.setViewVisibility(R.id.dialwrap, if (Prefs.show(ctx, "dial")) View.VISIBLE else View.GONE)
             val accent = Prefs.accent(ctx)
             rv.setTextColor(R.id.wnote, Prefs.partColor(ctx, "note").let { if (it != 0) it else accent })
-            val recNow = RecordService.running()
+            val recNow = Recorder.recording(ctx)
             rv.setImageViewResource(R.id.wmic, if (recNow) R.drawable.ic_stop else R.drawable.ic_mic)
             rv.setInt(R.id.wmic, "setColorFilter", if (recNow) 0xFFE53935.toInt() else Prefs.partColor(ctx, "mic").let { if (it != 0) it else if (Prefs.iconColor(ctx) != 0) Prefs.iconColor(ctx) else accent })
             val ms = Prefs.micSize(ctx).toFloat() * bs(ctx, "head") * isc(ctx, "w_mic")

@@ -152,7 +152,7 @@ object Alive {
             val c = appCtx
             if (c == null) { looping = false; return }
             val now = System.currentTimeMillis()
-            if (RecordService.running()) go(c, "mic", 700)
+            if (Recorder.recording(c)) go(c, "mic", 700)
             val act = HashMap<String, Ev>()
             val rest = HashSet<String>()
             for ((k, e) in endAt.toMap()) {

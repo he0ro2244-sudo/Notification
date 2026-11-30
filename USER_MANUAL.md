@@ -1,5 +1,5 @@
 # Notif Tiles - User Manual
-Version 1.1.118
+Version 1.1.134
 
 Notif Tiles is a home-screen widget that shows your notifications as tiles, together with a clock, weather, date, fast-dial contacts, app shortcuts, quick notes, a voice recorder and a "Where to?" button for Google Maps. Everything can be moved, resized and coloured.
 
@@ -167,7 +167,7 @@ Snooze the widget for a while, or keep it quiet between two times.
 **+ Note** saves what you type. Choose a notes app once; it is used every time. With "+ Note opens the notes app straight away" on, your notes app opens with a new empty note.
 
 ### Voice recorder
-The blue mic at the start of the Inbox row starts recording. While recording the mic becomes a red stop square and the phone buzzes; tap it again to stop and save. Recordings are saved as m4a in Internal storage > Recordings > NotifTiles.
+The blue mic at the start of the Inbox row starts recording. While recording the mic becomes a red stop square and the phone buzzes; tap it again to stop and save. This works in both modes: inside this app, and in the phone's Recorder app when the Accessibility helper is on (the helper presses the Recorder's stop button). Without the helper, the Recorder opens and you stop it there. Recordings are saved as m4a in Internal storage > Recordings > NotifTiles.
 - Helper ON: uses your phone's recorder app and presses its red button for you.
 - Helper OFF: records inside Notif Tiles (switch "Helper OFF: record inside this app").
 - "Learn the red button", the position sliders and "Check recorder entry points" help when your recorder app is different.

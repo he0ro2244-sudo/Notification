@@ -208,6 +208,7 @@ class PanelActivity : Activity() {
             b.textSize = 18f
             b.setTag(R.id.nt_grp, "hdr")
             b.setTextColor(if (Prefs.iconColor(this) != 0) Prefs.iconColor(this) else cSub)
+            if (key == "mic" && Recorder.recording(this)) { b.text = "⏹"; b.setTextColor(0xFFE53935.toInt()) }
             b.setPadding(dp(8), dp(4), dp(8), dp(4))
             b.visibility = if (Prefs.showItem(this, show)) View.VISIBLE else View.GONE
             b.setOnClickListener {

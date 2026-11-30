@@ -35,6 +35,16 @@ object Recorder {
     fun setBuiltinOn(c: Context, v: Boolean) = sp(c).edit().putBoolean("rec_builtin", v).apply()
     fun useBuiltin(c: Context): Boolean = builtinOn(c) && !RecorderTapService.enabled(c)
 
+    /** Phone Recorder mode (helper on): a recording was started in the phone's Recorder from this app. Valid for 4 hours. */
+    private const val PHONE_REC_MS = 4 * 60 * 60 * 1000L
+    fun phoneOn(c: Context): Boolean {
+        val at = sp(c).getLong("rec_phone_at", 0L)
+        return at > 0L && System.currentTimeMillis() - at < PHONE_REC_MS
+    }
+    fun setPhoneOn(c: Context, v: Boolean) = sp(c).edit().putLong("rec_phone_at", if (v) System.currentTimeMillis() else 0L).apply()
+    /** Either recorder is running: the widget and the panel show the red stop. */
+    fun recording(c: Context): Boolean = RecordService.running() || phoneOn(c)
+
     private fun installed(c: Context, pkg: String): Boolean = try {
         c.packageManager.getApplicationInfo(pkg, 0)
         true
@@ -138,7 +148,7 @@ object Recorder {
         // and let the helper press the red button.
         if (RecorderTapService.enabled(c)) {
             RecorderTapService.pendingUntil = System.currentTimeMillis() + 8000
-            if (open(c, true)) return true
+            if (open(c, true)) { setPhoneOn(c, true); return true }
             RecorderTapService.pendingUntil = 0L
             return false
         }

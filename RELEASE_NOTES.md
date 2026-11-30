@@ -1,5 +1,16 @@
 # Release notes
 
+## 1.1.134
+- **No "+" on the merged widget.** An empty fast-dial place inside the merged shape no longer shows a "+" (its circle is hidden). The standalone fast dial still follows "Show the + (Add) circles for empty fast-dial places".
+- **The mic stops a recording in both modes.** Built-in recorder (helper off): a second tap stops and saves, as before. Phone's Recorder app (helper on): a second tap brings the Recorder forward and presses its stop button. This needs the Accessibility helper on; without it the Recorder only opens and you stop it there.
+- **The red stop shows while recording** on the widget and on the panel's mic (both recorders).
+- **Merged pencil and "Where to?" follow the same switches as Arrange & resize** (the pencil's switch, and the Where to? switch under Maps). Before, the merged shape used other switches.
+- **Merged shortcut circles follow their own width and height sliders**, as the standalone ones do.
+- **Undo note corrected.** Helper changes to shortcuts and fast dial are in Undo (the snapshot holds all settings except a short list of live values). The older note in 1.1.81 that said otherwise is out of date.
+- Manual version and mic text updated.
+- **Checked and not changed:** "Hide the + after choosing a shortcut (free layout)" is the setting that does this on purpose. The model's word filter already matches whole words only. Not verified on a phone: whether changing fast-dial or shortcut settings opens the Move screen. Not fixed: if the Recorder app is not in the known list, the phone-Recorder start can fail after six tries.
+- Not tested on a phone yet. No unit tests changed (the changes are in widget and accessibility code).
+
 ## 1.1.133
 - **The helper reads every sentence as "which part + what to change + the new value".** New file PartCommand.kt, the same for the pic shortcut, shortcuts 1 to 5, fast dials, mic, pencil, notes, gear, clear all, title, where to, clock, weather and date.
 - **Two requests in one sentence both get done.** "Change the pic shortcut to an emoji and remove its shape background", "hide the mic, then make the pic shortcut bigger". The sentence is split at "and / then / also / a comma" when the next part starts with an action word, and "its / it / them" become the part named before. "Merge the clock and weather" and "make mic and pencil bigger" are not split.
@@ -250,7 +261,7 @@ Everything below is added; nothing old was removed or changed. Everything the he
 - **Say "help"** and the helper lists what it can do.
 - **Bigger offline model** (res/raw/router.json, 2.5 MB to about 6.5 MB): 47 kinds of sentence instead of 35 (fast dial, shortcuts, tidy, notes added), many more ways of saying each one, pairs of words and concept groups (bigger / larger / greater / enlarge mean the same), and a spelling fixer that runs before the model reads a sentence. On sentences worded differently from anything it was taught, it picks the right kind about 79% of the time, and when it is sure enough to act (65% or more) it is wrong about 1 time in 10; below that it says nothing and the rules and the Settings search take over, as before. Actions (fast dial, shortcuts, tidy) need 65% certainty and the layout sentences 60%.
 - The model file is now read piece by piece, so the bigger file does not need a big block of memory. Retrain with tools/router/train.py (arguments: output file, features kept, sentences per phrase), for example: python3 tools/router/train.py app/src/main/res/raw/router.json 40000 40
-- Not changed: fast-dial and shortcut changes are not part of Undo (Undo covers look and layout settings, as before).
+- Not changed: fast-dial and shortcut changes are not part of Undo (Undo covers look and layout settings, as before). (Corrected in 1.1.134: helper changes to fast dial and shortcuts are in Undo too.)
 
 ## 1.1.79
 - "Remove the word from the notes icon" (or "notes icon without the word") now leaves only the Notes icon, with no word. The model also knows this phrasing, so it no longer hides the Notes button by mistake.

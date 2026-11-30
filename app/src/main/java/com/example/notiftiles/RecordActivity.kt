@@ -8,8 +8,8 @@ import android.os.Bundle
 import android.widget.Toast
 
 // Invisible activity behind the widget's mic.
-// Helper ON: start the phone's Recorder recording. Helper OFF (and the built-in switch on): record inside this app;
-// tap the mic again (or "Stop & save" in the notification) to save.
+// Helper ON: start the phone's Recorder recording; a second tap stops it there (the helper presses its stop button).
+// Helper OFF (and the built-in switch on): record inside this app; tap the mic again (or "Stop & save" in the notification) to save.
 class RecordActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -18,6 +18,14 @@ class RecordActivity : Activity() {
             builtin()
             return
         }
+        // Helper on and a recording was started in the phone's Recorder: this press stops it
+        val svc = RecorderTapService.instance
+        if (Recorder.phoneOn(this) && svc != null) {
+            svc.stopRecorder()
+            finish()
+            return
+        }
+        Recorder.setPhoneOn(this, false)
         val go = {
             if (!Recorder.startRecording(this)) {
                 Toast.makeText(this, "No recorder app found", Toast.LENGTH_SHORT).show()
@@ -28,6 +36,7 @@ class RecordActivity : Activity() {
     }
 
     private fun builtin() {
+        Recorder.setPhoneOn(this, false)
         if (RecordService.running()) {
             RecordService.stop(this)
             finish()
