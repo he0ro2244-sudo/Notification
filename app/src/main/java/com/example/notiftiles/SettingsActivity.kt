@@ -1922,11 +1922,8 @@ class SettingsActivity : Activity() {
             runAgent(said)
             return
         }
-        // Model only (rules fallback off): without a working model the helper does not guess with keyword rules
-        if (plain && !LocalModel.rulesFallback(this) && !(LocalModel.isReady(this) && !LocalModel.isBroken())) {
-            Toast.makeText(this, "Model-only mode is on, and the language model is not ready. Download it under Ask the helper, or turn the rules fallback back on.", Toast.LENGTH_LONG).show()
-            return
-        }
+        // Model only (rules fallback off) applies only while the model works. With no downloaded model (or one this phone cannot start)
+        // the keyword rules run, so the helper is not dead until the download is done (v1.1.142).
         if (plain && LocalModel.isReady(this) && !LocalModel.isBroken() && LocalModel.modelFirst(this)) {
             Toast.makeText(this, "Thinking...", Toast.LENGTH_SHORT).show()
             LocalModel.rewrite(this, said, HelperControl.candidateLabels(said)) { sentence ->

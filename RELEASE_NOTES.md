@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.142
+- **No more "the language model is not ready" dead end.** "Keyword rules as a fallback" is off by default, so until the model was downloaded every sentence answered "Model-only mode is on, and the language model is not ready". Now model-only applies only while the model works: with no downloaded model (or one this phone cannot start) the keyword rules answer. With a working model nothing changes. You can still download it (say "download the language model") or turn the fallback on under Settings > Ask the helper.
+- Not compiled and not tried on a phone.
+
 ## 1.1.141
 - **Last helper gaps closed, by sentence** (all in `gapActions`, HelperActions.kt): "set the weather city to Cairo" (asks which one if several; needs the internet), "save the model on the phone / to the app folder / to /path", "same size for every item in the top row" (and "... off"), "rename page Work to Office", "use the big language model", "remove the language model" (asks, then "confirm remove the language model"), "download the language model" (asks first), "message tiles back to as designed", "show the widget check".
 - Settings screen: two small dialogs (Widget check, download the model) so the helper can open them.

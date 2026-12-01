@@ -1,8 +1,8 @@
-# NotifTiles handoff (updated at v1.1.141)
+# NotifTiles handoff (updated at v1.1.142)
 
-Latest release: **v1.1.141** (versionName 1.1.141, versionCode 260). Zip name: NotifTiles-v1.1.141.zip.
+Latest release: **v1.1.142** (versionName 1.1.142, versionCode 261). Zip name: NotifTiles-v1.1.142.zip.
 The zip has no top-level folder. Phone: ~/storage/shared/backups, repo in Termux: ~/NotifTiles, GitHub he0ro2244-sudo/Notification (branch main), built by GitHub Actions.
-Push: `unzip -o ~/storage/shared/backups/NotifTiles-v1.1.141.zip -d ~/NotifTiles && cd ~/NotifTiles && git add -A && git commit -m "<message>" && git push`
+Push: `unzip -o ~/storage/shared/backups/NotifTiles-v1.1.142.zip -d ~/NotifTiles && cd ~/NotifTiles && git add -A && git commit -m "<message>" && git push`
 
 ## Goal
 A person reads all Settings and pencil options, then tells the offline Settings helper any tweak in normal words, and the helper does it (or asks exactly what it is missing, with buttons). Nothing is sent online.
@@ -19,6 +19,7 @@ No Kotlin compiler in the chat sandbox: the GitHub build is the only compile.
 - v1.1.140: task 1 done: `tools/helper/count_options.py` counts every option from the code: 225 setters in the screens, 216 known to the helper, 9 not (of which 5 are internal bookkeeping, not options). `tests/helper/OPTIONS_AUDIT.md` lists them. Closed some NO rows: reset settings screen look, clear missed sentences, hide/show one app's messages, 3 language-model switches, Where to? width in free layout (`settingsExtras` in HelperActions.kt, entries in gen_settings.py).
 
 - v1.1.141: closed the 7 gaps (`gapActions`): weather city, model save place, same size in a row, rename page, model size/remove/download, tiles back to as designed, widget check. Option count now 225 setters, 219 known; the only real option left is the pinned-circle photo (picker, by design).
+- v1.1.142: model-only mode no longer blocks the helper when the language model is not downloaded (SettingsActivity.kt runHelper): the keyword rules answer until the model works.
 
 ## What the helper still cannot do, by design (the user's finger)
 Photo for a pinned circle, notes and recorder app choice, a shortcut on a page, exact Move and free layout dragging. The helper can open the right screen; it cannot choose.
