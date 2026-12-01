@@ -382,9 +382,6 @@ object MergedUi {
             slider(body, { p -> "Space right $p dp" }, 40, Prefs.shapeMargin(a, n, "r")) { Prefs.setShapeMargin(a, n, "r", it); movePiece() }
         }
 
-        /** Shape ① is customized exactly like shapes 2 to 4. */
-        fun customizeFirst() = customizeShape(1)
-
         /**
          * Items inside shape n, in a preview box: drag an item to move it (right and down), tap it to choose its shape and size.
          * The box shows the shape with its items, and it updates at once.
@@ -636,6 +633,9 @@ object MergedUi {
                 }
             }
         }
+
+        /** Shape ① is customized exactly like shapes 2 to 4. */
+        fun customizeFirst() = customizeShape(1)
 
         // ---------------------------------------------------------------- Board
         /** Rounded box that is also a drop place. Returns the box and the flow inside it that holds the item chips. */
