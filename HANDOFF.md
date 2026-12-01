@@ -1,8 +1,8 @@
 # NotifTiles handoff (updated at v1.1.148)
 
-Latest release: **v1.1.148** (versionName 1.1.148, versionCode 267). Zip name: NotifTiles-v1-1-148.zip.
+Latest release: **v1.1.154** (versionName 1.1.154, versionCode 273). Zip name: NotifTiles-v1-1-154.zip. (v1.1.153 made the Merged widgets panel compact; v1.1.154 made it a drag-and-drop board, MergedUi.kt only; not compiled.)
 The zip has no top-level folder. Phone: ~/storage/shared/backups, repo in Termux: ~/NotifTiles, GitHub he0ro2244-sudo/Notification (branch main), built by GitHub Actions.
-Push: `unzip -o ~/storage/shared/backups/NotifTiles-v1-1-148.zip -d ~/NotifTiles && cd ~/NotifTiles && git add -A && git commit -m "<message>" && git push`
+Push: `unzip -o ~/storage/shared/backups/NotifTiles-v1-1-154.zip -d ~/NotifTiles && cd ~/NotifTiles && git add -A && git commit -m "<message>" && git push`
 
 ## Goal
 A person reads all Settings and pencil options, then tells the offline Settings helper any tweak in normal words, and the helper does it (or asks exactly what it is missing, with buttons). Nothing is sent online.

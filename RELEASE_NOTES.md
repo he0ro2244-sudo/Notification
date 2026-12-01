@@ -1,5 +1,24 @@
 # Release notes
 
+## 1.1.154
+- **The Merged widgets panel is now a board you work with your fingers** (Settings > Merged widgets, and the pencil > Arrange & resize; same panel).
+  - Two shape cards and a tray: (1) clock, weather, date; (2) icons, fast-dial circles and shortcuts; Loose items below.
+  - **Hold an item and drag** it onto a shape to merge it, back to Loose items to take it out, or onto another item of shape (2) to put it just before that item (that is the order on the home screen).
+  - **Tap an item** to send it into its shape or out again.
+  - **Tap ⚙ Customize** on a shape: shape (1) has background shape, side by side, room and space between parts; shape (2) has row (new / top / Inbox), background shape, side by side, colour, strength and room.
+  - The cards draw a rough preview of the shape colour and corners. The real shape is the one on the home screen.
+  - Quick chips: All dial → ②, All shortcuts → ②. Hide dial +, Hide shortcuts + and Hide dial row stay under Hide.
+- The saved values are the same ones the old switches wrote, so the widget and the helper are untouched. Limit of the current widget: the clock, weather and date can only merge with each other, and the icons, dial and shortcuts only with each other (there are two shapes, not free groups); dropping an item on the wrong shape shows a short message.
+- Not compiled and not tried on a phone.
+
+## 1.1.153
+- **The Merged widgets panel is now compact.** Every switch became a small tap-chip (filled = on) and the chips wrap into rows, so the panel is a few lines tall instead of one long list. Same panel in Settings > Merged widgets and in the pencil > Arrange & resize; same saved values, same behaviour.
+- Fast dial: Merge fast dial, Merge shortcuts, Hide dial +, Hide shortcuts +, Hide dial row (one wrapped block).
+- Clock, weather, date and Side by side in one block. Icons, dial and shortcuts parts in one block with Side by side.
+- The row (new / top / Inbox) and the background shape are two dropdowns in one line.
+- Colour, strength and room fold away under one tap; strength and room are one-line sliders. Long hints cut to one line.
+- Not compiled and not tried on a phone.
+
 ## 1.1.152
 - **New section: Settings > Merged widgets** (and the same panel at the top of the pencil > Arrange & resize). Real switches, no helper needed. Both places write the same saved values.
 - **Fast dial:** *Merge the fast-dial circles into the icons shape*, *Merge the shortcut circles into the icons shape*, *Hide the + (Add) circles in the fast-dial row*, *Hide the + (Add) circle in the shortcuts row*, *Hide the whole fast-dial row*. An empty fast-dial place never shows a + inside the merged shape.
