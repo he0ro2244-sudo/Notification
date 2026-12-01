@@ -409,7 +409,7 @@ object HelperActions {
         val lower = raw.lowercase().replace(Regex("\\s+"), " ")
         val t = lower.split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
         if (t.isEmpty()) return null
-        return looksLikeIcon(c, t) ?: sameSize(c, lower, t) ?: confirmPending(c, lower, t) ?: rowControl(c, lower, t) ?: itemSize(c, lower, t) ?: appColour(c, raw, lower) ?: muteChat(c, raw, lower)
+        return gapActions(c, raw, lower, t) ?: looksLikeIcon(c, t) ?: sameSize(c, lower, t) ?: confirmPending(c, lower, t) ?: rowControl(c, lower, t) ?: itemSize(c, lower, t) ?: appColour(c, raw, lower) ?: muteChat(c, raw, lower) ?: settingsExtras(c, raw, lower)
             ?: appOrder(c, raw, lower, t) ?: topRowOrder(c, lower, t) ?: blocks(c, lower, t) ?: snooze(c, lower, t)
             ?: tileBorder(c, t) ?: resets(c, lower, t) ?: mergeItems(c, lower, t) ?: backupFile(c, t) ?: plusDialog(c, t) ?: dragHint(t)
     }
@@ -594,12 +594,18 @@ object HelperActions {
         val kind = when {
             t.contains("arrangement") || t.contains("arrange") -> "arrange"
             t.contains("free") -> "free"
+            t.contains("model") -> "model"
             else -> return null
         }
         if (pendingKind != kind || System.currentTimeMillis() - pendingAt > 120_000L) {
-            return Helper.Result("Say \"reset the ${if (kind == "free") "free layout" else "arrangement"}\" first, then confirm within two minutes.", false, "")
+            return Helper.Result(if (kind == "model") "Say \"remove the language model\" first, then confirm within two minutes."
+                else "Say \"reset the ${if (kind == "free") "free layout" else "arrangement"}\" first, then confirm within two minutes.", false, "")
         }
         pendingKind = ""
+        if (kind == "model") {
+            LocalModel.remove(c)
+            return Helper.Result("The language model is removed. Say \"download the language model\" to get it again.", true, "")
+        }
         if (kind == "arrange") Prefs.resetArrange(c) else Prefs.resetFree(c)
         redraw(c)
         return Helper.Result(if (kind == "arrange") "The arrangement (row order, section order and sizes) is back to the default." else "The free layout is switched off and all moved places are forgotten.", true, "")
@@ -789,6 +795,141 @@ object HelperActions {
         Prefs.setAppColor(c, app.first, col)
         redraw(c)
         return Helper.Result(if (reset) "${app.second} tiles use the automatic colour again." else "${app.second} tiles now have their own colour.", true, "")
+    }
+
+    /**
+     * v1.1.141: the last gaps found by reading the screens. Weather city by name, where the language model is saved, same size for a whole row,
+     * rename a page, the model's size / remove / download, message tiles back to as designed, and the Widget check.
+     */
+    private fun gapActions(c: Context, raw: String, lower: String, t: List<String>): Helper.Result? {
+        // ---- weather city by name: "set the weather city to Cairo"
+        val wc = Regex("^(?:please\\s+)?(?:set|change|make|use|switch)\\s+(?:the\\s+)?weather\\s+(?:city|place|location|town)\\s+(?:to|as|=)\\s+(.+)$", RegexOption.IGNORE_CASE).find(raw)
+            ?: Regex("^(?:please\\s+)?(?:show|get|use)\\s+(?:the\\s+)?weather\\s+(?:for|in|of)\\s+(.+)$", RegexOption.IGNORE_CASE).find(raw)
+        if (wc != null) {
+            val full = wc.groupValues[1].trim()
+            val q = full.substringBefore(",").trim()
+            if (q.length < 2) return null
+            var hits: List<Weather.CityHit> = emptyList()
+            // Weather.search is blocking and needs the internet, so it runs on its own thread (waits at most 8 seconds)
+            val th = Thread { hits = Weather.search(q) }
+            th.start(); th.join(8000)
+            val found = hits
+            if (found.isEmpty()) return Helper.Result("I could not find a place called $q. The search needs the internet.", false, "")
+            val pick = found.firstOrNull { it.label.equals(full, ignoreCase = true) } ?: if (found.size == 1) found[0] else null
+            if (pick == null) {
+                return Helper.Result("Which place?", false, "", choices = found.take(6).map { it.label to "set the weather city to ${it.label}" })
+            }
+            Weather.setPlace(c, pick)
+            redraw(c)
+            return Helper.Result("The weather now uses ${pick.label}.", true, "")
+        }
+
+        // ---- where the language model is saved: "save the model on the phone", "save the model to the app folder", "save the model to /sdcard/models"
+        Regex("^(?:please\\s+)?(?:save|store|keep|put)\\s+(?:the\\s+)?(?:language\\s+)?model\\s+(?:on|in|to|at)\\s+(.+)$", RegexOption.IGNORE_CASE).find(raw)?.let { m ->
+            val where = m.groupValues[1].trim()
+            val wl = where.lowercase()
+            return when {
+                where.startsWith("/") -> { LocalModel.setLocation(c, "custom", where); Helper.Result("The model will be saved in $where.", true, "") }
+                wl.contains("app folder") || wl.contains("shared") || wl.contains("visible") -> { LocalModel.setLocation(c, "app"); Helper.Result("The model will be saved in the app folder on shared storage.", true, "") }
+                wl.contains("phone") || wl.contains("private") || wl.contains("hidden") -> { LocalModel.setLocation(c, "private"); Helper.Result("The model will be saved on the phone, private to the app.", true, "") }
+                else -> Helper.Result("Say where: \"save the model on the phone\", \"save the model to the app folder\", or \"save the model to /your/folder\".", false, "")
+            }
+        }
+
+        // ---- same size for every item in one row: "same size for every item in the top row (off)"
+        if (lower.contains("same size") && Regex("\\b(?:every|all|each|whole)\\b").containsMatchIn(lower) && Regex("\\b(?:item|items|circle|circles|row)\\b").containsMatchIn(lower)) {
+            val key = when {
+                t.contains("top") -> "Top_row"
+                t.contains("inbox") -> "Inbox_row"
+                t.contains("dial") || t.contains("fast") -> "Fast_dial_circles"
+                t.contains("shortcut") || t.contains("shortcuts") || t.contains("quick") -> "Shortcuts_row_circles"
+                else -> return null
+            }
+            val on = t.none { it in setOf("off", "stop", "disable", "not", "dont") } && !lower.contains("don't")
+            val list = ITEM_GROUPS.firstOrNull { it.first == key }?.second ?: return null
+            Prefs.setMatchRow(c, key, on)
+            if (on) {
+                val first = list[0]
+                fun box(x: String) = x in setOf("w_clock", "w_weather", "w_date", "w_merge") || x.startsWith("d") || x.startsWith("q")
+                for (x in list) {
+                    Prefs.setItemScale(c, x, Prefs.itemScale(c, first))
+                    if (box(first) && box(x)) { Prefs.setItemW(c, x, Prefs.itemW(c, first)); Prefs.setItemH(c, x, Prefs.itemH(c, first)) }
+                }
+            }
+            redraw(c)
+            val rowName = key.replace('_', ' ').lowercase()
+            return Helper.Result(if (on) "Every item in the $rowName now has the size of the first one, and changes follow the whole row." else "The $rowName items can have their own sizes again.", true, "")
+        }
+
+        // ---- rename a page: "rename page Work to Office"
+        Regex("^(?:please\\s+)?rename\\s+(?:the\\s+)?page\\s+(.+?)\\s+to\\s+(.+)$", RegexOption.IGNORE_CASE).find(raw)?.let { m ->
+            val oldName = m.groupValues[1].trim()
+            val newName = m.groupValues[2].trim()
+            val pages = Prefs.customPages(c)
+            val idx = pages.indexOfFirst { it.name.equals(oldName, ignoreCase = true) }
+            if (idx < 0) return Helper.Result(if (pages.isEmpty()) "You have no pages yet. Say \"add page Work with WhatsApp\" first." else "There is no page called $oldName. Your pages: ${pages.joinToString(", ") { it.name }}.", false, "")
+            if (newName.isEmpty() || pages.withIndex().any { (j, q) -> j != idx && q.name.equals(newName, ignoreCase = true) }) return Helper.Result("Another page already has that name.", false, "")
+            Prefs.setCustomPages(c, pages.mapIndexed { j, q -> if (j == idx) q.copy(name = newName) else q })
+            redraw(c)
+            return Helper.Result("Page \"$oldName\" is now called \"$newName\".", true, "")
+        }
+
+        // ---- the language model's buttons
+        Regex("^(?:please\\s+)?(?:use|switch\\s+to|choose|pick|select)\\s+(?:the\\s+)?(big|bigger|large|larger|smart|smarter|small|smaller|light|lighter)\\s+(?:language\\s+)?model$", RegexOption.IGNORE_CASE).find(raw)?.let { m ->
+            val big = m.groupValues[1].lowercase() in setOf("big", "bigger", "large", "larger", "smart", "smarter")
+            LocalModel.setSize(c, if (big) LocalModel.Size.BIG else LocalModel.Size.SMALL)
+            return Helper.Result("The language model is now the ${LocalModel.size(c).label.lowercase()} one (${LocalModel.mb(c)} MB). Say \"download the language model\" if it is not on the phone yet.", true, "")
+        }
+        if (Regex("^(?:please\\s+)?(?:remove|delete|uninstall)\\s+(?:the\\s+)?(?:language\\s+)?model$", RegexOption.IGNORE_CASE).matches(raw)) {
+            if (!LocalModel.isReady(c)) return Helper.Result("There is no language model on the phone to remove.", false, "")
+            pendingKind = "model"; pendingAt = System.currentTimeMillis(); resetAskedAt = 0L
+            return Helper.Result("This deletes the downloaded language model. Say \"confirm remove the language model\" within two minutes to remove it.", false, "")
+        }
+        if (Regex("^(?:please\\s+)?(?:download|get|install)\\s+(?:the\\s+)?(?:language\\s+)?model$", RegexOption.IGNORE_CASE).matches(raw)) {
+            return Helper.Result("", false, "", "download_model")
+        }
+
+        // ---- message tiles back to as designed
+        if (Regex("^(?:please\\s+)?(?:reset|restore|put)\\s+(?:the\\s+)?(?:message\\s+)?tiles?\\s+(?:back\\s+)?(?:to\\s+)?(?:as\\s+designed|default|normal|original)?$", RegexOption.IGNORE_CASE).matches(raw) ||
+            Regex("^(?:please\\s+)?(?:message\\s+)?tiles?\\s+back\\s+to\\s+(?:as\\s+)?(?:designed|default|normal|original)$", RegexOption.IGNORE_CASE).matches(raw)) {
+            Prefs.setTileRadius(c, -1); Prefs.setTileFill(c, 0); Prefs.setTileFillAlpha(c, 100); Prefs.setTileBorderStyle(c, 0)
+            redraw(c)
+            return Helper.Result("The message tiles are back to as designed: corner roundness, fill colour, fill solidity and border style.", true, "")
+        }
+
+        // ---- the Widget check report
+        if (Regex("^(?:please\\s+)?(?:show|open|run|give me|tell me)\\s+(?:the\\s+)?widget\\s+check$", RegexOption.IGNORE_CASE).matches(raw) ||
+            Regex("^(?:what|how)\\s+(?:did|has)\\s+(?:the\\s+)?widget\\s+(?:do|done|did)\\s*(?:last|lately)?$", RegexOption.IGNORE_CASE).matches(raw)) {
+            return Helper.Result("", false, "", "widget_check")
+        }
+        return null
+    }
+
+    /**
+     * v1.1.140: three things the Settings screen has that no setting covers. "reset the settings screen look", "clear the missed sentences",
+     * and show or stop showing one app's messages ("hide WhatsApp messages", "show Gmail messages", "stop showing messages from Gmail").
+     */
+    private fun settingsExtras(c: Context, raw: String, lower: String): Helper.Result? {
+        if (Regex("^(?:please\\s+)?(?:reset|restore|undo)\\s+(?:the\\s+)?settings\\s+(?:screen\\s+)?(?:look|colou?rs?|theme|style)$").matches(lower)) {
+            SettingsTheme.reset(c)
+            return Helper.Result("The Settings screen look is back to the default. Open Settings again to see it.", true, "")
+        }
+        if (Regex("^(?:please\\s+)?(?:clear|delete|empty|forget)\\s+(?:the\\s+)?(?:missed\\s+sentences|sentences\\s+(?:it|you)\\s+missed)$").matches(lower)) {
+            HelperLog.clear(c)
+            return Helper.Result("The list of missed sentences is empty.", false, "")
+        }
+        val a = Regex("^(?:please\\s+)?(show|hide|enable|disable|stop showing|start showing)\\s+(?:the\\s+)?(.+?)\\s+(?:messages|notifications)$", RegexOption.IGNORE_CASE).find(raw)
+        val b = Regex("^(?:please\\s+)?(show|hide|enable|disable|stop showing|start showing)\\s+(?:the\\s+)?(?:messages|notifications)\\s+(?:from|of)\\s+(.+)$", RegexOption.IGNORE_CASE).find(raw)
+        val m = a ?: b ?: return null
+        val verb = m.groupValues[1].lowercase()
+        val name = m.groupValues[2].trim()
+        if (name.length < 4) return null
+        val app = strongApp(c, name) ?: return null
+        val on = verb == "show" || verb == "enable" || verb == "start showing"
+        if (!on && app.first !in Prefs.enabled(c)) return Helper.Result("${app.second} is not on the list of apps whose messages are shown.", false, "")
+        Prefs.setEnabled(c, app.first, on)
+        redraw(c)
+        return Helper.Result(if (on) "${app.second} messages are shown." else "${app.second} messages are hidden.", true, "")
     }
 
     /** "mute chat Ali", "unmute chat Ali". Only chats that have a message now (or are muted already) are known. */

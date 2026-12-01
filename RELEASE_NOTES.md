@@ -1,5 +1,17 @@
 # Release notes
 
+## 1.1.141
+- **Last helper gaps closed, by sentence** (all in `gapActions`, HelperActions.kt): "set the weather city to Cairo" (asks which one if several; needs the internet), "save the model on the phone / to the app folder / to /path", "same size for every item in the top row" (and "... off"), "rename page Work to Office", "use the big language model", "remove the language model" (asks, then "confirm remove the language model"), "download the language model" (asks first), "message tiles back to as designed", "show the widget check".
+- Settings screen: two small dialogs (Widget check, download the model) so the helper can open them.
+- Option count from the code is now 225 setters, 219 known; the only real option left is choosing a photo for a pinned circle (a picker, by design).
+- Not compiled and not tried on a phone: the code was written without a Kotlin compiler (the GitHub build is the first compile).
+
+## 1.1.140
+- **Option count from the code.** New `tools/helper/count_options.py` counts every setter the screens call (225) and how many the helper's code also calls (216 now, 209 before). Results and the real NO list are in `tests/helper/OPTIONS_AUDIT.md`.
+- **New by sentence:** "reset the settings screen look", "clear the missed sentences", "hide WhatsApp messages" / "show Gmail messages" / "stop showing messages from Gmail" (which apps show messages), three language-model switches ("let the language model pick the setting by itself"), and the Where to? box width in free layout.
+- `check_settings.py` now also checks LocalModel function signatures.
+- Not compiled and not tried on a phone: `settingsExtras` in HelperActions.kt is new code written without a compiler (the GitHub build is the first compile).
+
 ## 1.1.139
 - **Per-app colour by sentence, fully.** "make WhatsApp green" works without the word tiles (only for an app that has tiles, and only when the sentence names no other part, so "make the clock red" is untouched). "colour for WhatsApp tiles" and "WhatsApp tiles another colour" ask which colour, with buttons (Red ... Automatic).
 - **Animation styles by sentence, fully.** A part with no style ("change the mic animation") asks with that part's own styles and Off. A style with no part ("animation fade") asks which part has it, with an "All of them" button. "all animations fade" sets every part that has fade. "what animations can the mic have" lists them. Speed words ("mic animation faster") are left to the speed setting.

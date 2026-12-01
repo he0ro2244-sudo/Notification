@@ -138,6 +138,10 @@ object HelperSettings {
         Entry("dialText.3", COLOUR, 0, 0, 0, "Fast-dial circle 4 text colour", listOf("dial circle 4 text color", "dial 4 text color", "circle 4 text color"), listOf()),
         Entry("dialCircle.4", COLOUR, 0, 0, 0, "Fast-dial circle 5 background colour", listOf("dial circle 5 color", "dial 5 color", "circle 5 color"), listOf()),
         Entry("dialText.4", COLOUR, 0, 0, 0, "Fast-dial circle 5 text colour", listOf("dial circle 5 text color", "dial 5 text color", "circle 5 text color"), listOf()),
+        Entry("localModelFirst", BOOL, 0, 0, 0, "Language model reads every sentence first", listOf("model reads first", "model first", "language model first", "let the language model read my sentence before the rules", "model goes first"), listOf()),
+        Entry("localAgent", BOOL, 0, 0, 0, "Language model chooses the setting itself", listOf("model chooses setting", "model chooses itself", "model agent", "let the language model pick the setting by itself", "stop the model choosing settings"), listOf()),
+        Entry("localRulesFallback", BOOL, 0, 0, 0, "Keyword rules as a fallback for the model", listOf("keyword rules fallback", "rules fallback", "model only no keyword rules", "use only the language model and no keyword rules", "keep keyword rules as backup"), listOf()),
+        Entry("freeWhereWidth", INT, 80, 320, 10, "Where to? box width (free layout)", listOf("free where width", "free maps width", "free where to width", "make the maps box wider in free layout", "free layout search box length"), listOf()),
         Entry("previewMini", BOOL, 0, 0, 0, "Hide the live preview while I scroll down the settings", listOf("preview while scrolling", "live preview scroll", "preview shrink", "live preview gets small when i scroll", "stop the preview covering settings"), listOf()),
         Entry("partSize.title", INT, 50, 300, 10, "Text size: Inbox title", listOf("inbox title text size", "inbox title size"), listOf()),
         Entry("partSize.note", INT, 50, 300, 10, "Text size: + Note", listOf("note text size", "note size"), listOf()),
@@ -318,6 +322,7 @@ object HelperSettings {
         "dialText.3" -> Prefs.dialTextOf(c, 3)
         "dialCircle.4" -> Prefs.dialCircleOf(c, 4)
         "dialText.4" -> Prefs.dialTextOf(c, 4)
+        "freeWhereWidth" -> (Prefs.freePos(c)["maps"]?.w?.takeIf { it > 0f } ?: 150f).toInt().coerceIn(80, 320)
         "partSize.title" -> Prefs.partSize(c, "title")
         "partSize.note" -> Prefs.partSize(c, "note")
         "partSize.clear" -> Prefs.partSize(c, "clear")
@@ -460,6 +465,7 @@ object HelperSettings {
             "dialText.3" -> { Prefs.setDialTextOf(c, 3, v) }
             "dialCircle.4" -> { Prefs.setDialCircleOf(c, 4, v) }
             "dialText.4" -> { Prefs.setDialTextOf(c, 4, v) }
+            "freeWhereWidth" -> { Prefs.setFreeWidth(c, "maps", v.toFloat()) }
             "partSize.title" -> { Prefs.setPartSize(c, "title", v) }
             "partSize.note" -> { Prefs.setPartSize(c, "note", v) }
             "partSize.clear" -> { Prefs.setPartSize(c, "clear", v) }
@@ -601,6 +607,9 @@ object HelperSettings {
         "readRepeatNumbers" -> Prefs.readRepeatNumbers(c)
         "noteDirect" -> Notes.direct(c)
         "builtinRecorder" -> Recorder.builtinOn(c)
+        "localModelFirst" -> LocalModel.modelFirst(c)
+        "localAgent" -> LocalModel.agentOn(c)
+        "localRulesFallback" -> LocalModel.rulesFallback(c)
         "previewMini" -> Prefs.store(c).getBoolean("ui_preview_mini", true)
         "showItem.w_title" -> Prefs.showItem(c, "w_title")
         "showItem.w_count" -> Prefs.showItem(c, "w_count")
@@ -698,6 +707,9 @@ object HelperSettings {
             "readRepeatNumbers" -> { Prefs.setReadRepeatNumbers(c, v) }
             "noteDirect" -> { Notes.setDirect(c, v) }
             "builtinRecorder" -> { Recorder.setBuiltinOn(c, v) }
+            "localModelFirst" -> { LocalModel.setModelFirst(c, v) }
+            "localAgent" -> { LocalModel.setAgent(c, v) }
+            "localRulesFallback" -> { LocalModel.setRulesFallback(c, v) }
             "previewMini" -> { Prefs.store(c).edit().putBoolean("ui_preview_mini", v).apply() }
             "showItem.w_title" -> { Prefs.setShowItem(c, "w_title", v) }
             "showItem.w_count" -> { Prefs.setShowItem(c, "w_count", v) }

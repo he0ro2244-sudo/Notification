@@ -2096,6 +2096,8 @@ class SettingsActivity : Activity() {
                     .setNegativeButton("Cancel", null).show()
                 return
             }
+            if (act.openSlot == "widget_check") { showWidgetCheck(); return }
+            if (act.openSlot == "download_model") { askDownloadModel(); return }
             Toast.makeText(this, act.message, Toast.LENGTH_LONG).show()
             if (act.changed) { applyLook(); rebuild() }
             act.openSlot?.takeIf { it.startsWith("pic:") }?.let { pickImage(it.removePrefix("pic:")) }
@@ -2318,6 +2320,21 @@ class SettingsActivity : Activity() {
         LocalModel.isReady(this) && LocalModel.isBroken() -> "Installed, but this phone could not start it. Remove it to free the space."
         LocalModel.isReady(this) -> "Installed. It understands sentences the rules do not, offline. Nothing you type leaves the phone."
         else -> "Not installed. Download it once (Wi-Fi is best) and the helper can understand sentences in your own words, offline."
+    }
+
+    private fun showWidgetCheck() {
+        android.app.AlertDialog.Builder(this).setTitle("Widget check")
+            .setMessage(TilesWidget.diag(this).ifEmpty { "Nothing yet. Make a change on the widget, then ask again." })
+            .setPositiveButton("OK", null).show()
+    }
+
+    private fun askDownloadModel() {
+        if (LocalModel.isReady(this)) { Toast.makeText(this, "The language model is already on the phone.", Toast.LENGTH_LONG).show(); return }
+        if (LocalModel.isDownloading()) { Toast.makeText(this, "The language model is already downloading.", Toast.LENGTH_LONG).show(); return }
+        android.app.AlertDialog.Builder(this).setTitle("Download the language model?")
+            .setMessage("It is about ${LocalModel.mb(this)} MB over the internet.")
+            .setPositiveButton("Download") { _, _ -> startModelDownload { rebuild() } }
+            .setNegativeButton("Cancel", null).show()
     }
 
     private fun confirmRemoveModel() {

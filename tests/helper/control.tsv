@@ -57,3 +57,6 @@ the outline around the inbox	borderPanel
 make the contact bubbles bigger	dialSize
 change the typeface	auto.fontFamily
 move the maps box to the left	pillPos
+let the language model pick the setting by itself	localAgent
+make the maps box wider in free layout	freeWhereWidth
+use only the language model and no keyword rules	localRulesFallback

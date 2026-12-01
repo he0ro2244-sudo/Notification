@@ -43,7 +43,7 @@ def funs(obj):
     return res
 
 problems, cache = [], {}
-for m in re.finditer(r"\b(Prefs|Weather|Notes|Recorder|SettingsTheme|Look|Alive|Extras)\.(\w+)\(", gen):
+for m in re.finditer(r"\b(Prefs|Weather|Notes|Recorder|SettingsTheme|Look|Alive|Extras|LocalModel)\.(\w+)\(", gen):
     obj, fn = m.group(1), m.group(2)
     i = m.end(); depth = 1; j = i
     while depth and j < len(gen):

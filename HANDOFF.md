@@ -1,8 +1,8 @@
-# NotifTiles handoff (written at v1.1.139)
+# NotifTiles handoff (updated at v1.1.141)
 
-Latest release: **v1.1.139** (versionName 1.1.139, versionCode 258). Zip name: NotifTiles-v1.1.139.zip.
+Latest release: **v1.1.141** (versionName 1.1.141, versionCode 260). Zip name: NotifTiles-v1.1.141.zip.
 The zip has no top-level folder. Phone: ~/storage/shared/backups, repo in Termux: ~/NotifTiles, GitHub he0ro2244-sudo/Notification (branch main), built by GitHub Actions.
-Push: `unzip -o ~/storage/shared/backups/NotifTiles-v1.1.139.zip -d ~/NotifTiles && cd ~/NotifTiles && git add -A && git commit -m "<message>" && git push`
+Push: `unzip -o ~/storage/shared/backups/NotifTiles-v1.1.141.zip -d ~/NotifTiles && cd ~/NotifTiles && git add -A && git commit -m "<message>" && git push`
 
 ## Goal
 A person reads all Settings and pencil options, then tells the offline Settings helper any tweak in normal words, and the helper does it (or asks exactly what it is missing, with buttons). Nothing is sent online.
@@ -13,18 +13,25 @@ Checks: `python3 tools/helper/check_settings.py` (must say 0 not covered) and `p
 No Kotlin compiler in the chat sandbox: the GitHub build is the only compile.
 
 ## Done
-- v1.1.137: `tools/helper/descriptions.tsv` (everyday descriptions per setting id, merged by the generator); fixed stale line numbers in `handled_elsewhere.tsv` (the check had been failing with 16 uncovered).
-- v1.1.138: descriptions for every single setting (about 130 lines); everyday wording for show/hide and text-colour families; control.tsv now 58 sentences.
-- v1.1.139: per-app colour by sentence without the word "tiles", asks colour with buttons (`appColour` in HelperActions.kt); animation styles: part without style asks the part's styles, style without part asks which part, "all animations fade", "what animations can the mic have" (animation block in HelperActions.kt).
+- v1.1.137: `tools/helper/descriptions.tsv` (everyday descriptions per setting id, merged by the generator); fixed stale line numbers in `handled_elsewhere.tsv`.
+- v1.1.138: descriptions for every single setting; everyday wording for show/hide and text-colour families.
+- v1.1.139: per-app colour by sentence (`appColour`), animation styles by sentence (animation block), both in HelperActions.kt.
+- v1.1.140: task 1 done: `tools/helper/count_options.py` counts every option from the code: 225 setters in the screens, 216 known to the helper, 9 not (of which 5 are internal bookkeeping, not options). `tests/helper/OPTIONS_AUDIT.md` lists them. Closed some NO rows: reset settings screen look, clear missed sentences, hide/show one app's messages, 3 language-model switches, Where to? width in free layout (`settingsExtras` in HelperActions.kt, entries in gen_settings.py).
+
+- v1.1.141: closed the 7 gaps (`gapActions`): weather city, model save place, same size in a row, rename page, model size/remove/download, tiles back to as designed, widget check. Option count now 225 setters, 219 known; the only real option left is the pinned-circle photo (picker, by design).
+
+## What the helper still cannot do, by design (the user's finger)
+Photo for a pinned circle, notes and recorder app choice, a shortcut on a page, exact Move and free layout dragging. The helper can open the right screen; it cannot choose.
 
 ## To do (small tasks, in this order)
-1. **Compile check.** Push v1.1.139, read the GitHub build log, fix any Kotlin error in HelperActions.kt (the two blocks above were written without a compiler). Done when the build is green.
-2. **Every-setting self-test.** Script: for each of the 236 settings make sentences from its label and each description, run `selftest.pick`, list settings whose sentence lands on a different one. Fix colliding descriptions. Add the script to tools/helper and the workflow.
-3. **Build fails on a setting with no description.** Make check_settings.py (or the generator) fail when a non-family setting id is missing from descriptions.tsv.
-4. **Pencil menu audit.** Read EditMenuActivity.kt, ArrangeActivity.kt, MoveActivity.kt and the helper's pencil handling (`pencil` in HelperActions.kt). List every pencil option, check each has a sentence, add a coverage check like the Settings one.
-5. **Open bugs from the notes.** RELEASE_NOTES 1.1.134 (line ~36): recorder issue marked "Not fixed"; unverified: do fast-dial or shortcut settings open the Move screen.
-6. **Helper gaps.** By sentence: exact Move placement, add a shortcut to a page, choose the photo for one pinned-pic circle, weather city, notes app and recorder app choice.
-7. **Phone loop (user).** Use the helper for a few days; Settings > Ask the helper > Sentences it missed > Copy; paste to the agent; add each to control.tsv or sentences.tsv and fix the wording.
+1. **Compile check (the user can do this in parallel).** Push the latest zip, read the GitHub build log, fix any Kotlin error. Written without a compiler: `appColour`, the animation block, `settingsExtras`, `gapActions` in HelperActions.kt, `showWidgetCheck` / `askDownloadModel` in SettingsActivity.kt, and the generated HelperSettings.kt entries `freeWhereWidth`, `localModelFirst`, `localAgent`, `localRulesFallback`.
+2. **Try each new sentence on the phone** (list in tests/helper/sentences.tsv, last 24 lines) and fix what fails. Known risk: an older handler may answer the sentence first (for example "set the weather city to ..." or "same size for every item in the top row"); if so, move `gapActions` earlier or tighten the older regex.
+3. **Pencil Move and Arrange, row by row.** The count is by setter, so check each row of ArrangeActivity.kt and MoveActivity.kt with a real sentence.
+4. **Make count_options.py a build gate.** Fail the build when a screen calls a setter that is neither known to the helper nor listed in a new `tools/helper/not_options.tsv` with a reason.
+5. **Every-setting self-test.** For each of the 240 settings make sentences from its label and each description, run `selftest.pick`, list any that land on another setting, fix colliding descriptions, add to the workflow.
+6. **Build fails on a setting with no description** (check_settings.py or the generator).
+7. **Open bugs from the notes.** RELEASE_NOTES 1.1.134 (line ~36): recorder issue marked "Not fixed"; unverified: do fast-dial or shortcut settings open the Move screen.
+8. **Phone loop (user).** Use the helper for a few days; Settings > Ask the helper > Sentences it missed > Copy; paste to the agent; add each to control.tsv or sentences.tsv and fix the wording.
 
 ## Working rules the user wants
 - Do all suggested improvements in one go; do not split the work or ask permission.

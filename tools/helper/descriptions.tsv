@@ -133,3 +133,7 @@ auto.shape	shape of the little round things|make circles into diamonds|change th
 auto.weather.mode	weather from the internet or the phone|where the weather is read from
 auto.hideWord.title	hide the word inbox on the widget|remove the title word
 auto.hideWord.clear	hide the words clear all on the widget|remove the clear all words
+localModelFirst	let the language model read my sentence before the rules|model goes first
+localAgent	let the language model pick the setting by itself|stop the model choosing settings
+localRulesFallback	use only the language model and no keyword rules|keep keyword rules as backup
+freeWhereWidth	make the maps box wider in free layout|free layout search box length

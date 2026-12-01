@@ -106,3 +106,19 @@ change the mic animation	Asks which style, with the mic's styles and Off
 animation fade	Asks which part, with the parts that have fade and All of them
 all animations fade	Every part that has fade now uses it
 what animations can the mic have	Lists the mic's styles
+reset the settings screen look	Settings screen colours go back to default
+clear the missed sentences	The missed-sentences list is emptied
+hide WhatsApp messages	WhatsApp stops showing tiles
+show Gmail messages	Gmail tiles are shown
+set the weather city to Cairo	Weather uses Cairo (asks which one if several; needs the internet)
+save the model on the phone	Model saved private to the app
+save the model to the app folder	Model saved in the app folder on shared storage
+save the model to /sdcard/models	Model saved in that folder
+same size for every item in the top row	Top row items match the first; changes follow the row
+same size for every item in the top row off	Top row items can differ again
+rename page Work to Office	Page renamed
+use the big language model	Model size big
+remove the language model	Asks; "confirm remove the language model" removes it
+download the language model	Asks, then downloads
+message tiles back to as designed	Tile roundness, fill, solidity, border reset
+show the widget check	Opens the Widget check dialog

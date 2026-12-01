@@ -204,6 +204,15 @@ def extra_entries():
         add("dialText.%d" % i, "c", 0, 0, 0, "Fast-dial circle %d text colour" % (i + 1),
             ["dial circle %d text color" % (i + 1), "dial %d text color" % (i + 1), "circle %d text color" % (i + 1)],
             "Prefs.dialTextOf(c, %d)" % i, "Prefs.setDialTextOf(c, %d, v)" % i)
+    # --- v1.1.140: model switches and the Where to? box width in free layout (Settings and Arrange screens)
+    add("localModelFirst", "b", 0, 0, 0, "Language model reads every sentence first", ["model reads first", "model first", "language model first"],
+        "LocalModel.modelFirst(c)", "LocalModel.setModelFirst(c, v)")
+    add("localAgent", "b", 0, 0, 0, "Language model chooses the setting itself", ["model chooses setting", "model chooses itself", "model agent"],
+        "LocalModel.agentOn(c)", "LocalModel.setAgent(c, v)")
+    add("localRulesFallback", "b", 0, 0, 0, "Keyword rules as a fallback for the model", ["keyword rules fallback", "rules fallback", "model only no keyword rules"],
+        "LocalModel.rulesFallback(c)", "LocalModel.setRulesFallback(c, v)")
+    add("freeWhereWidth", "i", 80, 320, 10, "Where to? box width (free layout)", ["free where width", "free maps width", "free where to width"],
+        '(Prefs.freePos(c)["maps"]?.w?.takeIf { it > 0f } ?: 150f).toInt().coerceIn(80, 320)', 'Prefs.setFreeWidth(c, "maps", v.toFloat())')
     # --- the panel's live preview shrinking while scrolling (plain saved setting)
     add("previewMini", "b", 0, 0, 0, "Hide the live preview while I scroll down the settings", ["preview while scrolling", "live preview scroll", "preview shrink"],
         'Prefs.store(c).getBoolean("ui_preview_mini", true)', 'Prefs.store(c).edit().putBoolean("ui_preview_mini", v).apply()')
