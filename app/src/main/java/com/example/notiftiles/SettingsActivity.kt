@@ -524,7 +524,7 @@ class SettingsActivity : Activity() {
             LocalModel.chosenNote(this)?.let { col.addView(hint(it)) }
             col.addView(hint("Helper mode now: " + LocalModel.modeText(this)))
             // ---- 2. Download or update, with the progress
-            col.addView(title("Download or update", 16f, 20))
+            col.addView(title("Models: download, use, update", 16f, 20))
             modelWasState = modelStateKey()
             if (LocalModel.isDownloading()) {
                 // The progress is shown here, at the top of Settings and in the notification
@@ -551,28 +551,39 @@ class SettingsActivity : Activity() {
                 modelBar = null
                 modelText = null
                 LocalModel.lastError()?.let { col.addView(hint("The last try stopped: $it")) }
+                col.addView(hint("Two models are available. Each has its own button below. The one marked IN USE is what the helper runs on."))
+                val used = LocalModel.installedSize(this)
                 val cur = LocalModel.size(this)
-                val other = if (cur == LocalModel.Size.SMALL) LocalModel.Size.BIG else LocalModel.Size.SMALL
-                col.addView(smallBtn("Model: ${cur.label} (${LocalModel.nameOf(cur)}, ${cur.mb} MB). Tap to use ${other.label} (${other.mb} MB) instead") {
-                    LocalModel.setSize(this@SettingsActivity, other)
-                    rebuild()
-                })
-                if (!LocalModel.isInstalled(this, cur)) {
-                    val saved = LocalModel.partialMb(this)
-                    col.addView(smallBtn(if (saved > 0) "Continue the download of ${cur.label} ($saved MB already saved)"
-                        else "Download the missing model: ${cur.label}, ${cur.mb} MB") { startModelDownload { rebuild() } })
-                } else {
-                    LocalModel.checkNote()?.let { col.addView(hint(it)) }
-                    if (LocalModel.isChecking()) col.addView(hint("Checking online..."))
-                    else col.addView(smallBtn("Check online for a newer version of ${cur.label}") {
-                        LocalModel.checkOnline(this@SettingsActivity) { if (!isFinishing && !isDestroyed) rebuild() }
-                        rebuild()
-                    })
-                    if (LocalModel.isNewerOnline()) {
-                        col.addView(smallBtn("Download the newer version (the old file stays until the new one is complete)") {
-                            LocalModel.freshNext = true
+                for (sz in LocalModel.Size.values()) {
+                    val has = LocalModel.isInstalled(this, sz)
+                    col.addView(title("${sz.label}: ${LocalModel.nameOf(sz)} (${sz.mb} MB)", 14f, 12))
+                    col.addView(hint(when {
+                        has && used == sz -> "On the phone. IN USE."
+                        has -> "On the phone. Not in use."
+                        else -> "Not downloaded."
+                    }))
+                    if (!has) {
+                        val saved = LocalModel.partialMb(this, sz)
+                        col.addView(smallBtn(if (saved > 0) "Continue downloading ${sz.label} ($saved MB already saved)"
+                            else "Download ${sz.label} (${sz.mb} MB)") {
+                            LocalModel.setSize(this@SettingsActivity, sz)
                             startModelDownload { rebuild() }
                         })
+                    } else if (cur != sz || used != sz) {
+                        col.addView(smallBtn("Use ${sz.label}") { LocalModel.setSize(this@SettingsActivity, sz); rebuild() })
+                    } else {
+                        LocalModel.checkNote()?.let { col.addView(hint(it)) }
+                        if (LocalModel.isChecking()) col.addView(hint("Checking online..."))
+                        else col.addView(smallBtn("Check online for a newer version of ${sz.label}") {
+                            LocalModel.checkOnline(this@SettingsActivity) { if (!isFinishing && !isDestroyed) rebuild() }
+                            rebuild()
+                        })
+                        if (LocalModel.isNewerOnline()) {
+                            col.addView(smallBtn("Download the newer version (the old file stays until the new one is complete)") {
+                                LocalModel.freshNext = true
+                                startModelDownload { rebuild() }
+                            })
+                        }
                     }
                 }
             }
@@ -2469,7 +2480,7 @@ class SettingsActivity : Activity() {
     }
 
     private fun modelStatus(): String = when {
-        LocalModel.isDownloading() -> "Downloading now (progress under Download or update, and at the top of Settings). It carries on if you leave this screen."
+        LocalModel.isDownloading() -> "Downloading now (progress under Models, and at the top of Settings). It carries on if you leave this screen."
         LocalModel.isReady(this) && LocalModel.isBroken() -> "Installed, but this phone could not start it. Remove it to free the space."
         LocalModel.isReady(this) -> "Installed. It understands sentences the rules do not, offline. Nothing you type leaves the phone."
         else -> "Not downloaded. Download it once (Wi-Fi is best) and the helper can understand sentences in your own words, offline."

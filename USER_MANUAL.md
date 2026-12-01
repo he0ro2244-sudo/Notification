@@ -1,5 +1,5 @@
 # Notif Tiles - User Manual
-Version 1.1.147
+Version 1.1.148
 
 Notif Tiles is a home-screen widget that shows your notifications as tiles, together with a clock, weather, date, fast-dial contacts, app shortcuts, quick notes, a voice recorder and a "Where to?" button for Google Maps. Everything can be moved, resized and coloured.
 
@@ -315,6 +315,6 @@ A command still means what it says: *make the text small* makes it smaller; *the
 ## Language model section (1.1.147)
 Everything about the offline model is in one place: Settings > HELPER > *Language model*.
 - **Model in use**: which model the helper runs on (name, size, date saved, full path), whether it is installed or could not start, and the helper mode now. If you chose one size but the other is on the phone, it says so.
-- **Download or update**: *Download the missing model* (or *Continue* after a stop), and *Check online for a newer version*. The check reads only the size of the file online and compares it with yours; if it differs, *Download the newer version* starts a fresh download and replaces the old file only when the new one is complete. While it downloads you see a bar with MB and percent here, a line at the top of Settings (tap it to come back here), and the notification. A message tells you when it finishes or stops, and why.
+- **Models: download, use, update**: each of the two models (Small, Smarter) has its own block with its status and one button: *Download* (or *Continue* after a stop), *Use* (when it is on the phone but not in use) or *Check online for a newer version*. The check reads only the size of the file online and compares it with yours; if it differs, *Download the newer version* starts a fresh download and replaces the old file only when the new one is complete. While it downloads you see a bar with MB and percent here, a line at the top of Settings (tap it to come back here), and the notification. A message tells you when it finishes or stops, and why.
 - **Where it is saved**: the three places, the folder picker and the typed path.
 - **How the helper uses it**: Remove, "reads every sentence first", "chooses the setting itself" and the keyword-rules fallback.

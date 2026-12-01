@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.148
+- **The model buttons are no longer confusing.** The old first button only switched which size was selected and installed nothing. Now each model (Small, Smarter) has its own block: name and size, a status line (Not downloaded / On the phone, IN USE / On the phone, not in use) and ONE button: *Download* (or *Continue downloading*), *Use* (for one that is on the phone but not in use), or *Check online for a newer version* (for the one in use). Tapping Download on a model also selects it.
+- Section title changed to *Models: download, use, update*.
+- Not compiled and not tried on a phone.
+
 ## 1.1.147
 - **One section for everything about the language model:** Settings > HELPER > *Language model*. It holds Model in use, Download or update, Where it is saved (the folder picker is there) and How the helper uses it (Remove and the three switches). Ask the helper keeps the box, the helper mode, "Last answer came from" and the Widget check, with a button that opens the new section.
 - **Model in use:** name (Qwen2.5 0.5B or 1.5B Instruct, 8-bit), size, date saved, full path, and a note when the size you chose is not the one on the phone.

@@ -219,7 +219,7 @@ object LocalModel {
     fun lastError(): String? = lastError
     fun clearError() { lastError = null }
     /** Megabytes already saved of a download that stopped (0 when there is none), so the button can say Continue. */
-    fun partialMb(c: Context): Int = try { (File(file(c).path + ".part").length() / 1_000_000).toInt() } catch (_: Exception) { 0 }
+    fun partialMb(c: Context, s: Size = size(c)): Int = try { (File(file(c, s).path + ".part").length() / 1_000_000).toInt() } catch (_: Exception) { 0 }
 
     /**
      * Turns a folder picked with the system folder picker into a normal path (the model engine needs a path, not a content:// link).
