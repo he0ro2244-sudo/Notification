@@ -281,4 +281,52 @@ object Understand {
         }
         return Helper.Result("Pick the Where to? icon from the list.", false, "", "pin")
     }
+
+    // ------------------------------------------------------------------ the emoji icon of a panel part (Clear all, mic, notes, gear ...)
+
+    private val PART_ICON_WORDS = listOf(
+        "clear" to listOf("clear", "readall"), "mic" to listOf("mic", "microphone", "voice"), "note" to listOf("note", "notes"),
+        "gear" to listOf("gear", "cog", "settings"), "edit" to listOf("pencil", "edit"), "reset" to listOf("refresh", "reset", "reload"),
+        "inbox" to listOf("inbox", "title")
+    )
+    private val PART_ICON_NAMED = listOf(
+        "trash" to "🗑️", "bin" to "🗑️", "garbage" to "🗑️", "broom" to "🧹", "basket" to "🧺", "bucket" to "🪣", "sponge" to "🧽", "soap" to "🧼",
+        "sparkles" to "✨", "sparkle" to "✨", "check" to "✅", "tick" to "✅", "cross" to "❌", "x" to "❌", "eraser" to "🧽", "wastebasket" to "🗑️",
+        "heart" to "❤️", "star" to "⭐", "fire" to "🔥", "rocket" to "🚀", "bell" to "🔔", "pen" to "🖊️", "wrench" to "🔧", "microphone" to "🎙️",
+        "mail" to "📬", "envelope" to "✉️", "magic" to "🪄", "wand" to "🪄"
+    )
+
+    /**
+     * "change the clear all icon", "clear all icon to a trash can", "mic emoji 🎙️", "gear icon back to normal": the emoji of one panel part.
+     * An emoji or a named picture sets it, "normal / default" resets it, otherwise the list of emoji for that part opens (openSlot "slot:<key>").
+     * Returns null when the sentence is not about one part's icon, so the other rules run.
+     */
+    fun partIcon(c: Context, input: String): Helper.Result? {
+        val w = input.lowercase().replace("read all", "readall").split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
+        if (w.isEmpty()) return null
+        if (w.any { it in setOf("app", "apps", "dial", "dials", "shortcut", "shortcuts", "tile", "tiles", "pinned", "message", "messages", "pin", "where", "maps", "size", "bigger", "smaller", "larger", "colour", "color", "hide", "show", "remove", "delete", "off", "on", "word", "words", "text") }) return null
+        val e = Helper.firstEmoji(input)
+        if (w.none { it in setOf("icon", "icons", "emoji", "emojis", "symbol", "logo") }) return null
+        if (e == null && w.none { it in CHANGE || it in setOf("different", "new", "another", "other") }) return null
+        val key = PART_ICON_WORDS.firstOrNull { (_, words) -> w.any { it in words } }?.first ?: return null
+        val slot = EmojiPicker.SLOTS.firstOrNull { it.key == key } ?: return null
+        val label = slot.label.substringBefore(" (")
+        if (e != null) {
+            Prefs.setEmojiOf(c, key, e)
+            TilesWidget.rebuildAll(c.applicationContext)
+            return Helper.Result("$label icon is now $e.", true, "")
+        }
+        if (w.any { it in setOf("normal", "default", "original", "standard", "usual", "again") }) {
+            Prefs.setEmojiOf(c, key, "")
+            TilesWidget.rebuildAll(c.applicationContext)
+            return Helper.Result("$label icon is back to the normal one.", true, "")
+        }
+        val named = w.firstNotNullOfOrNull { word -> PART_ICON_NAMED.firstOrNull { it.first == word }?.second }
+        if (named != null) {
+            Prefs.setEmojiOf(c, key, named)
+            TilesWidget.rebuildAll(c.applicationContext)
+            return Helper.Result("$label icon is now $named.", true, "")
+        }
+        return Helper.Result("Pick the $label icon from the list.", false, "", "slot:$key")
+    }
 }

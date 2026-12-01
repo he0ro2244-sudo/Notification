@@ -2020,6 +2020,13 @@ class SettingsActivity : Activity() {
         }
         // The pic shortcut's emoji and shape name exactly what to do: no model, no guessing
         if (plain) PicShortcut.handle(this, said)?.let { showControl(it); return }
+        // "change the clear all icon": the emoji of one panel part is set, or its list opens: no model, no guessing
+        if (plain) Understand.partIcon(this, said)?.let { r ->
+            val slot = r.openSlot?.takeIf { it.startsWith("slot:") }?.let { k -> EmojiPicker.SLOTS.firstOrNull { it.key == k.removePrefix("slot:") } }
+            if (slot != null) { Toast.makeText(this, r.message, Toast.LENGTH_SHORT).show(); EmojiPicker.pick(this, slot) { applyLook(); rebuild() } }
+            else { Toast.makeText(this, r.message, Toast.LENGTH_LONG).show(); if (r.changed) { applyLook(); rebuild() } }
+            return
+        }
         if (plain && LocalModel.isReady(this) && !LocalModel.isBroken() && LocalModel.modelFirst(this) && LocalModel.agentOn(this)) {
             how("language model (agent)")
             runAgent(said)
