@@ -1,3 +1,5 @@
+NEW IN v1.1.166: Free placement shows each item's place and lines up with other items. Dragging no longer scrolls the dialog. Each item can have no background, and the size setting covers all parts inside a shape.
+
 NEW IN v1.1.165: All merged shapes follow the same rules. The first shape takes icons, shortcuts and dial circles too, and every shape has the same Customize: free placement, size, order, shape, colour and opacity.
 
 NEW IN v1.1.164: The first merged shape (clock, weather, date) has the same item box as the other shapes: drag, size, own shape, and Earlier / Later order buttons. Nothing else changed.

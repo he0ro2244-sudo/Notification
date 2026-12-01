@@ -1195,7 +1195,7 @@ class TilesWidget : AppWidgetProvider() {
         private fun setExtraPart(rv: RemoteViews, ctx: Context, k: String, id: Int, sh: Int) {
             if (k == "clock" || k == "weather" || k == "date") { setExtraTop(rv, ctx, k, id, sh); return }
             if (k == "w_title" || k == "w_count" || k == "w_clear" || k.startsWith("d")) { setExtraText(rv, ctx, k, id, sh); return }
-            if (k == "w_where") { setExtraWhere(rv, ctx, id); return }
+            if (k == "w_where") { setExtraWhere(rv, ctx, id, sh); return }
             val qi = if (k.startsWith("q")) (k.drop(1).toIntOrNull() ?: 0) else -1
             val q = if (qi >= 0) Prefs.quick(ctx, qi) else null
             val emoji: String
@@ -1306,7 +1306,7 @@ class TilesWidget : AppWidgetProvider() {
                     rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 0, open, flags))
                 }
                 k == "w_count" -> {
-                    txt(rv, ctx, id, Feed.items(ctx).size.toString(), 12f * isc(ctx, "w_count"), true)
+                    txt(rv, ctx, id, Feed.items(ctx).size.toString(), 12f * isc(ctx, "w_count") * Prefs.shapeIconSize(ctx, sh) / 100f, true)
                     rv.setInt(id, "setBackgroundResource", R.drawable.nt_circle_bg)
                     rv.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(Prefs.accent(ctx)))
                     val open = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -1337,13 +1337,13 @@ class TilesWidget : AppWidgetProvider() {
                     val letterC = Prefs.partColor(ctx, "dialletter")
                     val fgc = if (ownText != 0) ownText else if (letterC != 0) letterC else autoFg
                     val initial = if (name.isNotBlank()) name.trim().first().uppercaseChar().toString() else if (has) "☎" else "+"
-                    txt(rv, ctx, id, initial, 18f * isc(ctx, k) * psc(ctx, "dialletter"), true)
+                    txt(rv, ctx, id, initial, 18f * isc(ctx, k) * psc(ctx, "dialletter") * Prefs.shapeIconSize(ctx, sh) / 100f, true)
                     rv.setTextColor(id, fgc)
                     rv.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(bgc))
                     rv.setInt(id, "setBackgroundResource", Look.shapeRes(ctx))
                     val dsize = Prefs.dialSize(ctx).toFloat() * bs(ctx, "dial")
-                    rv.setViewLayoutWidth(id, dsize * isc(ctx, k) * wst(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
-                    rv.setViewLayoutHeight(id, dsize * isc(ctx, k) * hst(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
+                    rv.setViewLayoutWidth(id, dsize * isc(ctx, k) * wst(ctx, k) * Prefs.shapeIconSize(ctx, sh) / 100f, TypedValue.COMPLEX_UNIT_DIP)
+                    rv.setViewLayoutHeight(id, dsize * isc(ctx, k) * hst(ctx, k) * Prefs.shapeIconSize(ctx, sh) / 100f, TypedValue.COMPLEX_UNIT_DIP)
                     val dial = Intent(ctx, DialActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("slot", i)
                     rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 10 + i, dial, flags))
                 }
@@ -1351,10 +1351,10 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         /** The Where to? box inside the merged shape: the pin and the words, and the same tap as the standalone box. */
-        private fun setExtraWhere(rv: RemoteViews, ctx: Context, id: Int) {
+        private fun setExtraWhere(rv: RemoteViews, ctx: Context, id: Int, sh: Int) {
             val navigating = LocationAuto.navNotification() != null
             val whereText = if (navigating) "Exit navigation" else "Where to?"
-            txt(rv, ctx, R.id.wmx_wtext, whereText, 12f * bs(ctx, "top") * isc(ctx, "w_where") * psc(ctx, "where"), false)
+            txt(rv, ctx, R.id.wmx_wtext, whereText, 12f * bs(ctx, "top") * isc(ctx, "w_where") * psc(ctx, "where") * Prefs.shapeIconSize(ctx, sh) / 100f, false)
             val wc = Prefs.partColor(ctx, "where")
             val whereColor = if (navigating) 0xFFE53935.toInt() else if (wc != 0) wc else ctx.getColor(R.color.nt_sub)
             rv.setTextColor(R.id.wmx_wtext, whereColor)
@@ -1426,8 +1426,11 @@ class TilesWidget : AppWidgetProvider() {
 
         /** One part inside a merged shape: its own shape (if one is chosen) and its place (right and down from its normal place). */
         private fun applyItemLook(rv: RemoteViews, ctx: Context, k: String, id: Int, n: Int, idx: Int) {
-            val s = Prefs.itemShape(ctx, k)
-            if (s >= 0) rv.setInt(id, "setBackgroundResource", Look.shapeResFor(s))
+            if (Prefs.itemNoBg(ctx, k)) rv.setInt(id, "setBackgroundColor", 0)
+            else {
+                val s = Prefs.itemShape(ctx, k)
+                if (s >= 0) rv.setInt(id, "setBackgroundResource", Look.shapeResFor(s))
+            }
             if (Prefs.shapeAbs(ctx, n)) {
                 // Free placement: the part's own place inside the shape
                 val (px, py) = Prefs.itemPos(ctx, k, idx)

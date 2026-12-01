@@ -404,8 +404,39 @@ object MergedUi {
             val modeRow = flow()
             body.addView(modeRow)
             val box = FrameLayout(a)
+            // Free placement helpers: every item's place (to line them up), the lines that show a match, and the readout
+            val placed = mutableListOf<Pair<String, FrameLayout.LayoutParams>>()
+            val guides = mutableListOf<View>()
+            val readout = TextView(a)
+            readout.textSize = 12f
+            readout.text = "Drag an item in the box. Its place shows here, and a line appears when it lines up with another item."
+            fun clearGuides() {
+                for (g in guides) box.removeView(g)
+                guides.clear()
+            }
+            fun showGuides(gx: Int?, gy: Int?) {
+                clearGuides()
+                if (gx != null) {
+                    val v = View(a)
+                    v.setBackgroundColor(accent)
+                    val l = FrameLayout.LayoutParams(dp(1), FrameLayout.LayoutParams.MATCH_PARENT)
+                    l.leftMargin = gx
+                    box.addView(v, l)
+                    guides.add(v)
+                }
+                if (gy != null) {
+                    val v = View(a)
+                    v.setBackgroundColor(accent)
+                    val l = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(1))
+                    l.topMargin = gy
+                    box.addView(v, l)
+                    guides.add(v)
+                }
+            }
+            val inkColor = TextView(a).currentTextColor
             box.background = shapePreview(n)
             body.addView(box, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(170)).apply { topMargin = dp(4); bottomMargin = dp(4) })
+            body.addView(readout)
             val info = LinearLayout(a)
             info.orientation = LinearLayout.VERTICAL
             body.addView(info)
@@ -415,6 +446,8 @@ object MergedUi {
 
             fun drawChips() {
                 box.removeAllViews()
+                guides.clear()
+                placed.clear()
                 items = partsOf()
                 val abs = Prefs.shapeAbs(a, n)
                 items.forEachIndexed { i, k ->
@@ -425,9 +458,13 @@ object MergedUi {
                     t.setTextColor(0xFFFFFFFF.toInt())
                     t.setPadding(dp(6), dp(3), dp(6), dp(3))
                     val s = Prefs.itemShape(a, k)
+                    // Only an item with a shape (and not "No background") shows a box; the others look as they do in the widget
+                    val hasBg = s >= 0 && !Prefs.itemNoBg(a, k)
                     val bg = GradientDrawable()
                     bg.cornerRadius = (if (s >= 0) dp(previewRadius(s)) else dp(16)).toFloat()
-                    bg.setColor(if (k == selected) accent else 0xAA808080.toInt())
+                    bg.setColor(if (hasBg) 0xAA808080.toInt() else 0x00000000)
+                    bg.setStroke(dp(1), if (k == selected) accent else 0x66808080)
+                    t.setTextColor(if (hasBg) 0xFFFFFFFF.toInt() else inkColor)
                     t.background = bg
                     // Where the item is drawn now, dp from the box's top-left corner. Free placement: its own place.
                     // Flow: the list order plus its offset (right and down only).
@@ -442,9 +479,12 @@ object MergedUi {
                     var startL = 0
                     var startT = 0
                     var moved = false
+                    placed.add(Pair(k, lp))
                     t.setOnTouchListener { _, ev ->
                         when (ev.action) {
                             MotionEvent.ACTION_DOWN -> {
+                                // The dialog scrolls up and down: a drag on an item must not scroll it
+                                t.parent?.requestDisallowInterceptTouchEvent(true)
                                 downX = ev.rawX; downY = ev.rawY
                                 startL = lp.leftMargin; startT = lp.topMargin
                                 moved = false
@@ -455,21 +495,36 @@ object MergedUi {
                                 val dy = ev.rawY - downY
                                 if (Math.abs(dx) > dp(4) || Math.abs(dy) > dp(4)) moved = true
                                 if (abs) {
-                                    // Free placement: any direction inside the box
-                                    lp.leftMargin = (startL + dx).toInt().coerceIn(0, dp(400))
-                                    lp.topMargin = (startT + dy).toInt().coerceIn(0, dp(400))
+                                    // Free placement: any direction inside the box. Close to another item's left or top, it lines up with it.
+                                    var nx = (startL + dx).toInt().coerceIn(0, dp(400))
+                                    var ny = (startT + dy).toInt().coerceIn(0, dp(400))
+                                    var gx: Int? = null
+                                    var gy: Int? = null
+                                    for ((ok, olp) in placed) {
+                                        if (ok == k) continue
+                                        if (Math.abs(nx - olp.leftMargin) <= dp(3)) { nx = olp.leftMargin; gx = nx }
+                                        if (Math.abs(ny - olp.topMargin) <= dp(3)) { ny = olp.topMargin; gy = ny }
+                                    }
+                                    lp.leftMargin = nx
+                                    lp.topMargin = ny
+                                    t.layoutParams = lp
+                                    showGuides(gx, gy)
+                                    readout.text = "${labelOf(k)}: x ${Math.round(nx / d)} dp, y ${Math.round(ny / d)} dp" +
+                                        (if (gx != null || gy != null) " · lined up" else "")
                                 } else {
                                     // Flow: only right and down from the place in the list
                                     lp.leftMargin = (startL + dx).toInt().coerceIn(dp(6), dp(46))
                                     lp.topMargin = (startT + dy).toInt().coerceIn(dp(6 + i * 34), dp(6 + i * 34 + 40))
+                                    t.layoutParams = lp
                                 }
-                                t.layoutParams = lp
                                 true
                             }
-                            MotionEvent.ACTION_UP -> {
+                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                                t.parent?.requestDisallowInterceptTouchEvent(false)
+                                clearGuides()
                                 if (moved) {
-                                    if (abs) Prefs.setItemPos(a, k, (lp.leftMargin / d).toInt(), (lp.topMargin / d).toInt())
-                                    else Prefs.setItemOff(a, k, ((lp.leftMargin - dp(6)) / d).toInt(), ((lp.topMargin - dp(6 + i * 34)) / d).toInt())
+                                    if (abs) Prefs.setItemPos(a, k, Math.round(lp.leftMargin / d), Math.round(lp.topMargin / d))
+                                    else Prefs.setItemOff(a, k, Math.round((lp.leftMargin - dp(6)) / d), Math.round((lp.topMargin - dp(6 + i * 34)) / d))
                                     redraw()
                                 } else {
                                     selected = k
@@ -492,6 +547,11 @@ object MergedUi {
                 val shapeNames = listOf("Own look (as before)") + Look.SHAPES.map { it.second }
                 info.addView(spinner(shapeNames, Prefs.itemShape(a, k) + 1) { pos ->
                     Prefs.setItemShape(a, k, pos - 1)
+                    drawChips()
+                    redraw()
+                })
+                info.addView(chip("No background (only the item shows)", Prefs.itemNoBg(a, k)) {
+                    Prefs.setItemNoBg(a, k, it)
                     drawChips()
                     redraw()
                 })
@@ -612,7 +672,7 @@ object MergedUi {
                     }
                 }
                 body.addView(icolBtn)
-                slider(body, { p -> "Icon and text size ${50 + p}%" }, 150, Prefs.shapeIconSize(a, n) - 50) { Prefs.setShapeIconSize(a, n, 50 + it) }
+                slider(body, { p -> "Size of icons, text, shortcuts and dial ${50 + p}%" }, 150, Prefs.shapeIconSize(a, n) - 50) { Prefs.setShapeIconSize(a, n, 50 + it) }
                 slider(body, { p -> "Space between the parts +$p dp" }, 30, Prefs.shapeGap(a, n)) { Prefs.setShapeGap(a, n, it) }
                 body.addView(hint("Auto picks a colour you can read on the shape's colour. The colour of a single part (Look & colors) still wins for that part."))
                 if (last) {

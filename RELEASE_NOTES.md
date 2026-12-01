@@ -1,5 +1,12 @@
 # Release notes
 
+## 1.1.166
+- **Free placement shows where things are.** The box shows the place of the item you drag (x and y in dp). A line appears when it lines up with another item's left or top, and it snaps to that line.
+- **Dragging no longer scrolls the dialog** while you move an item.
+- **No background per item.** "No background" in the item's settings removes the box behind that one item. The preview boxes now look like the widget: an item without a shape has no box.
+- **One size for everything inside a shape.** "Size of icons, text, shortcuts and dial" now also changes the count, the dial circles, Where to? and the clock, weather and date text. Before it changed only icons and some text.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.165
 - **All shapes follow the same rules.** Shape ① takes any item, and every shape has the same Customize, free placement and order. Customize of ① is the same screen as ②–④.
 - **One rule for drawing:** a shape is drawn when one of its items is on (before, the first shape needed two clock/weather/date items).
