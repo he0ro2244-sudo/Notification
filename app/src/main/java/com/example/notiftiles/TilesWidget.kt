@@ -1415,6 +1415,18 @@ class TilesWidget : AppWidgetProvider() {
             rv.setViewLayoutMargin(id, RemoteViews.MARGIN_BOTTOM, Prefs.shapeMargin(ctx, n, "b").toFloat(), TypedValue.COMPLEX_UNIT_DIP)
         }
 
+        /** One part inside a merged shape: its own shape (if one is chosen) and its place (right and down from its normal place). */
+        private fun applyItemLook(rv: RemoteViews, ctx: Context, k: String, id: Int) {
+            val s = Prefs.itemShape(ctx, k)
+            if (s >= 0) rv.setInt(id, "setBackgroundResource", Look.shapeResFor(s))
+            val x = Prefs.itemOffX(ctx, k)
+            val y = Prefs.itemOffY(ctx, k)
+            if (x > 0 || y > 0) {
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, x.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, y.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+            }
+        }
+
         /** Extra shape n (2, 3 or 4): its parts (the shown ones drawn, the others hidden) and its look from the Merged widgets board. */
         private fun renderExtraShape(rv: RemoteViews, ctx: Context, n: Int) {
             val mid = extraShapeId(n)
@@ -1437,6 +1449,7 @@ class TilesWidget : AppWidgetProvider() {
                 rv.setViewPadding(mid, side, vert, side, vert)
             }
             for (k in xs) setExtraPart(rv, ctx, k, XPART_ID.getValue(k), n)
+            for (k in xs) applyItemLook(rv, ctx, k, XPART_ID.getValue(k))
             if (Prefs.shapeHoriz(ctx, n)) {
                 // side by side: a little room left and right of each part, plus the "space between the parts" setting
                 val d = ctx.resources.displayMetrics.density

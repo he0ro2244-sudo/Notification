@@ -1,5 +1,12 @@
 # Release notes
 
+## 1.1.162
+- **Each item in a merged shape can have its own shape**, chosen in Customize > Items inside this shape (tap the item in the preview box).
+- **Items can be moved inside their shape** by dragging them in the preview box. The widget shows the same place, right and down from the normal flow. Up and left cannot be done in the rows layout, so the preview only moves right and down.
+- **Each item's size** is a slider in the same place (the same size as Arrange & resize > Every item).
+- Limits: items of shape ① (clock, weather, date) do not have their own shape or place yet; the preview positions are an approximation of the widget's normal flow.
+- Not compiled and not tried on a phone.
+
 ## 1.1.161
 - **Live preview for the position sliders.** Customize of a merged shape shows a grey box (the widget) with the shape in it; it moves as you drag Space above, below, left or right. The home-screen widget itself updates when you let go of a slider.
 - Not compiled and not tried on a phone.

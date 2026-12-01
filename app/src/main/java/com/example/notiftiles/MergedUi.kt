@@ -7,6 +7,7 @@ import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.DragEvent
+import android.view.MotionEvent
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -408,6 +409,120 @@ object MergedUi {
             }
         }
 
+        /**
+         * Items inside shape n, in a preview box: drag an item to move it (right and down), tap it to choose its shape and size.
+         * The box shows the shape with its items, and it updates at once.
+         */
+        fun itemEditor(body: LinearLayout, n: Int) {
+            body.addView(title("Items inside this shape"))
+            val items = Prefs.shapeParts(a, n)
+            if (items.isEmpty()) {
+                body.addView(hint("No items in this shape yet. Drag items onto the shape on the board first."))
+                return
+            }
+            body.addView(hint("Drag an item in the box to move it (right and down). Tap an item to choose its shape and size. The box is a preview: the widget shows the same, with its normal flow."))
+            val box = FrameLayout(a)
+            box.background = shapePreview(n)
+            body.addView(box, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(170)).apply { topMargin = dp(4); bottomMargin = dp(4) })
+            val info = LinearLayout(a)
+            info.orientation = LinearLayout.VERTICAL
+            body.addView(info)
+            var selected: String? = null
+            // Set below, once showInfo exists (a local function can only be called after it is declared)
+            var showInfoRef: () -> Unit = {}
+
+            fun drawChips() {
+                box.removeAllViews()
+                items.forEachIndexed { i, k ->
+                    val t = TextView(a)
+                    t.text = labelOf(k)
+                    t.textSize = 11f * Prefs.itemScale(a, k) / 100f
+                    t.maxLines = 1
+                    t.setTextColor(0xFFFFFFFF.toInt())
+                    t.setPadding(dp(6), dp(3), dp(6), dp(3))
+                    val s = Prefs.itemShape(a, k)
+                    val bg = GradientDrawable()
+                    bg.cornerRadius = (if (s >= 0) dp(previewRadius(s)) else dp(16)).toFloat()
+                    bg.setColor(if (k == selected) accent else 0xAA808080.toInt())
+                    t.background = bg
+                    val top0 = dp(6 + i * 34) // where the item sits in the list, before its own place
+                    val lp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT)
+                    lp.leftMargin = dp(6 + Prefs.itemOffX(a, k))
+                    lp.topMargin = top0 + dp(Prefs.itemOffY(a, k))
+                    t.layoutParams = lp
+                    var downX = 0f
+                    var downY = 0f
+                    var startL = 0
+                    var startT = 0
+                    var moved = false
+                    t.setOnTouchListener { _, ev ->
+                        when (ev.action) {
+                            MotionEvent.ACTION_DOWN -> {
+                                downX = ev.rawX; downY = ev.rawY
+                                startL = lp.leftMargin; startT = lp.topMargin
+                                moved = false
+                                true
+                            }
+                            MotionEvent.ACTION_MOVE -> {
+                                val dx = ev.rawX - downX
+                                val dy = ev.rawY - downY
+                                if (Math.abs(dx) > dp(4) || Math.abs(dy) > dp(4)) moved = true
+                                // Only right and down: the widget can not place an item above or left of its normal place
+                                lp.leftMargin = (startL + dx).toInt().coerceIn(dp(6), dp(6 + 40))
+                                lp.topMargin = (startT + dy).toInt().coerceIn(top0, top0 + dp(40))
+                                t.layoutParams = lp
+                                true
+                            }
+                            MotionEvent.ACTION_UP -> {
+                                if (moved) {
+                                    val ox = ((lp.leftMargin - dp(6)) / d).toInt()
+                                    val oy = ((lp.topMargin - top0) / d).toInt()
+                                    Prefs.setItemOff(a, k, ox, oy)
+                                    redraw()
+                                } else {
+                                    selected = k
+                                    drawChips()
+                                    showInfoRef()
+                                }
+                                true
+                            }
+                            else -> true
+                        }
+                    }
+                    box.addView(t, lp)
+                }
+            }
+
+            fun showInfo() {
+                info.removeAllViews()
+                val k = selected ?: return
+                info.addView(title(labelOf(k)))
+                val shapeNames = listOf("Own look (as before)") + Look.SHAPES.map { it.second }
+                info.addView(spinner(shapeNames, Prefs.itemShape(a, k) + 1) { pos ->
+                    Prefs.setItemShape(a, k, pos - 1)
+                    drawChips()
+                    redraw()
+                })
+                slider(info, { p -> "Size ${p + 50}%" }, 200, Prefs.itemScale(a, k) - 50) { p ->
+                    Prefs.setItemScale(a, k, p + 50)
+                    drawChips()
+                }
+            }
+
+            showInfoRef = { showInfo() }
+            drawChips()
+            val reset = Button(a)
+            reset.isAllCaps = false
+            reset.textSize = 12f
+            reset.text = "Reset places of these items"
+            reset.setOnClickListener {
+                for (k in items) Prefs.setItemOff(a, k, 0, 0)
+                drawChips()
+                redraw()
+            }
+            body.addView(reset)
+        }
+
         /** Customize of extra shape n (2, 3 or 4): row, look, opacity, room, position, icons and text. */
         fun customizeShape(n: Int) {
             lateinit var dlg: AlertDialog
@@ -454,6 +569,7 @@ object MergedUi {
                 opacityFields(body, n)
                 slider(body, { p -> "Room $p dp" }, 30, Prefs.shapeRoom(a, n)) { Prefs.setShapeRoom(a, n, it) }
                 positionFields(body, n)
+                itemEditor(body, n)
                 body.addView(title("Icons and text inside"))
                 val icolBtn = Button(a)
                 icolBtn.isAllCaps = false
