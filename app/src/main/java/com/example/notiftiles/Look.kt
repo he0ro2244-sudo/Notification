@@ -244,7 +244,7 @@ object Look {
     }
 
     /** An emoji drawn into a square picture, for the widget's image buttons (mic, refresh). */
-    fun emojiBitmap(ctx: Context, emoji: String, dpSize: Float): Bitmap? {
+    fun emojiBitmap(ctx: Context, emoji: String, dpSize: Float, color: Int = 0): Bitmap? {
         if (emoji.isEmpty()) return null
         return try {
             val px = (dpSize * ctx.resources.displayMetrics.density).toInt().coerceIn(32, 192)
@@ -252,6 +252,7 @@ object Look {
             val p = Paint(Paint.ANTI_ALIAS_FLAG)
             p.textSize = px * 0.78f
             p.textAlign = Paint.Align.CENTER
+            if (color != 0) p.color = color // plain glyphs (the pencil, a letter) take this colour; colour emoji ignore it
             val fm = p.fontMetrics
             Canvas(bmp).drawText(emoji, px / 2f, px / 2f - (fm.ascent + fm.descent) / 2f, p)
             bmp

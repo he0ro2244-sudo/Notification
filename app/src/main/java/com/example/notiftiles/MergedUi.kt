@@ -202,20 +202,20 @@ object MergedUi {
         fun isSlotKey(k: String, c: Char): Boolean = k.length == 2 && k[0] == c && k[1].isDigit()
 
         fun labelOf(k: String): String = when (k) {
-            "clock" -> "Clock"
-            "weather" -> "Weather"
-            "date" -> "Date"
-            "w_mic" -> "Mic"
+            "clock" -> "🕒 Clock"
+            "weather" -> "⛅ Weather"
+            "date" -> "📅 Date"
+            "w_mic" -> "🎤 Mic"
             "w_edit" -> "Pencil ✎"
-            "w_gear" -> "Gear"
-            "w_note" -> "+ Note"
-            "w_title" -> "Inbox title"
-            "w_count" -> "Count"
-            "w_clear" -> "Clear / Read all"
-            "w_where" -> "Where to?"
+            "w_gear" -> "⚙ Gear"
+            "w_note" -> "📝 + Note"
+            "w_title" -> "📥 Inbox title"
+            "w_count" -> "🔢 Count"
+            "w_clear" -> "🧹 Clear / Read all"
+            "w_where" -> "📍 Where to?"
             else -> when {
-                isSlotKey(k, 'd') -> "Dial ${(k[1] - '0') + 1}"
-                isSlotKey(k, 'q') -> "Shortcut ${(k[1] - '0') + 1}: ${Prefs.quick(a, k[1] - '0')?.name ?: ""}"
+                isSlotKey(k, 'd') -> "📞 Dial ${(k[1] - '0') + 1}"
+                isSlotKey(k, 'q') -> "🔗 Shortcut ${(k[1] - '0') + 1}: ${Prefs.quick(a, k[1] - '0')?.name ?: ""}"
                 else -> k
             }
         }
@@ -348,7 +348,7 @@ object MergedUi {
         }
 
         fun customizeSecond() {
-            showDialog("Second shape: icons, dial, shortcuts") { body ->
+            showDialog("Second shape: anything") { body ->
                 body.addView(title("Where it sits"))
                 val rowKeys = listOf("new", "top", "head")
                 body.addView(spinner(
@@ -388,7 +388,27 @@ object MergedUi {
                 body.addView(colorBtn)
                 slider(body, { p -> "Strength $p%" }, 100, Prefs.merge2Alpha(a)) { Prefs.setMerge2Alpha(a, it) }
                 slider(body, { p -> "Room $p dp" }, 30, Prefs.merge2Room(a)) { Prefs.setMerge2Room(a, it) }
-                body.addView(hint("Strength 0 = no background. Space between the parts is the \"Space between the parts\" slider in Arrange & resize."))
+                body.addView(hint("Strength 0 = no background."))
+                body.addView(title("Icons and text inside"))
+                val icolBtn = Button(a)
+                icolBtn.isAllCaps = false
+                icolBtn.textSize = 12f
+                fun icolText() {
+                    val cur = Prefs.merge2IconColor(a)
+                    icolBtn.text = "Icon and text colour: " + (if (cur == 0) "Auto (readable on the shape)" else String.format("#%06X", cur and 0xFFFFFF))
+                }
+                icolText()
+                icolBtn.setOnClickListener {
+                    ColorPicker.show(a, "Icon and text colour", Prefs.merge2IconColor(a), true) { v ->
+                        Prefs.setMerge2IconColor(a, v)
+                        redraw()
+                        icolText()
+                    }
+                }
+                body.addView(icolBtn)
+                slider(body, { p -> "Icon and text size ${50 + p}%" }, 150, Prefs.merge2IconSize(a) - 50) { Prefs.setMerge2IconSize(a, 50 + it) }
+                slider(body, { p -> "Space between the parts +$p dp" }, 30, Prefs.merge2Gap(a)) { Prefs.setMerge2Gap(a, it) }
+                body.addView(hint("Auto picks a colour you can read on the shape's colour. The colour of a single part (Look & colors) still wins for that part."))
             }
         }
 

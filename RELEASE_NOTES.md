@@ -1,5 +1,17 @@
 # Release notes
 
+## 1.1.158
+- **Icons in the second shape were squeezed to nothing by "Space between the parts".** The gap is padding inside each icon's fixed-size picture, so from a few dp upward the picture had no room left and vanished, while text parts (the bin, title, count) kept growing and still showed. The gap is now added to the picture's size, so every icon keeps its own size whatever the gap.
+- Nothing else changed.
+- Not compiled and not tried on a phone.
+
+## 1.1.157
+- **Icons in the second shape could not be seen**, two causes fixed: (1) the shape ignored the Circle colour from Look & colors, so white icons could land on a white shape (or dark on dark); it now follows the Circle colour, and when the icon/text colour is too close to the shape colour a readable one is used instead; (2) the pencil, and the letter of a shortcut without a picture, were drawn in black; they now use the icon colour.
+- **New options in ⚙ Customize of shape ②:** *Icon and text colour* (Auto = readable on the shape), *Icon and text size* (50-200%), *Space between the parts* (extra dp, side by side or stacked).
+- The board chips now show an icon in front of the name (🕒 ⛅ 📅 🎤 ✎ ⚙ 📝 📥 🔢 🧹 📍 📞 🔗).
+- A colour chosen for one part in Look & colors still wins for that part. Nothing else changed.
+- Not compiled and not tried on a phone.
+
 ## 1.1.156
 - **Shape ② can now hold anything**: the clock, weather and date can go into it together with the icons, fast-dial circles and shortcuts (drag them onto shape ②, or tap them in Loose items). Shape ① still holds the clock, weather and date as before.
 - An item sits in one shape only: putting the clock, weather or date in ② takes it out of ①, and the other way round. Helper sentences and the old switches keep working.

@@ -1159,7 +1159,7 @@ class TilesWidget : AppWidgetProvider() {
             val qi = if (k.startsWith("q")) (k.drop(1).toIntOrNull() ?: 0) else -1
             val q = if (qi >= 0) Prefs.quick(ctx, qi) else null
             val emoji: String
-            val size: Float
+            var size: Float
             val drawable: Int
             when (k) {
                 "w_mic" -> { emoji = Prefs.emojiOf(ctx, "mic"); size = Prefs.micSize(ctx).toFloat() * isc(ctx, "w_mic"); drawable = R.drawable.ic_mic }
@@ -1173,11 +1173,14 @@ class TilesWidget : AppWidgetProvider() {
                 }
             }
             val letter = q?.name?.trim()?.take(1)?.uppercase()?.ifEmpty { "•" } ?: "+"
+            // Plain glyphs (the pencil, a shortcut letter) are drawn in a colour that can be read on the shape
+            val glyphC = Prefs.partColor(ctx, k.removePrefix("w_")).let { if (it != 0) it else shape2Icon(ctx) }
+            size = size * Prefs.merge2IconSize(ctx) / 100f
             val bmp: android.graphics.Bitmap? = when {
-                emoji.isNotEmpty() -> Look.emojiBitmap(ctx, emoji, size)
+                emoji.isNotEmpty() -> Look.emojiBitmap(ctx, emoji, size, glyphC)
                 q == null -> null
-                q.type == "pic" -> PinnedPic.thumb(ctx, q.target) ?: Look.emojiBitmap(ctx, letter, size)
-                else -> appIconBitmap(ctx, q.pkg) ?: Look.emojiBitmap(ctx, letter, size)
+                q.type == "pic" -> PinnedPic.thumb(ctx, q.target) ?: Look.emojiBitmap(ctx, letter, size, glyphC)
+                else -> appIconBitmap(ctx, q.pkg) ?: Look.emojiBitmap(ctx, letter, size, glyphC)
             }
             if (k == "w_mic" && Recorder.recording(ctx)) {
                 // recording: the stop icon in red, the same as the standalone mic
@@ -1187,15 +1190,18 @@ class TilesWidget : AppWidgetProvider() {
                 if (bmp != null) rv.setImageViewBitmap(id, bmp)
                 else if (drawable != 0) rv.setImageViewResource(id, drawable)
                 if (drawable != 0) {
-                    val col = Prefs.partColor(ctx, k.removePrefix("w_")).let { if (it != 0) it else if (Prefs.iconColor(ctx) != 0) Prefs.iconColor(ctx) else ctx.getColor(R.color.nt_text) }
-                    rv.setInt(id, "setColorFilter", col)
+                    rv.setInt(id, "setColorFilter", glyphC)
                 }
             }
             // shortcut circles follow their own width and height sliders, the same as the standalone ones
             val wf = if (qi >= 0) wst(ctx, k) else 1f
             val hf = if (qi >= 0) hst(ctx, k) else 1f
-            rv.setViewLayoutWidth(id, (size * wf).coerceAtLeast(10f), TypedValue.COMPLEX_UNIT_DIP)
-            rv.setViewLayoutHeight(id, (size * hf).coerceAtLeast(10f), TypedValue.COMPLEX_UNIT_DIP)
+            // The room around a part (Space between the parts) is padding inside this fixed-size picture, so it is added to the
+            // size: otherwise a big gap leaves no room for the picture itself and the icon disappears while text parts still show.
+            val padH = if (Prefs.merge2Horiz(ctx)) 4f + Prefs.mergeGap(ctx) + Prefs.merge2Gap(ctx) else 0f
+            val padV = if (!Prefs.merge2Horiz(ctx)) Prefs.merge2Gap(ctx).toFloat() else 0f
+            rv.setViewLayoutWidth(id, (size * wf).coerceAtLeast(10f) + 2f * padH, TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutHeight(id, (size * hf).coerceAtLeast(10f) + 2f * padV, TypedValue.COMPLEX_UNIT_DIP)
             val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             val pi = when (k) {
                 "w_mic" -> PendingIntent.getActivity(ctx, 40, Intent(ctx, RecordActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
@@ -1210,11 +1216,8 @@ class TilesWidget : AppWidgetProvider() {
         /** The clock, the weather or the date inside the second shape: same text, colour, size and tap as the standalone ones. */
         private fun setExtraTop(rv: RemoteViews, ctx: Context, k: String, id: Int) {
             val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            val ov = Prefs.textColor(ctx)
-            val circ = Prefs.circleColor(ctx)
-            val base = if (ov != 0) ov else if (circ != 0) Look.contrast(circ) else ctx.getColor(R.color.nt_text)
-            rv.setTextColor(id, Prefs.partColor(ctx, k).let { if (it != 0) it else base })
-            val sp = (if (k == "clock") 14f else if (k == "date") 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_$k") * psc(ctx, k)
+            rv.setTextColor(id, Prefs.partColor(ctx, k).let { if (it != 0) it else shape2Text(ctx) })
+            val sp = (if (k == "clock") 14f else if (k == "date") 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_$k") * psc(ctx, k) * Prefs.merge2IconSize(ctx) / 100f
             rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp)
             when (k) {
                 "clock" -> {
@@ -1242,11 +1245,10 @@ class TilesWidget : AppWidgetProvider() {
             val hsc = bs(ctx, "head")
             val noMsg = Feed.items(ctx).isEmpty()
             val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            val textC = Prefs.textColor(ctx)
-            val fallback = if (textC != 0) textC else ctx.getColor(R.color.nt_text)
+            val fallback = shape2Text(ctx)
             when {
                 k == "w_title" -> {
-                    txt(rv, ctx, id, titleText(ctx, noMsg), 16f * hsc * isc(ctx, "w_title") * psc(ctx, "title"), true)
+                    txt(rv, ctx, id, titleText(ctx, noMsg), 16f * hsc * isc(ctx, "w_title") * psc(ctx, "title") * Prefs.merge2IconSize(ctx) / 100f, true)
                     hideWord(rv, ctx, "title", id)
                     rv.setTextColor(id, Prefs.partColor(ctx, "title").let { if (it != 0) it else fallback })
                     val open = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -1260,7 +1262,7 @@ class TilesWidget : AppWidgetProvider() {
                     rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 0, open, flags))
                 }
                 k == "w_clear" -> {
-                    txt(rv, ctx, id, clearText(ctx, Prefs.emojiFor(ctx, "clear", noMsg)), 13f * isc(ctx, "w_clear") * psc(ctx, "clear"), false)
+                    txt(rv, ctx, id, clearText(ctx, Prefs.emojiFor(ctx, "clear", noMsg)), 13f * isc(ctx, "w_clear") * psc(ctx, "clear") * Prefs.merge2IconSize(ctx) / 100f, false)
                     hideWord(rv, ctx, "clear", id)
                     rv.setTextColor(id, Prefs.partColor(ctx, "clear").let { if (it != 0) it else fallback })
                     val clear = Intent(ctx, TilesWidget::class.java).setAction(ACTION_CLEAR)
@@ -1332,6 +1334,31 @@ class TilesWidget : AppWidgetProvider() {
             for (i in 0 until Prefs.DIAL_SLOTS) if ("d$i" in xs) rv.setViewVisibility(DIAL_BOX[i], View.GONE)
         }
 
+        /** The colour the second shape is drawn in: its own colour, else the circle colour, else the normal circle. */
+        private fun shape2Bg(ctx: Context): Int =
+            if (Prefs.merge2Color(ctx) != 0) Prefs.merge2Color(ctx) else if (Prefs.circleColor(ctx) != 0) Prefs.circleColor(ctx) else ctx.getColor(R.color.nt_circle)
+
+        /** [col] on the second shape's background: if they are too alike to read (white on white), the readable colour is used. */
+        private fun fitOnShape2(ctx: Context, col: Int): Int {
+            if (Prefs.merge2Alpha(ctx) < 35) return col // almost no background: the widget behind shows through
+            val bg = shape2Bg(ctx)
+            return if (Math.abs(android.graphics.Color.luminance(col) - android.graphics.Color.luminance(bg)) < 0.3f) Look.contrast(bg) else col
+        }
+
+        /** Colour of the text in the second shape (title, count, Clear all, clock, weather, date, dial letters without their own colour). */
+        private fun shape2Text(ctx: Context): Int {
+            if (Prefs.merge2IconColor(ctx) != 0) return Prefs.merge2IconColor(ctx)
+            val ov = Prefs.textColor(ctx)
+            return fitOnShape2(ctx, if (ov != 0) ov else ctx.getColor(R.color.nt_text))
+        }
+
+        /** Colour of the icons in the second shape (mic, gear, pencil, shortcut letters). */
+        private fun shape2Icon(ctx: Context): Int {
+            if (Prefs.merge2IconColor(ctx) != 0) return Prefs.merge2IconColor(ctx)
+            val ic = Prefs.iconColor(ctx)
+            return fitOnShape2(ctx, if (ic != 0) ic else ctx.getColor(R.color.nt_text))
+        }
+
         /** The second shape's parts: show the ones that are on, and draw each one (same drawing and taps as the standalone parts). */
         private fun renderExtraShape(rv: RemoteViews, ctx: Context) {
             val xs = mergedExtras(ctx)
@@ -1343,7 +1370,7 @@ class TilesWidget : AppWidgetProvider() {
                 val d = ctx.resources.displayMetrics.density
                 val shapeNo = Prefs.merge2Shape(ctx)
                 rv.setInt(R.id.wmerge2, "setBackgroundResource", if (shapeNo >= 0) Look.shapeResFor(shapeNo) else R.drawable.nt_circle_bg)
-                val base = if (Prefs.merge2Color(ctx) != 0) Prefs.merge2Color(ctx) else ctx.getColor(R.color.nt_circle)
+                val base = shape2Bg(ctx)
                 val a = (android.graphics.Color.alpha(base) * Prefs.merge2Alpha(ctx) / 100).coerceIn(0, 255)
                 rv.setColorStateList(R.id.wmerge2, "setBackgroundTintList", ColorStateList.valueOf((a shl 24) or (base and 0xFFFFFF)))
                 // Shapes with corners or slanted sides (diamond, hexagon, octagon, teardrop, leaf) need a little more room so the circles stay inside
@@ -1357,8 +1384,13 @@ class TilesWidget : AppWidgetProvider() {
             if (Prefs.merge2Horiz(ctx)) {
                 // side by side: a little room left and right of each part, plus the "space between the parts" setting
                 val d = ctx.resources.displayMetrics.density
-                val side = Math.round((4f + Prefs.mergeGap(ctx)) * d)
+                val side = Math.round((4f + Prefs.mergeGap(ctx) + Prefs.merge2Gap(ctx)) * d)
                 for (k in xs) rv.setViewPadding(XPART_ID.getValue(k), side, 0, side, 0)
+            } else if (Prefs.merge2Gap(ctx) > 0) {
+                // one under the other: room above and below each part
+                val d = ctx.resources.displayMetrics.density
+                val vgap = Math.round(Prefs.merge2Gap(ctx) * d)
+                for (k in xs) rv.setViewPadding(XPART_ID.getValue(k), 0, vgap, 0, vgap)
             }
         }
 

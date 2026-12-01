@@ -1,5 +1,5 @@
 # Notif Tiles - User Manual
-Version 1.1.156
+Version 1.1.158
 
 Notif Tiles is a home-screen widget that shows your notifications as tiles, together with a clock, weather, date, fast-dial contacts, app shortcuts, quick notes, a voice recorder and a "Where to?" button for Google Maps. Everything can be moved, resized and coloured.
 
@@ -46,7 +46,7 @@ Press and hold any item and drag it anywhere. It stays exactly where you drop it
 - **Background shape of the merged shape**: a list under the sliders (Round, Rounded square, Square, Teardrop, Leaf, Diamond, Hexagon, Octagon). "Same as the clock, weather and date" keeps the usual shape.
 - **Room inside the merged shape**: a slider (0-30 dp) between the edge of the shape and its parts. Works with the Width setting too.
 - **Merge anything**: tick the mic, pencil, gear, notes or a shortcut under Merge into one shape, or say *merge the mic and pencil*, *merge shortcut 2*. They then sit inside the merged shape and tap the same as before. *Unmerge* takes them back out.
-- **Merged widgets board** (Settings > Merged widgets): hold an item and drag it onto shape ① (clock, weather, date) or shape ② (anything: icons, fast dial, shortcuts, and the clock, weather and date too). Tap an item to send it in or out. **Make all loose** takes everything out of both shapes at once.
+- **Merged widgets board** (Settings > Merged widgets): hold an item and drag it onto shape ① (clock, weather, date) or shape ② (anything: icons, fast dial, shortcuts, and the clock, weather and date too). Tap an item to send it in or out. **Make all loose** takes everything out of both shapes at once. ⚙ Customize on shape ② also has icon and text colour, icon and text size, and extra space between the parts.
 - Sentences: *make the merged shape a hexagon*, *merged shape round*, *room inside the merged shape 10*, *reset the merged shape*. Size sentences such as *increase merged widget 10%* still change its size.
 - **The model chooses the setting**: with the language model installed, it is shown the real settings that look like your sentence and picks one (or asks which of two). Everything it does can be undone. It learns from you: a sentence you do not undo is remembered, an undone one is replaced by the answer you give next. Switch: Settings > Ask the helper > *Model chooses the setting itself*.
 - **Icons and shortcuts shape, side by side and its row**: *make mic and pencil and notes and pic one merged widget horizontally*, add *in the top row*, *in the inbox row* or *in a new row* to choose the row (default: a new row under the top row). *vertically* stacks them again. Same choices in Arrange & resize > Merge into one shape.

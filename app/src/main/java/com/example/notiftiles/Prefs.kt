@@ -583,6 +583,16 @@ object Prefs {
     fun merge2Room(c: Context): Int = sp(c).getInt("lay_merge2_room", 0).coerceIn(0, 30)
     fun setMerge2Room(c: Context, v: Int) = sp(c).edit().putInt("lay_merge2_room", v.coerceIn(0, 30)).apply()
 
+    /** Colour of the icons and text inside the second shape: 0 = automatic (readable on the shape's colour). */
+    fun merge2IconColor(c: Context): Int = sp(c).getInt("lay_merge2_icolor", 0)
+    fun setMerge2IconColor(c: Context, v: Int) = sp(c).edit().putInt("lay_merge2_icolor", v).apply()
+    /** Size of the icons and text inside the second shape in percent (100 = as before). */
+    fun merge2IconSize(c: Context): Int = sp(c).getInt("lay_merge2_isize", 100).coerceIn(50, 200)
+    fun setMerge2IconSize(c: Context, v: Int) = sp(c).edit().putInt("lay_merge2_isize", v.coerceIn(50, 200)).apply()
+    /** Extra space between the parts of the second shape, dp (0 = as before). */
+    fun merge2Gap(c: Context): Int = sp(c).getInt("lay_merge2_gap", 0).coerceIn(0, 30)
+    fun setMerge2Gap(c: Context, v: Int) = sp(c).edit().putInt("lay_merge2_gap", v.coerceIn(0, 30)).apply()
+
     /** True when every fast-dial circle sits in the second shape. */
     fun fastDialMerged(c: Context): Boolean {
         val now = mergeExtra(c)
