@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.161
+- **Live preview for the position sliders.** Customize of a merged shape shows a grey box (the widget) with the shape in it; it moves as you drag Space above, below, left or right. The home-screen widget itself updates when you let go of a slider.
+- Not compiled and not tried on a phone.
+
 ## 1.1.160
 - **Merged shapes can be moved from any side.** Every merged shape (①, ②, ③, ④) has four position sliders in its ⚙ Customize: space above, below, left and right (0 to 40 dp). In the rows layout the shape can move down and sideways; in the free layout, Move places it (the sliders are not used there).
 - **Opacity and no background for the clock, weather and date shape ①**, like shape ②. Shape ②'s "Strength" slider is now called "Opacity"; its saved value is the same.

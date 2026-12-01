@@ -1,5 +1,5 @@
 # Notif Tiles - User Manual
-Version 1.1.160
+Version 1.1.161
 
 Notif Tiles is a home-screen widget that shows your notifications as tiles, together with a clock, weather, date, fast-dial contacts, app shortcuts, quick notes, a voice recorder and a "Where to?" button for Google Maps. Everything can be moved, resized and coloured.
 
@@ -331,6 +331,6 @@ Pencil > Arrange & resize, or Settings > Merged widgets. The board has up to fou
 - **Add a shape:** tap **＋ Add merged shape** on the board (up to four in all). It starts empty: drag items onto it, or tap them. Each shape has its own ⚙ Customize.
 - **Remove a shape:** the last extra shape has **Remove shape** at the bottom of its Customize. Its items go back to Loose items; nothing is deleted.
 - **Opacity and no background:** every shape (① too) has **Opacity** (100% = solid, lower = see-through) and a **No background** switch. The parts stay where they are; only the shape is not drawn.
-- **Position:** every shape has four sliders, 0 to 40 dp: **Space above** (moves it down), **Space below**, **Space left**, **Space right**. In the rows layout the shape can only move down or sideways; to place it anywhere, use **Move** in the free layout.
+- **Position:** every shape has four sliders with a live preview box above them (the coloured shape moves as you drag), 0 to 40 dp: **Space above** (moves it down), **Space below**, **Space left**, **Space right**. In the rows layout the shape can only move down or sideways; to place it anywhere, use **Move** in the free layout.
 - Every shape keeps its own row, shape, colour, room, side-by-side switch, icon colour and icon size, as shape ② always did.
 - **Reset arrangement** clears these settings too.

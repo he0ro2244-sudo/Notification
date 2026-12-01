@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -327,6 +328,23 @@ object MergedUi {
                 .show()
         }
 
+        /** The preview of extra shape n on the board: its colour (with its opacity) and its corners. */
+        fun shapePreview(n: Int): GradientDrawable {
+            val g = GradientDrawable()
+            g.cornerRadius = dp(previewRadius(Prefs.shapeShape(a, n))).toFloat()
+            val base = Prefs.shapeColor(a, n)
+            if (Prefs.shapeNoBg(a, n)) {
+                g.setColor(0x00000000)
+            } else if (base != 0) {
+                val al = (android.graphics.Color.alpha(base) * Prefs.shapeAlpha(a, n) / 100).coerceIn(0, 255)
+                g.setColor((al shl 24) or (base and 0xFFFFFF))
+            } else {
+                g.setColor(0x22808080)
+            }
+            g.setStroke(dp(1), 0x66808080)
+            return g
+        }
+
         /** Opacity and "No background" of shape n. Opacity 0% is the same as No background. */
         fun opacityFields(body: LinearLayout, n: Int) {
             val fl = flow()
@@ -343,10 +361,28 @@ object MergedUi {
         fun positionFields(body: LinearLayout, n: Int) {
             body.addView(title("Position (vertical and sides)"))
             body.addView(hint("Space above moves the shape down. Space below adds room under it. Left and right move it sideways. In the free layout, Move places the shape instead."))
-            slider(body, { p -> "Space above $p dp" }, 40, Prefs.shapeMargin(a, n, "t")) { Prefs.setShapeMargin(a, n, "t", it) }
-            slider(body, { p -> "Space below $p dp" }, 40, Prefs.shapeMargin(a, n, "b")) { Prefs.setShapeMargin(a, n, "b", it) }
-            slider(body, { p -> "Space left $p dp" }, 40, Prefs.shapeMargin(a, n, "l")) { Prefs.setShapeMargin(a, n, "l", it) }
-            slider(body, { p -> "Space right $p dp" }, 40, Prefs.shapeMargin(a, n, "r")) { Prefs.setShapeMargin(a, n, "r", it) }
+            // Live preview: the grey box is the widget, the coloured shape moves while you drag a slider
+            val frame = FrameLayout(a)
+            frame.background = GradientDrawable().apply {
+                cornerRadius = dp(10).toFloat()
+                setColor(0x22808080)
+                setStroke(dp(1), 0x66808080)
+            }
+            val piece = View(a)
+            piece.background = shapePreview(n)
+            frame.addView(piece, FrameLayout.LayoutParams(dp(120), dp(40)))
+            fun movePiece() {
+                val lp = piece.layoutParams as FrameLayout.LayoutParams
+                lp.leftMargin = dp(Prefs.shapeMargin(a, n, "l"))
+                lp.topMargin = dp(Prefs.shapeMargin(a, n, "t"))
+                piece.layoutParams = lp
+            }
+            movePiece()
+            body.addView(frame, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(150)).apply { topMargin = dp(6); bottomMargin = dp(6) })
+            slider(body, { p -> "Space above $p dp" }, 40, Prefs.shapeMargin(a, n, "t")) { Prefs.setShapeMargin(a, n, "t", it); movePiece() }
+            slider(body, { p -> "Space below $p dp" }, 40, Prefs.shapeMargin(a, n, "b")) { Prefs.setShapeMargin(a, n, "b", it); movePiece() }
+            slider(body, { p -> "Space left $p dp" }, 40, Prefs.shapeMargin(a, n, "l")) { Prefs.setShapeMargin(a, n, "l", it); movePiece() }
+            slider(body, { p -> "Space right $p dp" }, 40, Prefs.shapeMargin(a, n, "r")) { Prefs.setShapeMargin(a, n, "r", it); movePiece() }
         }
 
         fun customizeFirst() {
@@ -493,23 +529,6 @@ object MergedUi {
             box.addView(inner)
             box.setOnDragListener(dropListener({ on -> paintBox(on) }) { k -> place(k, target, null) })
             return Pair(box, inner)
-        }
-
-        /** The preview of extra shape n on the board: its colour (with its opacity) and its corners. */
-        fun shapePreview(n: Int): GradientDrawable {
-            val g = GradientDrawable()
-            g.cornerRadius = dp(previewRadius(Prefs.shapeShape(a, n))).toFloat()
-            val base = Prefs.shapeColor(a, n)
-            if (Prefs.shapeNoBg(a, n)) {
-                g.setColor(0x00000000)
-            } else if (base != 0) {
-                val al = (android.graphics.Color.alpha(base) * Prefs.shapeAlpha(a, n) / 100).coerceIn(0, 255)
-                g.setColor((al shl 24) or (base and 0xFFFFFF))
-            } else {
-                g.setColor(0x22808080)
-            }
-            g.setStroke(dp(1), 0x66808080)
-            return g
         }
 
         fun gap(): View = View(a).apply { minimumHeight = dp(8) }
