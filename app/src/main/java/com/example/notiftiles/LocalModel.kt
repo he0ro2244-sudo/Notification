@@ -45,6 +45,8 @@ object LocalModel {
     @Volatile private var lastError: String? = null
     @Volatile private var engine: LlmInference? = null
     @Volatile private var broken = false
+    /** Why the last model run gave nothing (null = it worked), so the helper can say so instead of just "not sure". */
+    @Volatile var lastRunError: String? = null
     private var offeredThisSession = false
 
     private val idleClose = Runnable { worker.execute { closeEngine() } }
@@ -356,7 +358,7 @@ object LocalModel {
         try {
             val options = LlmInference.LlmInferenceOptions.builder()
                 .setModelPath(modelPath(app).absolutePath)
-                .setMaxTokens(1024)
+                .setMaxTokens(2048)
                 .setPreferredBackend(LlmInference.Backend.CPU)
                 .build()
             return LlmInference.createFromOptions(app, options).also { engine = it }
@@ -413,9 +415,11 @@ object LocalModel {
                         session.addQueryChunk(prompt)
                         out = session.generateResponse()
                     }
+                    lastRunError = if (out.isNullOrBlank()) "the model answered with nothing" else null
                 }
-            } catch (_: Throwable) {
+            } catch (e: Throwable) {
                 out = null
+                lastRunError = (e.message ?: e.javaClass.simpleName).take(160)
             }
             main.postDelayed(idleClose, IDLE_MS)
             main.post { onResult(out) }

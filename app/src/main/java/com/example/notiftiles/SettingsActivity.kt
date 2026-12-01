@@ -2117,6 +2117,7 @@ class SettingsActivity : Activity() {
 
     /** The model gave nothing usable: the rules try (fallback on), or the person is told plainly (model only). */
     private fun noModelAnswer(said: String) {
+        LocalModel.lastRunError?.let { Toast.makeText(this, "The language model gave no answer: $it", Toast.LENGTH_LONG).show() }
         if (LocalModel.rulesFallback(this)) { how("language model had no answer, keyword rules"); runHelperRules(said, true); return }
         HelperLog.add(this, said)
         // Never a dead end: offer the settings that look closest, and a way to send the sentence to Claude as a request
