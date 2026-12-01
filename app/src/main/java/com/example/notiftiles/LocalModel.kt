@@ -95,6 +95,9 @@ object LocalModel {
         return null
     }
 
+    /** Full path of the model file on the phone (null when there is none). */
+    fun installedPath(c: Context): String? = installedFile(c)?.absolutePath
+
     /** The size of the model on the phone in full (null when there is none). */
     fun installedSize(c: Context): Size? = installedFile(c)?.let { f -> Size.values().first { it.fileName == f.name } }
 
@@ -114,8 +117,8 @@ object LocalModel {
     private fun prefs(c: Context) = c.getSharedPreferences("local_model", Context.MODE_PRIVATE)
 
     /** True when the download offer may be shown now: once per app start, and never again after "Don't ask again". */
-    fun shouldOffer(c: Context): Boolean = !offeredThisSession && !downloading.get() && !prefs(c).getBoolean("never", false)
-    fun markOffered() { offeredThisSession = true }
+    fun shouldOffer(c: Context): Boolean = !offeredThisSession && !downloading.get() && !prefs(c).getBoolean("never", false) && !prefs(c).getBoolean("offered", false)
+    fun markOffered(c: Context) { offeredThisSession = true; prefs(c).edit().putBoolean("offered", true).apply() }
     fun neverOffer(c: Context) { prefs(c).edit().putBoolean("never", true).apply() }
 
     // ---- Download (resumes where it stopped) ----

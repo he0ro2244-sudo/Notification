@@ -1,8 +1,8 @@
-# NotifTiles handoff (updated at v1.1.142)
+# NotifTiles handoff (updated at v1.1.144)
 
-Latest release: **v1.1.142** (versionName 1.1.142, versionCode 261). Zip name: NotifTiles-v1.1.142.zip.
+Latest release: **v1.1.144** (versionName 1.1.144, versionCode 263). Zip name: NotifTiles-v1.1.144.zip.
 The zip has no top-level folder. Phone: ~/storage/shared/backups, repo in Termux: ~/NotifTiles, GitHub he0ro2244-sudo/Notification (branch main), built by GitHub Actions.
-Push: `unzip -o ~/storage/shared/backups/NotifTiles-v1.1.142.zip -d ~/NotifTiles && cd ~/NotifTiles && git add -A && git commit -m "<message>" && git push`
+Push: `unzip -o ~/storage/shared/backups/NotifTiles-v1.1.144.zip -d ~/NotifTiles && cd ~/NotifTiles && git add -A && git commit -m "<message>" && git push`
 
 ## Goal
 A person reads all Settings and pencil options, then tells the offline Settings helper any tweak in normal words, and the helper does it (or asks exactly what it is missing, with buttons). Nothing is sent online.
@@ -20,6 +20,8 @@ No Kotlin compiler in the chat sandbox: the GitHub build is the only compile.
 
 - v1.1.141: closed the 7 gaps (`gapActions`): weather city, model save place, same size in a row, rename page, model size/remove/download, tiles back to as designed, widget check. Option count now 225 setters, 219 known; the only real option left is the pinned-circle photo (picker, by design).
 - v1.1.142: model-only mode no longer blocks the helper when the language model is not downloaded (SettingsActivity.kt runHelper): the keyword rules answer until the model works.
+- v1.1.143: the download offer dialog shows once ever (LocalModel.markOffered persists). OPEN: the user's screenshot shows a sentence the helper could not understand (the typed sentence was not visible). Get it via Settings > Ask the helper > Sentences it missed > Copy and fix the wording.
+- v1.1.144: separate Settings parts for Model folder (with a typed path box) and Download the model (SettingsActivity.kt, new `LocalModel.installedPath`). WARNING: `tools/helper/handled_elsewhere.tsv` uses line numbers of SettingsActivity.kt; after adding or removing lines there, run `python3 tools/helper/check_settings.py` and shift the numbers it lists.
 
 ## What the helper still cannot do, by design (the user's finger)
 Photo for a pinned circle, notes and recorder app choice, a shortcut on a page, exact Move and free layout dragging. The helper can open the right screen; it cannot choose.

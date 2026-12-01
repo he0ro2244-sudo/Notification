@@ -486,7 +486,10 @@ class SettingsActivity : Activity() {
                     .setPositiveButton("OK", null)
                     .show()
             })
-            // Where the model is saved
+            // ---- Model folder: its own setting (v1.1.144)
+            col.addView(title("Model folder", 16f, 16))
+            col.addView(hint("Where the model file is kept. The phone folder and the app folder are deleted when the app is uninstalled; a folder you pick yourself (for example in Download) is kept. " +
+                "The file is called ${LocalModel.size(this).fileName} (search your files for qwen2.5). A model already downloaded elsewhere is not moved."))
             if (!LocalModel.isDownloading()) {
                 val where = when (LocalModel.location(this)) {
                     "app" -> "app folder on shared storage"
@@ -494,8 +497,15 @@ class SettingsActivity : Activity() {
                     else -> "phone, private to the app"
                 }
                 col.addView(smallBtn("Save the model to: $where. Tap to change") { chooseModelLocation() })
+                col.addView(textPref("Folder path, for example " + LocalModel.customDir(this), LocalModel.customDir(this)) { path ->
+                    val p = path.trim()
+                    if (p.startsWith("/")) { LocalModel.setLocation(this@SettingsActivity, "custom", p); rebuild() }
+                    else Toast.makeText(this@SettingsActivity, "Type the full path, starting with /", Toast.LENGTH_LONG).show()
+                })
             }
-            // Which model: the small one, or the smarter one (a bigger download)
+            // ---- Model download: its own setting (v1.1.144)
+            col.addView(title("Download the model", 16f, 20))
+            col.addView(hint(LocalModel.installedPath(this)?.let { "On the phone now: $it" } ?: "Not on the phone yet."))
             if (!LocalModel.isDownloading()) {
                 val cur = LocalModel.size(this)
                 val other = if (cur == LocalModel.Size.SMALL) LocalModel.Size.BIG else LocalModel.Size.SMALL
@@ -503,6 +513,9 @@ class SettingsActivity : Activity() {
                     LocalModel.setSize(this@SettingsActivity, other)
                     rebuild()
                 })
+                if (!LocalModel.isReady(this)) {
+                    col.addView(smallBtn("Download the ${cur.label.lowercase()} language model (${cur.mb} MB)") { startModelDownload { rebuild() } })
+                }
             }
             if (LocalModel.isReady(this)) {
                 col.addView(smallBtn("Remove the language model") { confirmRemoveModel() })
@@ -521,8 +534,6 @@ class SettingsActivity : Activity() {
                     LocalModel.setRulesFallback(this@SettingsActivity, !LocalModel.rulesFallback(this@SettingsActivity))
                     rebuild()
                 })
-            } else if (!LocalModel.isDownloading()) {
-                col.addView(smallBtn("Download the ${LocalModel.size(this).label.lowercase()} language model (${LocalModel.mb(this)} MB)") { startModelDownload { rebuild() } })
             }
         }
 
@@ -2243,7 +2254,7 @@ class SettingsActivity : Activity() {
     }
 
     private fun offerModelDownload(input: String) {
-        LocalModel.markOffered()
+        LocalModel.markOffered(this)
         android.app.AlertDialog.Builder(this)
             .setTitle("Understand any sentence?")
             .setMessage("I did not understand that. I can download the language model (about ${LocalModel.mb(this)} MB, Wi-Fi is best). " +

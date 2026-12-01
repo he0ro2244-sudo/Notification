@@ -1,5 +1,16 @@
 # Release notes
 
+## 1.1.144
+- **Settings > Ask the helper now has two separate parts for the language model.**
+  - **Model folder:** a hint with the file name (qwen2.5-...task) and what survives an uninstall, the old "Save the model to ..." button, and a new box where you type the folder path (it switches to "My own folder" for you).
+  - **Download the model:** shows the full path of the model if it is on the phone ("On the phone now: ...") or "Not on the phone yet", the small / big choice, and the Download button (always shown while the model is missing). Remove and the three model switches appear once it is installed.
+- Build check: `handled_elsewhere.tsv` line numbers shifted by 11 again (they move whenever lines are added above them in SettingsActivity.kt; re-run `check_settings.py` after any edit there).
+- Not compiled and not tried on a phone.
+
+## 1.1.143
+- **The "Understand any sentence?" download offer shows once, not every time the app starts.** It used to come back in every new session (and showed 1600 MB when the big model was chosen; the default small one is about 550 MB, say "use the small language model"). After the one offer, a sentence the helper does not understand goes straight to the "did you mean" buttons. Tapping Download or "Don't ask again" still works as before; you can still download any time with "download the language model".
+- Not compiled and not tried on a phone.
+
 ## 1.1.142
 - **No more "the language model is not ready" dead end.** "Keyword rules as a fallback" is off by default, so until the model was downloaded every sentence answered "Model-only mode is on, and the language model is not ready". Now model-only applies only while the model works: with no downloaded model (or one this phone cannot start) the keyword rules answer. With a working model nothing changes. You can still download it (say "download the language model") or turn the fallback on under Settings > Ask the helper.
 - Not compiled and not tried on a phone.
