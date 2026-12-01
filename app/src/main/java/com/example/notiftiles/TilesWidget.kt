@@ -550,8 +550,24 @@ class TilesWidget : AppWidgetProvider() {
             Look.setText(rv, ctx, id, text, baseSp, bold)
 
         /** The word of the Inbox title or Clear all can be hidden: the view turns see-through, keeps its size and its tap. */
-        private fun hideWord(rv: RemoteViews, ctx: Context, key: String, id: Int) =
-            rv.setFloat(id, "setAlpha", if (Prefs.hideWord(ctx, key)) 0f else 1f)
+        private fun hideWord(rv: RemoteViews, ctx: Context, key: String, id: Int) {
+            // With an emoji icon only the word goes (see clearText / titleText); with no icon the whole view turns see-through
+            val emojiKey = if (key == "title") "inbox" else key
+            val iconStays = Prefs.emojiFor(ctx, emojiKey, Feed.items(ctx).isEmpty()).isNotEmpty()
+            rv.setFloat(id, "setAlpha", if (Prefs.hideWord(ctx, key) && !iconStays) 0f else 1f)
+        }
+
+        /** The Clear all / Read all text: its icon and word, or the icon alone when the word is hidden and an icon is chosen. */
+        private fun clearText(ctx: Context, emoji: String): String {
+            val word = if (Prefs.clearMode(ctx) == 1) "Read all" else "Clear all"
+            return if (Prefs.hideWord(ctx, "clear") && emoji.isNotEmpty()) emoji else Look.withEmoji(emoji, word)
+        }
+
+        /** The Inbox title: its icon and word, or the icon alone when the word is hidden and an icon is chosen. */
+        private fun titleText(ctx: Context, empty: Boolean): String {
+            val e = Prefs.emojiFor(ctx, "inbox", empty)
+            return if (Prefs.hideWord(ctx, "title") && e.isNotEmpty()) e else Look.inboxLabel(ctx, empty)
+        }
 
         /** Sets the text and colour of every part of the merged shape (the weather is plain text, so this is redone when the weather changes). */
         private fun mergedFormats(rv: RemoteViews, ctx: Context) {
@@ -656,7 +672,7 @@ class TilesWidget : AppWidgetProvider() {
                 if (Prefs.showItem(ctx, "w_clear")) {
                     val base = Prefs.emojiFor(ctx, "clear", noMsg)
                     val e = if (ev.f < 0) base else Alive.sweepPose(base, ev.f)
-                    txt(rv, ctx, R.id.wclear, Look.withEmoji(e, if (Prefs.clearMode(ctx) == 1) "Read all" else "Clear all"), 13f * hsc * isc(ctx, "w_clear") * psc(ctx, "clear"), false)
+                    txt(rv, ctx, R.id.wclear, clearText(ctx, e), 13f * hsc * isc(ctx, "w_clear") * psc(ctx, "clear"), false)
                 }
             }
             // Pencil: wiggles when its menu opens
@@ -797,11 +813,11 @@ class TilesWidget : AppWidgetProvider() {
             val sub = if (ov != 0) Feed.alpha(ov, 0xB3) else if (lightText) 0xFFB4B4BC.toInt() else if (darkText) 0xFF55555C.toInt() else ctx.getColor(R.color.nt_sub)
             val hsc = bs(ctx, "head")
             val noMsg = Feed.items(ctx).isEmpty() // the icons can be different while the inbox is empty
-            txt(rv, ctx, R.id.hdr_title, Look.inboxLabel(ctx, noMsg), 16f * hsc * isc(ctx, "w_title") * psc(ctx, "title"), true)
+            txt(rv, ctx, R.id.hdr_title, titleText(ctx, noMsg), 16f * hsc * isc(ctx, "w_title") * psc(ctx, "title"), true)
             hideWord(rv, ctx, "title", R.id.hdr_title)
             rv.setTextColor(R.id.hdr_title, Prefs.partColor(ctx, "title").let { if (it != 0) it else main })
             txt(rv, ctx, R.id.wnote, Look.noteLabel(ctx, noMsg), 13f * hsc * isc(ctx, "w_note") * psc(ctx, "note"), true)
-            txt(rv, ctx, R.id.wclear, Look.withEmoji(Prefs.emojiFor(ctx, "clear", noMsg), if (Prefs.clearMode(ctx) == 1) "Read all" else "Clear all"), 13f * hsc * isc(ctx, "w_clear") * psc(ctx, "clear"), false)
+            txt(rv, ctx, R.id.wclear, clearText(ctx, Prefs.emojiFor(ctx, "clear", noMsg)), 13f * hsc * isc(ctx, "w_clear") * psc(ctx, "clear"), false)
             hideWord(rv, ctx, "clear", R.id.wclear)
             val ic = Prefs.iconColor(ctx)
             rv.setTextColor(R.id.wclear, Prefs.partColor(ctx, "clear").let { if (it != 0) it else if (ic != 0) ic else sub })
@@ -1191,7 +1207,7 @@ class TilesWidget : AppWidgetProvider() {
             val fallback = if (textC != 0) textC else ctx.getColor(R.color.nt_text)
             when {
                 k == "w_title" -> {
-                    txt(rv, ctx, id, Look.inboxLabel(ctx, noMsg), 16f * hsc * isc(ctx, "w_title") * psc(ctx, "title"), true)
+                    txt(rv, ctx, id, titleText(ctx, noMsg), 16f * hsc * isc(ctx, "w_title") * psc(ctx, "title"), true)
                     hideWord(rv, ctx, "title", id)
                     rv.setTextColor(id, Prefs.partColor(ctx, "title").let { if (it != 0) it else fallback })
                     val open = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -1205,7 +1221,7 @@ class TilesWidget : AppWidgetProvider() {
                     rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 0, open, flags))
                 }
                 k == "w_clear" -> {
-                    txt(rv, ctx, id, Look.withEmoji(Prefs.emojiFor(ctx, "clear", noMsg), if (Prefs.clearMode(ctx) == 1) "Read all" else "Clear all"), 13f * isc(ctx, "w_clear") * psc(ctx, "clear"), false)
+                    txt(rv, ctx, id, clearText(ctx, Prefs.emojiFor(ctx, "clear", noMsg)), 13f * isc(ctx, "w_clear") * psc(ctx, "clear"), false)
                     hideWord(rv, ctx, "clear", id)
                     rv.setTextColor(id, Prefs.partColor(ctx, "clear").let { if (it != 0) it else fallback })
                     val clear = Intent(ctx, TilesWidget::class.java).setAction(ACTION_CLEAR)
