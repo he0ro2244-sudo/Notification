@@ -35,6 +35,7 @@ class SettingsActivity : Activity() {
     private var lastTarget: String? = null
     private val REQ_VOICE = 4711
     private val REQ_PIN_PIC = 4712
+    private val REQ_MODEL_DIR = 4713
     private lateinit var live: LivePreview
     private var scrimView: View? = null
     private var sheetView: View? = null
@@ -160,9 +161,13 @@ class SettingsActivity : Activity() {
         childOpen = false
         tracker.start()
         undoBar.refresh()
+        modelHandler.removeCallbacks(modelTick)
+        modelWasState = modelStateKey()
+        modelHandler.postDelayed(modelTick, 1000)
     }
 
     override fun onPause() {
+        modelHandler.removeCallbacks(modelTick)
         // Opening a screen from Settings (contacts, shortcuts, notes, Arrange...) keeps tracking, so what is changed there is also one undo step
         if (!childOpen) tracker.stop()
         live.stop()
@@ -497,6 +502,7 @@ class SettingsActivity : Activity() {
                     else -> "phone, private to the app"
                 }
                 col.addView(smallBtn("Save the model to: $where. Tap to change") { chooseModelLocation() })
+                col.addView(smallBtn("Choose a folder on the phone (opens the folder picker)") { pickModelFolder() })
                 col.addView(textPref("Folder path, for example " + LocalModel.customDir(this), LocalModel.customDir(this)) { path ->
                     val p = path.trim()
                     if (p.startsWith("/")) { LocalModel.setLocation(this@SettingsActivity, "custom", p); rebuild() }
@@ -506,7 +512,32 @@ class SettingsActivity : Activity() {
             // ---- Model download: its own setting (v1.1.144)
             col.addView(title("Download the model", 16f, 20))
             col.addView(hint(LocalModel.installedPath(this)?.let { "On the phone now: $it" } ?: "Not on the phone yet."))
-            if (!LocalModel.isDownloading()) {
+            modelWasState = modelStateKey()
+            if (LocalModel.isDownloading()) {
+                // v1.1.145: the progress is shown here too, not only in the notification
+                val bar = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
+                bar.max = 100
+                col.addView(bar)
+                val t = hint("")
+                col.addView(t)
+                modelBar = bar
+                modelText = t
+                updateModelProgress()
+                if (!getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()) {
+                    col.addView(hint("Notifications are off for NotifTiles, so no download notification shows. The progress is here instead."))
+                }
+                col.addView(smallBtn("Cancel the download") {
+                    ModelDownloadService.cancel()
+                    Toast.makeText(this@SettingsActivity, "Stopping. What is saved stays, and Download carries on from there.", Toast.LENGTH_LONG).show()
+                })
+                if (LocalModel.isStalled()) {
+                    col.addView(hint("The download has not moved for a while (bad connection?)."))
+                    col.addView(smallBtn("Restart the download") { startModelDownload { rebuild() } })
+                }
+            } else {
+                modelBar = null
+                modelText = null
+                LocalModel.lastError()?.let { col.addView(hint("The last try stopped: $it")) }
                 val cur = LocalModel.size(this)
                 val other = if (cur == LocalModel.Size.SMALL) LocalModel.Size.BIG else LocalModel.Size.SMALL
                 col.addView(smallBtn("Model: ${cur.label}, ${cur.mb} MB. Tap to use ${other.label} (${other.mb} MB) instead") {
@@ -514,7 +545,9 @@ class SettingsActivity : Activity() {
                     rebuild()
                 })
                 if (!LocalModel.isReady(this)) {
-                    col.addView(smallBtn("Download the ${cur.label.lowercase()} language model (${cur.mb} MB)") { startModelDownload { rebuild() } })
+                    val saved = LocalModel.partialMb(this)
+                    col.addView(smallBtn(if (saved > 0) "Continue the download ($saved MB already saved)"
+                        else "Download the ${cur.label.lowercase()} language model (${cur.mb} MB)") { startModelDownload { rebuild() } })
                 }
             }
             if (LocalModel.isReady(this)) {
@@ -2278,8 +2311,9 @@ class SettingsActivity : Activity() {
             Toast.makeText(this, "Allow All files access for NotifTiles, then tap Download again.", Toast.LENGTH_LONG).show()
             return
         }
+        LocalModel.clearError()
         ModelDownloadService.start(this)
-        Toast.makeText(this, "Downloading in the background. The progress is in the notification, and Cancel stops it.", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "Downloading in the background. The progress is shown here under Download the model, and in the notification.", Toast.LENGTH_LONG).show()
         then?.invoke()
     }
 
@@ -2312,6 +2346,7 @@ class SettingsActivity : Activity() {
                 "The model is about ${LocalModel.size(this).mb} MB and the folder must exist or be creatable. " +
                 "A model already downloaded to another place is not moved; download it again to the new folder.")
             .setView(box)
+            .setNeutralButton("Browse...") { _, _ -> pickModelFolder() }
             .setPositiveButton("Use this folder") { _, _ ->
                 val path = box.text.toString().trim()
                 if (path.isNotEmpty()) {
@@ -2323,8 +2358,43 @@ class SettingsActivity : Activity() {
             .show()
     }
 
+    // ---- Live download progress on this screen (v1.1.145) ----
+    private var modelBar: android.widget.ProgressBar? = null
+    private var modelText: TextView? = null
+    private var modelWasState = ""
+    private val modelHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** One word for what the download part of the screen shows: downloading, stuck, and the last error. A change rebuilds the screen. */
+    private fun modelStateKey(): String = "${LocalModel.isDownloading()}|${LocalModel.isStalled()}|${LocalModel.lastError()}|${LocalModel.isReady(this)}"
+
+    private fun updateModelProgress() {
+        val bar = modelBar ?: return
+        val t = modelText ?: return
+        bar.isIndeterminate = !LocalModel.sizeKnown()
+        bar.progress = LocalModel.percent()
+        t.text = "Downloading: " + LocalModel.progressText() + ". You can leave this screen; it carries on."
+    }
+
+    private val modelTick = object : Runnable {
+        override fun run() {
+            if (isFinishing || isDestroyed) return
+            if (modelStateKey() != modelWasState) { modelWasState = modelStateKey(); rebuild() } else if (LocalModel.isDownloading()) updateModelProgress()
+            modelHandler.postDelayed(this, 1000)
+        }
+    }
+
+    /** Opens the system folder picker; onActivityResult turns the pick into a path. */
+    private fun pickModelFolder() {
+        try {
+            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_MODEL_DIR)
+            Toast.makeText(this, "Open or create a folder (Create new folder), then tap Use this folder.", Toast.LENGTH_LONG).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "No folder picker found. Type the path instead.", Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun modelStatus(): String = when {
-        LocalModel.isDownloading() -> "Downloading now. Keep the app open."
+        LocalModel.isDownloading() -> "Downloading now (progress under Download the model). It carries on if you leave this screen."
         LocalModel.isReady(this) && LocalModel.isBroken() -> "Installed, but this phone could not start it. Remove it to free the space."
         LocalModel.isReady(this) -> "Installed. It understands sentences the rules do not, offline. Nothing you type leaves the phone."
         else -> "Not installed. Download it once (Wi-Fi is best) and the helper can understand sentences in your own words, offline."
@@ -2485,6 +2555,23 @@ class SettingsActivity : Activity() {
                     rebuild()
                 }
             }.start()
+        }
+        if (requestCode == REQ_MODEL_DIR && resultCode == RESULT_OK && uri != null) {
+            val path = LocalModel.pathFromTree(uri)
+            if (path == null) {
+                Toast.makeText(this, "That place cannot be used. Pick a folder on the phone or an SD card, not a cloud folder.", Toast.LENGTH_LONG).show()
+            } else {
+                LocalModel.setLocation(this, "custom", path)
+                if (android.os.Build.VERSION.SDK_INT >= 30 && !android.os.Environment.isExternalStorageManager()) {
+                    startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, android.net.Uri.parse("package:$packageName")))
+                    Toast.makeText(this, "Folder set to $path. Allow All files access for NotifTiles, then tap Download.", Toast.LENGTH_LONG).show()
+                } else if (!LocalModel.canWriteTo(path)) {
+                    Toast.makeText(this, "Folder set to $path, but the app cannot write there. Pick another folder.", Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(this, "Model folder: $path", Toast.LENGTH_LONG).show()
+                }
+                rebuild()
+            }
         }
         if (requestCode == REQ_PIN_PIC && resultCode == RESULT_OK && uri != null) {
             Thread {

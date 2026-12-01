@@ -1,6 +1,8 @@
 package com.example.notiftiles
 
 import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
 import android.os.Handler
 import android.os.Looper
 import com.google.mediapipe.tasks.genai.llminference.LlmInference
@@ -35,6 +37,12 @@ object LocalModel {
     private val worker = Executors.newSingleThreadExecutor()
     private val downloading = AtomicBoolean(false)
     @Volatile private var cancelled = false
+    // v1.1.145: what the Settings screen shows while the download runs (the notification is no longer the only place)
+    @Volatile private var gen = 0
+    @Volatile private var doneBytes = 0L
+    @Volatile private var totalBytes = -1L
+    @Volatile private var lastTick = 0L
+    @Volatile private var lastError: String? = null
     @Volatile private var engine: LlmInference? = null
     @Volatile private var broken = false
     private var offeredThisSession = false
@@ -112,6 +120,52 @@ object LocalModel {
     /** True when the model file is there but this phone could not start it. */
     fun isBroken(): Boolean = broken
 
+    /** 0..100 while downloading (0 when the size is not known yet). */
+    fun percent(): Int = if (totalBytes > 0) (doneBytes * 100 / totalBytes).toInt().coerceIn(0, 100) else 0
+    /** True when the size of the file is known, so the bar can show a real percent. */
+    fun sizeKnown(): Boolean = totalBytes > 0
+    /** "123 of 550 MB" while downloading. */
+    fun progressText(): String {
+        val d = doneBytes / 1_000_000
+        return if (totalBytes > 0) "$d of ${totalBytes / 1_000_000} MB (${percent()}%)" else "$d MB so far"
+    }
+    /** True when a download has not moved for 45 seconds (a stuck connection). The Restart button then appears. */
+    fun isStalled(): Boolean = downloading.get() && System.currentTimeMillis() - lastTick > 45_000L
+    /** The reason the last download stopped (null after a success or when none ran). */
+    fun lastError(): String? = lastError
+    fun clearError() { lastError = null }
+    /** Megabytes already saved of a download that stopped (0 when there is none), so the button can say Continue. */
+    fun partialMb(c: Context): Int = try { (File(file(c).path + ".part").length() / 1_000_000).toInt() } catch (_: Exception) { 0 }
+
+    /**
+     * Turns a folder picked with the system folder picker into a normal path (the model engine needs a path, not a content:// link).
+     * Works for the phone's own storage and for an SD card; gives null for anything else (cloud folders, other providers).
+     */
+    fun pathFromTree(uri: Uri): String? = try {
+        val id = DocumentsContract.getTreeDocumentId(uri)
+        when {
+            id.startsWith("raw:") -> id.substring(4)
+            id.indexOf(':') < 0 -> null
+            else -> {
+                val vol = id.substring(0, id.indexOf(':'))
+                val rel = id.substring(id.indexOf(':') + 1)
+                val base = when {
+                    vol.equals("primary", true) -> "/storage/emulated/0"
+                    Regex("[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}").matches(vol) -> "/storage/$vol"
+                    else -> null
+                }
+                if (base == null) null else if (rel.isEmpty()) base else "$base/$rel"
+            }
+        }
+    } catch (_: Exception) { null }
+
+    /** True when the app can create and write files in this folder right now. */
+    fun canWriteTo(path: String): Boolean = try {
+        val d = File(path)
+        d.mkdirs()
+        d.isDirectory && d.canWrite()
+    } catch (_: Exception) { false }
+
     // ---- Asking the person ----
 
     private fun prefs(c: Context) = c.getSharedPreferences("local_model", Context.MODE_PRIVATE)
@@ -127,8 +181,14 @@ object LocalModel {
 
     /** Downloads the model. [onProgress] gets 0..100 and [onDone] gets null on success or a short error. Both run on the main thread. */
     fun download(c: Context, onProgress: (Int) -> Unit, onDone: (String?) -> Unit) {
+        if (isStalled()) { cancelled = true; gen++; downloading.set(false) } // a stuck one: the old thread stops by itself, this one takes over
         if (!downloading.compareAndSet(false, true)) { onDone("Already downloading."); return }
         cancelled = false
+        val myGen = ++gen
+        doneBytes = 0L
+        totalBytes = -1L
+        lastError = null
+        lastTick = System.currentTimeMillis()
         val app = c.applicationContext
         Thread {
             var err: String? = null
@@ -137,6 +197,11 @@ object LocalModel {
                 val dest = file(app, s)
                 val part = File(dest.path + ".part")
                 var have = if (part.exists()) part.length() else 0L
+                val folder = dest.parentFile
+                if (folder != null && !(folder.isDirectory && folder.canWrite())) {
+                    throw IOException("Cannot save in " + folder.path + ". Allow All files access for NotifTiles, or choose another folder.")
+                }
+                doneBytes = have
                 if ((dest.parentFile?.usableSpace ?: app.filesDir.usableSpace) + have < s.needFree) throw IOException("Not enough free space (about ${s.mb + 250} MB needed).")
                 val conn = URL(s.url).openConnection() as HttpURLConnection
                 conn.connectTimeout = 20_000
@@ -147,17 +212,21 @@ object LocalModel {
                 if (code != 200 && code != 206) throw IOException("The server answered $code.")
                 if (code == 200) have = 0L // the server ignored the range: start again
                 val total = if (conn.contentLengthLong > 0) have + conn.contentLengthLong else -1L
+                totalBytes = total
+                lastTick = System.currentTimeMillis()
                 conn.inputStream.use { input ->
                     FileOutputStream(part, have > 0).use { out ->
                         val buf = ByteArray(64 * 1024)
                         var done = have
                         var last = -1
                         while (true) {
-                            if (cancelled) throw IOException("Cancelled. It will carry on from here next time.")
+                            if (cancelled || myGen != gen) throw IOException("Cancelled. It will carry on from here next time.")
                             val n = input.read(buf)
                             if (n < 0) break
                             out.write(buf, 0, n)
                             done += n
+                            doneBytes = done
+                            lastTick = System.currentTimeMillis()
                             if (total > 0) {
                                 val p = (done * 100 / total).toInt()
                                 if (p != last) { last = p; main.post { onProgress(p) } }
@@ -171,8 +240,11 @@ object LocalModel {
             } catch (e: Throwable) {
                 err = e.message ?: "The download failed."
             }
-            downloading.set(false)
-            main.post { onDone(err) }
+            if (myGen == gen) {
+                lastError = err
+                downloading.set(false)
+                main.post { onDone(err) }
+            }
         }.start()
     }
 

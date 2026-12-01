@@ -22,8 +22,16 @@ class ModelDownloadService : Service() {
         private const val ACTION_CANCEL = "cancel"
 
         fun start(c: Context) {
-            c.startForegroundService(Intent(c, ModelDownloadService::class.java))
+            // v1.1.145: if the phone refuses the background service, the download still runs (the Settings screen shows its progress)
+            try {
+                c.startForegroundService(Intent(c, ModelDownloadService::class.java))
+            } catch (_: Throwable) {
+                LocalModel.download(c, { }) { }
+            }
         }
+
+        /** Stops the download from the Settings screen (the notification's Cancel button does the same). */
+        fun cancel() { LocalModel.cancel() }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -59,7 +67,7 @@ class ModelDownloadService : Service() {
 
         val first = note("Starting...", 0, true)
         startForeground(NOTE_ID, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        if (!LocalModel.isDownloading()) {
+        if (!LocalModel.isDownloading() || LocalModel.isStalled()) {
             LocalModel.download(this, { p -> nm.notify(NOTE_ID, note("$p% downloaded", p, true)) }) { err ->
                 @Suppress("DEPRECATION")
                 stopForeground(false)

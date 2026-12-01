@@ -1,5 +1,14 @@
 # Release notes
 
+## 1.1.145
+- **The model download now shows its progress inside Settings.** Settings > Ask the helper > *Download the model* has a progress bar and "123 of 550 MB (22%)" that update every second, so you no longer depend on the notification (which can be blocked by Android or ColorOS). If notifications are off for NotifTiles, a line says so.
+- **The Download button no longer disappears.** While it runs you see *Cancel the download* (and *Restart the download* if it has not moved for 45 seconds). When it stops, the button comes back: *Continue the download (N MB already saved)* resumes where it stopped. The reason it stopped (no space, server error, folder not writable) is shown in the screen ("The last try stopped: ..."), not only in the notification.
+- **If the phone refuses the background service, the download still runs** (it just has no notification); progress is in Settings.
+- **Choose the model folder from the phone's folder picker.** New button *Choose a folder on the phone* under *Model folder* (and *Browse...* in the type-the-path dialog). The pick is turned into a normal path (phone storage or SD card) and saved as *My own folder*. If All files access is not allowed yet, the app opens that screen for you. Android 11+ does not let you pick the top of storage or the Download folder itself: pick or create a folder inside it (for example Download > NotifTiles).
+- A folder the app cannot write to now gives a clear message at download time instead of a vague error.
+- Build check: `handled_elsewhere.tsv` line numbers shifted again; `check_settings.py` says 0 not covered.
+- Not compiled and not tried on a phone.
+
 ## 1.1.144
 - **Settings > Ask the helper now has two separate parts for the language model.**
   - **Model folder:** a hint with the file name (qwen2.5-...task) and what survives an uninstall, the old "Save the model to ..." button, and a new box where you type the folder path (it switches to "My own folder" for you).
