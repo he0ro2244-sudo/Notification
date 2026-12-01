@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.1.167
+- **Items never overlap in free placement.** A move that would land on another item stays where it was.
+- **Shapes hug their items in free placement.** The 50 x 40 dp minimum and the 14 dp edge are gone. A shape gets only the Room setting and a small edge.
+- **Tidy up** lines the items up left to right with the same space between all of them. Items that do not fit the line start the next line. The space is 4 dp plus "Space between the parts". Turn on Free placement first.
+- **New items start tidy.** A new item gets its tidy place instead of a 64 dp grid.
+- **New shapes have no background.** "No background" is on by default for every shape. Turn it off in Customize to show the box. Shapes that already had a setting keep it.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.166
 - **Free placement shows where things are.** The box shows the place of the item you drag (x and y in dp). A line appears when it lines up with another item's left or top, and it snaps to that line.
 - **Dragging no longer scrolls the dialog** while you move an item.

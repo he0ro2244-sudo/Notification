@@ -977,6 +977,13 @@ class TilesWidget : AppWidgetProvider() {
                     val finalVert = maxOf(roomPx, need.vertPx)
                     if (finalSide != wantSide || finalVert != roomPx) rv.setViewPadding(mid, finalSide, finalVert, finalSide, finalVert)
                 }
+                // Free placement: the first shape hugs its items too (the room set in Customize, a small edge)
+                if (Prefs.shapeAbs(ctx, 1)) {
+                    val dd = ctx.resources.displayMetrics.density
+                    val cor = Prefs.shapeShape(ctx, 1) in 3..7
+                    val pad = Math.round(maxOf(4, Prefs.mergeRoom(ctx), if (cor) 8 else 0) * dd)
+                    rv.setViewPadding(mid, pad, pad, pad, pad)
+                }
             }
             for (i in W_LOC.indices) {
                 if (!Prefs.freeOn(ctx) && Prefs.whereWidth(ctx) > 0)
@@ -1463,8 +1470,9 @@ class TilesWidget : AppWidgetProvider() {
                 // Shapes with corners or slanted sides (diamond, hexagon, octagon, teardrop, leaf) need a little more room so the circles stay inside
                 val cornered = shapeNo in 3..7
                 val room = Prefs.shapeRoom(ctx, n)
-                val side = Math.round(maxOf(14, room, if (cornered) 22 else 0) * d)
-                val vert = Math.round(maxOf(room, if (cornered) 8 else 0) * d)
+                // Free placement: the shape hugs its items, so it only gets the room set in Customize and a small edge
+                val side = Math.round((if (Prefs.shapeAbs(ctx, n)) maxOf(4, room, if (cornered) 14 else 0) else maxOf(14, room, if (cornered) 22 else 0)) * d)
+                val vert = Math.round((if (Prefs.shapeAbs(ctx, n)) maxOf(4, room, if (cornered) 8 else 0) else maxOf(room, if (cornered) 8 else 0)) * d)
                 rv.setViewPadding(mid, side, vert, side, vert)
             }
             for (k in xs) setExtraPart(rv, ctx, k, XPART_ID.getValue(k), n)

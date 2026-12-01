@@ -3,10 +3,5 @@
     android:id="@+id/wmerge4"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:layout_marginStart="6dp"
     android:background="@drawable/nt_circle_bg"
-    android:minWidth="50dp"
-    android:minHeight="40dp"
-    android:paddingStart="14dp"
-    android:paddingEnd="14dp"
     android:visibility="gone" />

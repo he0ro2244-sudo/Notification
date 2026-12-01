@@ -668,7 +668,7 @@ object Prefs {
     fun shapeAlpha(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "alpha", 100).coerceIn(0, 100)
     fun setShapeAlpha(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "alpha", v.coerceIn(0, 100)).apply()
     /** No background at all: the parts stay where they are, the shape is not drawn. */
-    fun shapeNoBg(c: Context, n: Int): Boolean = sp(c).getBoolean(shapePfx(n) + "nobg", false)
+    fun shapeNoBg(c: Context, n: Int): Boolean = sp(c).getBoolean(shapePfx(n) + "nobg", true)
     fun setShapeNoBg(c: Context, n: Int, v: Boolean) = sp(c).edit().putBoolean(shapePfx(n) + "nobg", v).apply()
     fun shapeRoom(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "room", 0).coerceIn(0, 30)
     fun setShapeRoom(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "room", v.coerceIn(0, 30)).apply()
@@ -698,7 +698,55 @@ object Prefs {
     fun itemPos(c: Context, k: String, idx: Int): Pair<Int, Int> {
         val x = sp(c).getInt("lay_apos_${k}_x", -1)
         val y = sp(c).getInt("lay_apos_${k}_y", -1)
-        return if (x >= 0 && y >= 0) Pair(x, y) else Pair(6 + (idx % 3) * 64, 6 + (idx / 3) * 44)
+        if (x >= 0 && y >= 0) return Pair(x, y)
+        // Not placed yet: its tidy place in the shape it sits in
+        val n = (1..4).firstOrNull { k in shapeParts(c, it) } ?: 2
+        return tidyPlaces(c, n, shapeParts(c, n))[k] ?: Pair(0, idx * 30)
+    }
+
+    /** Estimated size in dp of one item in a merged shape (its size slider counts). Used by the tidy-up and default places. */
+    fun estSize(c: Context, k: String): Pair<Int, Int> {
+        val sc = itemScale(c, k) / 100f
+        val wh = when {
+            k == "w_mic" -> 36 to 36
+            k == "w_gear" -> 34 to 34
+            k == "w_edit" -> 30 to 30
+            k == "w_note" -> 64 to 30
+            k == "w_title" -> 60 to 30
+            k == "w_count" -> 28 to 28
+            k == "w_clear" -> 118 to 30
+            k == "w_where" -> 104 to 30
+            k == "clock" -> 72 to 30
+            k == "weather" -> 80 to 30
+            k == "date" -> 72 to 30
+            else -> 44 to 44
+        }
+        return Pair(Math.round(wh.first * sc), Math.round(wh.second * sc))
+    }
+
+    /**
+     * Lines the items up left to right, the same space between all of them (4 dp + the Space between the parts setting),
+     * and the next line starts under the first one when an item does not fit the line.
+     */
+    fun tidyPlaces(c: Context, n: Int, keys: List<String>): Map<String, Pair<Int, Int>> {
+        val gap = 4 + shapeGap(c, n)
+        val maxW = 260
+        val out = LinkedHashMap<String, Pair<Int, Int>>()
+        var x = 0
+        var y = 0
+        var lineH = 0
+        for (k in keys) {
+            val (w, h) = estSize(c, k)
+            if (x > 0 && x + w > maxW) {
+                x = 0
+                y += lineH + gap
+                lineH = 0
+            }
+            out[k] = Pair(x, y)
+            x += w + gap
+            lineH = maxOf(lineH, h)
+        }
+        return out
     }
     fun setItemPos(c: Context, k: String, x: Int, y: Int) =
         sp(c).edit().putInt("lay_apos_${k}_x", x.coerceIn(0, 400)).putInt("lay_apos_${k}_y", y.coerceIn(0, 400)).apply()

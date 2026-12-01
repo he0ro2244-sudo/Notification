@@ -404,14 +404,16 @@ object MergedUi {
             val modeRow = flow()
             body.addView(modeRow)
             val box = FrameLayout(a)
+            // The shape, the same as in the widget: it hugs its items
+            val shapeFrame = FrameLayout(a)
             // Free placement helpers: every item's place (to line them up), the lines that show a match, and the readout
-            val placed = mutableListOf<Pair<String, FrameLayout.LayoutParams>>()
+            val placed = mutableListOf<Triple<String, FrameLayout.LayoutParams, View>>()
             val guides = mutableListOf<View>()
             val readout = TextView(a)
             readout.textSize = 12f
             readout.text = "Drag an item in the box. Its place shows here, and a line appears when it lines up with another item."
             fun clearGuides() {
-                for (g in guides) box.removeView(g)
+                for (g in guides) shapeFrame.removeView(g)
                 guides.clear()
             }
             fun showGuides(gx: Int?, gy: Int?) {
@@ -421,7 +423,7 @@ object MergedUi {
                     v.setBackgroundColor(accent)
                     val l = FrameLayout.LayoutParams(dp(1), FrameLayout.LayoutParams.MATCH_PARENT)
                     l.leftMargin = gx
-                    box.addView(v, l)
+                    shapeFrame.addView(v, l)
                     guides.add(v)
                 }
                 if (gy != null) {
@@ -429,12 +431,24 @@ object MergedUi {
                     v.setBackgroundColor(accent)
                     val l = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(1))
                     l.topMargin = gy
-                    box.addView(v, l)
+                    shapeFrame.addView(v, l)
                     guides.add(v)
                 }
             }
             val inkColor = TextView(a).currentTextColor
-            box.background = shapePreview(n)
+            // Two items may not sit on each other (a gap of 2 dp is kept). A move that would overlap stays where it was.
+            fun hits(x: Int, y: Int, w: Int, h: Int, skip: String): Boolean {
+                val g = dp(2)
+                return placed.any { (ok, olp, ov) ->
+                    ok != skip && x < olp.leftMargin + ov.width + g && olp.leftMargin < x + w + g &&
+                        y < olp.topMargin + ov.height + g && olp.topMargin < y + h + g
+                }
+            }
+            box.background = GradientDrawable().apply {
+                cornerRadius = dp(10).toFloat()
+                setColor(0x22808080)
+                setStroke(dp(1), 0x66808080)
+            }
             body.addView(box, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(170)).apply { topMargin = dp(4); bottomMargin = dp(4) })
             body.addView(readout)
             val info = LinearLayout(a)
@@ -449,6 +463,14 @@ object MergedUi {
                 guides.clear()
                 placed.clear()
                 items = partsOf()
+                // The shape around the items: its own look, and its room (the same as in the widget)
+                shapeFrame.removeAllViews()
+                shapeFrame.background = shapePreview(n)
+                val cor = Prefs.shapeShape(a, n) in 3..7
+                val sidePad = Math.round((if (Prefs.shapeAbs(a, n)) maxOf(4, Prefs.shapeRoom(a, n), if (cor) 14 else 0) else maxOf(14, Prefs.shapeRoom(a, n), if (cor) 22 else 0)) * d)
+                val vertPad = Math.round((if (Prefs.shapeAbs(a, n)) maxOf(4, Prefs.shapeRoom(a, n), if (cor) 8 else 0) else maxOf(Prefs.shapeRoom(a, n), if (cor) 8 else 0)) * d)
+                shapeFrame.setPadding(sidePad, vertPad, sidePad, vertPad)
+                box.addView(shapeFrame, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8); topMargin = dp(8) })
                 val abs = Prefs.shapeAbs(a, n)
                 items.forEachIndexed { i, k ->
                     val t = TextView(a)
@@ -479,7 +501,9 @@ object MergedUi {
                     var startL = 0
                     var startT = 0
                     var moved = false
-                    placed.add(Pair(k, lp))
+                    placed.add(Triple(k, lp, t))
+                    var lastX = 0
+                    var lastY = 0
                     t.setOnTouchListener { _, ev ->
                         when (ev.action) {
                             MotionEvent.ACTION_DOWN -> {
@@ -487,6 +511,7 @@ object MergedUi {
                                 t.parent?.requestDisallowInterceptTouchEvent(true)
                                 downX = ev.rawX; downY = ev.rawY
                                 startL = lp.leftMargin; startT = lp.topMargin
+                                lastX = startL; lastY = startT
                                 moved = false
                                 true
                             }
@@ -495,15 +520,21 @@ object MergedUi {
                                 val dy = ev.rawY - downY
                                 if (Math.abs(dx) > dp(4) || Math.abs(dy) > dp(4)) moved = true
                                 if (abs) {
-                                    // Free placement: any direction inside the box. Close to another item's left or top, it lines up with it.
+                                    // Free placement: any direction. Close to another item's left or top, it lines up with it.
                                     var nx = (startL + dx).toInt().coerceIn(0, dp(400))
                                     var ny = (startT + dy).toInt().coerceIn(0, dp(400))
                                     var gx: Int? = null
                                     var gy: Int? = null
-                                    for ((ok, olp) in placed) {
+                                    for ((ok, olp, _) in placed) {
                                         if (ok == k) continue
                                         if (Math.abs(nx - olp.leftMargin) <= dp(3)) { nx = olp.leftMargin; gx = nx }
                                         if (Math.abs(ny - olp.topMargin) <= dp(3)) { ny = olp.topMargin; gy = ny }
+                                    }
+                                    // Never on top of another item: stay at the last free place
+                                    if (hits(nx, ny, t.width, t.height, k) && !hits(lastX, lastY, t.width, t.height, k)) {
+                                        nx = lastX; ny = lastY; gx = null; gy = null
+                                    } else {
+                                        lastX = nx; lastY = ny
                                     }
                                     lp.leftMargin = nx
                                     lp.topMargin = ny
@@ -536,7 +567,7 @@ object MergedUi {
                             else -> true
                         }
                     }
-                    box.addView(t, lp)
+                    shapeFrame.addView(t, lp)
                 }
             }
 
@@ -604,6 +635,20 @@ object MergedUi {
                 redraw()
             }
             body.addView(reset)
+            val tidy = Button(a)
+            tidy.isAllCaps = false
+            tidy.textSize = 12f
+            tidy.text = "Tidy up: line them up, same space between all"
+            tidy.setOnClickListener {
+                if (!Prefs.shapeAbs(a, n)) {
+                    toast("Turn on Free placement first")
+                    return@setOnClickListener
+                }
+                for ((tk, p) in Prefs.tidyPlaces(a, n, partsOf())) Prefs.setItemPos(a, tk, p.first, p.second)
+                drawChips()
+                redraw()
+            }
+            body.addView(tidy)
         }
 
         /** Customize of extra shape n (2, 3 or 4): row, look, opacity, room, position, icons and text. */

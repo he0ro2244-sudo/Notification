@@ -1,3 +1,5 @@
+NEW IN v1.1.167: In free placement items never overlap, shapes hug their items, and the Tidy up button lines items up with the same space between all of them. New shapes have no background by default.
+
 NEW IN v1.1.166: Free placement shows each item's place and lines up with other items. Dragging no longer scrolls the dialog. Each item can have no background, and the size setting covers all parts inside a shape.
 
 NEW IN v1.1.165: All merged shapes follow the same rules. The first shape takes icons, shortcuts and dial circles too, and every shape has the same Customize: free placement, size, order, shape, colour and opacity.
