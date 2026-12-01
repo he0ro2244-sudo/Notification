@@ -1,3 +1,7 @@
+NEW IN v1.1.165: All merged shapes follow the same rules. The first shape takes icons, shortcuts and dial circles too, and every shape has the same Customize: free placement, size, order, shape, colour and opacity.
+
+NEW IN v1.1.164: The first merged shape (clock, weather, date) has the same item box as the other shapes: drag, size, own shape, and Earlier / Later order buttons. Nothing else changed.
+
 NEW IN v1.1.160: Merged shapes can be moved (space above, below, left and right), have opacity and a No background switch, and there are up to four shapes: "Add merged shape" on the board adds shape 3 and 4. Nothing else changed.
 
 NEW IN v1.1.133: The helper handles two requests in one sentence ("change the pic shortcut to an emoji and remove its shape"), asks with buttons only for what is missing ("change the pic shortcut" asks what to change), and Sentences it missed has a Copy button.

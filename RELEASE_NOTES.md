@@ -1,5 +1,20 @@
 # Release notes
 
+## 1.1.165
+- **All shapes follow the same rules.** Shape ① takes any item, and every shape has the same Customize, free placement and order. Customize of ① is the same screen as ②–④.
+- **One rule for drawing:** a shape is drawn when one of its items is on (before, the first shape needed two clock/weather/date items).
+- **Shape ① items get the widget look of the other shapes** (size, own shape, free placement, icon colour and size).
+- **Shape ① colour** in Customize now colours the widget box (it was not used before).
+- Changed: a shape ① with only clock, weather or date in it keeps its place in the top row, but shows as its own box.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone. The top row and the shape ① drawing changed, so check it first.
+
+## 1.1.164
+- **Items in the first shape (clock, weather, date) can be adjusted.** Customize of the first shape has the Items inside this shape box: drag, size, own shape, and the new ▲ Earlier / ▼ Later order buttons.
+- **Order buttons** in every shape's item editor. Shape 2 to 4 change their list order; the first shape changes the top-row order.
+- Free placement is still for shapes 2 to 4. Items of the first shape stay clock, weather and date only.
+- Size and look are one setting per item, shared with the original Arrange & resize screen, so a change in either place shows in both.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.163
 - **Free placement for shapes ②, ③ and ④.** Tick *Free placement (any direction)* in Items inside this shape. Each item sits at its own place and can be dragged in any direction in the preview and in the widget. The shape sizes to its items. Off = the list order as before.
 - Shape ① (clock, weather, date) and its items are not covered yet.

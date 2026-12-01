@@ -519,14 +519,12 @@ object Prefs {
 
     /** Top-row items merged into ONE shape (any of clock, weather, date; fewer than 2 = nothing merged). */
     fun merged(c: Context): Set<String> =
-        (sp(c).getString("lay_merge", "") ?: "").split(",").filter { it in ITEMS }.toSet()
+        (sp(c).getString("lay_merge", "") ?: "").split(",").filter { it in MERGE_EXTRA_KEYS }.toSet()
+    /** The parts of the first shape (any part can sit here). An item sits in one shape only: it leaves the others. */
     fun setMerged(c: Context, s: Set<String>) {
-        sp(c).edit().putString("lay_merge", s.joinToString(",")).apply()
-        // An item sits in one shape only: putting clock, weather or date in the first shape takes it out of the second
-        val ex = mergeExtra(c)
-        if (ex.any { it in s }) setMergeExtra(c, ex.filter { it !in s })
-        // ... and out of the extra shapes 3 and 4 (an item sits in one shape only)
-        dropFromShapes(c, s, 1)
+        val keys = s.filter { it in MERGE_EXTRA_KEYS }.distinct()
+        sp(c).edit().putString("lay_merge", keys.joinToString(",")).apply()
+        dropFromShapes(c, keys, 1)
     }
 
     /** Merged shape: false = parts one under the other (default), true = side by side on one line. */
@@ -552,16 +550,12 @@ object Prefs {
         (sp(c).getString("lay_merge_extra", "") ?: "").split(",").filter { it in MERGE_EXTRA_KEYS }
     fun setMergeExtra(c: Context, v: List<String>) {
         val before = mergeExtra(c)
-        sp(c).edit().putString("lay_merge_extra", v.filter { it in MERGE_EXTRA_KEYS }.distinct().joinToString(",")).apply()
-        // Clock, weather or date that moved into the second shape leave the first one
-        val top3 = listOf("clock", "weather", "date").filter { it in v }
-        if (top3.isNotEmpty()) {
-            val first = (sp(c).getString("lay_merge", "") ?: "").split(",").filter { it.isNotEmpty() && it !in top3 }
-            sp(c).edit().putString("lay_merge", first.joinToString(",")).apply()
-        }
-        dropFromShapes(c, v, 2)
+        val keys = v.filter { it in MERGE_EXTRA_KEYS }.distinct()
+        sp(c).edit().putString("lay_merge_extra", keys.joinToString(",")).apply()
+        // An item sits in one shape only: it leaves the other shapes
+        dropFromShapes(c, keys, 2)
         // Free layout: a part joined the second shape, which may now sit on top of other items (Move separates them)
-        if (v.any { it in MERGE_EXTRA_KEYS && it !in before }) markTidy(c, true)
+        if (keys.any { it !in before }) markTidy(c, true)
     }
 
     /** The second shape (icons and shortcuts merged in): false = one under the other (as before), true = side by side on one line. */
@@ -654,7 +648,7 @@ object Prefs {
     fun putInShape(c: Context, k: String, target: Int, before: String? = null) {
         dropFromShapes(c, listOf(k), target)
         when (target) {
-            1 -> if (k == "clock" || k == "weather" || k == "date") sp(c).edit().putString("lay_merge", (merged(c) + k).joinToString(",")).apply()
+            1 -> setMerged(c, insertAt(merged(c).toList().filter { it != k }, k, before).toSet())
             2 -> setMergeExtra(c, insertAt(mergeExtra(c).filter { it != k }, k, before))
             3, 4 -> setShapeParts(c, target, insertAt(shapeParts(c, target).filter { it != k }, k, before))
         }
@@ -718,6 +712,25 @@ object Prefs {
     fun itemOffY(c: Context, k: String): Int = sp(c).getInt("lay_ioff_${k}_y", 0).coerceIn(0, 40)
     fun setItemOff(c: Context, k: String, x: Int, y: Int) =
         sp(c).edit().putInt("lay_ioff_${k}_x", x.coerceIn(0, 40)).putInt("lay_ioff_${k}_y", y.coerceIn(0, 40)).apply()
+
+    /** Moves an item one place earlier (dir -1) or later (dir 1) inside its shape. Shape 1 follows the top-row order. */
+    fun moveInShape(c: Context, k: String, n: Int, dir: Int) {
+        if (n == 1) {
+            val o = order(c).toMutableList()
+            val i = o.indexOf(k)
+            val j = i + dir
+            if (i < 0 || j !in o.indices) return
+            java.util.Collections.swap(o, i, j)
+            setOrder(c, o)
+            return
+        }
+        val list = shapeParts(c, n).toMutableList()
+        val i = list.indexOf(k)
+        val j = i + dir
+        if (i < 0 || j !in list.indices) return
+        java.util.Collections.swap(list, i, j)
+        if (n == 2) setMergeExtra(c, list) else setShapeParts(c, n, list)
+    }
 
     /** True when every fast-dial circle sits in the second shape. */
     fun fastDialMerged(c: Context): Boolean {

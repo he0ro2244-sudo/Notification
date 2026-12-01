@@ -1,5 +1,5 @@
 # Notif Tiles - User Manual
-Version 1.1.163
+Version 1.1.165
 
 Notif Tiles is a home-screen widget that shows your notifications as tiles, together with a clock, weather, date, fast-dial contacts, app shortcuts, quick notes, a voice recorder and a "Where to?" button for Google Maps. Everything can be moved, resized and coloured.
 
@@ -325,6 +325,17 @@ Settings > Merged widgets, and the top of the pencil > Arrange & resize, show th
 - **Fast dial:** merge the fast-dial circles (and the shortcut circles) into the icons shape; hide the + circles in the fast-dial row and in the shortcuts row; hide the whole fast-dial row. Nothing is deleted: switch it off to bring it back.
 - **Clock, weather and date in one shape**, and **Icons, fast dial and shortcuts in one shape** (pick the parts, side by side or stacked, and the row it sits in).
 - **Look of the icons and fast dial shape:** background shape, colour, strength (0 = no background) and room inside.
+
+## All shapes follow the same rules (1.1.165)
+- Shape ① (the first) takes any item, like shapes ② to ④: icons, shortcuts, fast-dial circles, clock, weather, date, and so on. An item sits in one shape only.
+- Every shape has the same Customize: drag and free placement, size, own shape, order (▲ Earlier / ▼ Later), colour, opacity, room, position and icon size.
+- A shape is drawn when one of its items is on. A single item in a shape gets its own box; before, one clock stood alone in the top row.
+- Shape ① keeps its place in the top row, at the place of its first top-row item. With no clock, weather or date in it, it goes at the end of the top row.
+
+## Items in the first shape, order (1.1.164)
+- The first shape (clock, weather, date) has the same **Items inside this shape** box as shapes 2 to 4: drag an item to move it right and down, tap it to choose its shape and size.
+- **▲ Earlier / ▼ Later** under the box put an item before or after its neighbour. In the first shape this also changes the top-row order.
+- Free placement is for shapes 2 to 4 only. The first shape keeps its rows.
 
 ## Merged shapes: position, opacity, more shapes (1.1.160)
 Pencil > Arrange & resize, or Settings > Merged widgets. The board has up to four shapes: ① clock, weather, date; ② icons, fast dial, shortcuts; ③ and ④ extra shapes you add.

@@ -248,10 +248,6 @@ object MergedUi {
          * shapes (before = put it just before that item). Prefs takes the item out of the shape it was in.
          */
         fun place(k: String, target: Int, before: String?) {
-            if (target == 1 && k !in SET1) {
-                toast("${labelOf(k)} goes in the second shape")
-                return
-            }
             Prefs.putInShape(a, k, target, before)
             redraw()
             refreshBoard()
@@ -302,7 +298,7 @@ object MergedUi {
                 v.startDragAndDrop(ClipData.newPlainText("k", k), View.DragShadowBuilder(v), null, 0)
                 true
             }
-            if (shape >= 2) {
+            if (shape >= 1) {
                 // Drop an item (or a loose one) on this chip: it goes just before it, in this shape
                 t.setOnDragListener(dropListener({ on -> t.alpha = if (on) 0.5f else 1f }) { dk -> place(dk, shape, k) })
             }
@@ -386,28 +382,8 @@ object MergedUi {
             slider(body, { p -> "Space right $p dp" }, 40, Prefs.shapeMargin(a, n, "r")) { Prefs.setShapeMargin(a, n, "r", it); movePiece() }
         }
 
-        fun customizeFirst() {
-            showDialog("First shape: clock, weather, date") { body ->
-                body.addView(hint("Look of the shape that holds the clock, weather and date."))
-                body.addView(title("Background shape"))
-                val shapeNames = listOf("Same as the clock, weather and date boxes") + Look.SHAPES.map { it.second }
-                body.addView(spinner(shapeNames, Prefs.mergeShape(a) + 1) { pos ->
-                    Prefs.setMergeShape(a, pos - 1)
-                    redraw()
-                })
-                val fl = flow()
-                fl.addView(chip("Side by side (one line)", Prefs.mergeHoriz(a)) {
-                    Prefs.setMergeHoriz(a, it)
-                    redraw()
-                })
-                body.addView(fl)
-                slider(body, { p -> "Room $p dp" }, 30, Prefs.mergeRoom(a)) { Prefs.setMergeRoom(a, it) }
-                slider(body, { p -> "Space between parts $p dp" }, 30, Prefs.mergeGap(a)) { Prefs.setMergeGap(a, it) }
-                body.addView(title("Background"))
-                opacityFields(body, 1)
-                positionFields(body, 1)
-            }
-        }
+        /** Shape ① is customized exactly like shapes 2 to 4. */
+        fun customizeFirst() = customizeShape(1)
 
         /**
          * Items inside shape n, in a preview box: drag an item to move it (right and down), tap it to choose its shape and size.
@@ -415,7 +391,14 @@ object MergedUi {
          */
         fun itemEditor(body: LinearLayout, n: Int) {
             body.addView(title("Items inside this shape"))
-            val items = Prefs.shapeParts(a, n)
+            // Shape 1 lists its parts in the top-row order (the widget draws them that way)
+            fun partsOf(): List<String> {
+                if (n != 1) return Prefs.shapeParts(a, n)
+                val m = Prefs.merged(a)
+                val top = Prefs.order(a).filter { it in m }
+                return top + m.filter { it !in top }
+            }
+            var items = partsOf()
             if (items.isEmpty()) {
                 body.addView(hint("No items in this shape yet. Drag items onto the shape on the board first."))
                 return
@@ -435,6 +418,7 @@ object MergedUi {
 
             fun drawChips() {
                 box.removeAllViews()
+                items = partsOf()
                 val abs = Prefs.shapeAbs(a, n)
                 items.forEachIndexed { i, k ->
                     val t = TextView(a)
@@ -518,6 +502,29 @@ object MergedUi {
                     Prefs.setItemScale(a, k, p + 50)
                     drawChips()
                 }
+                // Order: the list order is the order in the widget (rows layout)
+                val order = partsOf()
+                val at = order.indexOf(k)
+                val mv = LinearLayout(a)
+                mv.orientation = LinearLayout.HORIZONTAL
+                fun moveBtn(label: String, dir: Int, on: Boolean) {
+                    val b = Button(a)
+                    b.isAllCaps = false
+                    b.textSize = 12f
+                    b.text = label
+                    b.isEnabled = on
+                    b.setOnClickListener {
+                        Prefs.moveInShape(a, k, n, dir)
+                        drawChips()
+                        redraw()
+                        showInfo()
+                    }
+                    mv.addView(b, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                }
+                moveBtn("▲ Earlier", -1, at > 0)
+                moveBtn("▼ Later", 1, at in 0 until order.size - 1)
+                info.addView(title("Order inside this shape"))
+                info.addView(mv)
             }
 
             showInfoRef = { showInfo() }
@@ -548,6 +555,7 @@ object MergedUi {
             // Only the last extra shape can be removed: the numbers stay in order
             val last = n >= 3 && n == 2 + Prefs.extraShapes(a)
             dlg = showDialog("Shape ${shapeNumber(n)}: anything") { body ->
+                if (n != 1) {
                 body.addView(title("Where it sits"))
                 val rowKeys = listOf("new", "top", "head")
                 body.addView(spinner(
@@ -557,6 +565,7 @@ object MergedUi {
                     Prefs.setShapeRow(a, n, rowKeys[pos])
                     redraw()
                 })
+                }
                 body.addView(title("Background shape"))
                 val shapeNames = listOf("Round pill (as before)") + Look.SHAPES.map { it.second }
                 body.addView(spinner(shapeNames, Prefs.shapeShape(a, n) + 1) { pos ->
@@ -671,8 +680,8 @@ object MergedUi {
         refreshBoard = {
             board.removeAllViews()
 
-            val m1 = SET1.filter { it in Prefs.merged(a) }
             val ex = extraAll()
+            val m1 = Prefs.shapeParts(a, 1).filter { it in ex }
             val m2 = Prefs.shapeParts(a, 2).filter { it in ex }
             val extraNos = (3..4).filter { Prefs.shapeOn(a, it) }
             val mx = extraNos.associateWith { n -> Prefs.shapeParts(a, n).filter { it in ex } }
@@ -680,7 +689,7 @@ object MergedUi {
 
             // ① clock, weather, date
             val (c1, f1) = card(
-                "① Clock · weather · date", "", 1, { customizeFirst() }
+                "① Anything · first shape", "", 1, { customizeFirst() }
             ) {
                 GradientDrawable().apply {
                     cornerRadius = dp(previewRadius(Prefs.mergeShape(a))).toFloat()
@@ -693,8 +702,7 @@ object MergedUi {
                 }
             }
             for (k in m1) f1.addView(itemChip(k, 1))
-            if (m1.isEmpty()) f1.addView(hint("Drag the clock, weather or date here, or tap them below."))
-            if (m1.size == 1) f1.addView(hint("Add one more to make a merged shape."))
+            if (m1.isEmpty()) f1.addView(hint("Drag anything here (icons, shortcuts, clock, weather, date), or tap them below."))
             board.addView(c1)
             board.addView(gap())
 

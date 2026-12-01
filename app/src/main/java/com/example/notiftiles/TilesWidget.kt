@@ -457,12 +457,7 @@ class TilesWidget : AppWidgetProvider() {
             }
 
         /** The merged shape is on when two or more parts (clock, weather, date, icons, shortcuts) are on together. */
-        private fun mergeShapeOn(ctx: Context): Boolean {
-            val top = Prefs.rows(ctx)["top"] ?: emptyList()
-            val free = Prefs.freeOn(ctx)
-            val m = Prefs.merged(ctx).count { (free || it in top) && Prefs.show(ctx, it) }
-            return m >= 2
-        }
+        private fun mergeShapeOn(ctx: Context): Boolean = extraShapeOn(ctx, 1)
 
         /** Extra shape n (2, 3 or 4) is on when one of its parts is on (icons, shortcuts, title, count, Clear all, Where to?, fast dial ...). */
         private fun extraShapeOn(ctx: Context, n: Int): Boolean = Prefs.shapeOn(ctx, n) && Prefs.shapeParts(ctx, n).any { extraShown(ctx, it) }
@@ -472,18 +467,20 @@ class TilesWidget : AppWidgetProvider() {
             if (extraShapeOn(ctx, n)) Prefs.shapeParts(ctx, n).filter { extraShown(ctx, it) } else emptyList()
 
         /** Every icon and shortcut that sits in one of the extra shapes now (none while its shape is off). */
-        private fun mergedExtras(ctx: Context): List<String> = (2..4).flatMap { shownIn(ctx, it) }
+        private fun mergedExtras(ctx: Context): List<String> = (1..4).flatMap { shownIn(ctx, it) }
 
         /** The parts of the merged shape, in the top-row order. */
         private fun mergeKeys(ctx: Context): List<String> {
-            val order = Prefs.order(ctx).filter { it in MC_ID }
-            return order + listOf("clock", "weather", "date").filter { it !in order }
+            val parts = Prefs.shapeParts(ctx, 1)
+            val order = Prefs.order(ctx).filter { it in parts }
+            return order + parts.filter { it !in order }
         }
 
         /** The merged shape: one rounded shape holding the clock, weather and date as separate parts, so each part opens its own app. */
         private fun mergeLayout(ctx: Context): RemoteViews {
             val horiz = Prefs.mergeHoriz(ctx)
-            val m = RemoteViews(ctx.packageName, if (horiz) R.layout.item_merge_h else R.layout.item_merge)
+            // Free placement: a FrameLayout, so each part sits at its own place (as in shapes 2 to 4)
+            val m = RemoteViews(ctx.packageName, if (Prefs.shapeAbs(ctx, 1)) R.layout.item_abs1 else if (horiz) R.layout.item_merge_h else R.layout.item_merge)
             for (k in mergeAllKeys(ctx)) {
                 if (k !in MC_ID && k in Prefs.MERGE_EXTRA_KEYS) { m.addView(R.id.wmerge, RemoteViews(ctx.packageName, extraLayout(k))); continue }
                 val lay = when (k) {
@@ -530,7 +527,7 @@ class TilesWidget : AppWidgetProvider() {
         private fun addItems(rv: RemoteViews, ctx: Context) {
             val rows = Prefs.rows(ctx)
             val top = rows["top"] ?: emptyList()
-            val merged = Prefs.merged(ctx).filter { it in top }
+            val merged = Prefs.shapeParts(ctx, 1).filter { it in top }
             val at = top.indexOfFirst { it in merged }
             val mergeAt = if (mergeShapeOn(ctx) && at >= 0) at else top.size
             for ((i, key) in top.withIndex()) {
@@ -626,7 +623,7 @@ class TilesWidget : AppWidgetProvider() {
             val whole = Prefs.partColor(ctx, "merge")
             val all = mergeKeys(ctx)
             for (k in all) rv.setViewVisibility(PART_ID.getValue(k), if (k in mk) View.VISIBLE else View.GONE)
-            val shown = all.filter { it in mk }
+            val shown = all.filter { it in mk && it in MC_ID }
             for ((i, k) in shown.withIndex()) {
                 val id = PART_ID.getValue(k)
                 val tail = if (horiz && i < shown.size - 1) " \u00B7" else ""
@@ -916,10 +913,12 @@ class TilesWidget : AppWidgetProvider() {
                 rv.setTextViewTextSize(date, TypedValue.COMPLEX_UNIT_SP, 12f * Look.scale(ctx) * isc(ctx, "w_date") * psc(ctx, "date"))
                 // The merged shape: the chosen parts in the top-row order, one under the other (or side by side).
                 val mid = W_MERGE[slot]
-                rv.setColorStateList(mid, "setBackgroundTintList", circleTint)
+                // Colour: the colour chosen for this shape in Customize, else the circle colour
+                val ownCol = Prefs.shapeColor(ctx, 1)
+                rv.setColorStateList(mid, "setBackgroundTintList", if (ownCol != 0) ColorStateList.valueOf(ownCol) else circleTint)
                 rv.setInt(mid, "setBackgroundResource", if (Prefs.mergeShape(ctx) >= 0) Look.shapeResFor(Prefs.mergeShape(ctx)) else shapeRes)
                 if (Prefs.shapeNoBg(ctx, 1)) rv.setInt(mid, "setBackgroundColor", 0)
-                else if (Prefs.shapeAlpha(ctx, 1) < 100) rv.setColorStateList(mid, "setBackgroundTintList", ColorStateList.valueOf(tintOf(circleTint.defaultColor, Prefs.shapeAlpha(ctx, 1))))
+                else if (Prefs.shapeAlpha(ctx, 1) < 100) rv.setColorStateList(mid, "setBackgroundTintList", ColorStateList.valueOf(tintOf(if (ownCol != 0) ownCol else circleTint.defaultColor, Prefs.shapeAlpha(ctx, 1))))
                 // Space around the merged shape in the rows layout (the free layout places it with Move)
                 if (!Prefs.freeOn(ctx)) setShapeMargins(rv, mid, ctx, 1, 6f)
                 val minH = Math.round(topSize * isc(ctx, "w_merge") * hst(ctx, "w_merge") * ctx.resources.displayMetrics.density)
@@ -931,6 +930,10 @@ class TilesWidget : AppWidgetProvider() {
                     rv.setInt(pid, "setMinHeight", perPart)
                     rv.setTextViewTextSize(pid, TypedValue.COMPLEX_UNIT_SP, (if (pid == R.id.wmc_date) 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_merge") * psc(ctx, "merge"))
                 }
+                // Each part of the first shape: its own shape and its place (right and down), as in the other shapes
+                for ((idx, k) in mergeKeys(ctx).filter { it in mergedItems(ctx) }.withIndex()) applyItemLook(rv, ctx, k, PART_ID.getValue(k), 1, idx)
+                // Icons, shortcuts and dial circles in the first shape: the same look as in the other shapes
+                for (k in mergedItems(ctx)) if (k !in MC_ID) setExtraPart(rv, ctx, k, PART_ID.getValue(k), 1)
                 if (Prefs.itemW(ctx, "w_merge") != 100) {
                     // Grow (or shrink) from the shape's natural wrap_content width instead of forcing a fixed width,
                     // so the Width slider always shows and the "Space between the parts" slider still counts.
@@ -951,7 +954,7 @@ class TilesWidget : AppWidgetProvider() {
                 run {
                     val d = ctx.resources.displayMetrics.density
                     val horizM = Prefs.mergeHoriz(ctx)
-                    val inShape = mergeKeys(ctx).filter { it in mergedItems(ctx) }
+                    val inShape = mergeKeys(ctx).filter { it in mergedItems(ctx) && it in MC_ID }
                     if (inShape.isEmpty()) return@run
                     val shapeNo = if (Prefs.mergeShape(ctx) >= 0) Prefs.mergeShape(ctx) else Prefs.shape(ctx)
                     val parts = ArrayList<Pair<String, Float>>()
@@ -1481,16 +1484,14 @@ class TilesWidget : AppWidgetProvider() {
         /** Items merged into one shape: the clock, weather and date that are on, when the shape is on. */
         private fun mergedItems(ctx: Context): Set<String> {
             if (!mergeShapeOn(ctx)) return emptySet()
-            val top = Prefs.rows(ctx)["top"] ?: emptyList()
-            val free = Prefs.freeOn(ctx)
-            return Prefs.merged(ctx).filter { (free || it in top) && Prefs.show(ctx, it) }.toSet()
+            return Prefs.shapeParts(ctx, 1).filter { extraShown(ctx, it) }.toSet()
         }
 
         private fun lit(s: String): String = "'" + s.replace("'", "''") + "'"
 
         // Which top-row items are shown, and the merged shape (it replaces its items while two or more of them are on).
         private fun applyLayout(rv: RemoteViews, ctx: Context) {
-            val mergedKeys = mergedItems(ctx) + mergedExtras(ctx).filter { it == "clock" || it == "weather" || it == "date" }
+            val mergedKeys = mergedItems(ctx) + mergedExtras(ctx)
             rv.setViewVisibility(R.id.wclock, if (Prefs.show(ctx, "clock") && "clock" !in mergedKeys) View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.wweather, if (Prefs.show(ctx, "weather") && "weather" !in mergedKeys) View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.wdate, if (Prefs.show(ctx, "date") && "date" !in mergedKeys) View.VISIBLE else View.GONE)
