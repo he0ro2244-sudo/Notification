@@ -1,6 +1,6 @@
 # NotifTiles handoff (updated at v1.1.148)
 
-Latest release: **v1.1.158** (versionName 1.1.158, versionCode 277). Zip name: NotifTiles-v1-1-158.zip. (v1.1.158: setExtraPart adds the part gap to the ImageView size so icons are not padded away; not compiled. v1.1.157: shape 2 colours + icon colour/size/gap options. v1.1.156: shape 2 holds clock/weather/date. Next step: more than two shapes.)
+Latest release: **v1.1.159** (versionName 1.1.159, versionCode 278). Zip name: NotifTiles-v1-1-159.zip. (v1.1.159: shape 2 mic/gear drawn like the standalone ones via Look.icon3d and accent/sub colours; not compiled. v1.1.158: icon size includes the part gap. v1.1.157: shape 2 colours + icon options. v1.1.156: shape 2 holds clock/weather/date. Next step: more than two shapes.)
 The zip has no top-level folder. Phone: ~/storage/shared/backups, repo in Termux: ~/NotifTiles, GitHub he0ro2244-sudo/Notification (branch main), built by GitHub Actions.
 Push: `unzip -o ~/storage/shared/backups/NotifTiles-v1-1-154.zip -d ~/NotifTiles && cd ~/NotifTiles && git add -A && git commit -m "<message>" && git push`
 

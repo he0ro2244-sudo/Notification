@@ -1174,7 +1174,9 @@ class TilesWidget : AppWidgetProvider() {
             }
             val letter = q?.name?.trim()?.take(1)?.uppercase()?.ifEmpty { "•" } ?: "+"
             // Plain glyphs (the pencil, a shortcut letter) are drawn in a colour that can be read on the shape
-            val glyphC = Prefs.partColor(ctx, k.removePrefix("w_")).let { if (it != 0) it else shape2Icon(ctx) }
+            // Same colours as the standalone icons: the mic in the accent colour, the gear in the soft text colour
+            val defIconC = if (k == "w_mic") Prefs.accent(ctx) else if (k == "w_gear") aliveSub(ctx) else ctx.getColor(R.color.nt_text)
+            val glyphC = Prefs.partColor(ctx, k.removePrefix("w_")).let { if (it != 0) it else shape2Icon(ctx, defIconC) }
             size = size * Prefs.merge2IconSize(ctx) / 100f
             val bmp: android.graphics.Bitmap? = when {
                 emoji.isNotEmpty() -> Look.emojiBitmap(ctx, emoji, size, glyphC)
@@ -1187,10 +1189,19 @@ class TilesWidget : AppWidgetProvider() {
                 rv.setImageViewResource(id, R.drawable.ic_stop)
                 rv.setInt(id, "setColorFilter", 0xFFE53935.toInt())
             } else {
-                if (bmp != null) rv.setImageViewBitmap(id, bmp)
-                else if (drawable != 0) rv.setImageViewResource(id, drawable)
-                if (drawable != 0) {
-                    rv.setInt(id, "setColorFilter", glyphC)
+                if (bmp != null) {
+                    rv.setImageViewBitmap(id, bmp)
+                    rv.setInt(id, "setColorFilter", 0)
+                } else if (drawable != 0) {
+                    // The same picture as the standalone icon: 3D when 3D icons are on, else the flat icon in its colour
+                    val b3 = if (Prefs.icons3d(ctx)) Look.icon3d(ctx, drawable, glyphC, size) else null
+                    if (b3 != null) {
+                        rv.setImageViewBitmap(id, b3)
+                        rv.setInt(id, "setColorFilter", 0)
+                    } else {
+                        rv.setImageViewResource(id, drawable)
+                        rv.setInt(id, "setColorFilter", glyphC)
+                    }
                 }
             }
             // shortcut circles follow their own width and height sliders, the same as the standalone ones
@@ -1353,10 +1364,10 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         /** Colour of the icons in the second shape (mic, gear, pencil, shortcut letters). */
-        private fun shape2Icon(ctx: Context): Int {
+        private fun shape2Icon(ctx: Context, def: Int = ctx.getColor(R.color.nt_text)): Int {
             if (Prefs.merge2IconColor(ctx) != 0) return Prefs.merge2IconColor(ctx)
             val ic = Prefs.iconColor(ctx)
-            return fitOnShape2(ctx, if (ic != 0) ic else ctx.getColor(R.color.nt_text))
+            return fitOnShape2(ctx, if (ic != 0) ic else def)
         }
 
         /** The second shape's parts: show the ones that are on, and draw each one (same drawing and taps as the standalone parts). */

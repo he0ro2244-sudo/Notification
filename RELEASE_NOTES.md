@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.159
+- **The mic in the second shape looked like a black blob.** It was drawn as a flat icon in black. It is now drawn exactly like the standalone mic: the 3D picture when 3D icons are on, and the accent colour (the gear in the soft text colour) unless you picked a colour for it. An emoji chosen for the mic, gear, note or pencil is never tinted any more.
+- Nothing else changed.
+- Not compiled and not tried on a phone.
+
 ## 1.1.158
 - **Icons in the second shape were squeezed to nothing by "Space between the parts".** The gap is padding inside each icon's fixed-size picture, so from a few dp upward the picture had no room left and vanished, while text parts (the bin, title, count) kept growing and still showed. The gap is now added to the picture's size, so every icon keeps its own size whatever the gap.
 - Nothing else changed.
