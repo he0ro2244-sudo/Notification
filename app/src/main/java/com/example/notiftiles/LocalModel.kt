@@ -73,6 +73,90 @@ object LocalModel {
     fun rulesFallback(c: Context): Boolean = prefs(c).getBoolean("rules_fallback", false)
     fun setRulesFallback(c: Context, on: Boolean) { prefs(c).edit().putBoolean("rules_fallback", on).apply() }
 
+    /** One plain sentence: which way the helper understands sentences right now (shown in Settings > Ask the helper). */
+    fun modeText(c: Context): String = when {
+        !isReady(c) -> "Keyword rules and the small built-in understanding model. No language model is on the phone."
+        isBroken() -> "Keyword rules and the small built-in understanding model. The language model is installed but this phone could not start it."
+        modelFirst(c) && agentOn(c) -> "The language model chooses the setting from a menu of the closest real settings" +
+            (if (rulesFallback(c)) "; the keyword rules run only when it has no answer." else ". The keyword rules are OFF as a backup.")
+        modelFirst(c) -> "The language model rewrites your sentence, then the keyword rules run it."
+        else -> "Keyword rules first; the language model is used only when they do not understand."
+    }
+
+    /** The model's own name, so Settings can say exactly which one is in use. */
+    fun nameOf(s: Size): String = when (s) {
+        Size.SMALL -> "Qwen2.5 0.5B Instruct, 8-bit"
+        Size.BIG -> "Qwen2.5 1.5B Instruct, 8-bit"
+    }
+
+    /** True when this size is on the phone in full, in any folder the app uses. */
+    fun isInstalled(c: Context, s: Size): Boolean {
+        for (where in listOf(location(c), "private", "app", "custom")) {
+            val f = File(dirFor(c, where, false), s.fileName)
+            if (f.isFile && f.length() >= s.minBytes) return true
+        }
+        return false
+    }
+
+    /** Which model the helper runs on now: name, size, date saved and the full path (v1.1.147). */
+    fun inUseText(c: Context): String {
+        val f = installedFile(c) ?: return "None yet. The helper uses the keyword rules and the small built-in understanding model."
+        val s = Size.values().first { it.fileName == f.name }
+        val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(f.lastModified()))
+        return s.label + ": " + nameOf(s) + "\n" + (f.length() / 1_000_000) + " MB, saved " + date + "\n" + f.absolutePath
+    }
+
+    /** A line when the model you chose is not the one in use (the other size is what is on the phone). */
+    fun chosenNote(c: Context): String? {
+        val chosen = size(c)
+        val used = installedSize(c) ?: return null
+        return if (used != chosen) "You chose ${chosen.label}, but ${used.label} is what is on the phone and in use. Download ${chosen.label} to switch." else null
+    }
+
+    // ---- Newer version online (v1.1.147): compares the size of the file online with the one on the phone ----
+    @Volatile private var checkNote: String? = null
+    @Volatile private var newerOnline = false
+    @Volatile private var checking = false
+    fun checkNote(): String? = checkNote
+    fun isNewerOnline(): Boolean = newerOnline
+    fun isChecking(): Boolean = checking
+    /** The next download starts from zero and replaces the old file when it finishes (an update, not a resume). */
+    @Volatile var freshNext = false
+
+    /** Asks the server for the size of the chosen model (one tiny request, not the file) and compares it with the file on the phone. */
+    fun checkOnline(c: Context, onDone: () -> Unit) {
+        if (checking) return
+        checking = true
+        checkNote = null
+        newerOnline = false
+        val app = c.applicationContext
+        Thread {
+            try {
+                val s = size(app)
+                val conn = URL(s.url).openConnection() as HttpURLConnection
+                conn.connectTimeout = 15_000
+                conn.readTimeout = 15_000
+                conn.instanceFollowRedirects = true
+                conn.setRequestProperty("Range", "bytes=0-0")
+                val code = conn.responseCode
+                if (code != 200 && code != 206) throw IOException("The server answered $code.")
+                val range = conn.getHeaderField("Content-Range")
+                val remote = range?.substringAfterLast('/')?.toLongOrNull() ?: conn.contentLengthLong
+                conn.disconnect()
+                val f = installedFile(app)?.takeIf { it.name == s.fileName }
+                val mbRemote = remote / 1_000_000
+                if (remote <= 0) checkNote = "Could not read the size online."
+                else if (f == null) { newerOnline = true; checkNote = "Online: $mbRemote MB. This one is not on the phone yet." }
+                else if (f.length() != remote) { newerOnline = true; checkNote = "A different version is online ($mbRemote MB; the phone has ${f.length() / 1_000_000} MB)." }
+                else checkNote = "Up to date: same size as the file online ($mbRemote MB)."
+            } catch (e: Throwable) {
+                checkNote = "Could not check: " + (e.message ?: "no internet")
+            }
+            checking = false
+            main.post { onDone() }
+        }.start()
+    }
+
     /** Where the model is saved: "private" (hidden, the default), "app" (the app's folder on shared storage) or "custom" (a path you type). */
     fun location(c: Context): String = prefs(c).getString("where", "private") ?: "private"
     fun customDir(c: Context): String = prefs(c).getString("dir", "/storage/emulated/0/Download/NotifTiles") ?: ""
@@ -196,6 +280,7 @@ object LocalModel {
                 val s = size(app)
                 val dest = file(app, s)
                 val part = File(dest.path + ".part")
+                if (freshNext) { part.delete(); freshNext = false } // an update: start from zero, the old file stays until the new one is complete
                 var have = if (part.exists()) part.length() else 0L
                 val folder = dest.parentFile
                 if (folder != null && !(folder.isDirectory && folder.canWrite())) {
@@ -237,6 +322,9 @@ object LocalModel {
                 if (part.length() < s.minBytes) throw IOException("The download stopped early. Try again to carry on.")
                 if (!part.renameTo(dest)) throw IOException("Could not save the model file.")
                 broken = false
+                newerOnline = false
+                checkNote = null
+                worker.execute { closeEngine() } // the next sentence loads the new file
             } catch (e: Throwable) {
                 err = e.message ?: "The download failed."
             }

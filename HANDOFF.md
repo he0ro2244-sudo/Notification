@@ -1,8 +1,8 @@
-# NotifTiles handoff (updated at v1.1.145)
+# NotifTiles handoff (updated at v1.1.147)
 
-Latest release: **v1.1.145** (versionName 1.1.145, versionCode 264). Zip name: NotifTiles-v1-1-145.zip.
+Latest release: **v1.1.147** (versionName 1.1.147, versionCode 266). Zip name: NotifTiles-v1-1-147.zip.
 The zip has no top-level folder. Phone: ~/storage/shared/backups, repo in Termux: ~/NotifTiles, GitHub he0ro2244-sudo/Notification (branch main), built by GitHub Actions.
-Push: `unzip -o ~/storage/shared/backups/NotifTiles-v1-1-145.zip -d ~/NotifTiles && cd ~/NotifTiles && git add -A && git commit -m "<message>" && git push`
+Push: `unzip -o ~/storage/shared/backups/NotifTiles-v1-1-147.zip -d ~/NotifTiles && cd ~/NotifTiles && git add -A && git commit -m "<message>" && git push`
 
 ## Goal
 A person reads all Settings and pencil options, then tells the offline Settings helper any tweak in normal words, and the helper does it (or asks exactly what it is missing, with buttons). Nothing is sent online.
@@ -24,6 +24,10 @@ No Kotlin compiler in the chat sandbox: the GitHub build is the only compile.
 - v1.1.144: separate Settings parts for Model folder (with a typed path box) and Download the model (SettingsActivity.kt, new `LocalModel.installedPath`). WARNING: `tools/helper/handled_elsewhere.tsv` uses line numbers of SettingsActivity.kt; after adding or removing lines there, run `python3 tools/helper/check_settings.py` and shift the numbers it lists.
 
 - v1.1.145: in-app download progress (LocalModel.percent/progressText/isStalled/lastError, a 1 s tick in SettingsActivity), Download/Cancel/Restart/Continue buttons always reachable, folder picker for the model folder (ACTION_OPEN_DOCUMENT_TREE, LocalModel.pathFromTree). Written without a compiler.
+
+- v1.1.146: helper phrase fix (an exact phrase such as "fast dial row" beats the ranking, so a setting that must win needs a longer phrase of its own), `LocalModel.modeText`, and the "Last answer came from" line (`how()` in SettingsActivity). Written without a compiler.
+
+- v1.1.147: all model settings are in the new section "Language model" (SettingsActivity; the tick, banner and `modelStateKey` live there); LocalModel got nameOf, isInstalled, inUseText, chosenNote, checkOnline (a Range 0-0 GET, because HEAD on the signed CDN link may be refused), freshNext (update = fresh download). Written without a compiler.
 
 ## What the helper still cannot do, by design (the user's finger)
 Photo for a pinned circle, notes and recorder app choice, a shortcut on a page, exact Move and free layout dragging. The helper can open the right screen; it cannot choose.

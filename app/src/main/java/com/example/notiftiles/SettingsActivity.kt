@@ -31,6 +31,10 @@ class SettingsActivity : Activity() {
     private lateinit var scroll: ScrollView
     private lateinit var col: LinearLayout
     private var helperBox: EditText? = null
+    private var helperHow: TextView? = null
+    private var helperHowLast = ""
+    /** Remembers and shows which part of the helper answered the last sentence. */
+    private fun how(s: String) { helperHowLast = "Last answer came from: $s"; helperHow?.text = helperHowLast }
     /** What the helper changed last, so "it" and "that" can mean it. */
     private var lastTarget: String? = null
     private val REQ_VOICE = 4711
@@ -163,6 +167,8 @@ class SettingsActivity : Activity() {
         undoBar.refresh()
         modelHandler.removeCallbacks(modelTick)
         modelWasState = modelStateKey()
+        modelPrevDownloading = LocalModel.isDownloading()
+        updateModelBanner()
         modelHandler.postDelayed(modelTick, 1000)
     }
 
@@ -417,6 +423,17 @@ class SettingsActivity : Activity() {
             col.addView(hint("Notif Tiles version $vn"))
         } catch (e: Exception) {
         }
+        // Shown only while the language model downloads (v1.1.147)
+        val banner = TextView(this).apply {
+            textSize = 14f
+            visibility = View.GONE
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            background = SettingsTheme.card(this@SettingsActivity, 12)
+            setOnClickListener { openSections.clear(); openSections.add("Language model"); editing = true; live.reveal(); rebuild("Language model") }
+        }
+        modelBanner = banner
+        col.addView(banner, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
+        updateModelBanner()
 
         grps.clear(); topViews.clear(); catViews.clear(); allSections.clear()
         col.addView(searchBox, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
@@ -480,9 +497,15 @@ class SettingsActivity : Activity() {
                 // One sentence can hold several changes: "make the text bigger and turn animations off"
                 for (part in Understand.parts(box.text.toString())) runHelper(part)
             })
-            // The offline language model: understands sentences the rules do not
-            col.addView(title("Offline language model", 14f, 16))
-            col.addView(hint(modelStatus()))
+            // Which way the helper understands (the model's own settings are in the Language model section)
+            col.addView(title("Which way it understands", 14f, 16))
+            col.addView(hint("Helper mode now: " + LocalModel.modeText(this)))
+            val howView = hint(if (helperHowLast.isEmpty()) "Last answer came from: (nothing asked yet)" else helperHowLast)
+            helperHow = howView
+            col.addView(howView)
+            col.addView(smallBtn("Language model: which one, download, folder, how it is used...") {
+                openSections.clear(); openSections.add("Language model"); editing = true; live.reveal(); rebuild("Language model")
+            })
             // Widget check: what the widget did on its last build, including any error
             col.addView(smallBtn("Widget check: what the widget did last") {
                 android.app.AlertDialog.Builder(this@SettingsActivity)
@@ -491,30 +514,20 @@ class SettingsActivity : Activity() {
                     .setPositiveButton("OK", null)
                     .show()
             })
-            // ---- Model folder: its own setting (v1.1.144)
-            col.addView(title("Model folder", 16f, 16))
-            col.addView(hint("Where the model file is kept. The phone folder and the app folder are deleted when the app is uninstalled; a folder you pick yourself (for example in Download) is kept. " +
-                "The file is called ${LocalModel.size(this).fileName} (search your files for qwen2.5). A model already downloaded elsewhere is not moved."))
-            if (!LocalModel.isDownloading()) {
-                val where = when (LocalModel.location(this)) {
-                    "app" -> "app folder on shared storage"
-                    "custom" -> LocalModel.customDir(this)
-                    else -> "phone, private to the app"
-                }
-                col.addView(smallBtn("Save the model to: $where. Tap to change") { chooseModelLocation() })
-                col.addView(smallBtn("Choose a folder on the phone (opens the folder picker)") { pickModelFolder() })
-                col.addView(textPref("Folder path, for example " + LocalModel.customDir(this), LocalModel.customDir(this)) { path ->
-                    val p = path.trim()
-                    if (p.startsWith("/")) { LocalModel.setLocation(this@SettingsActivity, "custom", p); rebuild() }
-                    else Toast.makeText(this@SettingsActivity, "Type the full path, starting with /", Toast.LENGTH_LONG).show()
-                })
-            }
-            // ---- Model download: its own setting (v1.1.144)
-            col.addView(title("Download the model", 16f, 20))
-            col.addView(hint(LocalModel.installedPath(this)?.let { "On the phone now: $it" } ?: "Not on the phone yet."))
+        }
+
+        section("Language model", "Which model is used, download or update it, where it is saved, how the helper uses it") {
+            // ---- 1. Which model is in use
+            col.addView(title("Model in use", 16f, 12))
+            col.addView(hint(LocalModel.inUseText(this)))
+            col.addView(hint(modelStatus()))
+            LocalModel.chosenNote(this)?.let { col.addView(hint(it)) }
+            col.addView(hint("Helper mode now: " + LocalModel.modeText(this)))
+            // ---- 2. Download or update, with the progress
+            col.addView(title("Download or update", 16f, 20))
             modelWasState = modelStateKey()
             if (LocalModel.isDownloading()) {
-                // v1.1.145: the progress is shown here too, not only in the notification
+                // The progress is shown here, at the top of Settings and in the notification
                 val bar = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
                 bar.max = 100
                 col.addView(bar)
@@ -540,16 +553,50 @@ class SettingsActivity : Activity() {
                 LocalModel.lastError()?.let { col.addView(hint("The last try stopped: $it")) }
                 val cur = LocalModel.size(this)
                 val other = if (cur == LocalModel.Size.SMALL) LocalModel.Size.BIG else LocalModel.Size.SMALL
-                col.addView(smallBtn("Model: ${cur.label}, ${cur.mb} MB. Tap to use ${other.label} (${other.mb} MB) instead") {
+                col.addView(smallBtn("Model: ${cur.label} (${LocalModel.nameOf(cur)}, ${cur.mb} MB). Tap to use ${other.label} (${other.mb} MB) instead") {
                     LocalModel.setSize(this@SettingsActivity, other)
                     rebuild()
                 })
-                if (!LocalModel.isReady(this)) {
+                if (!LocalModel.isInstalled(this, cur)) {
                     val saved = LocalModel.partialMb(this)
-                    col.addView(smallBtn(if (saved > 0) "Continue the download ($saved MB already saved)"
-                        else "Download the ${cur.label.lowercase()} language model (${cur.mb} MB)") { startModelDownload { rebuild() } })
+                    col.addView(smallBtn(if (saved > 0) "Continue the download of ${cur.label} ($saved MB already saved)"
+                        else "Download the missing model: ${cur.label}, ${cur.mb} MB") { startModelDownload { rebuild() } })
+                } else {
+                    LocalModel.checkNote()?.let { col.addView(hint(it)) }
+                    if (LocalModel.isChecking()) col.addView(hint("Checking online..."))
+                    else col.addView(smallBtn("Check online for a newer version of ${cur.label}") {
+                        LocalModel.checkOnline(this@SettingsActivity) { if (!isFinishing && !isDestroyed) rebuild() }
+                        rebuild()
+                    })
+                    if (LocalModel.isNewerOnline()) {
+                        col.addView(smallBtn("Download the newer version (the old file stays until the new one is complete)") {
+                            LocalModel.freshNext = true
+                            startModelDownload { rebuild() }
+                        })
+                    }
                 }
             }
+            // ---- 3. Where it is saved
+            col.addView(title("Where it is saved", 16f, 20))
+            col.addView(hint("Where the model file is kept. The phone folder and the app folder are deleted when the app is uninstalled; a folder you pick yourself (for example in Download) is kept. " +
+                "The file is called ${LocalModel.size(this).fileName} (search your files for qwen2.5). A model already downloaded elsewhere is not moved."))
+            if (!LocalModel.isDownloading()) {
+                val where = when (LocalModel.location(this)) {
+                    "app" -> "app folder on shared storage"
+                    "custom" -> LocalModel.customDir(this)
+                    else -> "phone, private to the app"
+                }
+                col.addView(smallBtn("Save the model to: $where. Tap to change") { chooseModelLocation() })
+                col.addView(smallBtn("Choose a folder on the phone (opens the folder picker)") { pickModelFolder() })
+                col.addView(textPref("Folder path, for example " + LocalModel.customDir(this), LocalModel.customDir(this)) { path ->
+                    val p = path.trim()
+                    if (p.startsWith("/")) { LocalModel.setLocation(this@SettingsActivity, "custom", p); rebuild() }
+                    else Toast.makeText(this@SettingsActivity, "Type the full path, starting with /", Toast.LENGTH_LONG).show()
+                })
+            }
+            // ---- 4. How the helper uses it
+            col.addView(title("How the helper uses it", 16f, 20))
+            if (!LocalModel.isReady(this)) col.addView(hint("These switches appear once a model is on the phone."))
             if (LocalModel.isReady(this)) {
                 col.addView(smallBtn("Remove the language model") { confirmRemoveModel() })
                 col.addView(smallBtn(if (LocalModel.modelFirst(this)) "Model reads every sentence first: on. Tap to turn off"
@@ -1963,12 +2010,14 @@ class SettingsActivity : Activity() {
         // The pic shortcut's emoji and shape name exactly what to do: no model, no guessing
         if (plain) PicShortcut.handle(this, said)?.let { showControl(it); return }
         if (plain && LocalModel.isReady(this) && !LocalModel.isBroken() && LocalModel.modelFirst(this) && LocalModel.agentOn(this)) {
+            how("language model (agent)")
             runAgent(said)
             return
         }
         // Model only (rules fallback off) applies only while the model works. With no downloaded model (or one this phone cannot start)
         // the keyword rules run, so the helper is not dead until the download is done (v1.1.142).
         if (plain && LocalModel.isReady(this) && !LocalModel.isBroken() && LocalModel.modelFirst(this)) {
+            how("language model rewrite, then keyword rules")
             Toast.makeText(this, "Thinking...", Toast.LENGTH_SHORT).show()
             LocalModel.rewrite(this, said, HelperControl.candidateLabels(said)) { sentence ->
                 if (isFinishing || isDestroyed) return@rewrite
@@ -1978,6 +2027,7 @@ class SettingsActivity : Activity() {
             }
             return
         }
+        if (!viaModel) how("keyword rules")
         runHelperRules(said, viaModel)
     }
 
@@ -2056,7 +2106,7 @@ class SettingsActivity : Activity() {
 
     /** The model gave nothing usable: the rules try (fallback on), or the person is told plainly (model only). */
     private fun noModelAnswer(said: String) {
-        if (LocalModel.rulesFallback(this)) { runHelperRules(said, true); return }
+        if (LocalModel.rulesFallback(this)) { how("language model had no answer, keyword rules"); runHelperRules(said, true); return }
         HelperLog.add(this, said)
         // Never a dead end: offer the settings that look closest, and a way to send the sentence to Claude as a request
         val cands = HelperControl.candidates(said, 4)
@@ -2128,8 +2178,10 @@ class SettingsActivity : Activity() {
         Teach.lookup(this, input)?.let { input = it }
         // Things the helper DOES: tidy the rows, add / change / remove fast dials and shortcuts, add a note
         // (the rules first, then the offline model's idea of what was meant)
-        val act = HelperActions.handle(this, input) ?: Router.intent(this, input)?.let { HelperActions.handle(this, input, it) }
+        val ruleAct = HelperActions.handle(this, input)
+        val act = ruleAct ?: Router.intent(this, input)?.let { HelperActions.handle(this, input, it) }
         if (act != null) {
+            if (ruleAct == null) how("built-in understanding model (Router)")
             if (act.choices.isNotEmpty()) {
                 // Not sure what was meant: ask with buttons; each button runs its own clear sentence
                 android.app.AlertDialog.Builder(this).setTitle(act.message)
@@ -2150,7 +2202,7 @@ class SettingsActivity : Activity() {
         }
         // Sentences the rules do not know: the offline model works out the meaning and rewrites it as a sentence they know
         if (Helper.parseSentence(input) == null && Helper.firstEmoji(input) == null && Helper.bestLabel(input, collectLabels()) == null) {
-            Router.route(this, input)?.let { input = it }
+            Router.route(this, input)?.let { input = it; how("built-in understanding model (Router) rewrote it, then keyword rules") }
         }
         val inWords = input.lowercase().split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
         if (Helper.wordIn(inWords, "undo", "redo")) {
@@ -2246,7 +2298,7 @@ class SettingsActivity : Activity() {
                     rebuild()
                 } else {
                     // Last resort before asking: the offline language model rewrites the sentence in the helper's own words
-                    if (!viaModel && askModel(input)) return
+                    if (!viaModel && askModel(input)) { how("language model (last resort)"); return }
                     // Not understood: keep the sentence for review, offer the closest names and a way to teach the helper
                     HelperLog.add(this, raw)
                     // Ask instead of giving up: the closest settings, or the kinds of setting; the answer names the right one
@@ -2361,11 +2413,22 @@ class SettingsActivity : Activity() {
     // ---- Live download progress on this screen (v1.1.145) ----
     private var modelBar: android.widget.ProgressBar? = null
     private var modelText: TextView? = null
+    private var modelBanner: TextView? = null
+    private var modelPrevDownloading = false
     private var modelWasState = ""
     private val modelHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
     /** One word for what the download part of the screen shows: downloading, stuck, and the last error. A change rebuilds the screen. */
-    private fun modelStateKey(): String = "${LocalModel.isDownloading()}|${LocalModel.isStalled()}|${LocalModel.lastError()}|${LocalModel.isReady(this)}"
+    private fun modelStateKey(): String = "${LocalModel.isDownloading()}|${LocalModel.isStalled()}|${LocalModel.lastError()}|${LocalModel.isReady(this)}|${LocalModel.isChecking()}|${LocalModel.checkNote()}"
+
+    /** The line at the top of Settings while a download runs, so the progress is seen from any section. Tap it to open the Language model section. */
+    private fun updateModelBanner() {
+        val b = modelBanner ?: return
+        if (LocalModel.isDownloading()) {
+            b.visibility = View.VISIBLE
+            b.text = "⬇  Downloading the language model: " + LocalModel.progressText() + (if (LocalModel.isStalled()) " (not moving?)" else "") + "\nTap to see it."
+        } else b.visibility = View.GONE
+    }
 
     private fun updateModelProgress() {
         val bar = modelBar ?: return
@@ -2378,7 +2441,19 @@ class SettingsActivity : Activity() {
     private val modelTick = object : Runnable {
         override fun run() {
             if (isFinishing || isDestroyed) return
-            if (modelStateKey() != modelWasState) { modelWasState = modelStateKey(); rebuild() } else if (LocalModel.isDownloading()) updateModelProgress()
+            val nowDownloading = LocalModel.isDownloading()
+            if (modelPrevDownloading && !nowDownloading) {
+                // The download just ended: say how it went, wherever you are in Settings
+                val err = LocalModel.lastError()
+                Toast.makeText(this@SettingsActivity, when {
+                    err == null && LocalModel.isReady(this@SettingsActivity) -> "The language model is downloaded and ready."
+                    err != null && err.startsWith("Cancelled") -> "Download stopped. Download again to carry on from where it stopped."
+                    else -> "The download stopped: " + (err ?: "unknown reason")
+                }, Toast.LENGTH_LONG).show()
+            }
+            modelPrevDownloading = nowDownloading
+            updateModelBanner()
+            if (modelStateKey() != modelWasState) { modelWasState = modelStateKey(); rebuild() } else if (nowDownloading) updateModelProgress()
             modelHandler.postDelayed(this, 1000)
         }
     }
@@ -2394,10 +2469,10 @@ class SettingsActivity : Activity() {
     }
 
     private fun modelStatus(): String = when {
-        LocalModel.isDownloading() -> "Downloading now (progress under Download the model). It carries on if you leave this screen."
+        LocalModel.isDownloading() -> "Downloading now (progress under Download or update, and at the top of Settings). It carries on if you leave this screen."
         LocalModel.isReady(this) && LocalModel.isBroken() -> "Installed, but this phone could not start it. Remove it to free the space."
         LocalModel.isReady(this) -> "Installed. It understands sentences the rules do not, offline. Nothing you type leaves the phone."
-        else -> "Not installed. Download it once (Wi-Fi is best) and the helper can understand sentences in your own words, offline."
+        else -> "Not downloaded. Download it once (Wi-Fi is best) and the helper can understand sentences in your own words, offline."
     }
 
     private fun showWidgetCheck() {

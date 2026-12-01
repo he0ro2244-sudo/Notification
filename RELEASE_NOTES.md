@@ -1,5 +1,18 @@
 # Release notes
 
+## 1.1.147
+- **One section for everything about the language model:** Settings > HELPER > *Language model*. It holds Model in use, Download or update, Where it is saved (the folder picker is there) and How the helper uses it (Remove and the three switches). Ask the helper keeps the box, the helper mode, "Last answer came from" and the Widget check, with a button that opens the new section.
+- **Model in use:** name (Qwen2.5 0.5B or 1.5B Instruct, 8-bit), size, date saved, full path, and a note when the size you chose is not the one on the phone.
+- **Download missing or new:** *Download the missing model* (or *Continue*), and *Check online for a newer version* (reads only the file size online and compares it with yours). *Download the newer version* starts from zero and replaces the old file only when the new one is complete; the engine then loads the new file.
+- **You are kept up to date while it downloads:** bar and "123 of 550 MB (22%)" in the section, a line at the top of Settings on every screen of Settings (tap it to open the section), the notification, and a message when it finishes or stops, with the reason.
+- Not compiled and not tried on a phone.
+
+## 1.1.146
+- **"Remove the plus button only from the fast dial row" now does that.** Before, the words "fast dial row" matched the setting that hides the WHOLE fast-dial row, and that won over the right one. The setting *+ circles for empty fast-dial places* (Settings > Fast-dial contacts) now has phrases that include "plus button" + "fast dial row", so it wins. The shortcuts row's + (*+ circle in the shortcuts row*) is a separate setting and is not touched; it has matching phrases for "plus button ... shortcuts row".
+- **You can see which way the helper understood you.** Settings > Ask the helper shows *Helper mode now* (language model chooses / language model rewrites / keyword rules only, and whether the rules backup is on) and *Last answer came from*: keyword rules, built-in understanding model (Router), or language model.
+- Helper self-test: 66 of 66 (5 new sentences about the plus buttons).
+- Not compiled and not tried on a phone.
+
 ## 1.1.145
 - **The model download now shows its progress inside Settings.** Settings > Ask the helper > *Download the model* has a progress bar and "123 of 550 MB (22%)" that update every second, so you no longer depend on the notification (which can be blocked by Android or ColorOS). If notifications are off for NotifTiles, a line says so.
 - **The Download button no longer disappears.** While it runs you see *Cancel the download* (and *Restart the download* if it has not moved for 45 seconds). When it stops, the button comes back: *Continue the download (N MB already saved)* resumes where it stopped. The reason it stopped (no space, server error, folder not writable) is shown in the screen ("The last try stopped: ..."), not only in the notification.

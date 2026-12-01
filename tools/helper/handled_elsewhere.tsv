@@ -1,28 +1,28 @@
 # Screen controls the helper's list does not set by plain value, and where each one is handled (or why not).
 # first column: "line N" or the label; second: reason. Edit when the screen changes, then run check_settings.py.
-line 640	covered by previewMini (a plain saved setting)
-line 705	partSize family (EXTRA, from the key list)
-line 712	grpSize family (EXTRA)
-line 723	partColor family (EXTRA)
-line 726	grpColor family (EXTRA)
-line 752	combined button colours: partColor family
-line 787	border toggles: borderWidth per kind (0 = off)
-line 794	borderWidth per kind (EXTRA)
-line 796	borderColor per kind (EXTRA)
-line 804	tileRadius (SPEC)
-line 862	weather city needs a place search: opens the row
-line 941	showItem family (EXTRA)
-line 949	hideEmpty family (EXTRA)
-line 968	animation per part: HelperActions.extras
-line 1008	dialCircle per slot (EXTRA)
-line 1010	dialText per slot (EXTRA)
-line 1080	pin: HelperActions.extras
-line 1081	mute: HelperActions.extras
-line 1082	per-app colour: HelperActions.appColour (make WhatsApp tiles red)
-line 1211	snooze: an action, not a stored value
-line 1246	notes app choice: options are the apps installed on the phone
-line 1264	recorder app choice: options are the apps installed on the phone
-line 2046	imgAlpha per kind (EXTRA)
+line 687	covered by previewMini (a plain saved setting)
+line 752	partSize family (EXTRA, from the key list)
+line 759	grpSize family (EXTRA)
+line 770	partColor family (EXTRA)
+line 773	grpColor family (EXTRA)
+line 799	combined button colours: partColor family
+line 834	border toggles: borderWidth per kind (0 = off)
+line 841	borderWidth per kind (EXTRA)
+line 843	borderColor per kind (EXTRA)
+line 851	tileRadius (SPEC)
+line 909	weather city needs a place search: opens the row
+line 988	showItem family (EXTRA)
+line 996	hideEmpty family (EXTRA)
+line 1015	animation per part: HelperActions.extras
+line 1055	dialCircle per slot (EXTRA)
+line 1057	dialText per slot (EXTRA)
+line 1127	pin: HelperActions.extras
+line 1128	mute: HelperActions.extras
+line 1129	per-app colour: HelperActions.appColour (make WhatsApp tiles red)
+line 1258	snooze: an action, not a stored value
+line 1293	notes app choice: options are the apps installed on the phone
+line 1311	recorder app choice: options are the apps installed on the phone
+line 2096	imgAlpha per kind (EXTRA)
 Picture strength	imgAlpha per kind (EXTRA)
 Pin to top	pin: HelperActions.extras (by label, so a moved line does not break the check)
 Mute	mute: HelperActions.extras
@@ -30,4 +30,4 @@ Order of the tiles	per-app colour: HelperActions.appColour (make WhatsApp tiles 
 Snooze	snooze: an action, not a stored value
 Notes	notes app choice: options are the apps installed on the phone
 Voice recorder	recorder app choice: options are the apps installed on the phone
-line 506	model folder path: HelperActions.gapActions (save the model to /path)
+line 591	model folder path: HelperActions.gapActions (save the model to /path)
