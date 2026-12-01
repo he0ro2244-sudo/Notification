@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.163
+- **Free placement for shapes ②, ③ and ④.** Tick *Free placement (any direction)* in Items inside this shape. Each item sits at its own place and can be dragged in any direction in the preview and in the widget. The shape sizes to its items. Off = the list order as before.
+- Shape ① (clock, weather, date) and its items are not covered yet.
+- Not compiled and not tried on a phone. The widget's size is estimated from the items' real views, so the preview can differ slightly.
+
 ## 1.1.162
 - **Each item in a merged shape can have its own shape**, chosen in Customize > Items inside this shape (tap the item in the preview box).
 - **Items can be moved inside their shape** by dragging them in the preview box. The widget shows the same place, right and down from the normal flow. Up and left cannot be done in the rows layout, so the preview only moves right and down.

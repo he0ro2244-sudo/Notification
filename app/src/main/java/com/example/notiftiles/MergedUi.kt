@@ -421,6 +421,8 @@ object MergedUi {
                 return
             }
             body.addView(hint("Drag an item in the box to move it (right and down). Tap an item to choose its shape and size. The box is a preview: the widget shows the same, with its normal flow."))
+            val modeRow = flow()
+            body.addView(modeRow)
             val box = FrameLayout(a)
             box.background = shapePreview(n)
             body.addView(box, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(170)).apply { topMargin = dp(4); bottomMargin = dp(4) })
@@ -433,6 +435,7 @@ object MergedUi {
 
             fun drawChips() {
                 box.removeAllViews()
+                val abs = Prefs.shapeAbs(a, n)
                 items.forEachIndexed { i, k ->
                     val t = TextView(a)
                     t.text = labelOf(k)
@@ -445,10 +448,13 @@ object MergedUi {
                     bg.cornerRadius = (if (s >= 0) dp(previewRadius(s)) else dp(16)).toFloat()
                     bg.setColor(if (k == selected) accent else 0xAA808080.toInt())
                     t.background = bg
-                    val top0 = dp(6 + i * 34) // where the item sits in the list, before its own place
+                    // Where the item is drawn now, dp from the box's top-left corner. Free placement: its own place.
+                    // Flow: the list order plus its offset (right and down only).
+                    val px = if (abs) Prefs.itemPos(a, k, i).first else 6 + Prefs.itemOffX(a, k)
+                    val py = if (abs) Prefs.itemPos(a, k, i).second else 6 + i * 34 + Prefs.itemOffY(a, k)
                     val lp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT)
-                    lp.leftMargin = dp(6 + Prefs.itemOffX(a, k))
-                    lp.topMargin = top0 + dp(Prefs.itemOffY(a, k))
+                    lp.leftMargin = dp(px)
+                    lp.topMargin = dp(py)
                     t.layoutParams = lp
                     var downX = 0f
                     var downY = 0f
@@ -467,17 +473,22 @@ object MergedUi {
                                 val dx = ev.rawX - downX
                                 val dy = ev.rawY - downY
                                 if (Math.abs(dx) > dp(4) || Math.abs(dy) > dp(4)) moved = true
-                                // Only right and down: the widget can not place an item above or left of its normal place
-                                lp.leftMargin = (startL + dx).toInt().coerceIn(dp(6), dp(6 + 40))
-                                lp.topMargin = (startT + dy).toInt().coerceIn(top0, top0 + dp(40))
+                                if (abs) {
+                                    // Free placement: any direction inside the box
+                                    lp.leftMargin = (startL + dx).toInt().coerceIn(0, dp(400))
+                                    lp.topMargin = (startT + dy).toInt().coerceIn(0, dp(400))
+                                } else {
+                                    // Flow: only right and down from the place in the list
+                                    lp.leftMargin = (startL + dx).toInt().coerceIn(dp(6), dp(46))
+                                    lp.topMargin = (startT + dy).toInt().coerceIn(dp(6 + i * 34), dp(6 + i * 34 + 40))
+                                }
                                 t.layoutParams = lp
                                 true
                             }
                             MotionEvent.ACTION_UP -> {
                                 if (moved) {
-                                    val ox = ((lp.leftMargin - dp(6)) / d).toInt()
-                                    val oy = ((lp.topMargin - top0) / d).toInt()
-                                    Prefs.setItemOff(a, k, ox, oy)
+                                    if (abs) Prefs.setItemPos(a, k, (lp.leftMargin / d).toInt(), (lp.topMargin / d).toInt())
+                                    else Prefs.setItemOff(a, k, ((lp.leftMargin - dp(6)) / d).toInt(), ((lp.topMargin - dp(6 + i * 34)) / d).toInt())
                                     redraw()
                                 } else {
                                     selected = k
@@ -510,13 +521,21 @@ object MergedUi {
             }
 
             showInfoRef = { showInfo() }
+            modeRow.addView(chip("Free placement (any direction)", Prefs.shapeAbs(a, n)) {
+                Prefs.setShapeAbs(a, n, it)
+                drawChips()
+                redraw()
+            })
             drawChips()
             val reset = Button(a)
             reset.isAllCaps = false
             reset.textSize = 12f
             reset.text = "Reset places of these items"
             reset.setOnClickListener {
-                for (k in items) Prefs.setItemOff(a, k, 0, 0)
+                for (k in items) {
+                    Prefs.setItemOff(a, k, 0, 0)
+                    Prefs.clearItemPos(a, k)
+                }
                 drawChips()
                 redraw()
             }

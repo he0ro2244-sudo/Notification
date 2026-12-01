@@ -411,6 +411,12 @@ class TilesWidget : AppWidgetProvider() {
 
         /** The second, third or fourth shape: its parts inside its own rounded box (rows layout or free layout). */
         private fun extraShapeLayout(ctx: Context, n: Int): RemoteViews {
+            if (n >= 2 && Prefs.shapeAbs(ctx, n)) {
+                // Free placement: a FrameLayout, so each part sits at its own place (its margins) and the shape sizes to them
+                val ab = RemoteViews(ctx.packageName, when (n) { 2 -> R.layout.item_abs2; 3 -> R.layout.item_abs3; else -> R.layout.item_abs4 })
+                for (k in Prefs.shapeParts(ctx, n)) ab.addView(extraShapeId(n), RemoteViews(ctx.packageName, extraLayout(k)))
+                return ab
+            }
             val horiz = Prefs.shapeHoriz(ctx, n)
             val lay = when (n) {
                 2 -> if (horiz) R.layout.item_merge2_h else R.layout.item_merge2
@@ -1416,9 +1422,16 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         /** One part inside a merged shape: its own shape (if one is chosen) and its place (right and down from its normal place). */
-        private fun applyItemLook(rv: RemoteViews, ctx: Context, k: String, id: Int) {
+        private fun applyItemLook(rv: RemoteViews, ctx: Context, k: String, id: Int, n: Int, idx: Int) {
             val s = Prefs.itemShape(ctx, k)
             if (s >= 0) rv.setInt(id, "setBackgroundResource", Look.shapeResFor(s))
+            if (Prefs.shapeAbs(ctx, n)) {
+                // Free placement: the part's own place inside the shape
+                val (px, py) = Prefs.itemPos(ctx, k, idx)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, px.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, py.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+                return
+            }
             val x = Prefs.itemOffX(ctx, k)
             val y = Prefs.itemOffY(ctx, k)
             if (x > 0 || y > 0) {
@@ -1449,7 +1462,7 @@ class TilesWidget : AppWidgetProvider() {
                 rv.setViewPadding(mid, side, vert, side, vert)
             }
             for (k in xs) setExtraPart(rv, ctx, k, XPART_ID.getValue(k), n)
-            for (k in xs) applyItemLook(rv, ctx, k, XPART_ID.getValue(k))
+            for ((idx, k) in Prefs.shapeParts(ctx, n).withIndex()) if (k in xs) applyItemLook(rv, ctx, k, XPART_ID.getValue(k), n, idx)
             if (Prefs.shapeHoriz(ctx, n)) {
                 // side by side: a little room left and right of each part, plus the "space between the parts" setting
                 val d = ctx.resources.displayMetrics.density

@@ -697,6 +697,19 @@ object Prefs {
     fun shapeMargin(c: Context, n: Int, side: String): Int = sp(c).getInt(shapePfx(n) + "m" + side, 0).coerceIn(0, 40)
     fun setShapeMargin(c: Context, n: Int, side: String, v: Int) = sp(c).edit().putInt(shapePfx(n) + "m" + side, v.coerceIn(0, 40)).apply()
 
+    /** Free placement: the items of shape n sit at their own places inside it (any direction), not in the list. */
+    fun shapeAbs(c: Context, n: Int): Boolean = sp(c).getBoolean(shapePfx(n) + "abs", false)
+    fun setShapeAbs(c: Context, n: Int, v: Boolean) = sp(c).edit().putBoolean(shapePfx(n) + "abs", v).apply()
+    /** Place of an item in free placement, dp from the top-left corner of its shape. Not set = a tidy default by its place in the list. */
+    fun itemPos(c: Context, k: String, idx: Int): Pair<Int, Int> {
+        val x = sp(c).getInt("lay_apos_${k}_x", -1)
+        val y = sp(c).getInt("lay_apos_${k}_y", -1)
+        return if (x >= 0 && y >= 0) Pair(x, y) else Pair(6 + (idx % 3) * 64, 6 + (idx / 3) * 44)
+    }
+    fun setItemPos(c: Context, k: String, x: Int, y: Int) =
+        sp(c).edit().putInt("lay_apos_${k}_x", x.coerceIn(0, 400)).putInt("lay_apos_${k}_y", y.coerceIn(0, 400)).apply()
+    fun clearItemPos(c: Context, k: String) = sp(c).edit().remove("lay_apos_${k}_x").remove("lay_apos_${k}_y").apply()
+
     /** Shape of one item inside a merged shape: -1 = its own look (as before), else a number from Look.SHAPES. */
     fun itemShape(c: Context, k: String): Int = sp(c).getInt("lay_ishape_$k", -1).let { if (it in 0..7) it else -1 }
     fun setItemShape(c: Context, k: String, v: Int) = sp(c).edit().putInt("lay_ishape_$k", if (v in 0..7) v else -1).apply()
@@ -794,7 +807,7 @@ object Prefs {
         for (k in listOf("lay_blocks", "lay_order", "lay_pill_pos", "lay_pill_first", "lay_merge", "lay_merge_h", "lay_merge_gap", "lay_merge_shape", "lay_merge_room", "lay_merge_extra", "lay_merge2_h", "lay_merge2_row", "lay_merge2_shape", "lay_merge2_color", "lay_merge2_alpha", "lay_merge2_room", "lay_where_w", "lay_editbtn", "lay_row_top", "lay_row_head")) e.remove(k)
         for (k in sp(c).all.keys) if (k.startsWith("lay_iscale_") || k.startsWith("lay_wscale_") || k.startsWith("lay_hscale_") || k.startsWith("lay_match_")) e.remove(k)
         for (k in BLOCKS) e.remove("lay_scale_$k")
-        for (k in sp(c).all.keys) if (k.startsWith("lay_merge") || k == "lay_extra_shapes" || k.startsWith("lay_ishape_") || k.startsWith("lay_ioff_")) e.remove(k)
+        for (k in sp(c).all.keys) if (k.startsWith("lay_merge") || k == "lay_extra_shapes" || k.startsWith("lay_ishape_") || k.startsWith("lay_ioff_") || k.startsWith("lay_apos_")) e.remove(k)
         e.remove("free_on").remove("free_pos").remove("free_ref_w").remove("free_grid_top")
         e.apply()
     }
