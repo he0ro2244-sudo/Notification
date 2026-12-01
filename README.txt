@@ -1,3 +1,5 @@
+NEW IN v1.1.160: Merged shapes can be moved (space above, below, left and right), have opacity and a No background switch, and there are up to four shapes: "Add merged shape" on the board adds shape 3 and 4. Nothing else changed.
+
 NEW IN v1.1.133: The helper handles two requests in one sentence ("change the pic shortcut to an emoji and remove its shape"), asks with buttons only for what is missing ("change the pic shortcut" asks what to change), and Sentences it missed has a Copy button.
 
 NEW IN v1.1.132: The helper can set the pic shortcut to an emoji and remove its shape in one sentence (it shows emoji buttons if you did not type one), and when it does not understand it now asks with buttons instead of giving up.

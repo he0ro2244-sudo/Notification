@@ -1,5 +1,5 @@
 # Notif Tiles - User Manual
-Version 1.1.159
+Version 1.1.160
 
 Notif Tiles is a home-screen widget that shows your notifications as tiles, together with a clock, weather, date, fast-dial contacts, app shortcuts, quick notes, a voice recorder and a "Where to?" button for Google Maps. Everything can be moved, resized and coloured.
 
@@ -325,3 +325,12 @@ Settings > Merged widgets, and the top of the pencil > Arrange & resize, show th
 - **Fast dial:** merge the fast-dial circles (and the shortcut circles) into the icons shape; hide the + circles in the fast-dial row and in the shortcuts row; hide the whole fast-dial row. Nothing is deleted: switch it off to bring it back.
 - **Clock, weather and date in one shape**, and **Icons, fast dial and shortcuts in one shape** (pick the parts, side by side or stacked, and the row it sits in).
 - **Look of the icons and fast dial shape:** background shape, colour, strength (0 = no background) and room inside.
+
+## Merged shapes: position, opacity, more shapes (1.1.160)
+Pencil > Arrange & resize, or Settings > Merged widgets. The board has up to four shapes: ① clock, weather, date; ② icons, fast dial, shortcuts; ③ and ④ extra shapes you add.
+- **Add a shape:** tap **＋ Add merged shape** on the board (up to four in all). It starts empty: drag items onto it, or tap them. Each shape has its own ⚙ Customize.
+- **Remove a shape:** the last extra shape has **Remove shape** at the bottom of its Customize. Its items go back to Loose items; nothing is deleted.
+- **Opacity and no background:** every shape (① too) has **Opacity** (100% = solid, lower = see-through) and a **No background** switch. The parts stay where they are; only the shape is not drawn.
+- **Position:** every shape has four sliders, 0 to 40 dp: **Space above** (moves it down), **Space below**, **Space left**, **Space right**. In the rows layout the shape can only move down or sideways; to place it anywhere, use **Move** in the free layout.
+- Every shape keeps its own row, shape, colour, room, side-by-side switch, icon colour and icon size, as shape ② always did.
+- **Reset arrangement** clears these settings too.

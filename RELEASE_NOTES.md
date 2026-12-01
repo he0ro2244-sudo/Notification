@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.1.160
+- **Merged shapes can be moved from any side.** Every merged shape (①, ②, ③, ④) has four position sliders in its ⚙ Customize: space above, below, left and right (0 to 40 dp). In the rows layout the shape can move down and sideways; in the free layout, Move places it (the sliders are not used there).
+- **Opacity and no background for the clock, weather and date shape ①**, like shape ②. Shape ②'s "Strength" slider is now called "Opacity"; its saved value is the same.
+- **More merged shapes.** "＋ Add merged shape" on the board adds shape ③, and again for ④ (four shapes in all). Each has its own items, row, look, opacity and position, and works in the rows layout and the free layout. Remove the last one with "Remove shape" in its Customize; its items go back to Loose items.
+- "Make all loose" and Reset arrangement also clear the extra shapes.
+- Not done yet: the helper (typed sentences) does not know shapes ③ and ④; use the board.
+- Not compiled and not tried on a phone. The helper checks (check_settings.py, selftest.py) give the same result as before.
+
 ## 1.1.159
 - **The mic in the second shape looked like a black blob.** It was drawn as a flat icon in black. It is now drawn exactly like the standalone mic: the 3D picture when 3D icons are on, and the accent colour (the gear in the soft text colour) unless you picked a colour for it. An emoji chosen for the mic, gear, note or pencil is never tinted any more.
 - Nothing else changed.

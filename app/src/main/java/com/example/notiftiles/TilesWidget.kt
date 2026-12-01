@@ -142,7 +142,8 @@ class TilesWidget : AppWidgetProvider() {
         /** Free layout: every item that can be placed anywhere, and the view that stands for it. */
         val FREE_VIEW: Map<String, Int> = ITEM_VIEW + mapOf(
             "d0" to R.id.dial0, "d1" to R.id.dial1, "d2" to R.id.dial2, "d3" to R.id.dial3, "d4" to R.id.dial4,
-            "q0" to R.id.quick0, "q1" to R.id.quick1, "q2" to R.id.quick2, "q3" to R.id.quick3, "q4" to R.id.quick4
+            "q0" to R.id.quick0, "q1" to R.id.quick1, "q2" to R.id.quick2, "q3" to R.id.quick3, "q4" to R.id.quick4,
+            "merge3" to R.id.wmerge3, "merge4" to R.id.wmerge4
         )
         private val FREE_LAYOUT = mapOf(
             "clock" to R.layout.item_clock, "weather" to R.layout.item_weather, "date" to R.layout.item_date,
@@ -360,7 +361,7 @@ class TilesWidget : AppWidgetProvider() {
             }
             setDynamic(rv, ctx)
             hideMergedParts(rv, ctx)
-            renderExtraShape(rv, ctx)
+            for (n in 2..4) renderExtraShape(rv, ctx, n)
             return rv
         }
 
@@ -369,7 +370,9 @@ class TilesWidget : AppWidgetProvider() {
             for (key in Prefs.FREE_KEYS) rv.addView(R.id.canvas,
                 when (key) {
                     "merge" -> mergeLayout(ctx)
-                    "merge2" -> mergeExtraLayout(ctx) // the second shape (mic, pencil, notes, Pic ...) is an item of its own here
+                    "merge2" -> extraShapeLayout(ctx, 2) // the second shape (mic, pencil, notes, Pic ...) is an item of its own here
+                    "merge3" -> extraShapeLayout(ctx, 3)
+                    "merge4" -> extraShapeLayout(ctx, 4)
                     else -> RemoteViews(ctx.packageName, FREE_LAYOUT.getValue(key))
                 })
         }
@@ -391,10 +394,31 @@ class TilesWidget : AppWidgetProvider() {
         /** Every part of the merged shape: clock, weather, date, then the icons and shortcuts merged in. */
         private fun mergeAllKeys(ctx: Context): List<String> = mergeKeys(ctx)
 
-        /** The second shape: the icons, shortcuts and text parts merged in, drawn in their own rounded shape. */
-        private fun mergeExtraLayout(ctx: Context): RemoteViews {
-            val m = RemoteViews(ctx.packageName, if (Prefs.merge2Horiz(ctx)) R.layout.item_merge2_h else R.layout.item_merge2)
-            for (k in Prefs.mergeExtra(ctx)) m.addView(R.id.wmerge2, RemoteViews(ctx.packageName, extraLayout(k)))
+        /** The id of extra shape n (2 = the second shape, 3 and 4 = the extra shapes). */
+        private fun extraShapeId(n: Int): Int = when (n) {
+            2 -> R.id.wmerge2
+            3 -> R.id.wmerge3
+            else -> R.id.wmerge4
+        }
+
+        /** Which extra shape a free-layout key is: 2, 3 or 4; 0 for every other item. */
+        private fun extraShapeNo(key: String): Int = when (key) {
+            "merge2" -> 2
+            "merge3" -> 3
+            "merge4" -> 4
+            else -> 0
+        }
+
+        /** The second, third or fourth shape: its parts inside its own rounded box (rows layout or free layout). */
+        private fun extraShapeLayout(ctx: Context, n: Int): RemoteViews {
+            val horiz = Prefs.shapeHoriz(ctx, n)
+            val lay = when (n) {
+                2 -> if (horiz) R.layout.item_merge2_h else R.layout.item_merge2
+                3 -> if (horiz) R.layout.item_merge3_h else R.layout.item_merge3
+                else -> if (horiz) R.layout.item_merge4_h else R.layout.item_merge4
+            }
+            val m = RemoteViews(ctx.packageName, lay)
+            for (k in Prefs.shapeParts(ctx, n)) m.addView(extraShapeId(n), RemoteViews(ctx.packageName, extraLayout(k)))
             return m
         }
 
@@ -434,12 +458,15 @@ class TilesWidget : AppWidgetProvider() {
             return m >= 2
         }
 
-        /** The second shape (icons, shortcuts, title, count, Clear all, Where to?, fast dial) is on when one of them is on. */
-        private fun extraShapeOn(ctx: Context): Boolean = Prefs.mergeExtra(ctx).any { extraShown(ctx, it) }
+        /** Extra shape n (2, 3 or 4) is on when one of its parts is on (icons, shortcuts, title, count, Clear all, Where to?, fast dial ...). */
+        private fun extraShapeOn(ctx: Context, n: Int): Boolean = Prefs.shapeOn(ctx, n) && Prefs.shapeParts(ctx, n).any { extraShown(ctx, it) }
 
-        /** The icons and shortcuts that sit in the second shape now (none while it is off). */
-        private fun mergedExtras(ctx: Context): List<String> =
-            if (extraShapeOn(ctx)) Prefs.mergeExtra(ctx).filter { extraShown(ctx, it) } else emptyList()
+        /** The parts that sit in extra shape n now (none while it is off). */
+        private fun shownIn(ctx: Context, n: Int): List<String> =
+            if (extraShapeOn(ctx, n)) Prefs.shapeParts(ctx, n).filter { extraShown(ctx, it) } else emptyList()
+
+        /** Every icon and shortcut that sits in one of the extra shapes now (none while its shape is off). */
+        private fun mergedExtras(ctx: Context): List<String> = (2..4).flatMap { shownIn(ctx, it) }
 
         /** The parts of the merged shape, in the top-row order. */
         private fun mergeKeys(ctx: Context): List<String> {
@@ -476,13 +503,14 @@ class TilesWidget : AppWidgetProvider() {
             for ((n, key) in Prefs.FREE_KEYS.withIndex()) {
                 val id = FREE_VIEW.getValue(key)
                 val p = pos[key]
-                // The second shape has no place yet: start it under the lowest saved item, at the left edge (Move can separate overlaps)
-                val below = if (key == "merge2" && p == null) pos.filterKeys { it != "merge2" }.values.maxOfOrNull { it.y } else null
+                // An extra shape has no place yet: start it under the lowest saved item, at the left edge (Move can separate overlaps)
+                val sn = extraShapeNo(key)
+                val below = if (sn >= 2 && p == null) pos.filterKeys { it != key }.values.maxOfOrNull { it.y } else null
                 val x = if (p != null) p.x * scale else if (below != null) 8f else (8f + (n % 8) * 34f)
-                val y = p?.y ?: if (below != null) below + 44f else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
+                val y = p?.y ?: if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, x, TypedValue.COMPLEX_UNIT_DIP)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, y, TypedValue.COMPLEX_UNIT_DIP)
-                if (key == "merge2" && p == null && extraShapeOn(ctx)) gridTop = maxOf(gridTop, y + 48f)
+                if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 if (key == "maps" && p != null && p.w > 0f) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
             }
             // The content area has an 8dp padding of its own
@@ -506,10 +534,9 @@ class TilesWidget : AppWidgetProvider() {
             if (mergeAt == top.size) rv.addView(R.id.top_row, mergeLayout(ctx))
             for (key in rows["head"] ?: emptyList()) rv.addView(R.id.header, RemoteViews(ctx.packageName, itemLayoutFor(ctx, key)))
             // the second shape: in its own row under the top row (default), or at the end of the top row or of the Inbox row
-            val extraOn = Prefs.mergeExtra(ctx).isNotEmpty()
-            val row2 = Prefs.merge2Row(ctx)
-            rv.setViewVisibility(R.id.extra_row, if (extraOn && row2 == "new") View.VISIBLE else View.GONE)
-            if (extraOn) rv.addView(when (row2) { "top" -> R.id.top_row; "head" -> R.id.header; else -> R.id.extra_row }, mergeExtraLayout(ctx))
+            val extras = (2..4).filter { Prefs.shapeOn(ctx, it) && Prefs.shapeParts(ctx, it).isNotEmpty() }
+            rv.setViewVisibility(R.id.extra_row, if (extras.any { Prefs.shapeRow(ctx, it) == "new" }) View.VISIBLE else View.GONE)
+            for (n in extras) rv.addView(when (Prefs.shapeRow(ctx, n)) { "top" -> R.id.top_row; "head" -> R.id.header; else -> R.id.extra_row }, extraShapeLayout(ctx, n))
         }
 
         /** The Where to? box fills the rest of its row; with a chosen width it uses the fixed-width layout instead. */
@@ -885,6 +912,10 @@ class TilesWidget : AppWidgetProvider() {
                 val mid = W_MERGE[slot]
                 rv.setColorStateList(mid, "setBackgroundTintList", circleTint)
                 rv.setInt(mid, "setBackgroundResource", if (Prefs.mergeShape(ctx) >= 0) Look.shapeResFor(Prefs.mergeShape(ctx)) else shapeRes)
+                if (Prefs.shapeNoBg(ctx, 1)) rv.setInt(mid, "setBackgroundColor", 0)
+                else if (Prefs.shapeAlpha(ctx, 1) < 100) rv.setColorStateList(mid, "setBackgroundTintList", ColorStateList.valueOf(tintOf(circleTint.defaultColor, Prefs.shapeAlpha(ctx, 1))))
+                // Space around the merged shape in the rows layout (the free layout places it with Move)
+                if (!Prefs.freeOn(ctx)) setShapeMargins(rv, mid, ctx, 1, 6f)
                 val minH = Math.round(topSize * isc(ctx, "w_merge") * hst(ctx, "w_merge") * ctx.resources.displayMetrics.density)
                 val perPart = if (Prefs.mergeHoriz(ctx)) minH else minH / mergedItems(ctx).size.coerceAtLeast(1)
                 val gapPx = Math.round(Prefs.mergeGap(ctx) * ctx.resources.displayMetrics.density)
@@ -1152,9 +1183,9 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         /** One icon or shortcut inside the merged shape: its picture, its size, and the same tap as the standalone one. */
-        private fun setExtraPart(rv: RemoteViews, ctx: Context, k: String, id: Int) {
-            if (k == "clock" || k == "weather" || k == "date") { setExtraTop(rv, ctx, k, id); return }
-            if (k == "w_title" || k == "w_count" || k == "w_clear" || k.startsWith("d")) { setExtraText(rv, ctx, k, id); return }
+        private fun setExtraPart(rv: RemoteViews, ctx: Context, k: String, id: Int, sh: Int) {
+            if (k == "clock" || k == "weather" || k == "date") { setExtraTop(rv, ctx, k, id, sh); return }
+            if (k == "w_title" || k == "w_count" || k == "w_clear" || k.startsWith("d")) { setExtraText(rv, ctx, k, id, sh); return }
             if (k == "w_where") { setExtraWhere(rv, ctx, id); return }
             val qi = if (k.startsWith("q")) (k.drop(1).toIntOrNull() ?: 0) else -1
             val q = if (qi >= 0) Prefs.quick(ctx, qi) else null
@@ -1176,8 +1207,8 @@ class TilesWidget : AppWidgetProvider() {
             // Plain glyphs (the pencil, a shortcut letter) are drawn in a colour that can be read on the shape
             // Same colours as the standalone icons: the mic in the accent colour, the gear in the soft text colour
             val defIconC = if (k == "w_mic") Prefs.accent(ctx) else if (k == "w_gear") aliveSub(ctx) else ctx.getColor(R.color.nt_text)
-            val glyphC = Prefs.partColor(ctx, k.removePrefix("w_")).let { if (it != 0) it else shape2Icon(ctx, defIconC) }
-            size = size * Prefs.merge2IconSize(ctx) / 100f
+            val glyphC = Prefs.partColor(ctx, k.removePrefix("w_")).let { if (it != 0) it else shapeIcon(ctx, sh, defIconC) }
+            size = size * Prefs.shapeIconSize(ctx, sh) / 100f
             val bmp: android.graphics.Bitmap? = when {
                 emoji.isNotEmpty() -> Look.emojiBitmap(ctx, emoji, size, glyphC)
                 q == null -> null
@@ -1209,8 +1240,8 @@ class TilesWidget : AppWidgetProvider() {
             val hf = if (qi >= 0) hst(ctx, k) else 1f
             // The room around a part (Space between the parts) is padding inside this fixed-size picture, so it is added to the
             // size: otherwise a big gap leaves no room for the picture itself and the icon disappears while text parts still show.
-            val padH = if (Prefs.merge2Horiz(ctx)) 4f + Prefs.mergeGap(ctx) + Prefs.merge2Gap(ctx) else 0f
-            val padV = if (!Prefs.merge2Horiz(ctx)) Prefs.merge2Gap(ctx).toFloat() else 0f
+            val padH = if (Prefs.shapeHoriz(ctx, sh)) 4f + Prefs.mergeGap(ctx) + Prefs.shapeGap(ctx, sh) else 0f
+            val padV = if (!Prefs.shapeHoriz(ctx, sh)) Prefs.shapeGap(ctx, sh).toFloat() else 0f
             rv.setViewLayoutWidth(id, (size * wf).coerceAtLeast(10f) + 2f * padH, TypedValue.COMPLEX_UNIT_DIP)
             rv.setViewLayoutHeight(id, (size * hf).coerceAtLeast(10f) + 2f * padV, TypedValue.COMPLEX_UNIT_DIP)
             val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -1225,10 +1256,10 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         /** The clock, the weather or the date inside the second shape: same text, colour, size and tap as the standalone ones. */
-        private fun setExtraTop(rv: RemoteViews, ctx: Context, k: String, id: Int) {
+        private fun setExtraTop(rv: RemoteViews, ctx: Context, k: String, id: Int, sh: Int) {
             val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            rv.setTextColor(id, Prefs.partColor(ctx, k).let { if (it != 0) it else shape2Text(ctx) })
-            val sp = (if (k == "clock") 14f else if (k == "date") 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_$k") * psc(ctx, k) * Prefs.merge2IconSize(ctx) / 100f
+            rv.setTextColor(id, Prefs.partColor(ctx, k).let { if (it != 0) it else shapeText(ctx, sh) })
+            val sp = (if (k == "clock") 14f else if (k == "date") 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_$k") * psc(ctx, k) * Prefs.shapeIconSize(ctx, sh) / 100f
             rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp)
             when (k) {
                 "clock" -> {
@@ -1252,14 +1283,14 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         /** Inbox title, count, Clear all and a fast-dial circle inside the merged shape: the same text, colours and tap as the standalone ones. */
-        private fun setExtraText(rv: RemoteViews, ctx: Context, k: String, id: Int) {
+        private fun setExtraText(rv: RemoteViews, ctx: Context, k: String, id: Int, sh: Int) {
             val hsc = bs(ctx, "head")
             val noMsg = Feed.items(ctx).isEmpty()
             val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            val fallback = shape2Text(ctx)
+            val fallback = shapeText(ctx, sh)
             when {
                 k == "w_title" -> {
-                    txt(rv, ctx, id, titleText(ctx, noMsg), 16f * hsc * isc(ctx, "w_title") * psc(ctx, "title") * Prefs.merge2IconSize(ctx) / 100f, true)
+                    txt(rv, ctx, id, titleText(ctx, noMsg), 16f * hsc * isc(ctx, "w_title") * psc(ctx, "title") * Prefs.shapeIconSize(ctx, sh) / 100f, true)
                     hideWord(rv, ctx, "title", id)
                     rv.setTextColor(id, Prefs.partColor(ctx, "title").let { if (it != 0) it else fallback })
                     val open = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -1273,7 +1304,7 @@ class TilesWidget : AppWidgetProvider() {
                     rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 0, open, flags))
                 }
                 k == "w_clear" -> {
-                    txt(rv, ctx, id, clearText(ctx, Prefs.emojiFor(ctx, "clear", noMsg)), 13f * isc(ctx, "w_clear") * psc(ctx, "clear") * Prefs.merge2IconSize(ctx) / 100f, false)
+                    txt(rv, ctx, id, clearText(ctx, Prefs.emojiFor(ctx, "clear", noMsg)), 13f * isc(ctx, "w_clear") * psc(ctx, "clear") * Prefs.shapeIconSize(ctx, sh) / 100f, false)
                     hideWord(rv, ctx, "clear", id)
                     rv.setTextColor(id, Prefs.partColor(ctx, "clear").let { if (it != 0) it else fallback })
                     val clear = Intent(ctx, TilesWidget::class.java).setAction(ACTION_CLEAR)
@@ -1345,64 +1376,80 @@ class TilesWidget : AppWidgetProvider() {
             for (i in 0 until Prefs.DIAL_SLOTS) if ("d$i" in xs) rv.setViewVisibility(DIAL_BOX[i], View.GONE)
         }
 
-        /** The colour the second shape is drawn in: its own colour, else the circle colour, else the normal circle. */
-        private fun shape2Bg(ctx: Context): Int =
-            if (Prefs.merge2Color(ctx) != 0) Prefs.merge2Color(ctx) else if (Prefs.circleColor(ctx) != 0) Prefs.circleColor(ctx) else ctx.getColor(R.color.nt_circle)
+        /** The colour extra shape n is drawn in: its own colour, else the circle colour, else the normal circle. */
+        private fun shapeBg(ctx: Context, n: Int): Int =
+            if (Prefs.shapeColor(ctx, n) != 0) Prefs.shapeColor(ctx, n) else if (Prefs.circleColor(ctx) != 0) Prefs.circleColor(ctx) else ctx.getColor(R.color.nt_circle)
 
-        /** [col] on the second shape's background: if they are too alike to read (white on white), the readable colour is used. */
-        private fun fitOnShape2(ctx: Context, col: Int): Int {
-            if (Prefs.merge2Alpha(ctx) < 35) return col // almost no background: the widget behind shows through
-            val bg = shape2Bg(ctx)
+        /** [base] with [pct] percent of its opacity (100 = the colour as it is, 0 = see-through). */
+        private fun tintOf(base: Int, pct: Int): Int {
+            val a = (android.graphics.Color.alpha(base) * pct / 100).coerceIn(0, 255)
+            return (a shl 24) or (base and 0xFFFFFF)
+        }
+
+        /** [col] on extra shape n: if they are too alike to read (white on white), the readable colour is used. */
+        private fun fitOnShape(ctx: Context, n: Int, col: Int): Int {
+            if (Prefs.shapeNoBg(ctx, n) || Prefs.shapeAlpha(ctx, n) < 35) return col // almost no background: the widget behind shows through
+            val bg = shapeBg(ctx, n)
             return if (Math.abs(android.graphics.Color.luminance(col) - android.graphics.Color.luminance(bg)) < 0.3f) Look.contrast(bg) else col
         }
 
-        /** Colour of the text in the second shape (title, count, Clear all, clock, weather, date, dial letters without their own colour). */
-        private fun shape2Text(ctx: Context): Int {
-            if (Prefs.merge2IconColor(ctx) != 0) return Prefs.merge2IconColor(ctx)
+        /** Colour of the text in extra shape n (title, count, Clear all, clock, weather, date, dial letters without their own colour). */
+        private fun shapeText(ctx: Context, n: Int): Int {
+            if (Prefs.shapeIconColor(ctx, n) != 0) return Prefs.shapeIconColor(ctx, n)
             val ov = Prefs.textColor(ctx)
-            return fitOnShape2(ctx, if (ov != 0) ov else ctx.getColor(R.color.nt_text))
+            return fitOnShape(ctx, n, if (ov != 0) ov else ctx.getColor(R.color.nt_text))
         }
 
-        /** Colour of the icons in the second shape (mic, gear, pencil, shortcut letters). */
-        private fun shape2Icon(ctx: Context, def: Int = ctx.getColor(R.color.nt_text)): Int {
-            if (Prefs.merge2IconColor(ctx) != 0) return Prefs.merge2IconColor(ctx)
+        /** Colour of the icons in extra shape n (mic, gear, pencil, shortcut letters). */
+        private fun shapeIcon(ctx: Context, n: Int, def: Int = ctx.getColor(R.color.nt_text)): Int {
+            if (Prefs.shapeIconColor(ctx, n) != 0) return Prefs.shapeIconColor(ctx, n)
             val ic = Prefs.iconColor(ctx)
-            return fitOnShape2(ctx, if (ic != 0) ic else def)
+            return fitOnShape(ctx, n, if (ic != 0) ic else def)
         }
 
-        /** The second shape's parts: show the ones that are on, and draw each one (same drawing and taps as the standalone parts). */
-        private fun renderExtraShape(rv: RemoteViews, ctx: Context) {
-            val xs = mergedExtras(ctx)
-            for (k in Prefs.mergeExtra(ctx)) rv.setViewVisibility(XPART_ID.getValue(k), if (k in xs) View.VISIBLE else View.GONE)
-            rv.setViewVisibility(R.id.wmerge2, if (xs.isNotEmpty()) View.VISIBLE else View.GONE)
-            for (k in xs) setExtraPart(rv, ctx, k, XPART_ID.getValue(k))
-            // Look of the second shape (Merged widgets panel): its own shape, colour, strength and room. Defaults draw it as before.
+        /** Space around a merged shape in the rows layout. [startBase] is the 6dp the layout always had on the start side. */
+        private fun setShapeMargins(rv: RemoteViews, id: Int, ctx: Context, n: Int, startBase: Float) {
+            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, startBase + Prefs.shapeMargin(ctx, n, "l"), TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_END, Prefs.shapeMargin(ctx, n, "r").toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, Prefs.shapeMargin(ctx, n, "t").toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_BOTTOM, Prefs.shapeMargin(ctx, n, "b").toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+        }
+
+        /** Extra shape n (2, 3 or 4): its parts (the shown ones drawn, the others hidden) and its look from the Merged widgets board. */
+        private fun renderExtraShape(rv: RemoteViews, ctx: Context, n: Int) {
+            val mid = extraShapeId(n)
+            val xs = shownIn(ctx, n)
+            for (k in Prefs.shapeParts(ctx, n)) rv.setViewVisibility(XPART_ID.getValue(k), if (k in xs) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(mid, if (xs.isNotEmpty()) View.VISIBLE else View.GONE)
+            for (k in xs) setExtraPart(rv, ctx, k, XPART_ID.getValue(k), n)
+            // Look of this shape: its own shape, colour, opacity (0 = see-through, No background = not drawn) and room
             run {
                 val d = ctx.resources.displayMetrics.density
-                val shapeNo = Prefs.merge2Shape(ctx)
-                rv.setInt(R.id.wmerge2, "setBackgroundResource", if (shapeNo >= 0) Look.shapeResFor(shapeNo) else R.drawable.nt_circle_bg)
-                val base = shape2Bg(ctx)
-                val a = (android.graphics.Color.alpha(base) * Prefs.merge2Alpha(ctx) / 100).coerceIn(0, 255)
-                rv.setColorStateList(R.id.wmerge2, "setBackgroundTintList", ColorStateList.valueOf((a shl 24) or (base and 0xFFFFFF)))
+                val shapeNo = Prefs.shapeShape(ctx, n)
+                rv.setInt(mid, "setBackgroundResource", if (shapeNo >= 0) Look.shapeResFor(shapeNo) else R.drawable.nt_circle_bg)
+                if (Prefs.shapeNoBg(ctx, n)) rv.setInt(mid, "setBackgroundColor", 0)
+                else rv.setColorStateList(mid, "setBackgroundTintList", ColorStateList.valueOf(tintOf(shapeBg(ctx, n), Prefs.shapeAlpha(ctx, n))))
                 // Shapes with corners or slanted sides (diamond, hexagon, octagon, teardrop, leaf) need a little more room so the circles stay inside
                 val cornered = shapeNo in 3..7
-                val room = Prefs.merge2Room(ctx)
+                val room = Prefs.shapeRoom(ctx, n)
                 val side = Math.round(maxOf(14, room, if (cornered) 22 else 0) * d)
                 val vert = Math.round(maxOf(room, if (cornered) 8 else 0) * d)
-                rv.setViewPadding(R.id.wmerge2, side, vert, side, vert)
+                rv.setViewPadding(mid, side, vert, side, vert)
             }
-            for (k in xs) setExtraPart(rv, ctx, k, XPART_ID.getValue(k))
-            if (Prefs.merge2Horiz(ctx)) {
+            for (k in xs) setExtraPart(rv, ctx, k, XPART_ID.getValue(k), n)
+            if (Prefs.shapeHoriz(ctx, n)) {
                 // side by side: a little room left and right of each part, plus the "space between the parts" setting
                 val d = ctx.resources.displayMetrics.density
-                val side = Math.round((4f + Prefs.mergeGap(ctx) + Prefs.merge2Gap(ctx)) * d)
+                val side = Math.round((4f + Prefs.mergeGap(ctx) + Prefs.shapeGap(ctx, n)) * d)
                 for (k in xs) rv.setViewPadding(XPART_ID.getValue(k), side, 0, side, 0)
-            } else if (Prefs.merge2Gap(ctx) > 0) {
+            } else if (Prefs.shapeGap(ctx, n) > 0) {
                 // one under the other: room above and below each part
                 val d = ctx.resources.displayMetrics.density
-                val vgap = Math.round(Prefs.merge2Gap(ctx) * d)
+                val vgap = Math.round(Prefs.shapeGap(ctx, n) * d)
                 for (k in xs) rv.setViewPadding(XPART_ID.getValue(k), 0, vgap, 0, vgap)
             }
+            // Space around the shape in the rows layout (the free layout places it with Move instead)
+            if (!Prefs.freeOn(ctx)) setShapeMargins(rv, mid, ctx, n, 6f)
         }
 
         /** Items merged into one shape: the clock, weather and date that are on, when the shape is on. */

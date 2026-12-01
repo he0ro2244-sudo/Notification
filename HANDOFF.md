@@ -1,6 +1,6 @@
-# NotifTiles handoff (updated at v1.1.148)
+# NotifTiles handoff (updated at v1.1.160)
 
-Latest release: **v1.1.159** (versionName 1.1.159, versionCode 278). Zip name: NotifTiles-v1-1-159.zip. (v1.1.159: shape 2 mic/gear drawn like the standalone ones via Look.icon3d and accent/sub colours; not compiled. v1.1.158: icon size includes the part gap. v1.1.157: shape 2 colours + icon options. v1.1.156: shape 2 holds clock/weather/date. Next step: more than two shapes.)
+Latest release: **v1.1.160** (versionName 1.1.160, versionCode 279). Zip name: NotifTiles-v1-1-160.zip. (v1.1.160: merged shapes ①-④: position sliders on every side, opacity and no background on ①, "Add merged shape" adds ③ and ④ (MergedUi.kt board, Prefs.shapeXxx accessors, TilesWidget renderExtraShape(n)); not compiled. v1.1.159: shape 2 mic/gear drawn like the standalone ones via Look.icon3d and accent/sub colours; not compiled. v1.1.158: icon size includes the part gap. v1.1.157: shape 2 colours + icon options. v1.1.156: shape 2 holds clock/weather/date. Next step: more than two shapes.)
 The zip has no top-level folder. Phone: ~/storage/shared/backups, repo in Termux: ~/NotifTiles, GitHub he0ro2244-sudo/Notification (branch main), built by GitHub Actions.
 Push: `unzip -o ~/storage/shared/backups/NotifTiles-v1-1-154.zip -d ~/NotifTiles && cd ~/NotifTiles && git add -A && git commit -m "<message>" && git push`
 
@@ -13,6 +13,7 @@ Checks: `python3 tools/helper/check_settings.py` (must say 0 not covered) and `p
 No Kotlin compiler in the chat sandbox: the GitHub build is the only compile.
 
 ## Done
+- v1.1.160: merged shapes ①-④. Shapes 1 and 2 keep their old keys; shapes 3 and 4 use lay_merge3_*/lay_merge4_* and lay_merge3_parts/lay_merge4_parts; lay_extra_shapes = 0..2. Positions are margins in the rows layout (space above pushes down only). Not compiled; the helper does not know shapes 3 and 4 yet.
 - v1.1.137: `tools/helper/descriptions.tsv` (everyday descriptions per setting id, merged by the generator); fixed stale line numbers in `handled_elsewhere.tsv`.
 - v1.1.138: descriptions for every single setting; everyday wording for show/hide and text-colour families.
 - v1.1.139: per-app colour by sentence (`appColour`), animation styles by sentence (animation block), both in HelperActions.kt.

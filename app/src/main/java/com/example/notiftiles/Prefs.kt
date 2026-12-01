@@ -525,6 +525,8 @@ object Prefs {
         // An item sits in one shape only: putting clock, weather or date in the first shape takes it out of the second
         val ex = mergeExtra(c)
         if (ex.any { it in s }) setMergeExtra(c, ex.filter { it !in s })
+        // ... and out of the extra shapes 3 and 4 (an item sits in one shape only)
+        dropFromShapes(c, s, 1)
     }
 
     /** Merged shape: false = parts one under the other (default), true = side by side on one line. */
@@ -557,6 +559,7 @@ object Prefs {
             val first = (sp(c).getString("lay_merge", "") ?: "").split(",").filter { it.isNotEmpty() && it !in top3 }
             sp(c).edit().putString("lay_merge", first.joinToString(",")).apply()
         }
+        dropFromShapes(c, v, 2)
         // Free layout: a part joined the second shape, which may now sit on top of other items (Move separates them)
         if (v.any { it in MERGE_EXTRA_KEYS && it !in before }) markTidy(c, true)
     }
@@ -592,6 +595,107 @@ object Prefs {
     /** Extra space between the parts of the second shape, dp (0 = as before). */
     fun merge2Gap(c: Context): Int = sp(c).getInt("lay_merge2_gap", 0).coerceIn(0, 30)
     fun setMerge2Gap(c: Context, v: Int) = sp(c).edit().putInt("lay_merge2_gap", v.coerceIn(0, 30)).apply()
+
+    // ---- Every merged shape: 1 = clock, weather, date; 2 = icons, dial, shortcuts; 3 and 4 = extra shapes (Merged widgets board) ----
+    // Shapes 1 and 2 keep the keys they always had. Shapes 3 and 4 use lay_merge3_... and lay_merge4_... An item sits in one shape only.
+
+    /** How many extra shapes the board has: 0, 1 or 2 (shape 3 comes first, then shape 4). */
+    fun extraShapes(c: Context): Int = sp(c).getInt("lay_extra_shapes", 0).coerceIn(0, 2)
+    fun setExtraShapes(c: Context, v: Int) = sp(c).edit().putInt("lay_extra_shapes", v.coerceIn(0, 2)).apply()
+
+    /** Shape n is on: 1 and 2 always, 3 and 4 once added on the board. */
+    fun shapeOn(c: Context, n: Int): Boolean = n <= 2 || n - 2 <= extraShapes(c)
+
+    private fun shapePfx(n: Int): String = when (n) {
+        1 -> "lay_merge_"
+        2 -> "lay_merge2_"
+        else -> "lay_merge${n}_"
+    }
+
+    /** The parts of shape n. Shape 1 = clock, weather, date; shape 2 = the merged list; shapes 3 and 4 their own list. */
+    fun shapeParts(c: Context, n: Int): List<String> = when (n) {
+        1 -> merged(c).toList()
+        2 -> mergeExtra(c)
+        else -> (sp(c).getString("lay_merge${n}_parts", "") ?: "").split(",").filter { it in MERGE_EXTRA_KEYS }
+    }
+
+    /** Puts the parts of extra shape 3 or 4 in order. Shapes 1 and 2 have their own setters. */
+    fun setShapeParts(c: Context, n: Int, v: List<String>) {
+        if (n != 3 && n != 4) return
+        val keys = v.filter { it in MERGE_EXTRA_KEYS }.distinct()
+        val before = shapeParts(c, n)
+        sp(c).edit().putString("lay_merge${n}_parts", keys.joinToString(",")).apply()
+        dropFromShapes(c, keys, n)
+        if (keys.any { it !in before }) markTidy(c, true)
+    }
+
+    /** Takes these parts out of every shape except [except] (0 = every shape). Plain writes, so the setters do not call each other. */
+    private fun dropFromShapes(c: Context, keys: Collection<String>, except: Int) {
+        if (keys.isEmpty()) return
+        if (except != 1) {
+            val m = merged(c)
+            if (m.any { it in keys }) sp(c).edit().putString("lay_merge", m.filter { it !in keys }.joinToString(",")).apply()
+        }
+        if (except != 2) {
+            val ex = mergeExtra(c)
+            if (ex.any { it in keys }) sp(c).edit().putString("lay_merge_extra", ex.filter { it !in keys }.joinToString(",")).apply()
+        }
+        for (n in 3..4) {
+            if (n == except) continue
+            val cur = shapeParts(c, n)
+            if (cur.any { it in keys }) sp(c).edit().putString("lay_merge${n}_parts", cur.filter { it !in keys }.joinToString(",")).apply()
+        }
+    }
+
+    /**
+     * Puts a part into one shape: 0 = loose, 1 = the clock, weather or date shape, 2 to 4 = the other shapes.
+     * It goes in front of [before] when that is given. It leaves the shape it was in.
+     */
+    fun putInShape(c: Context, k: String, target: Int, before: String? = null) {
+        dropFromShapes(c, listOf(k), target)
+        when (target) {
+            1 -> if (k == "clock" || k == "weather" || k == "date") sp(c).edit().putString("lay_merge", (merged(c) + k).joinToString(",")).apply()
+            2 -> setMergeExtra(c, insertAt(mergeExtra(c).filter { it != k }, k, before))
+            3, 4 -> setShapeParts(c, target, insertAt(shapeParts(c, target).filter { it != k }, k, before))
+        }
+    }
+
+    private fun insertAt(list: List<String>, k: String, before: String?): List<String> {
+        val i = if (before != null) list.indexOf(before) else -1
+        return if (i >= 0) list.toMutableList().apply { add(i, k) } else list + k
+    }
+
+    /** Look of shape n: shape (-1 = as before), colour (0 = automatic), opacity in percent (0 = none), no background, room. */
+    fun shapeShape(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "shape", -1).let { if (it in 0..7) it else -1 }
+    fun setShapeShape(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "shape", if (v in 0..7) v else -1).apply()
+    fun shapeColor(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "color", 0)
+    fun setShapeColor(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "color", v).apply()
+    /** Opacity in percent: 100 = solid (as before), 0 = see-through. */
+    fun shapeAlpha(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "alpha", 100).coerceIn(0, 100)
+    fun setShapeAlpha(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "alpha", v.coerceIn(0, 100)).apply()
+    /** No background at all: the parts stay where they are, the shape is not drawn. */
+    fun shapeNoBg(c: Context, n: Int): Boolean = sp(c).getBoolean(shapePfx(n) + "nobg", false)
+    fun setShapeNoBg(c: Context, n: Int, v: Boolean) = sp(c).edit().putBoolean(shapePfx(n) + "nobg", v).apply()
+    fun shapeRoom(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "room", 0).coerceIn(0, 30)
+    fun setShapeRoom(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "room", v.coerceIn(0, 30)).apply()
+    /** Side by side on one line (true) or one under the other (false, as before). */
+    fun shapeHoriz(c: Context, n: Int): Boolean = sp(c).getBoolean(shapePfx(n) + "h", false)
+    fun setShapeHoriz(c: Context, n: Int, v: Boolean) = sp(c).edit().putBoolean(shapePfx(n) + "h", v).apply()
+    /** Extra space between the parts, dp (0 = as before). */
+    fun shapeGap(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "gap", 0).coerceIn(0, 30)
+    fun setShapeGap(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "gap", v.coerceIn(0, 30)).apply()
+    /** Colour of the icons and text inside the shape: 0 = automatic. */
+    fun shapeIconColor(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "icolor", 0)
+    fun setShapeIconColor(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "icolor", v).apply()
+    /** Size of the icons and text inside the shape in percent (100 = as before). */
+    fun shapeIconSize(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "isize", 100).coerceIn(50, 200)
+    fun setShapeIconSize(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "isize", v.coerceIn(50, 200)).apply()
+    /** Row of shape n in the rows layout: "new" = its own row under the top row (as before), "top" = the top row, "head" = the Inbox row. */
+    fun shapeRow(c: Context, n: Int): String = (sp(c).getString(shapePfx(n) + "row", "new") ?: "new").let { if (it == "top" || it == "head") it else "new" }
+    fun setShapeRow(c: Context, n: Int, v: String) = sp(c).edit().putString(shapePfx(n) + "row", if (v == "top" || v == "head") v else "new").apply()
+    /** Space around shape n in the rows layout, dp on one side: "t" top, "b" bottom, "l" left, "r" right (0 = as before). */
+    fun shapeMargin(c: Context, n: Int, side: String): Int = sp(c).getInt(shapePfx(n) + "m" + side, 0).coerceIn(0, 40)
+    fun setShapeMargin(c: Context, n: Int, side: String, v: Int) = sp(c).edit().putInt(shapePfx(n) + "m" + side, v.coerceIn(0, 40)).apply()
 
     /** True when every fast-dial circle sits in the second shape. */
     fun fastDialMerged(c: Context): Boolean {
@@ -681,6 +785,7 @@ object Prefs {
         for (k in listOf("lay_blocks", "lay_order", "lay_pill_pos", "lay_pill_first", "lay_merge", "lay_merge_h", "lay_merge_gap", "lay_merge_shape", "lay_merge_room", "lay_merge_extra", "lay_merge2_h", "lay_merge2_row", "lay_merge2_shape", "lay_merge2_color", "lay_merge2_alpha", "lay_merge2_room", "lay_where_w", "lay_editbtn", "lay_row_top", "lay_row_head")) e.remove(k)
         for (k in sp(c).all.keys) if (k.startsWith("lay_iscale_") || k.startsWith("lay_wscale_") || k.startsWith("lay_hscale_") || k.startsWith("lay_match_")) e.remove(k)
         for (k in BLOCKS) e.remove("lay_scale_$k")
+        for (k in sp(c).all.keys) if (k.startsWith("lay_merge") || k == "lay_extra_shapes") e.remove(k)
         e.remove("free_on").remove("free_pos").remove("free_ref_w").remove("free_grid_top")
         e.apply()
     }
@@ -689,9 +794,9 @@ object Prefs {
     /** A place on the widget in dp from its top-left corner; [w] is a width in dp (0 = the item's own width). */
     class FreePos(val x: Float, val y: Float, val w: Float)
 
-    /** Every item that can be placed freely: the 11 items, the merged shape, the 5 fast-dial and the 5 shortcut circles. */
+    /** Every item that can be placed freely: the 11 items, the merged shapes (up to four), the 5 fast-dial and the 5 shortcut circles. */
     val FREE_KEYS: List<String> = ALL_ITEMS + listOf("merge", "merge2") +
-        (0 until DIAL_SLOTS).map { "d$it" } + (0 until QUICK_SLOTS).map { "q$it" }
+        (0 until DIAL_SLOTS).map { "d$it" } + (0 until QUICK_SLOTS).map { "q$it" } + listOf("merge3", "merge4")
 
     /**
      * Something was switched ON or added in the free layout: it may now sit on top of other items. Remember that, and
