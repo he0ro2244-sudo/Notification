@@ -1,6 +1,6 @@
 # NotifTiles handoff (updated at v1.1.148)
 
-Latest release: **v1.1.154** (versionName 1.1.154, versionCode 273). Zip name: NotifTiles-v1-1-154.zip. (v1.1.153 made the Merged widgets panel compact; v1.1.154 made it a drag-and-drop board, MergedUi.kt only; not compiled.)
+Latest release: **v1.1.156** (versionName 1.1.156, versionCode 275). Zip name: NotifTiles-v1-1-156.zip. (v1.1.156: shape ② can hold clock/weather/date too: new item_mx_clock/weather/date.xml, XPART_ID + setExtraTop in TilesWidget, place() in MergedUi, mutual exclusion in Prefs.setMerged/setMergeExtra; not compiled. v1.1.155 added "Make all loose". Next step: more than two shapes.)
 The zip has no top-level folder. Phone: ~/storage/shared/backups, repo in Termux: ~/NotifTiles, GitHub he0ro2244-sudo/Notification (branch main), built by GitHub Actions.
 Push: `unzip -o ~/storage/shared/backups/NotifTiles-v1-1-154.zip -d ~/NotifTiles && cd ~/NotifTiles && git add -A && git commit -m "<message>" && git push`
 

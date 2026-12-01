@@ -1,5 +1,16 @@
 # Release notes
 
+## 1.1.156
+- **Shape ② can now hold anything**: the clock, weather and date can go into it together with the icons, fast-dial circles and shortcuts (drag them onto shape ②, or tap them in Loose items). Shape ① still holds the clock, weather and date as before.
+- An item sits in one shape only: putting the clock, weather or date in ② takes it out of ①, and the other way round. Helper sentences and the old switches keep working.
+- In ② the clock, weather and date use their own text colour, size, format and tap (clock, weather, calendar), and the weather refreshes there too. Their standalone boxes are hidden while they sit in ②.
+- Still two shapes (not unlimited groups): more shapes are the next step. Nothing else changed.
+- Not compiled and not tried on a phone.
+
+## 1.1.155
+- **New chip "Make all loose"** under the Merged widgets board (Settings > Merged widgets, and pencil > Arrange & resize). One tap takes every item out of both shapes, so the clock, weather, date, icons, fast dial and shortcuts all go back to Loose items. Nothing is deleted; drag or tap items to merge them again. Nothing else changed.
+- Not compiled and not tried on a phone.
+
 ## 1.1.154
 - **The Merged widgets panel is now a board you work with your fingers** (Settings > Merged widgets, and the pencil > Arrange & resize; same panel).
   - Two shape cards and a tray: (1) clock, weather, date; (2) icons, fast-dial circles and shortcuts; Loose items below.

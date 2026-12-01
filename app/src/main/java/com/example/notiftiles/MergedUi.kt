@@ -222,7 +222,7 @@ object MergedUi {
 
         /** Every part the second shape can hold, in the order they are listed. Empty shortcut slots are left out. */
         fun extraAll(): List<String> =
-            listOf("w_mic", "w_edit", "w_gear", "w_note", "w_title", "w_count", "w_clear", "w_where") +
+            SET1 + listOf("w_mic", "w_edit", "w_gear", "w_note", "w_title", "w_count", "w_clear", "w_where") +
                 (0 until Prefs.DIAL_SLOTS).map { "d$it" } +
                 (0 until Prefs.QUICK_SLOTS).filter { Prefs.quick(a, it) != null }.map { "q$it" }
 
@@ -235,12 +235,17 @@ object MergedUi {
         /** Moves one item. target: 0 = loose (take out), 1 = first shape, 2 = second shape (before = put it just before that item). */
         fun place(k: String, target: Int, before: String?) {
             when (target) {
-                0 -> if (k in SET1) Prefs.setMerged(a, Prefs.merged(a) - k)
-                     else Prefs.setMergeExtra(a, Prefs.mergeExtra(a).filter { it != k })
+                0 -> {
+                    // Loose: out of whichever shape it sits in
+                    if (k in SET1) Prefs.setMerged(a, Prefs.merged(a) - k)
+                    Prefs.setMergeExtra(a, Prefs.mergeExtra(a).filter { it != k })
+                }
                 1 -> if (k in SET1) {
+                         // First shape (Prefs takes it out of the second shape by itself)
                          if (k !in Prefs.merged(a)) Prefs.setMerged(a, Prefs.merged(a) + k)
                      } else toast("${labelOf(k)} goes in the second shape")
-                else -> if (k in SET1) toast("${labelOf(k)} goes in the first shape") else {
+                else -> {
+                    // Second shape: it can hold any item, the clock, weather and date too (Prefs takes them out of the first shape)
                     val now = Prefs.mergeExtra(a).filter { it != k }
                     val i = if (before != null) now.indexOf(before) else -1
                     val out = if (i >= 0) now.toMutableList().apply { add(i, k) } else now + k
@@ -433,7 +438,7 @@ object MergedUi {
             val m1 = SET1.filter { it in Prefs.merged(a) }
             val ex = extraAll()
             val m2 = Prefs.mergeExtra(a).filter { it in ex }
-            val loose = SET1.filter { it !in m1 } + ex.filter { it !in m2 }
+            val loose = ex.filter { it !in m1 && it !in m2 }
 
             // ① clock, weather, date
             val (c1, f1) = card(
@@ -453,7 +458,7 @@ object MergedUi {
 
             // ② icons, dial, shortcuts
             val (c2, f2) = card(
-                "② Icons · fast dial · shortcuts", "", 2, { customizeSecond() }
+                "② Anything · icons · dial · shortcuts", "", 2, { customizeSecond() }
             ) {
                 val base = Prefs.merge2Color(a)
                 val g = GradientDrawable()
@@ -468,7 +473,7 @@ object MergedUi {
                 g
             }
             for (k in m2) f2.addView(itemChip(k, 2))
-            if (m2.isEmpty()) f2.addView(hint("Drag icons, dial circles or shortcuts here, or tap them below."))
+            if (m2.isEmpty()) f2.addView(hint("Drag anything here (icons, dial circles, shortcuts, clock, weather, date), or tap them below."))
             board.addView(c2)
             board.addView(gap())
 
@@ -494,6 +499,15 @@ object MergedUi {
             })
             quick.addView(chip("All shortcuts → ②", Prefs.shortcutsMerged(a)) {
                 Prefs.setShortcutsMerged(a, it)
+                redraw()
+                refreshBoard()
+                board.post { rebuild() }
+            })
+            // Take everything out of both shapes in one tap (nothing is deleted; drag or tap items to merge again)
+            quick.addView(chip("Make all loose", false) {
+                Prefs.setMerged(a, emptySet())
+                Prefs.setMergeExtra(a, emptyList())
+                toast("Everything is loose now")
                 redraw()
                 refreshBoard()
                 board.post { rebuild() }

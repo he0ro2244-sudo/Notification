@@ -385,6 +385,9 @@ class TilesWidget : AppWidgetProvider() {
             "w_clear" to R.id.wmx_clear, "w_where" to R.id.wmx_where) + (0 until Prefs.QUICK_SLOTS).associate { "q$it" to WMX_Q[it] } +
             (0 until Prefs.DIAL_SLOTS).associate { "d$it" to WMX_D[it] }
 
+        /** The view of every part inside the SECOND shape (clock, weather and date have their own views there). */
+        private val XPART_ID: Map<String, Int> = PART_ID + mapOf("clock" to R.id.wmx_clock, "weather" to R.id.wmx_weather, "date" to R.id.wmx_date)
+
         /** Every part of the merged shape: clock, weather, date, then the icons and shortcuts merged in. */
         private fun mergeAllKeys(ctx: Context): List<String> = mergeKeys(ctx)
 
@@ -405,6 +408,9 @@ class TilesWidget : AppWidgetProvider() {
             "w_count" -> R.layout.item_mx_count
             "w_clear" -> R.layout.item_mx_clear
             "w_where" -> R.layout.item_mx_where
+            "clock" -> R.layout.item_mx_clock
+            "weather" -> R.layout.item_mx_weather
+            "date" -> R.layout.item_mx_date
             else -> if (k.startsWith("d")) WMX_DLAYOUT[k.drop(1).toIntOrNull() ?: 0] else WMX_LAYOUT[k.drop(1).toIntOrNull() ?: 0]
         }
 
@@ -416,6 +422,7 @@ class TilesWidget : AppWidgetProvider() {
                 k == "w_count" -> Feed.items(ctx).isNotEmpty() && Prefs.showItem(ctx, k)
                 k == "w_edit" -> Prefs.editBtn(ctx)
                 k == "w_where" -> Prefs.show(ctx, "maps")
+                k == "clock" || k == "weather" || k == "date" -> Prefs.show(ctx, k)
                 else -> Prefs.showItem(ctx, k)
             }
 
@@ -445,7 +452,7 @@ class TilesWidget : AppWidgetProvider() {
             val horiz = Prefs.mergeHoriz(ctx)
             val m = RemoteViews(ctx.packageName, if (horiz) R.layout.item_merge_h else R.layout.item_merge)
             for (k in mergeAllKeys(ctx)) {
-                if (k in Prefs.MERGE_EXTRA_KEYS) { m.addView(R.id.wmerge, RemoteViews(ctx.packageName, extraLayout(k))); continue }
+                if (k !in MC_ID && k in Prefs.MERGE_EXTRA_KEYS) { m.addView(R.id.wmerge, RemoteViews(ctx.packageName, extraLayout(k))); continue }
                 val lay = when (k) {
                     "clock" -> if (horiz) R.layout.item_mc_clock_h else R.layout.item_mc_clock_v
                     "weather" -> if (horiz) R.layout.item_mc_weather_h else R.layout.item_mc_weather_v
@@ -608,6 +615,7 @@ class TilesWidget : AppWidgetProvider() {
         fun setWeather(rv: RemoteViews, ctx: Context) {
             for (w in W_WEATHER) txt(rv, ctx, w, Weather.text(ctx), 13f * isc(ctx, "w_weather") * psc(ctx, "weather"), true)
             mergedFormats(rv, ctx)
+            if ("weather" in Prefs.mergeExtra(ctx)) rv.setTextViewText(R.id.wmx_weather, Look.span(ctx, Weather.text(ctx), true))
             val upd = Weather.updatedText(ctx)
             if (Weather.showUpdated(ctx) && upd.isNotEmpty()) {
                 rv.setViewVisibility(R.id.wupdated, android.view.View.VISIBLE)
@@ -1145,6 +1153,7 @@ class TilesWidget : AppWidgetProvider() {
 
         /** One icon or shortcut inside the merged shape: its picture, its size, and the same tap as the standalone one. */
         private fun setExtraPart(rv: RemoteViews, ctx: Context, k: String, id: Int) {
+            if (k == "clock" || k == "weather" || k == "date") { setExtraTop(rv, ctx, k, id); return }
             if (k == "w_title" || k == "w_count" || k == "w_clear" || k.startsWith("d")) { setExtraText(rv, ctx, k, id); return }
             if (k == "w_where") { setExtraWhere(rv, ctx, id); return }
             val qi = if (k.startsWith("q")) (k.drop(1).toIntOrNull() ?: 0) else -1
@@ -1196,6 +1205,36 @@ class TilesWidget : AppWidgetProvider() {
                 else -> PendingIntent.getActivity(ctx, 60 + qi, Intent(ctx, QuickActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("slot", qi), flags)
             }
             rv.setOnClickPendingIntent(id, pi)
+        }
+
+        /** The clock, the weather or the date inside the second shape: same text, colour, size and tap as the standalone ones. */
+        private fun setExtraTop(rv: RemoteViews, ctx: Context, k: String, id: Int) {
+            val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            val ov = Prefs.textColor(ctx)
+            val circ = Prefs.circleColor(ctx)
+            val base = if (ov != 0) ov else if (circ != 0) Look.contrast(circ) else ctx.getColor(R.color.nt_text)
+            rv.setTextColor(id, Prefs.partColor(ctx, k).let { if (it != 0) it else base })
+            val sp = (if (k == "clock") 14f else if (k == "date") 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_$k") * psc(ctx, k)
+            rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp)
+            when (k) {
+                "clock" -> {
+                    val cf = Prefs.clockFmt(ctx)
+                    rv.setCharSequence(id, "setFormat12Hour", Look.span(ctx, if (cf == 2) "HH:mm" else "h:mm", true))
+                    rv.setCharSequence(id, "setFormat24Hour", Look.span(ctx, if (cf == 1) "h:mm" else "HH:mm", true))
+                    rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 6, Intent(ctx, OpenClockActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags))
+                }
+                "date" -> {
+                    val dateFmt = Prefs.DATE_FORMATS[Prefs.dateFmt(ctx)].first
+                    rv.setCharSequence(id, "setFormat12Hour", Look.span(ctx, dateFmt, true))
+                    rv.setCharSequence(id, "setFormat24Hour", Look.span(ctx, dateFmt, true))
+                    val cal = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 7, cal, flags))
+                }
+                else -> {
+                    rv.setTextViewText(id, Look.span(ctx, Weather.text(ctx), true))
+                    rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 4, Intent(ctx, OpenWeatherActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags))
+                }
+            }
         }
 
         /** Inbox title, count, Clear all and a fast-dial circle inside the merged shape: the same text, colours and tap as the standalone ones. */
@@ -1296,9 +1335,9 @@ class TilesWidget : AppWidgetProvider() {
         /** The second shape's parts: show the ones that are on, and draw each one (same drawing and taps as the standalone parts). */
         private fun renderExtraShape(rv: RemoteViews, ctx: Context) {
             val xs = mergedExtras(ctx)
-            for (k in Prefs.mergeExtra(ctx)) rv.setViewVisibility(PART_ID.getValue(k), if (k in xs) View.VISIBLE else View.GONE)
+            for (k in Prefs.mergeExtra(ctx)) rv.setViewVisibility(XPART_ID.getValue(k), if (k in xs) View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.wmerge2, if (xs.isNotEmpty()) View.VISIBLE else View.GONE)
-            for (k in xs) setExtraPart(rv, ctx, k, PART_ID.getValue(k))
+            for (k in xs) setExtraPart(rv, ctx, k, XPART_ID.getValue(k))
             // Look of the second shape (Merged widgets panel): its own shape, colour, strength and room. Defaults draw it as before.
             run {
                 val d = ctx.resources.displayMetrics.density
@@ -1314,12 +1353,12 @@ class TilesWidget : AppWidgetProvider() {
                 val vert = Math.round(maxOf(room, if (cornered) 8 else 0) * d)
                 rv.setViewPadding(R.id.wmerge2, side, vert, side, vert)
             }
-            for (k in xs) setExtraPart(rv, ctx, k, PART_ID.getValue(k))
+            for (k in xs) setExtraPart(rv, ctx, k, XPART_ID.getValue(k))
             if (Prefs.merge2Horiz(ctx)) {
                 // side by side: a little room left and right of each part, plus the "space between the parts" setting
                 val d = ctx.resources.displayMetrics.density
                 val side = Math.round((4f + Prefs.mergeGap(ctx)) * d)
-                for (k in xs) rv.setViewPadding(PART_ID.getValue(k), side, 0, side, 0)
+                for (k in xs) rv.setViewPadding(XPART_ID.getValue(k), side, 0, side, 0)
             }
         }
 
@@ -1335,7 +1374,7 @@ class TilesWidget : AppWidgetProvider() {
 
         // Which top-row items are shown, and the merged shape (it replaces its items while two or more of them are on).
         private fun applyLayout(rv: RemoteViews, ctx: Context) {
-            val mergedKeys = mergedItems(ctx)
+            val mergedKeys = mergedItems(ctx) + mergedExtras(ctx).filter { it == "clock" || it == "weather" || it == "date" }
             rv.setViewVisibility(R.id.wclock, if (Prefs.show(ctx, "clock") && "clock" !in mergedKeys) View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.wweather, if (Prefs.show(ctx, "weather") && "weather" !in mergedKeys) View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.wdate, if (Prefs.show(ctx, "date") && "date" !in mergedKeys) View.VISIBLE else View.GONE)

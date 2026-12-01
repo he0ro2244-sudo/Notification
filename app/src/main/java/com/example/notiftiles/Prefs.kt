@@ -520,7 +520,12 @@ object Prefs {
     /** Top-row items merged into ONE shape (any of clock, weather, date; fewer than 2 = nothing merged). */
     fun merged(c: Context): Set<String> =
         (sp(c).getString("lay_merge", "") ?: "").split(",").filter { it in ITEMS }.toSet()
-    fun setMerged(c: Context, s: Set<String>) = sp(c).edit().putString("lay_merge", s.joinToString(",")).apply()
+    fun setMerged(c: Context, s: Set<String>) {
+        sp(c).edit().putString("lay_merge", s.joinToString(",")).apply()
+        // An item sits in one shape only: putting clock, weather or date in the first shape takes it out of the second
+        val ex = mergeExtra(c)
+        if (ex.any { it in s }) setMergeExtra(c, ex.filter { it !in s })
+    }
 
     /** Merged shape: false = parts one under the other (default), true = side by side on one line. */
     fun mergeHoriz(c: Context): Boolean = sp(c).getBoolean("lay_merge_h", false)
@@ -539,13 +544,19 @@ object Prefs {
     fun setMergeRoom(c: Context, v: Int) = sp(c).edit().putInt("lay_merge_room", v.coerceIn(0, 30)).apply()
 
     /** Icons and shortcuts that can sit in the merged shape too: the mic, pencil, gear, notes and shortcut slots. */
-    val MERGE_EXTRA_KEYS = listOf("w_mic", "w_edit", "w_gear", "w_note", "w_title", "w_count", "w_clear", "w_where") +
+    val MERGE_EXTRA_KEYS = listOf("w_mic", "w_edit", "w_gear", "w_note", "w_title", "w_count", "w_clear", "w_where", "clock", "weather", "date") +
         (0 until QUICK_SLOTS).map { "q$it" } + (0 until DIAL_SLOTS).map { "d$it" }
     fun mergeExtra(c: Context): List<String> =
         (sp(c).getString("lay_merge_extra", "") ?: "").split(",").filter { it in MERGE_EXTRA_KEYS }
     fun setMergeExtra(c: Context, v: List<String>) {
         val before = mergeExtra(c)
         sp(c).edit().putString("lay_merge_extra", v.filter { it in MERGE_EXTRA_KEYS }.distinct().joinToString(",")).apply()
+        // Clock, weather or date that moved into the second shape leave the first one
+        val top3 = listOf("clock", "weather", "date").filter { it in v }
+        if (top3.isNotEmpty()) {
+            val first = (sp(c).getString("lay_merge", "") ?: "").split(",").filter { it.isNotEmpty() && it !in top3 }
+            sp(c).edit().putString("lay_merge", first.joinToString(",")).apply()
+        }
         // Free layout: a part joined the second shape, which may now sit on top of other items (Move separates them)
         if (v.any { it in MERGE_EXTRA_KEYS && it !in before }) markTidy(c, true)
     }
