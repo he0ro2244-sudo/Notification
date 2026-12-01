@@ -874,6 +874,9 @@ class SettingsActivity : Activity() {
         }
 
         category("🧩  WIDGET AND PANEL", "What is on the widget, where it sits, fast dial and shortcuts")
+        section("Merged widgets", "Merge the fast dial and icons into one shape, hide + circles and rows") {
+            MergedUi.addTo(this, col, { applyLook() }, { rebuild() })
+        }
         section("Arrange the widget", "Drag items, order of the circles, hide or show them") {
         // ---- Arrange the widget
         val dragBtn = Button(this)

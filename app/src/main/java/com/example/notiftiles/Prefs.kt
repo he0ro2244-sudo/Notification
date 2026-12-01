@@ -558,6 +558,44 @@ object Prefs {
     fun merge2Row(c: Context): String = (sp(c).getString("lay_merge2_row", "new") ?: "new").let { if (it == "top" || it == "head") it else "new" }
     fun setMerge2Row(c: Context, v: String) = sp(c).edit().putString("lay_merge2_row", if (v == "top" || v == "head") v else "new").apply()
 
+    // ---- Merged widgets panel (Settings > Merged widgets, and the pencil > Arrange & resize) ----
+    /** Look of the second shape (icons + fast dial + shortcuts). Shape: -1 = as before (round pill), else a number from Look.SHAPES. */
+    fun merge2Shape(c: Context): Int = sp(c).getInt("lay_merge2_shape", -1).let { if (it in 0..7) it else -1 }
+    fun setMerge2Shape(c: Context, v: Int) = sp(c).edit().putInt("lay_merge2_shape", if (v in 0..7) v else -1).apply()
+    /** Background colour of the second shape: 0 = automatic (as before). */
+    fun merge2Color(c: Context): Int = sp(c).getInt("lay_merge2_color", 0)
+    fun setMerge2Color(c: Context, v: Int) = sp(c).edit().putInt("lay_merge2_color", v).apply()
+    /** Background strength in percent: 100 = as before, 0 = no background. */
+    fun merge2Alpha(c: Context): Int = sp(c).getInt("lay_merge2_alpha", 100).coerceIn(0, 100)
+    fun setMerge2Alpha(c: Context, v: Int) = sp(c).edit().putInt("lay_merge2_alpha", v.coerceIn(0, 100)).apply()
+    /** Room inside the second shape, dp between its edge and its parts (0 = as before). */
+    fun merge2Room(c: Context): Int = sp(c).getInt("lay_merge2_room", 0).coerceIn(0, 30)
+    fun setMerge2Room(c: Context, v: Int) = sp(c).edit().putInt("lay_merge2_room", v.coerceIn(0, 30)).apply()
+
+    /** True when every fast-dial circle sits in the second shape. */
+    fun fastDialMerged(c: Context): Boolean {
+        val now = mergeExtra(c)
+        return (0 until DIAL_SLOTS).all { "d$it" in now }
+    }
+    /** Puts all fast-dial circles into the second shape (or takes them out). The other parts of the shape stay as they are. */
+    fun setFastDialMerged(c: Context, on: Boolean) {
+        val keys = (0 until DIAL_SLOTS).map { "d$it" }
+        val now = mergeExtra(c)
+        setMergeExtra(c, if (on) now + keys.filter { it !in now } else now.filter { it !in keys })
+    }
+    /** True when every shortcut circle that is set sits in the second shape. */
+    fun shortcutsMerged(c: Context): Boolean {
+        val set = (0 until QUICK_SLOTS).filter { quick(c, it) != null }
+        if (set.isEmpty()) return false
+        val now = mergeExtra(c)
+        return set.all { "q$it" in now }
+    }
+    fun setShortcutsMerged(c: Context, on: Boolean) {
+        val keys = (0 until QUICK_SLOTS).filter { quick(c, it) != null }.map { "q$it" }
+        val now = mergeExtra(c)
+        setMergeExtra(c, if (on) now + keys.filter { it !in now } else now.filter { it !in keys })
+    }
+
     fun pillFirst(c: Context): Boolean = sp(c).getBoolean("lay_pill_first", false)
     fun setPillFirst(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_pill_first", v).apply()
 
@@ -619,7 +657,7 @@ object Prefs {
     fun setBlockScale(c: Context, key: String, v: Int) = sp(c).edit().putInt("lay_scale_$key", v.coerceIn(50, 200)).apply()
     fun resetArrange(c: Context) {
         val e = sp(c).edit()
-        for (k in listOf("lay_blocks", "lay_order", "lay_pill_pos", "lay_pill_first", "lay_merge", "lay_merge_h", "lay_merge_gap", "lay_merge_shape", "lay_merge_room", "lay_merge_extra", "lay_merge2_h", "lay_merge2_row", "lay_where_w", "lay_editbtn", "lay_row_top", "lay_row_head")) e.remove(k)
+        for (k in listOf("lay_blocks", "lay_order", "lay_pill_pos", "lay_pill_first", "lay_merge", "lay_merge_h", "lay_merge_gap", "lay_merge_shape", "lay_merge_room", "lay_merge_extra", "lay_merge2_h", "lay_merge2_row", "lay_merge2_shape", "lay_merge2_color", "lay_merge2_alpha", "lay_merge2_room", "lay_where_w", "lay_editbtn", "lay_row_top", "lay_row_head")) e.remove(k)
         for (k in sp(c).all.keys) if (k.startsWith("lay_iscale_") || k.startsWith("lay_wscale_") || k.startsWith("lay_hscale_") || k.startsWith("lay_match_")) e.remove(k)
         for (k in BLOCKS) e.remove("lay_scale_$k")
         e.remove("free_on").remove("free_pos").remove("free_ref_w").remove("free_grid_top")

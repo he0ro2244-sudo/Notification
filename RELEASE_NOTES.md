@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.1.152
+- **New section: Settings > Merged widgets** (and the same panel at the top of the pencil > Arrange & resize). Real switches, no helper needed. Both places write the same saved values.
+- **Fast dial:** *Merge the fast-dial circles into the icons shape*, *Merge the shortcut circles into the icons shape*, *Hide the + (Add) circles in the fast-dial row*, *Hide the + (Add) circle in the shortcuts row*, *Hide the whole fast-dial row*. An empty fast-dial place never shows a + inside the merged shape.
+- **Clock, weather and date in one shape** and **Icons, fast dial and shortcuts in one shape** (one switch per part, side by side or stacked, which row it sits in).
+- **Its own look for the icons and fast dial shape:** background shape, background colour, background strength (0-100%) and room inside. Defaults draw it exactly as before. Shapes with corners get a little extra room automatically.
+- The old switches (Fast-dial contacts, Arrange & resize > Merge into one shape) still work and show the same state. Reset widget arrangement also resets the new look.
+- Not compiled and not tried on a phone.
+
 ## 1.1.148
 - **The model buttons are no longer confusing.** The old first button only switched which size was selected and installed nothing. Now each model (Small, Smarter) has its own block: name and size, a status line (Not downloaded / On the phone, IN USE / On the phone, not in use) and ONE button: *Download* (or *Continue downloading*), *Use* (for one that is on the phone but not in use), or *Check online for a newer version* (for the one in use). Tapping Download on a model also selects it.
 - Section title changed to *Models: download, use, update*.

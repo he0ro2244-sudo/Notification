@@ -318,3 +318,9 @@ Everything about the offline model is in one place: Settings > HELPER > *Languag
 - **Models: download, use, update**: each of the two models (Small, Smarter) has its own block with its status and one button: *Download* (or *Continue* after a stop), *Use* (when it is on the phone but not in use) or *Check online for a newer version*. The check reads only the size of the file online and compares it with yours; if it differs, *Download the newer version* starts a fresh download and replaces the old file only when the new one is complete. While it downloads you see a bar with MB and percent here, a line at the top of Settings (tap it to come back here), and the notification. A message tells you when it finishes or stops, and why.
 - **Where it is saved**: the three places, the folder picker and the typed path.
 - **How the helper uses it**: Remove, "reads every sentence first", "chooses the setting itself" and the keyword-rules fallback.
+
+## Merged widgets (1.1.152)
+Settings > Merged widgets, and the top of the pencil > Arrange & resize, show the same panel:
+- **Fast dial:** merge the fast-dial circles (and the shortcut circles) into the icons shape; hide the + circles in the fast-dial row and in the shortcuts row; hide the whole fast-dial row. Nothing is deleted: switch it off to bring it back.
+- **Clock, weather and date in one shape**, and **Icons, fast dial and shortcuts in one shape** (pick the parts, side by side or stacked, and the row it sits in).
+- **Look of the icons and fast dial shape:** background shape, colour, strength (0 = no background) and room inside.

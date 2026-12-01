@@ -98,6 +98,11 @@ class ArrangeActivity : Activity() {
         moveBtn.setOnClickListener { startActivity(Intent(this, MoveActivity::class.java).putExtra("scope", scope)) }
         col.addView(moveBtn, LinearLayout.LayoutParams(MATCH, WRAP).apply { bottomMargin = dp(8) })
 
+        // ---- Merged widgets: merge the fast dial, hide + circles / rows, look of the merged shape (same panel as in Settings)
+        col.addView(title("Merged widgets", 18f, 12))
+        col.addView(hint("Merge the fast dial and icons into one shape, hide the + circles or the whole fast-dial row, and give the merged shape its own colour and shape."))
+        MergedUi.addTo(this, col, { }, { rebuild() })
+
         val free = Prefs.freeOn(this)
         if (free) addFreeSection()
 

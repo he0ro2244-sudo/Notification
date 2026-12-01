@@ -1299,6 +1299,22 @@ class TilesWidget : AppWidgetProvider() {
             for (k in Prefs.mergeExtra(ctx)) rv.setViewVisibility(PART_ID.getValue(k), if (k in xs) View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.wmerge2, if (xs.isNotEmpty()) View.VISIBLE else View.GONE)
             for (k in xs) setExtraPart(rv, ctx, k, PART_ID.getValue(k))
+            // Look of the second shape (Merged widgets panel): its own shape, colour, strength and room. Defaults draw it as before.
+            run {
+                val d = ctx.resources.displayMetrics.density
+                val shapeNo = Prefs.merge2Shape(ctx)
+                rv.setInt(R.id.wmerge2, "setBackgroundResource", if (shapeNo >= 0) Look.shapeResFor(shapeNo) else R.drawable.nt_circle_bg)
+                val base = if (Prefs.merge2Color(ctx) != 0) Prefs.merge2Color(ctx) else ctx.getColor(R.color.nt_circle)
+                val a = (android.graphics.Color.alpha(base) * Prefs.merge2Alpha(ctx) / 100).coerceIn(0, 255)
+                rv.setColorStateList(R.id.wmerge2, "setBackgroundTintList", ColorStateList.valueOf((a shl 24) or (base and 0xFFFFFF)))
+                // Shapes with corners or slanted sides (diamond, hexagon, octagon, teardrop, leaf) need a little more room so the circles stay inside
+                val cornered = shapeNo in 3..7
+                val room = Prefs.merge2Room(ctx)
+                val side = Math.round(maxOf(14, room, if (cornered) 22 else 0) * d)
+                val vert = Math.round(maxOf(room, if (cornered) 8 else 0) * d)
+                rv.setViewPadding(R.id.wmerge2, side, vert, side, vert)
+            }
+            for (k in xs) setExtraPart(rv, ctx, k, PART_ID.getValue(k))
             if (Prefs.merge2Horiz(ctx)) {
                 // side by side: a little room left and right of each part, plus the "space between the parts" setting
                 val d = ctx.resources.displayMetrics.density
