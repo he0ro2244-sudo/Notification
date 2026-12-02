@@ -1,3 +1,5 @@
+NEW IN v1.1.168: The item preview in Customize is now the real widget, so items, shapes, sizes and spacing match the panel. Tidy up uses the real sizes.
+
 NEW IN v1.1.167: In free placement items never overlap, shapes hug their items, and the Tidy up button lines items up with the same space between all of them. New shapes have no background by default.
 
 NEW IN v1.1.166: Free placement shows each item's place and lines up with other items. Dragging no longer scrolls the dialog. Each item can have no background, and the size setting covers all parts inside a shape.

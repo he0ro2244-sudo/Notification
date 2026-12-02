@@ -383,8 +383,8 @@ object MergedUi {
         }
 
         /**
-         * Items inside shape n, in a preview box: drag an item to move it (right and down), tap it to choose its shape and size.
-         * The box shows the shape with its items, and it updates at once.
+         * Items inside shape n. The preview is the real widget, drawn the same way as the panel. Drag an item in it to move it
+         * (free placement: any direction, never on top of another item). Tap an item to choose its shape, size and background.
          */
         fun itemEditor(body: LinearLayout, n: Int) {
             body.addView(title("Items inside this shape"))
@@ -400,118 +400,86 @@ object MergedUi {
                 body.addView(hint("No items in this shape yet. Drag items onto the shape on the board first."))
                 return
             }
-            body.addView(hint("Drag an item in the box to move it (right and down). Tap an item to choose its shape and size. The box is a preview: the widget shows the same, with its normal flow."))
+            body.addView(hint("This preview is the widget itself. Drag an item to move it. Tap an item to choose its shape, size and background. In free placement items never overlap."))
             val modeRow = flow()
             body.addView(modeRow)
-            val box = FrameLayout(a)
-            // The shape, the same as in the widget: it hugs its items
-            val shapeFrame = FrameLayout(a)
-            // Free placement helpers: every item's place (to line them up), the lines that show a match, and the readout
-            val placed = mutableListOf<Triple<String, FrameLayout.LayoutParams, View>>()
-            val guides = mutableListOf<View>()
             val readout = TextView(a)
             readout.textSize = 12f
-            readout.text = "Drag an item in the box. Its place shows here, and a line appears when it lines up with another item."
-            fun clearGuides() {
-                for (g in guides) shapeFrame.removeView(g)
-                guides.clear()
-            }
-            fun showGuides(gx: Int?, gy: Int?) {
-                clearGuides()
-                if (gx != null) {
-                    val v = View(a)
-                    v.setBackgroundColor(accent)
-                    val l = FrameLayout.LayoutParams(dp(1), FrameLayout.LayoutParams.MATCH_PARENT)
-                    l.leftMargin = gx
-                    shapeFrame.addView(v, l)
-                    guides.add(v)
-                }
-                if (gy != null) {
-                    val v = View(a)
-                    v.setBackgroundColor(accent)
-                    val l = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(1))
-                    l.topMargin = gy
-                    shapeFrame.addView(v, l)
-                    guides.add(v)
-                }
-            }
-            val inkColor = TextView(a).currentTextColor
-            // Two items may not sit on each other (a gap of 2 dp is kept). A move that would overlap stays where it was.
-            fun hits(x: Int, y: Int, w: Int, h: Int, skip: String): Boolean {
-                val g = dp(2)
-                return placed.any { (ok, olp, ov) ->
-                    ok != skip && x < olp.leftMargin + ov.width + g && olp.leftMargin < x + w + g &&
-                        y < olp.topMargin + ov.height + g && olp.topMargin < y + h + g
-                }
-            }
-            box.background = GradientDrawable().apply {
-                cornerRadius = dp(10).toFloat()
-                setColor(0x22808080)
-                setStroke(dp(1), 0x66808080)
-            }
-            body.addView(box, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(170)).apply { topMargin = dp(4); bottomMargin = dp(4) })
+            val preview = FrameLayout(a)
+            body.addView(preview, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4); bottomMargin = dp(4) })
             body.addView(readout)
             val info = LinearLayout(a)
             info.orientation = LinearLayout.VERTICAL
             body.addView(info)
             var selected: String? = null
-            // Set below, once showInfo exists (a local function can only be called after it is declared)
+            val guides = mutableListOf<View>()
             var showInfoRef: () -> Unit = {}
+            var renderRef: () -> Unit = {}
 
-            fun drawChips() {
-                box.removeAllViews()
+            fun clearGuides(par: ViewGroup) {
+                for (g in guides) par.removeView(g)
                 guides.clear()
-                placed.clear()
-                items = partsOf()
-                // The shape around the items: its own look, and its room (the same as in the widget)
-                shapeFrame.removeAllViews()
-                shapeFrame.background = shapePreview(n)
-                val cor = Prefs.shapeShape(a, n) in 3..7
-                val sidePad = Math.round((if (Prefs.shapeAbs(a, n)) maxOf(4, Prefs.shapeRoom(a, n), if (cor) 14 else 0) else maxOf(14, Prefs.shapeRoom(a, n), if (cor) 22 else 0)) * d)
-                val vertPad = Math.round((if (Prefs.shapeAbs(a, n)) maxOf(4, Prefs.shapeRoom(a, n), if (cor) 8 else 0) else maxOf(Prefs.shapeRoom(a, n), if (cor) 8 else 0)) * d)
-                shapeFrame.setPadding(sidePad, vertPad, sidePad, vertPad)
-                box.addView(shapeFrame, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8); topMargin = dp(8) })
+            }
+            fun showGuides(par: ViewGroup, gx: Int?, gy: Int?) {
+                if (gx != null) {
+                    val v = View(a)
+                    v.setBackgroundColor(accent)
+                    val l = ViewGroup.MarginLayoutParams(dp(1), ViewGroup.LayoutParams.MATCH_PARENT)
+                    l.leftMargin = gx
+                    par.addView(v, l)
+                    guides.add(v)
+                }
+                if (gy != null) {
+                    val v = View(a)
+                    v.setBackgroundColor(accent)
+                    val l = ViewGroup.MarginLayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
+                    l.topMargin = gy
+                    par.addView(v, l)
+                    guides.add(v)
+                }
+            }
+            /** True when item [self] at (x, y) inside [par] would touch another visible item (2 dp kept free). */
+            fun blocked(par: ViewGroup, self: View, x: Int, y: Int): Boolean {
+                val g = dp(2)
+                val l = par.paddingLeft + x
+                val t = par.paddingTop + y
+                val r = l + self.width
+                val b = t + self.height
+                for (i in 0 until par.childCount) {
+                    val s2 = par.getChildAt(i)
+                    if (s2 === self || s2 in guides || s2.visibility != View.VISIBLE || s2.width == 0) continue
+                    if (l < s2.right + g && s2.left < r + g && t < s2.bottom + g && s2.top < b + g) return true
+                }
+                return false
+            }
+
+            /** Makes every item of the preview draggable and tappable (the real views of the widget). */
+            fun bindItems() {
+                val root = preview.getChildAt(0) ?: return
                 val abs = Prefs.shapeAbs(a, n)
-                items.forEachIndexed { i, k ->
-                    val t = TextView(a)
-                    t.text = labelOf(k)
-                    t.textSize = 11f * Prefs.itemScale(a, k) / 100f
-                    t.maxLines = 1
-                    t.setTextColor(0xFFFFFFFF.toInt())
-                    t.setPadding(dp(6), dp(3), dp(6), dp(3))
-                    val s = Prefs.itemShape(a, k)
-                    // Only an item with a shape (and not "No background") shows a box; the others look as they do in the widget
-                    val hasBg = s >= 0 && !Prefs.itemNoBg(a, k)
-                    val bg = GradientDrawable()
-                    bg.cornerRadius = (if (s >= 0) dp(previewRadius(s)) else dp(16)).toFloat()
-                    bg.setColor(if (hasBg) 0xAA808080.toInt() else 0x00000000)
-                    bg.setStroke(dp(1), if (k == selected) accent else 0x66808080)
-                    t.setTextColor(if (hasBg) 0xFFFFFFFF.toInt() else inkColor)
-                    t.background = bg
-                    // Where the item is drawn now, dp from the box's top-left corner. Free placement: its own place.
-                    // Flow: the list order plus its offset (right and down only).
-                    val px = if (abs) Prefs.itemPos(a, k, i).first else 6 + Prefs.itemOffX(a, k)
-                    val py = if (abs) Prefs.itemPos(a, k, i).second else 6 + i * 34 + Prefs.itemOffY(a, k)
-                    val lp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT)
-                    lp.leftMargin = dp(px)
-                    lp.topMargin = dp(py)
-                    t.layoutParams = lp
+                for (k in items) {
+                    val iv = root.findViewById<View>(TilesWidget.partId(k, n)) ?: continue
+                    if (iv.layoutParams !is ViewGroup.MarginLayoutParams) continue
+                    val par = iv.parent as? ViewGroup ?: continue
                     var downX = 0f
                     var downY = 0f
                     var startL = 0
                     var startT = 0
+                    var lastL = 0
+                    var lastT = 0
                     var moved = false
-                    placed.add(Triple(k, lp, t))
-                    var lastX = 0
-                    var lastY = 0
-                    t.setOnTouchListener { _, ev ->
+                    iv.setOnTouchListener { _, ev ->
+                        val lp = iv.layoutParams as ViewGroup.MarginLayoutParams
                         when (ev.action) {
                             MotionEvent.ACTION_DOWN -> {
                                 // The dialog scrolls up and down: a drag on an item must not scroll it
-                                t.parent?.requestDisallowInterceptTouchEvent(true)
-                                downX = ev.rawX; downY = ev.rawY
-                                startL = lp.leftMargin; startT = lp.topMargin
-                                lastX = startL; lastY = startT
+                                iv.parent?.requestDisallowInterceptTouchEvent(true)
+                                downX = ev.rawX
+                                downY = ev.rawY
+                                startL = lp.leftMargin
+                                startT = lp.topMargin
+                                lastL = startL
+                                lastT = startT
                                 moved = false
                                 true
                             }
@@ -520,46 +488,53 @@ object MergedUi {
                                 val dy = ev.rawY - downY
                                 if (Math.abs(dx) > dp(4) || Math.abs(dy) > dp(4)) moved = true
                                 if (abs) {
-                                    // Free placement: any direction. Close to another item's left or top, it lines up with it.
-                                    var nx = (startL + dx).toInt().coerceIn(0, dp(400))
-                                    var ny = (startT + dy).toInt().coerceIn(0, dp(400))
+                                    var nl = (startL + dx).toInt().coerceIn(0, dp(400))
+                                    var nt = (startT + dy).toInt().coerceIn(0, dp(400))
                                     var gx: Int? = null
                                     var gy: Int? = null
-                                    for ((ok, olp, _) in placed) {
-                                        if (ok == k) continue
-                                        if (Math.abs(nx - olp.leftMargin) <= dp(3)) { nx = olp.leftMargin; gx = nx }
-                                        if (Math.abs(ny - olp.topMargin) <= dp(3)) { ny = olp.topMargin; gy = ny }
+                                    // Lines up with another item's left or top when close
+                                    for (i in 0 until par.childCount) {
+                                        val s2 = par.getChildAt(i)
+                                        if (s2 === iv || s2 in guides || s2.visibility != View.VISIBLE || s2.width == 0) continue
+                                        if (Math.abs((par.paddingLeft + nl) - s2.left) <= dp(3)) { nl = s2.left - par.paddingLeft; gx = s2.left }
+                                        if (Math.abs((par.paddingTop + nt) - s2.top) <= dp(3)) { nt = s2.top - par.paddingTop; gy = s2.top }
                                     }
                                     // Never on top of another item: stay at the last free place
-                                    if (hits(nx, ny, t.width, t.height, k) && !hits(lastX, lastY, t.width, t.height, k)) {
-                                        nx = lastX; ny = lastY; gx = null; gy = null
+                                    if (blocked(par, iv, nl, nt) && !blocked(par, iv, lastL, lastT)) {
+                                        nl = lastL
+                                        nt = lastT
+                                        gx = null
+                                        gy = null
                                     } else {
-                                        lastX = nx; lastY = ny
+                                        lastL = nl
+                                        lastT = nt
                                     }
-                                    lp.leftMargin = nx
-                                    lp.topMargin = ny
-                                    t.layoutParams = lp
-                                    showGuides(gx, gy)
-                                    readout.text = "${labelOf(k)}: x ${Math.round(nx / d)} dp, y ${Math.round(ny / d)} dp" +
+                                    lp.leftMargin = nl
+                                    lp.topMargin = nt
+                                    iv.layoutParams = lp
+                                    clearGuides(par)
+                                    showGuides(par, gx, gy)
+                                    readout.text = "${labelOf(k)}: x ${Math.round(nl / d)} dp, y ${Math.round(nt / d)} dp" +
                                         (if (gx != null || gy != null) " · lined up" else "")
                                 } else {
-                                    // Flow: only right and down from the place in the list
-                                    lp.leftMargin = (startL + dx).toInt().coerceIn(dp(6), dp(46))
-                                    lp.topMargin = (startT + dy).toInt().coerceIn(dp(6 + i * 34), dp(6 + i * 34 + 40))
-                                    t.layoutParams = lp
+                                    // Flow: right and down only, from the place in the list
+                                    lp.leftMargin = (startL + dx).toInt().coerceIn(0, dp(40))
+                                    lp.topMargin = (startT + dy).toInt().coerceIn(0, dp(40))
+                                    iv.layoutParams = lp
+                                    readout.text = "${labelOf(k)}: right ${Math.round(lp.leftMargin / d)} dp, down ${Math.round(lp.topMargin / d)} dp"
                                 }
                                 true
                             }
                             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                                t.parent?.requestDisallowInterceptTouchEvent(false)
-                                clearGuides()
+                                iv.parent?.requestDisallowInterceptTouchEvent(false)
+                                clearGuides(par)
                                 if (moved) {
                                     if (abs) Prefs.setItemPos(a, k, Math.round(lp.leftMargin / d), Math.round(lp.topMargin / d))
-                                    else Prefs.setItemOff(a, k, Math.round((lp.leftMargin - dp(6)) / d), Math.round((lp.topMargin - dp(6 + i * 34)) / d))
+                                    else Prefs.setItemOff(a, k, Math.round(lp.leftMargin / d), Math.round(lp.topMargin / d))
                                     redraw()
+                                    preview.post { renderRef() }
                                 } else {
                                     selected = k
-                                    drawChips()
                                     showInfoRef()
                                 }
                                 true
@@ -567,9 +542,24 @@ object MergedUi {
                             else -> true
                         }
                     }
-                    shapeFrame.addView(t, lp)
                 }
             }
+
+            /** Draws the real widget in the preview (the same drawing as the panel) and makes its items draggable. */
+            fun renderPreview() {
+                items = partsOf()
+                guides.clear()
+                preview.removeAllViews()
+                val rv = TilesWidget.build(a, android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID)
+                val root: View? = try { rv.apply(a, preview) } catch (e: Exception) { null }
+                if (root != null) {
+                    preview.addView(root)
+                    bindItems()
+                } else {
+                    readout.text = "The preview could not be drawn. The widget still shows these items."
+                }
+            }
+            renderRef = { renderPreview() }
 
             fun showInfo() {
                 info.removeAllViews()
@@ -578,17 +568,17 @@ object MergedUi {
                 val shapeNames = listOf("Own look (as before)") + Look.SHAPES.map { it.second }
                 info.addView(spinner(shapeNames, Prefs.itemShape(a, k) + 1) { pos ->
                     Prefs.setItemShape(a, k, pos - 1)
-                    drawChips()
+                    renderPreview()
                     redraw()
                 })
                 info.addView(chip("No background (only the item shows)", Prefs.itemNoBg(a, k)) {
                     Prefs.setItemNoBg(a, k, it)
-                    drawChips()
+                    renderPreview()
                     redraw()
                 })
                 slider(info, { p -> "Size ${p + 50}%" }, 200, Prefs.itemScale(a, k) - 50) { p ->
                     Prefs.setItemScale(a, k, p + 50)
-                    drawChips()
+                    renderPreview()
                 }
                 // Order: the list order is the order in the widget (rows layout)
                 val order = partsOf()
@@ -603,7 +593,7 @@ object MergedUi {
                     b.isEnabled = on
                     b.setOnClickListener {
                         Prefs.moveInShape(a, k, n, dir)
-                        drawChips()
+                        renderPreview()
                         redraw()
                         showInfo()
                     }
@@ -614,14 +604,13 @@ object MergedUi {
                 info.addView(title("Order inside this shape"))
                 info.addView(mv)
             }
-
             showInfoRef = { showInfo() }
+
             modeRow.addView(chip("Free placement (any direction)", Prefs.shapeAbs(a, n)) {
                 Prefs.setShapeAbs(a, n, it)
-                drawChips()
+                renderPreview()
                 redraw()
             })
-            drawChips()
             val reset = Button(a)
             reset.isAllCaps = false
             reset.textSize = 12f
@@ -631,7 +620,7 @@ object MergedUi {
                     Prefs.setItemOff(a, k, 0, 0)
                     Prefs.clearItemPos(a, k)
                 }
-                drawChips()
+                renderPreview()
                 redraw()
             }
             body.addView(reset)
@@ -644,11 +633,21 @@ object MergedUi {
                     toast("Turn on Free placement first")
                     return@setOnClickListener
                 }
-                for ((tk, p) in Prefs.tidyPlaces(a, n, partsOf())) Prefs.setItemPos(a, tk, p.first, p.second)
-                drawChips()
+                // The real size of each item in the preview, so the spaces match the panel
+                val sizes = HashMap<String, Pair<Int, Int>>()
+                val root = preview.getChildAt(0)
+                if (root != null) {
+                    for (k in items) {
+                        val iv = root.findViewById<View>(TilesWidget.partId(k, n)) ?: continue
+                        if (iv.width > 0) sizes[k] = Pair(Math.round(iv.width / d), Math.round(iv.height / d))
+                    }
+                }
+                for ((tk, p) in Prefs.tidyPlaces(a, n, items, sizes)) Prefs.setItemPos(a, tk, p.first, p.second)
+                renderPreview()
                 redraw()
             }
             body.addView(tidy)
+            renderPreview()
         }
 
         /** Customize of extra shape n (2, 3 or 4): row, look, opacity, room, position, icons and text. */

@@ -728,7 +728,10 @@ object Prefs {
      * Lines the items up left to right, the same space between all of them (4 dp + the Space between the parts setting),
      * and the next line starts under the first one when an item does not fit the line.
      */
-    fun tidyPlaces(c: Context, n: Int, keys: List<String>): Map<String, Pair<Int, Int>> {
+    fun tidyPlaces(c: Context, n: Int, keys: List<String>): Map<String, Pair<Int, Int>> = tidyPlaces(c, n, keys, emptyMap())
+
+    /** Same, with the real size in dp of each item when it is known (sizes), else the estimate. */
+    fun tidyPlaces(c: Context, n: Int, keys: List<String>, sizes: Map<String, Pair<Int, Int>>): Map<String, Pair<Int, Int>> {
         val gap = 4 + shapeGap(c, n)
         val maxW = 260
         val out = LinkedHashMap<String, Pair<Int, Int>>()
@@ -736,7 +739,7 @@ object Prefs {
         var y = 0
         var lineH = 0
         for (k in keys) {
-            val (w, h) = estSize(c, k)
+            val (w, h) = sizes[k] ?: estSize(c, k)
             if (x > 0 && x + w > maxW) {
                 x = 0
                 y += lineH + gap

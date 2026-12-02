@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.1.168
+- **Customize shows the real widget.** The preview in Items inside this shape is the widget itself, drawn the same way as the panel. Items, their shapes, sizes, colours and spacing match the panel.
+- **Drag in the real preview.** Free placement: any direction, and an item never lands on another item. Flow: right and down.
+- **Tidy up uses the real item sizes**, so the space between items and around them is the same in the preview and in the panel.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.167
 - **Items never overlap in free placement.** A move that would land on another item stays where it was.
 - **Shapes hug their items in free placement.** The 50 x 40 dp minimum and the 14 dp edge are gone. A shape gets only the Room setting and a small edge.
