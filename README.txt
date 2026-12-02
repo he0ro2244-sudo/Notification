@@ -1,3 +1,5 @@
+NEW IN v1.1.172: No scroll bar on the right of the Move items screen.
+
 NEW IN v1.1.171: Dragging an item in the Customize preview no longer scrolls the dialog.
 
 NEW IN v1.1.170: Every control in Customize updates the preview at once. Tidy up has rows and columns buttons, with one 6 dp space between items.

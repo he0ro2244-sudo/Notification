@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.172
+- **No scroll bar on the right of Move items.** The page still scrolls by touch.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.171
 - **Dragging in the preview no longer scrolls the dialog.** A touch that starts anywhere in the preview (the Pencil, a shortcut, the empty space) keeps the dialog still.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

@@ -160,6 +160,8 @@ class MoveActivity : Activity() {
         col.addView(done, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
 
         val scroll = ScrollView(this)
+        // No scroll bar on the right: the page still scrolls by touch
+        scroll.isVerticalScrollBarEnabled = false
         scroll.addView(col)
         // A bar that stays on screen while the page scrolls: Fix layout and Done
         val page = LinearLayout(this)
