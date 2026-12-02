@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.169
+- **The shape preview shows only its own shape.** Customize of shape ② (③, ④ and ①) showed the whole panel, so the items of every shape appeared in each one. Now only that shape's box and items show in the preview.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.168
 - **Customize shows the real widget.** The preview in Items inside this shape is the widget itself, drawn the same way as the panel. Items, their shapes, sizes, colours and spacing match the panel.
 - **Drag in the real preview.** Free placement: any direction, and an item never lands on another item. Flow: right and down.

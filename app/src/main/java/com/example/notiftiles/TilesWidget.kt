@@ -391,6 +391,9 @@ class TilesWidget : AppWidgetProvider() {
         /** The view of every part inside the SECOND shape (clock, weather and date have their own views there). */
         private val XPART_ID: Map<String, Int> = PART_ID + mapOf("clock" to R.id.wmx_clock, "weather" to R.id.wmx_weather, "date" to R.id.wmx_date)
 
+        /** The view id of one shape (its box), for the real preview in Customize. */
+        fun shapeViewId(n: Int): Int = if (n == 1) R.id.wmerge else extraShapeId(n)
+
         /** The view id of one item inside the widget, for the real preview in Customize (-1 when it has none). */
         fun partId(k: String, n: Int): Int = if (n == 1 && k in MC_ID) MC_ID.getValue(k) else (XPART_ID[k] ?: -1)
 

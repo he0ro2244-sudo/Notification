@@ -554,6 +554,19 @@ object MergedUi {
                 val root: View? = try { rv.apply(a, preview) } catch (e: Exception) { null }
                 if (root != null) {
                     preview.addView(root)
+                    // The preview shows only this shape: hide the rest of the panel around it
+                    val shapeView = root.findViewById<View>(TilesWidget.shapeViewId(n))
+                    if (shapeView != null) {
+                        var cur: View = shapeView
+                        while (cur !== root && cur.parent is ViewGroup) {
+                            val p = cur.parent as ViewGroup
+                            for (i in 0 until p.childCount) {
+                                val s2 = p.getChildAt(i)
+                                if (s2 !== cur) s2.visibility = View.GONE
+                            }
+                            cur = p
+                        }
+                    }
                     bindItems()
                 } else {
                     readout.text = "The preview could not be drawn. The widget still shows these items."
