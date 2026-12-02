@@ -1,3 +1,5 @@
+NEW IN v1.1.173: Fast-dial circles no longer appear twice in free placement.
+
 NEW IN v1.1.172: No scroll bar on the right of the Move items screen.
 
 NEW IN v1.1.171: Dragging an item in the Customize preview no longer scrolls the dialog.

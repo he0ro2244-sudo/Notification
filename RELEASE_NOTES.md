@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.173
+- **Fast-dial circles no longer appear twice in free placement.** The original row stays hidden while Free placement is on; the circles you moved are the only ones drawn.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.172
 - **No scroll bar on the right of Move items.** The page still scrolls by touch.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

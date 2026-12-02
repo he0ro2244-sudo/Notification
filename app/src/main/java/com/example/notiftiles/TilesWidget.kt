@@ -1514,7 +1514,8 @@ class TilesWidget : AppWidgetProvider() {
             rv.setViewVisibility(R.id.wdate, if (Prefs.show(ctx, "date") && "date" !in mergedKeys) View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.wmerge, if (mergeShapeOn(ctx)) View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.wloc, if (Prefs.show(ctx, "maps")) View.VISIBLE else View.GONE)
-            rv.setViewVisibility(R.id.dialwrap, if (Prefs.show(ctx, "dial")) View.VISIBLE else View.GONE)
+            // Free placement: each fast-dial circle is placed on its own (the moved ones), so the original row is not drawn too
+            rv.setViewVisibility(R.id.dialwrap, if (Prefs.show(ctx, "dial") && !Prefs.freeOn(ctx)) View.VISIBLE else View.GONE)
             val accent = Prefs.accent(ctx)
             rv.setTextColor(R.id.wnote, Prefs.partColor(ctx, "note").let { if (it != 0) it else accent })
             val recNow = Recorder.recording(ctx)
