@@ -1,3 +1,5 @@
+NEW IN v1.1.177: Move items: dragging an item switches the page scroll off until you let go, so items move and the page stays still.
+
 NEW IN v1.1.176: Dials in a merged shape are drawn once; "Hide dial row" hides only the loose circles.
 
 NEW IN v1.1.173: Fast-dial circles no longer appear twice in free placement.

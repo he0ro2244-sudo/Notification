@@ -36,6 +36,7 @@ class MoveActivity : Activity() {
     private val scope: String get() = intent.getStringExtra("scope") ?: Prefs.SCOPE_PENCIL
     private lateinit var tracker: ChangeTracker
     private var undoBar: UndoBar? = null
+    private var scrollView: LockScrollView? = null
     private var optW = 0f // the widget width (dp) the home screen reports; the places are saved for it
 
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
@@ -159,7 +160,8 @@ class MoveActivity : Activity() {
         done.setOnClickListener { finish() }
         col.addView(done, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
 
-        val scroll = ScrollView(this)
+        val scroll = LockScrollView(this)
+        scrollView = scroll
         // No scroll bar on the right: the page still scrolls by touch
         scroll.isVerticalScrollBarEnabled = false
         scroll.addView(col)
@@ -184,6 +186,24 @@ class MoveActivity : Activity() {
         page.addView(bar, LinearLayout.LayoutParams(MATCH, WRAP))
         setContentView(page)
         render()
+    }
+
+    /** A page scroll that can be switched off for the length of one drag (the page can then not take the touch from the item). */
+    private class LockScrollView(c: android.content.Context) : ScrollView(c) {
+        var locked = false
+        override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = if (locked) false else super.onInterceptTouchEvent(ev)
+        override fun onTouchEvent(ev: MotionEvent): Boolean = if (locked) false else super.onTouchEvent(ev)
+    }
+
+    private fun lockScroll(on: Boolean) {
+        scrollView?.locked = on
+    }
+
+    // Whatever happens to a drag, the page can scroll again as soon as the finger is up
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        val r = super.dispatchTouchEvent(ev)
+        if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) lockScroll(false)
+        return r
     }
 
     // Sizes or switches may have changed in Arrange & resize: draw the preview again when coming back
@@ -666,6 +686,7 @@ class MoveActivity : Activity() {
                     downX = ev.rawX
                     downY = ev.rawY
                     moving = false
+                    lockScroll(true)
                     v.parent?.requestDisallowInterceptTouchEvent(true)
                     true
                 }
@@ -800,6 +821,7 @@ class MoveActivity : Activity() {
                     downY = ev.rawY
                     startTop = (v.layoutParams as FrameLayout.LayoutParams).topMargin.toFloat()
                     moving = false
+                    lockScroll(true)
                     v.parent?.requestDisallowInterceptTouchEvent(true)
                     true
                 }

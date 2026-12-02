@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.177
+- **Move items: items can be moved again, and the page does not scroll while you drag.** The page scroll is switched off from the moment you press an item (or the "Messages start here" bar) until you lift your finger, so the page can no longer take the touch and put the item back. Everything else is unchanged.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.176
 - Same code as 1.1.175 under a new version number, so the build and the push are clean (1.1.174 was sent twice with different content).
 - **Fast-dial circles inside a merged shape are drawn once.** A circle that sits in a shape is drawn by the shape only; its separate free copy is hidden.
