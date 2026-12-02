@@ -454,8 +454,7 @@ class TilesWidget : AppWidgetProvider() {
         private fun extraShown(ctx: Context, k: String): Boolean =
             when {
                 k.startsWith("q") -> Prefs.quick(ctx, k.drop(1).toIntOrNull() ?: -1) != null
-                // Free placement draws each fast-dial circle on its own, so a shape does not draw them a second time
-                k.startsWith("d") -> Prefs.show(ctx, "dial") && !Prefs.freeOn(ctx)
+                k.startsWith("d") -> Prefs.show(ctx, "dial")
                 k == "w_count" -> Feed.items(ctx).isNotEmpty() && Prefs.showItem(ctx, k)
                 k == "w_edit" -> Prefs.editBtn(ctx)
                 k == "w_where" -> Prefs.show(ctx, "maps")
@@ -1045,7 +1044,9 @@ class TilesWidget : AppWidgetProvider() {
                     val plate = if (pdbg != 0) ((Prefs.dialBgAlpha(ctx) * 255 / 100) shl 24) or (pdbg and 0xFFFFFF) else 0
                     rv.setInt(DIAL_BOX[i], "setBackgroundResource", R.drawable.nt_dial_bg)
                     rv.setColorStateList(DIAL_BOX[i], "setBackgroundTintList", ColorStateList.valueOf(plate))
-                    rv.setViewVisibility(DIAL_BOX[i], if (Prefs.show(ctx, "dial") && !hideAdd) View.VISIBLE else View.GONE)
+                    // A circle that sits inside a merged shape is drawn by the shape, so its own free copy is not drawn too
+                    val inShape = "d$i" in mergedItems(ctx) || "d$i" in mergedExtras(ctx)
+                    rv.setViewVisibility(DIAL_BOX[i], if (Prefs.show(ctx, "dial") && !hideAdd && !inShape) View.VISIBLE else View.GONE)
                 }
             }
             // ---- Shortcuts row under the fast dial (off until switched on; filled slots + one "Add")
