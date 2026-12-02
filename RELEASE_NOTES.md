@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.180
+- **Helper: "hide the word inbox".** Typing (or saying) hide / remove the word Inbox hides the word Inbox at once; the title keeps its place and its tap. "Show the word inbox" brings it back. Same switch as Settings > Widget: hide the word Inbox.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.179
 - **Move items: moving one item no longer pushes the others around.** With Auto-fix on, the item you just dropped is the only one that gives way when it lands on something; the other items keep their places (the icons row and the circles no longer slide or get cut off).
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

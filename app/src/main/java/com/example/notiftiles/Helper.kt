@@ -344,6 +344,21 @@ object Helper {
     fun handle(c: Context, input: String, labels: List<String> = emptyList()): Result {
         val t = input.lowercase().trim()
         if (t.isEmpty()) return Result("Type what you want to change, for example: make the widget more transparent.", false, "")
+        // "hide the word inbox", "remove inbox", "no inbox title", "show the word inbox again": the word goes (or comes back), the title keeps its place and tap
+        run {
+            val hasInbox = Regex("\\binbox\\b").containsMatchIn(t)
+            val other = Regex("\\b(row|line|messages?|notifications?|merge|merged|shape|move|size|colou?r|font|emoji|icon)\\b").containsMatchIn(t)
+            if (hasInbox && !other) {
+                val hide = Regex("\\b(hide|remove|delete|erase|without|no|off|disable|get rid of|stop showing|do not show|don't show)\\b").containsMatchIn(t)
+                val show = Regex("\\b(show|bring|back|restore|again|unhide|enable)\\b").containsMatchIn(t)
+                if (hide || show) {
+                    val on = hide
+                    Prefs.setHideWord(c, "title", on)
+                    redraw(c)
+                    return Result(if (on) "The word Inbox is hidden (the title keeps its place and its tap). Say \"show the word inbox\" to bring it back." else "The word Inbox is shown again.", true, "")
+                }
+            }
+        }
         // "merge the inbox title", "merge clear all", "merge dial 2": checked before every other sentence
         LayoutHelper.mergeExtraSentence(c, t)?.let { return it }
         // Words, with "see-through" and "see through" both read as "see" + "through"
