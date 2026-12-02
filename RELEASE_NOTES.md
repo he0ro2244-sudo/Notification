@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.1.182
+- **Hide the round box behind Where to?** New switch in Settings > Where to? (maps & location): "Hide the round box behind Where to?". Only the pin and the word show. The helper understands "hide where to shape". Off = as before.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
+## 1.1.181
+- **The refresh icon can be moved.** On Move items, press and drag the refresh icon (the circular arrow in the message area) to any place. Once moved it stays there as its own item (same size, colour, emoji and tap as before). "Back to the old rows layout" puts it back in the message area. Tidy up, Fix layout and Auto-fix leave it where you put it.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.180
 - **Helper: "hide the word inbox".** Typing (or saying) hide / remove the word Inbox hides the word Inbox at once; the title keeps its place and its tap. "Show the word inbox" brings it back. Same switch as Settings > Widget: hide the word Inbox.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

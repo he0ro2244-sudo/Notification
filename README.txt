@@ -1,3 +1,7 @@
+NEW IN v1.1.182: Switch to hide the round box behind Where to? (Settings > Where to?, or tell the helper).
+
+NEW IN v1.1.181: Move items: the refresh icon can be dragged to any place.
+
 NEW IN v1.1.180: Helper understands "hide the word inbox" / "show the word inbox".
 
 NEW IN v1.1.179: Move items: with Auto-fix, only the item you dropped gives way; the others stay where they are.

@@ -122,3 +122,7 @@ remove the language model	Asks; "confirm remove the language model" removes it
 download the language model	Asks, then downloads
 message tiles back to as designed	Tile roundness, fill, solidity, border reset
 show the widget check	Opens the Widget check dialog
+hide where to shape	whereNoBg
+hide the round shape of where to	whereNoBg
+remove the where to background	whereNoBg
+where to without background	whereNoBg

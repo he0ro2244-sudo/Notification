@@ -79,6 +79,7 @@ object HelperSettings {
         Entry("italic", BOOL, 0, 0, 0, "Italic text", listOf("italic", "italics", "slanted text", "slanted writing", "make letters lean"), listOf()),
         Entry("squareShape", BOOL, 0, 0, 0, "Square circles", listOf("square shape", "square circles", "squares shape", "make circles into squares", "boxes instead of circles"), listOf()),
         Entry("refreshShow", BOOL, 0, 0, 0, "Refresh icon", listOf("refresh icon", "refresh button", "reset icon", "show the reload arrow", "reload button on the widget"), listOf()),
+        Entry("whereNoBg", BOOL, 0, 0, 0, "Hide the round box behind Where to?", listOf("hide where to shape", "hide the where to box", "hide the round shape of where to", "where to without background", "remove the where to background", "no background behind where to", "hide the where to circle"), listOf()),
         Entry("refreshTop", BOOL, 0, 0, 0, "Refresh icon at the top", listOf("refresh top", "refresh at top", "refresh icon top", "reload arrow at the top", "move the reload arrow up"), listOf()),
         Entry("icons3d", BOOL, 0, 0, 0, "3D icons", listOf("3d icons", "3d icon", "icons 3d", "three d icons", "make icons look solid", "give icons depth", "make icons look real"), listOf()),
         Entry("dialAdd", BOOL, 0, 0, 0, "+ circles for empty fast-dial places", listOf("dial plus", "dial add circle", "empty dial plus", "plus circles dial", "add circles dial", "empty circles with plus", "plus signs in empty circles", "plus button fast dial row", "plus button dial row", "plus fast dial row", "plus button fast dial", "plus sign fast dial row", "add button fast dial row", "add button fast dial"), listOf()),
@@ -577,6 +578,7 @@ object HelperSettings {
         "squareShape" -> Prefs.squareShape(c)
         "refreshShow" -> Prefs.refreshShow(c)
         "refreshTop" -> Prefs.refreshTop(c)
+        "whereNoBg" -> Prefs.whereNoBg(c)
         "icons3d" -> Prefs.icons3d(c)
         "dialAdd" -> Prefs.dialAdd(c)
         "quickAdd" -> Prefs.quickAdd(c)
@@ -677,6 +679,7 @@ object HelperSettings {
             "squareShape" -> { Prefs.setSquareShape(c, v) }
             "refreshShow" -> { Prefs.setRefreshShow(c, v) }
             "refreshTop" -> { Prefs.setRefreshTop(c, v) }
+            "whereNoBg" -> { Prefs.setWhereNoBg(c, v) }
             "icons3d" -> { Prefs.setIcons3d(c, v) }
             "dialAdd" -> { Prefs.setDialAdd(c, v) }
             "quickAdd" -> { Prefs.setQuickAdd(c, v) }

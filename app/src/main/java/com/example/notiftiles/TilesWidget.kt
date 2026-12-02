@@ -143,7 +143,7 @@ class TilesWidget : AppWidgetProvider() {
         val FREE_VIEW: Map<String, Int> = ITEM_VIEW + mapOf(
             "d0" to R.id.dial0, "d1" to R.id.dial1, "d2" to R.id.dial2, "d3" to R.id.dial3, "d4" to R.id.dial4,
             "q0" to R.id.quick0, "q1" to R.id.quick1, "q2" to R.id.quick2, "q3" to R.id.quick3, "q4" to R.id.quick4,
-            "merge3" to R.id.wmerge3, "merge4" to R.id.wmerge4
+            "merge3" to R.id.wmerge3, "merge4" to R.id.wmerge4, "refresh" to R.id.wrefreshf
         )
         private val FREE_LAYOUT = mapOf(
             "clock" to R.layout.item_clock, "weather" to R.layout.item_weather, "date" to R.layout.item_date,
@@ -153,7 +153,8 @@ class TilesWidget : AppWidgetProvider() {
             "d0" to R.layout.item_dial0, "d1" to R.layout.item_dial1, "d2" to R.layout.item_dial2,
             "d3" to R.layout.item_dial3, "d4" to R.layout.item_dial4,
             "q0" to R.layout.item_quick0, "q1" to R.layout.item_quick1, "q2" to R.layout.item_quick2,
-            "q3" to R.layout.item_quick3, "q4" to R.layout.item_quick4
+            "q3" to R.layout.item_quick3, "q4" to R.layout.item_quick4,
+            "refresh" to R.layout.item_free_refresh
         )
         private val W_CLOCK = intArrayOf(R.id.wclock)
         private val W_WEATHER = intArrayOf(R.id.wweather)
@@ -180,6 +181,8 @@ class TilesWidget : AppWidgetProvider() {
 
         private val DIAL_CIRCLE = intArrayOf(R.id.dc0, R.id.dc1, R.id.dc2, R.id.dc3, R.id.dc4)
         private val DIAL_NAME = intArrayOf(R.id.dn0, R.id.dn1, R.id.dn2, R.id.dn3, R.id.dn4)
+        /** The refresh icon in the message area, and its free copy (used once it has been moved with Move). */
+        private val REFRESH_IDS = intArrayOf(R.id.wrefresh, R.id.wrefreshf)
         private val DIAL_BOX = intArrayOf(R.id.dial0, R.id.dial1, R.id.dial2, R.id.dial3, R.id.dial4)
         private val Q_CIRCLE = intArrayOf(R.id.qc0, R.id.qc1, R.id.qc2, R.id.qc3, R.id.qc4)
         private val Q_ICON = intArrayOf(R.id.qi0, R.id.qi1, R.id.qi2, R.id.qi3, R.id.qi4)
@@ -343,8 +346,8 @@ class TilesWidget : AppWidgetProvider() {
                 PendingIntent.getActivity(ctx, 8, look, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             )
             val all = Intent(ctx, RefreshActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            rv.setOnClickPendingIntent(
-                R.id.wrefresh,
+            for (rid in REFRESH_IDS) rv.setOnClickPendingIntent(
+                rid,
                 PendingIntent.getActivity(ctx, 11, all, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             )
             val cal = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)
@@ -754,7 +757,7 @@ class TilesWidget : AppWidgetProvider() {
             (act["refresh"] ?: if ("refresh" in rest) Alive.Ev(-1, 0f) else null)?.let { ev ->
                 if (Prefs.refreshShow(ctx)) {
                     val sz = Prefs.refreshSize(ctx).toFloat() * isc(ctx, "w_refresh")
-                    pic(R.id.wrefresh, Prefs.emojiOf(ctx, "reset"), R.drawable.ic_refresh, col("refresh", Feed.alpha(sub, 0x99)), sz, if (ev.f < 0) 0f else (ev.f * 40f) % 360f, 1f)
+                    for (rid in REFRESH_IDS) pic(rid, Prefs.emojiOf(ctx, "reset"), R.drawable.ic_refresh, col("refresh", Feed.alpha(sub, 0x99)), sz, if (ev.f < 0) 0f else (ev.f * 40f) % 360f, 1f)
                 }
             }
             return rv
@@ -878,14 +881,19 @@ class TilesWidget : AppWidgetProvider() {
                 if (Prefs.showEmptyText(ctx) || Extras.quietText(ctx) != null) android.view.View.VISIBLE else android.view.View.GONE
             )
             rv.setTextColor(R.id.empty_txt, Prefs.partColor(ctx, "empty").let { if (it != 0) it else sub })
-            rv.setViewVisibility(R.id.wrefresh, if (Prefs.refreshShow(ctx)) android.view.View.VISIBLE else android.view.View.GONE)
+            // Once the icon has been moved with Move it is drawn at its own place (the free copy) and not in the message area
+            val refreshMoved = Prefs.freeOn(ctx) && Prefs.freePos(ctx).containsKey("refresh")
+            rv.setViewVisibility(R.id.wrefresh, if (Prefs.refreshShow(ctx) && !refreshMoved) android.view.View.VISIBLE else android.view.View.GONE)
+            rv.setViewVisibility(R.id.wrefreshf, if (Prefs.refreshShow(ctx) && refreshMoved) android.view.View.VISIBLE else android.view.View.GONE)
             rv.setInt(R.id.empty, "setGravity", if (Prefs.refreshTop(ctx)) (android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL) else android.view.Gravity.CENTER)
             val rc = Prefs.partColor(ctx, "refresh").let { if (it != 0) it else if (ic != 0) ic else Feed.alpha(sub, 0x99) }
-            rv.setInt(R.id.wrefresh, "setColorFilter", rc)
+            for (rid in REFRESH_IDS) rv.setInt(rid, "setColorFilter", rc)
             rv.setTextColor(R.id.wupdated, Prefs.partColor(ctx, "updated").let { if (it != 0) it else Feed.alpha(sub, 0x99) })
             val rs = Prefs.refreshSize(ctx).toFloat() * isc(ctx, "w_refresh")
-            rv.setViewLayoutWidth(R.id.wrefresh, rs + 12f, TypedValue.COMPLEX_UNIT_DIP)
-            rv.setViewLayoutHeight(R.id.wrefresh, rs + 12f, TypedValue.COMPLEX_UNIT_DIP)
+            for (rid in REFRESH_IDS) {
+                rv.setViewLayoutWidth(rid, rs + 12f, TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutHeight(rid, rs + 12f, TypedValue.COMPLEX_UNIT_DIP)
+            }
 
             // ---- Clock / weather / date circles and the Where to? box
             val circ = Prefs.circleColor(ctx)
@@ -997,6 +1005,7 @@ class TilesWidget : AppWidgetProvider() {
                 if (!Prefs.freeOn(ctx) && Prefs.whereWidth(ctx) > 0)
                     rv.setViewLayoutWidth(W_LOC[i], Prefs.whereWidth(ctx).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
                 rv.setColorStateList(W_LOC[i], "setBackgroundTintList", circleTint)
+                if (Prefs.whereNoBg(ctx)) rv.setInt(W_LOC[i], "setBackgroundColor", 0)
                 rv.setViewLayoutHeight(W_LOC[i], 40f * bs(ctx, "top") * isc(ctx, "w_where") * hst(ctx, "w_where"), TypedValue.COMPLEX_UNIT_DIP)
             }
             // While Google Maps is navigating this box becomes a one-tap red "Exit navigation"
@@ -1174,11 +1183,11 @@ class TilesWidget : AppWidgetProvider() {
                 val rec = Recorder.recording(ctx)
                 val micC = if (rec) 0xFFE53935.toInt() else Prefs.partColor(ctx, "mic").let { if (it != 0) it else if (ic != 0) ic else Prefs.accent(ctx) }
                 set3d(rv, ctx, R.id.wset, R.drawable.ic_gear, gearC, Prefs.gearSize(ctx).toFloat() * bs(ctx, "head") * isc(ctx, "w_gear"))
-                set3d(rv, ctx, R.id.wrefresh, R.drawable.ic_refresh, refC, Prefs.refreshSize(ctx).toFloat() * isc(ctx, "w_refresh"))
+                for (rid in REFRESH_IDS) set3d(rv, ctx, rid, R.drawable.ic_refresh, refC, Prefs.refreshSize(ctx).toFloat() * isc(ctx, "w_refresh"))
                 set3d(rv, ctx, R.id.wmic, if (rec) R.drawable.ic_stop else R.drawable.ic_mic, micC, Prefs.micSize(ctx).toFloat() * bs(ctx, "head") * isc(ctx, "w_mic"))
             } else {
                 rv.setImageViewResource(R.id.wset, R.drawable.ic_gear)
-                rv.setImageViewResource(R.id.wrefresh, R.drawable.ic_refresh)
+                for (rid in REFRESH_IDS) rv.setImageViewResource(rid, R.drawable.ic_refresh)
             }
             applyEmoji(rv, ctx)
         }
@@ -1202,8 +1211,10 @@ class TilesWidget : AppWidgetProvider() {
             val er = Prefs.emojiOf(ctx, "reset")
             if (er.isNotEmpty()) {
                 Look.emojiBitmap(ctx, er, Prefs.refreshSize(ctx).toFloat() * isc(ctx, "w_refresh"))?.let {
-                    rv.setImageViewBitmap(R.id.wrefresh, it)
-                    rv.setInt(R.id.wrefresh, "setColorFilter", 0)
+                    for (rid in REFRESH_IDS) {
+                        rv.setImageViewBitmap(rid, it)
+                        rv.setInt(rid, "setColorFilter", 0)
+                    }
                 }
             }
         }

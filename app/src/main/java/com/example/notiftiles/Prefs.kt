@@ -888,7 +888,7 @@ object Prefs {
 
     /** Every item that can be placed freely: the 11 items, the merged shapes (up to four), the 5 fast-dial and the 5 shortcut circles. */
     val FREE_KEYS: List<String> = ALL_ITEMS + listOf("merge", "merge2") +
-        (0 until DIAL_SLOTS).map { "d$it" } + (0 until QUICK_SLOTS).map { "q$it" } + listOf("merge3", "merge4")
+        (0 until DIAL_SLOTS).map { "d$it" } + (0 until QUICK_SLOTS).map { "q$it" } + listOf("merge3", "merge4", "refresh")
 
     /**
      * Something was switched ON or added in the free layout: it may now sit on top of other items. Remember that, and
@@ -1454,6 +1454,9 @@ object Prefs {
     fun closeAfterClear(c: Context): Boolean = sp(c).getBoolean("close_after_clear", true)
     fun setCloseAfterClear(c: Context, v: Boolean) = sp(c).edit().putBoolean("close_after_clear", v).apply()
     /** The refresh icon (and the Updated line) sit right under the buttons instead of the middle of the widget. */
+    /** The round box behind Where to? is not drawn: only the pin and the word show (off = as before). */
+    fun whereNoBg(c: Context): Boolean = sp(c).getBoolean("look_where_nobg", false)
+    fun setWhereNoBg(c: Context, v: Boolean) = sp(c).edit().putBoolean("look_where_nobg", v).apply()
     fun refreshTop(c: Context): Boolean = sp(c).getBoolean("look_refresh_top", false)
     fun setRefreshTop(c: Context, v: Boolean) = sp(c).edit().putBoolean("look_refresh_top", v).apply()
     fun clearMode(c: Context): Int = sp(c).getInt("look_clearmode", 0)
