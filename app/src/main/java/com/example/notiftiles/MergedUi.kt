@@ -564,6 +564,17 @@ object MergedUi {
                 val root: View? = try { rv.apply(a, preview) } catch (e: Exception) { null }
                 if (root != null) {
                     preview.addView(root)
+                    // A touch that starts anywhere in the preview (a Pencil, a shortcut, the empty space) must not scroll the dialog.
+                    // Items get their own handler below; every other part of the preview only asks the dialog to hold still.
+                    val holdScroll = View.OnTouchListener { _, ev ->
+                        if (ev.actionMasked == MotionEvent.ACTION_DOWN) preview.parent?.requestDisallowInterceptTouchEvent(true)
+                        false
+                    }
+                    fun lockAll(v: View) {
+                        v.setOnTouchListener(holdScroll)
+                        if (v is ViewGroup) for (i in 0 until v.childCount) lockAll(v.getChildAt(i))
+                    }
+                    lockAll(root)
                     // The preview shows only this shape: hide the rest of the panel around it
                     val shapeView = root.findViewById<View>(TilesWidget.shapeViewId(n))
                     if (shapeView != null) {
