@@ -1,3 +1,5 @@
+NEW IN v1.1.170: Every control in Customize updates the preview at once. Tidy up has rows and columns buttons, with one 6 dp space between items.
+
 NEW IN v1.1.169: The shape preview in Customize shows only its own shape and items, not the whole panel.
 
 NEW IN v1.1.168: The item preview in Customize is now the real widget, so items, shapes, sizes and spacing match the panel. Tidy up uses the real sizes.

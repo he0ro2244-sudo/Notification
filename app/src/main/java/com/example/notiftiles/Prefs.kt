@@ -731,23 +731,26 @@ object Prefs {
     fun tidyPlaces(c: Context, n: Int, keys: List<String>): Map<String, Pair<Int, Int>> = tidyPlaces(c, n, keys, emptyMap())
 
     /** Same, with the real size in dp of each item when it is known (sizes), else the estimate. */
-    fun tidyPlaces(c: Context, n: Int, keys: List<String>, sizes: Map<String, Pair<Int, Int>>): Map<String, Pair<Int, Int>> {
-        val gap = 4 + shapeGap(c, n)
-        val maxW = 260
+    fun tidyPlaces(c: Context, n: Int, keys: List<String>, sizes: Map<String, Pair<Int, Int>>, vertical: Boolean = false): Map<String, Pair<Int, Int>> {
+        // One fixed space between the items' boxes (6 dp). The Space between the parts setting still adds inside each item.
+        val gap = 6
+        val maxLen = 260
         val out = LinkedHashMap<String, Pair<Int, Int>>()
-        var x = 0
-        var y = 0
-        var lineH = 0
+        var along = 0
+        var line = 0
+        var lineSize = 0
         for (k in keys) {
             val (w, h) = sizes[k] ?: estSize(c, k)
-            if (x > 0 && x + w > maxW) {
-                x = 0
-                y += lineH + gap
-                lineH = 0
+            val len = if (vertical) h else w
+            val thick = if (vertical) w else h
+            if (along > 0 && along + len > maxLen) {
+                along = 0
+                line += lineSize + gap
+                lineSize = 0
             }
-            out[k] = Pair(x, y)
-            x += w + gap
-            lineH = maxOf(lineH, h)
+            out[k] = if (vertical) Pair(line, along) else Pair(along, line)
+            along += len + gap
+            lineSize = maxOf(lineSize, thick)
         }
         return out
     }

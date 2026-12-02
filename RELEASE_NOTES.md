@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.170
+- **Every control in Customize updates the preview at once**: sliders, chips and the shape list. Before, a shape-level change (for example Size of icons, text, shortcuts and dial) showed only after Done.
+- **Tidy up is in rows or in columns.** The rows button lines items up left to right and wraps; the columns button stacks them top to bottom and wraps. Both use one 6 dp space between the items' boxes. The Space between the parts setting still adds inside each item.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.169
 - **The shape preview shows only its own shape.** Customize of shape ② (③, ④ and ①) showed the whole panel, so the items of every shape appeared in each one. Now only that shape's box and items show in the preview.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

@@ -140,6 +140,9 @@ object MergedUi {
         fun toast(t: String) = Toast.makeText(a, t, Toast.LENGTH_SHORT).show()
 
         /** A small rounded chip that toggles. Filled = on. */
+        /** Set by the item editor: redraws the real preview. Every control in Customize calls it when it changes. */
+        var livePreview: (() -> Unit)? = null
+
         fun chip(label: String, on: Boolean, change: (Boolean) -> Unit): View {
             val t = TextView(a)
             val normalText = t.currentTextColor
@@ -167,6 +170,7 @@ object MergedUi {
                 state = !state
                 paint()
                 change(state)
+                livePreview?.invoke()
             }
             return t
         }
@@ -177,7 +181,10 @@ object MergedUi {
             sp.setSelection(sel)
             sp.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
-                    if (pos != sel) pick(pos)
+                    if (pos != sel) {
+                        pick(pos)
+                        livePreview?.invoke()
+                    }
                 }
                 override fun onNothingSelected(p: AdapterView<*>?) {}
             }
@@ -199,7 +206,10 @@ object MergedUi {
             bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
                     lab.text = label(p)
-                    if (fromUser) save(p)
+                    if (fromUser) {
+                        save(p)
+                        livePreview?.invoke()
+                    }
                 }
                 override fun onStartTrackingTouch(s: SeekBar) {}
                 override fun onStopTrackingTouch(s: SeekBar) { redraw() }
@@ -573,6 +583,7 @@ object MergedUi {
                 }
             }
             renderRef = { renderPreview() }
+            livePreview = { renderPreview() }
 
             fun showInfo() {
                 info.removeAllViews()
@@ -637,14 +648,10 @@ object MergedUi {
                 redraw()
             }
             body.addView(reset)
-            val tidy = Button(a)
-            tidy.isAllCaps = false
-            tidy.textSize = 12f
-            tidy.text = "Tidy up: line them up, same space between all"
-            tidy.setOnClickListener {
+            fun tidyNow(vertical: Boolean) {
                 if (!Prefs.shapeAbs(a, n)) {
                     toast("Turn on Free placement first")
-                    return@setOnClickListener
+                    return
                 }
                 // The real size of each item in the preview, so the spaces match the panel
                 val sizes = HashMap<String, Pair<Int, Int>>()
@@ -655,11 +662,22 @@ object MergedUi {
                         if (iv.width > 0) sizes[k] = Pair(Math.round(iv.width / d), Math.round(iv.height / d))
                     }
                 }
-                for ((tk, p) in Prefs.tidyPlaces(a, n, items, sizes)) Prefs.setItemPos(a, tk, p.first, p.second)
+                for ((tk, p) in Prefs.tidyPlaces(a, n, items, sizes, vertical)) Prefs.setItemPos(a, tk, p.first, p.second)
                 renderPreview()
                 redraw()
             }
-            body.addView(tidy)
+            val tidyRows = Button(a)
+            tidyRows.isAllCaps = false
+            tidyRows.textSize = 12f
+            tidyRows.text = "Tidy up in rows (same space between all)"
+            tidyRows.setOnClickListener { tidyNow(false) }
+            body.addView(tidyRows)
+            val tidyCols = Button(a)
+            tidyCols.isAllCaps = false
+            tidyCols.textSize = 12f
+            tidyCols.text = "Tidy up in columns (stacked, same space)"
+            tidyCols.setOnClickListener { tidyNow(true) }
+            body.addView(tidyCols)
             renderPreview()
         }
 
