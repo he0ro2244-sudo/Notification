@@ -767,7 +767,6 @@ object MergedUi {
                 }
                 body.addView(icolBtn)
                 slider(body, { p -> "Size of icons, text, shortcuts and dial ${50 + p}%" }, 150, Prefs.shapeIconSize(a, n) - 50) { Prefs.setShapeIconSize(a, n, 50 + it) }
-                slider(body, { p -> "Space between the parts +$p dp" }, 30, Prefs.shapeGap(a, n)) { Prefs.setShapeGap(a, n, it) }
                 body.addView(hint("Auto picks a colour you can read on the shape's colour. The colour of a single part (Look & colors) still wins for that part."))
                 if (last) {
                     body.addView(title("Remove this shape"))

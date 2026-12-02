@@ -676,7 +676,8 @@ object Prefs {
     fun shapeHoriz(c: Context, n: Int): Boolean = sp(c).getBoolean(shapePfx(n) + "h", false)
     fun setShapeHoriz(c: Context, n: Int, v: Boolean) = sp(c).edit().putBoolean(shapePfx(n) + "h", v).apply()
     /** Extra space between the parts, dp (0 = as before). */
-    fun shapeGap(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "gap", 0).coerceIn(0, 30)
+    /** No longer used (1.1.189): it pushed items out of the shape. "Space between items" (shapeTidyGap) replaces it, so an old saved value is ignored. */
+    fun shapeGap(c: Context, n: Int): Int = 0
     fun setShapeGap(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "gap", v.coerceIn(0, 30)).apply()
     /** Space (dp) between the items' boxes when Tidy up lines up the items of shape n in Customize. 6 = as before. */
     fun shapeTidyGap(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "tidygap", 6).coerceIn(0, 40)

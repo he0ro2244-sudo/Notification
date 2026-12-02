@@ -1235,8 +1235,8 @@ class TilesWidget : AppWidgetProvider() {
             when (k) {
                 "w_mic" -> { emoji = Prefs.emojiOf(ctx, "mic"); size = Prefs.micSize(ctx).toFloat() * isc(ctx, "w_mic"); drawable = R.drawable.ic_mic }
                 "w_gear" -> { emoji = Prefs.emojiOf(ctx, "gear"); size = Prefs.gearSize(ctx).toFloat() * isc(ctx, "w_gear"); drawable = R.drawable.ic_gear }
-                "w_edit" -> { emoji = Prefs.emojiOf(ctx, "edit").ifEmpty { "✎" }; size = 16f * isc(ctx, "w_edit"); drawable = 0 }
-                "w_note" -> { emoji = Prefs.emojiOf(ctx, "note").ifEmpty { "📝" }; size = 13f * isc(ctx, "w_note"); drawable = 0 }
+                "w_edit" -> { emoji = Prefs.emojiOf(ctx, "edit").ifEmpty { "✎" }; size = Prefs.micSize(ctx).toFloat() * isc(ctx, "w_edit"); drawable = 0 }
+                "w_note" -> { emoji = Prefs.emojiOf(ctx, "note").ifEmpty { "📝" }; size = Prefs.micSize(ctx).toFloat() * isc(ctx, "w_note"); drawable = 0 }
                 else -> {
                     emoji = if (q?.type == "pic") Prefs.quickPicEmoji(ctx, qi) else ""
                     size = Prefs.dialSize(ctx).toFloat() * (Prefs.blockScale(ctx, "quick") / 100f) * 0.62f * isc(ctx, k)

@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.189
+- **Notes and pencil icons in a merged shape are the same size as the mic and gear.** They started smaller (13 and 16 against the mic size), so the note looked tiny next to the others. Each item's Size slider still works.
+- **The old "Space between the parts" slider is gone from shapes ② to ④.** It added room inside every part, so with big icons everything slid to the right and the last items left the shape. Use "Space between items" instead. An old saved value is ignored.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.188
 - **"Space between items" really moves circles apart.** It was added as padding inside each part, so circles (fast-dial and shortcut circles, parts with their own shape) only got smaller and kept touching. It is now space outside each part, in the shapes ② to ④ (side by side or stacked). Free placement still re-tidies with the slider as before. 6 = as before.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.
