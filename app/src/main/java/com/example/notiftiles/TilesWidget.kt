@@ -454,7 +454,8 @@ class TilesWidget : AppWidgetProvider() {
         private fun extraShown(ctx: Context, k: String): Boolean =
             when {
                 k.startsWith("q") -> Prefs.quick(ctx, k.drop(1).toIntOrNull() ?: -1) != null
-                k.startsWith("d") -> Prefs.show(ctx, "dial")
+                // Free placement draws each fast-dial circle on its own, so a shape does not draw them a second time
+                k.startsWith("d") -> Prefs.show(ctx, "dial") && !Prefs.freeOn(ctx)
                 k == "w_count" -> Feed.items(ctx).isNotEmpty() && Prefs.showItem(ctx, k)
                 k == "w_edit" -> Prefs.editBtn(ctx)
                 k == "w_where" -> Prefs.show(ctx, "maps")
