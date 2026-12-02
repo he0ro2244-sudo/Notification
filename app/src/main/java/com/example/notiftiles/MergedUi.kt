@@ -659,11 +659,13 @@ object MergedUi {
                 redraw()
             }
             body.addView(reset)
-            fun tidyNow(vertical: Boolean) {
+            var lastTidy: Boolean? = null   // direction of the last Tidy up in this dialog (null = none yet)
+            fun tidyNow(vertical: Boolean, commit: Boolean = true) {
                 if (!Prefs.shapeAbs(a, n)) {
                     toast("Turn on Free placement first")
                     return
                 }
+                lastTidy = vertical
                 // The real size of each item in the preview, so the spaces match the panel
                 val sizes = HashMap<String, Pair<Int, Int>>()
                 val root = preview.getChildAt(0)
@@ -675,7 +677,12 @@ object MergedUi {
                 }
                 for ((tk, p) in Prefs.tidyPlaces(a, n, items, sizes, vertical)) Prefs.setItemPos(a, tk, p.first, p.second)
                 renderPreview()
-                redraw()
+                if (commit) redraw()   // while a slider is dragged only the preview moves; the slider redraws the widget when released
+            }
+            // Space between the items when tidying. Once Tidy up has been pressed, moving the slider re-lines the items up at once.
+            slider(body, { p -> "Space between items when tidying $p dp" }, 40, Prefs.shapeTidyGap(a, n)) { v ->
+                Prefs.setShapeTidyGap(a, n, v)
+                lastTidy?.let { tidyNow(it, false) }
             }
             val tidyRows = Button(a)
             tidyRows.isAllCaps = false

@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.184
+- **Control the space between items in a merged shape.** Settings > Merged widgets > ⚙ Customize (any shape, with Free placement on): new slider "Space between items when tidying" (0-40 dp, 6 as before). Press Tidy up in rows or columns once, then drag the slider and the items re-line up at once. Before, the space was fixed at 6 dp, so circles sat touching.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.183
 - **Its own colour for the names under the shortcut circles.** New row in Settings > Text colours > Text colour per part: "Widget: shortcut names (under shortcut circles)". Not set = the same colour as the fast-dial names, as before. The helper understands "shortcut names colour".
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.
