@@ -64,6 +64,7 @@ object Extras {
     /** Applies what is due (auto theme) and sets the next alarm. Cheap; call it whenever settings change. */
     fun tick(c: Context) {
         Themes.applyAuto(c)
+        WallpaperTheme.refreshIfChanged(c)
         schedule(c)
     }
 

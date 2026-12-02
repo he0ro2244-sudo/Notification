@@ -347,3 +347,7 @@ Pencil > Arrange & resize, or Settings > Merged widgets. The board has up to fou
 - **Free placement:** in a shape's Customize > Items inside this shape, tick **Free placement (any direction)**. Each item then sits at its own place inside the shape and can be dragged up, down, left or right. The shape grows to fit its items.
 - Every shape keeps its own row, shape, colour, room, side-by-side switch, icon colour and icon size, as shape ② always did.
 - **Reset arrangement** clears these settings too.
+
+
+## Colours from my wallpaper (1.1.187)
+Settings > LOOK > Themes > **Colours from my wallpaper**. *Use my wallpaper colours now* sets the widget, accent, icon and circle colours from the wallpaper and keeps them readable: the widget always stands out from the wallpaper (a black wallpaper gives a lighter widget) and text and icons are light or dark enough to read. Shape and font are kept. *Change the colours when I change the wallpaper* does it again by itself the next time the widget updates after a new wallpaper. Undo is in the pencil menu.

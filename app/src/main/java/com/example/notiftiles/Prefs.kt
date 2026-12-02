@@ -1486,6 +1486,11 @@ object Prefs {
     fun setAppColor(c: Context, pkg: String, v: Int) = sp(c).edit().putInt("look_appc_$pkg", v).apply()
 
     // ---- Automatic day / night theme ----
+    /** Colours from the phone's wallpaper, kept readable; "follow" = applied again when the wallpaper changes. */
+    fun wallpaperMatch(c: Context): Boolean = sp(c).getBoolean("look_wp_follow", false)
+    fun setWallpaperMatch(c: Context, v: Boolean) = sp(c).edit().putBoolean("look_wp_follow", v).apply()
+    fun wallpaperSig(c: Context): String = sp(c).getString("look_wp_sig", "") ?: ""
+    fun setWallpaperSig(c: Context, v: String) = sp(c).edit().putString("look_wp_sig", v).apply()
     fun autoTheme(c: Context): Boolean = sp(c).getBoolean("look_auto", false)
     fun setAutoTheme(c: Context, v: Boolean) = sp(c).edit().putBoolean("look_auto", v).apply()
     fun autoDayTheme(c: Context): Int = sp(c).getInt("look_auto_day", 6)

@@ -1505,15 +1505,29 @@ class TilesWidget : AppWidgetProvider() {
             if (Prefs.shapeHoriz(ctx, n)) {
                 // side by side: a little room left and right of each part, plus the "space between the parts" setting
                 val d = ctx.resources.displayMetrics.density
-                // "Space between items" (6 = as before) moves the parts apart or together: half of the change on each side of a part
-                val extra = (Prefs.shapeTidyGap(ctx, n) - 6) / 2f
-                val side = Math.round((4f + Prefs.mergeGap(ctx) + Prefs.shapeGap(ctx, n) + extra).coerceAtLeast(0f) * d)
+                val side = Math.round((4f + Prefs.mergeGap(ctx) + Prefs.shapeGap(ctx, n)) * d)
                 for (k in xs) rv.setViewPadding(XPART_ID.getValue(k), side, 0, side, 0)
-            } else if (Prefs.shapeGap(ctx, n) + (Prefs.shapeTidyGap(ctx, n) - 6) / 2f > 0f) {
+            } else if (Prefs.shapeGap(ctx, n) > 0) {
                 // one under the other: room above and below each part
                 val d = ctx.resources.displayMetrics.density
-                val vgap = Math.round((Prefs.shapeGap(ctx, n) + (Prefs.shapeTidyGap(ctx, n) - 6) / 2f).coerceAtLeast(0f) * d)
+                val vgap = Math.round(Prefs.shapeGap(ctx, n) * d)
                 for (k in xs) rv.setViewPadding(XPART_ID.getValue(k), 0, vgap, 0, vgap)
+            }
+            // "Space between items" (6 = as before): real space OUTSIDE each part (a margin), so circles and other parts that draw their own
+            // shape move apart instead of just getting smaller inside. Half of the extra on each side of a part.
+            val outside = maxOf(0f, (Prefs.shapeTidyGap(ctx, n) - 6) / 2f)
+            if (outside > 0f && !Prefs.shapeAbs(ctx, n)) {   // free placement keeps its own places (the slider re-tidies them instead)
+                val horiz = Prefs.shapeHoriz(ctx, n)
+                for (k in xs) {
+                    val id = XPART_ID.getValue(k)
+                    if (horiz) {
+                        rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, outside + Prefs.itemOffX(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
+                        rv.setViewLayoutMargin(id, RemoteViews.MARGIN_END, outside, TypedValue.COMPLEX_UNIT_DIP)
+                    } else {
+                        rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, outside + Prefs.itemOffY(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
+                        rv.setViewLayoutMargin(id, RemoteViews.MARGIN_BOTTOM, outside, TypedValue.COMPLEX_UNIT_DIP)
+                    }
+                }
             }
             // Space around the shape in the rows layout (the free layout places it with Move instead)
             if (!Prefs.freeOn(ctx)) setShapeMargins(rv, mid, ctx, n, 6f)

@@ -646,6 +646,17 @@ class SettingsActivity : Activity() {
         col.addView(hint("Put an emoji in place of the normal icon or word. Now: " + EmojiPicker.summary(this) + "  (note, mic, reset, clear, pencil). Some themes bring their own emoji."))
         col.addView(smallBtn("Choose emoji icons...") { EmojiPicker.show(this) { applyLook(); rebuild() } })
 
+        // ---- Colours from the wallpaper
+        col.addView(title("Colours from my wallpaper", 16f, 20))
+        col.addView(hint("Takes the colours of your phone's wallpaper and keeps them readable: the widget always stands out from the wallpaper (a black wallpaper never gives a black widget) and the text and icons are light or dark enough to read. Shape and font stay as they are."))
+        col.addView(smallBtn("Use my wallpaper colours now") {
+            if (WallpaperTheme.apply(this)) { applyLook(); rebuild() } else Toast.makeText(this, "The phone gave no wallpaper colours", Toast.LENGTH_SHORT).show()
+        })
+        col.addView(toggleRaw("Change the colours when I change the wallpaper", Prefs.wallpaperMatch(this)) {
+            Prefs.setWallpaperMatch(this, it)
+            if (it) { WallpaperTheme.apply(this); applyLook(); rebuild() }
+        })
+
         // ---- Automatic day / night theme
         col.addView(title("Auto theme (day / night)", 16f, 20))
         col.addView(hint("Switches theme by itself at the times below. Uses one small alarm per change, nothing runs in the background."))

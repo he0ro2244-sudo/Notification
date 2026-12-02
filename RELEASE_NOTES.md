@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.1.188
+- **"Space between items" really moves circles apart.** It was added as padding inside each part, so circles (fast-dial and shortcut circles, parts with their own shape) only got smaller and kept touching. It is now space outside each part, in the shapes ② to ④ (side by side or stacked). Free placement still re-tidies with the slider as before. 6 = as before.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
+## 1.1.187
+- **Colours from my wallpaper, always readable.** New in Settings > LOOK > Themes: "Use my wallpaper colours now" and the switch "Change the colours when I change the wallpaper". The widget colour is a tint of the wallpaper, pushed lighter or darker until it clearly stands out from the wallpaper (a black wallpaper gives a lighter widget, never a black one). Text is light or dark to read on it, and the accent and icon colour are adjusted until they are easy to read. Shape and font are kept. Needs Android 12 or newer.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.186
 - **Hide the pin in Where to?** New switch in Settings > Where to? (maps & location): "Hide the pin / Maps icon in Where to? (only the word shows)". Works in the normal box and inside a merged shape. Off = as before. The colour of the word is Settings > Text colours > Text colour per part > "Widget: Where to?".
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.
