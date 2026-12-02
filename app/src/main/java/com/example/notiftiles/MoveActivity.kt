@@ -301,7 +301,11 @@ class MoveActivity : Activity() {
         }
     }
 
+    private class DragItem(val view: View, val key: String, val handler: View.OnTouchListener)
+    private val drags = ArrayList<DragItem>()
+
     private fun setupDrag(view: View) {
+        drags.clear()
         for ((key, id) in TilesWidget.FREE_VIEW) {
             try {
                 val item = view.findViewById<View>(id) ?: continue
@@ -310,7 +314,43 @@ class MoveActivity : Activity() {
                 android.util.Log.e("NotifTilesMove", "Could not make $key draggable", e)
             }
         }
+        addTouchLayer()
         addGridBar()
+    }
+
+    /**
+     * One transparent layer over the whole preview takes the touch first. Where a finger lands on an item (the smallest
+     * item under it, so an icon inside a shape is found before the shape) that item is dragged and the page scroll is
+     * off until the finger is up. Where it lands on empty space the layer lets go and the page scrolls as usual.
+     */
+    private fun addTouchLayer() {
+        val layer = View(this)
+        var active: DragItem? = null
+        layer.setOnTouchListener { _, ev ->
+            if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+                lockScroll(false)
+                active = null
+                var bestArea = Long.MAX_VALUE
+                val loc = IntArray(2)
+                for (d in drags) {
+                    val v = d.view
+                    if (!v.isShown || v.width <= 0 || v.height <= 0) continue
+                    v.getLocationOnScreen(loc)
+                    if (ev.rawX >= loc[0] && ev.rawX <= loc[0] + v.width && ev.rawY >= loc[1] && ev.rawY <= loc[1] + v.height) {
+                        val area = v.width.toLong() * v.height
+                        if (area < bestArea) { bestArea = area; active = d }
+                    }
+                }
+                if (active == null) return@setOnTouchListener false
+                lockScroll(true)
+                layer.parent?.requestDisallowInterceptTouchEvent(true)
+            }
+            val a = active ?: return@setOnTouchListener false
+            a.handler.onTouch(a.view, ev)
+            if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) active = null
+            true
+        }
+        holder.addView(layer, FrameLayout.LayoutParams(MATCH, MATCH))
     }
 
     /** The preview only shows the layout: taps must not open the app or the panel. */
@@ -680,7 +720,7 @@ class MoveActivity : Activity() {
         var downX = 0f
         var downY = 0f
         var moving = false
-        item.setOnTouchListener { v, ev ->
+        val handler = View.OnTouchListener { v, ev ->
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = ev.rawX
@@ -723,6 +763,8 @@ class MoveActivity : Activity() {
                 else -> true
             }
         }
+        item.setOnTouchListener(handler)
+        drags.add(DragItem(item, key, handler))
     }
 
     /** The places of every item: the saved ones, or (the first time) read from the widget as it looks now. */

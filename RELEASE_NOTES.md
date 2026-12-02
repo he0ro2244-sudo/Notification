@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.178
+- **Move items: one touch layer over the preview.** A finger that lands on any item (also the icons of a merged shape, dial and shortcut circles, the Where to? box) drags that item and the page does not scroll until you lift it. A finger on empty space still scrolls the page.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.177
 - **Move items: items can be moved again, and the page does not scroll while you drag.** The page scroll is switched off from the moment you press an item (or the "Messages start here" bar) until you lift your finger, so the page can no longer take the touch and put the item back. Everything else is unchanged.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.
