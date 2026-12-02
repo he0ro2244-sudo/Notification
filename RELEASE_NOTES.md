@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.183
+- **Its own colour for the names under the shortcut circles.** New row in Settings > Text colours > Text colour per part: "Widget: shortcut names (under shortcut circles)". Not set = the same colour as the fast-dial names, as before. The helper understands "shortcut names colour".
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.182
 - **Hide the round box behind Where to?** New switch in Settings > Where to? (maps & location): "Hide the round box behind Where to?". Only the pin and the word show. The helper understands "hide where to shape". Off = as before.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

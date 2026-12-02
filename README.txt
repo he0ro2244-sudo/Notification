@@ -1,3 +1,5 @@
+NEW IN v1.1.183: Shortcut names (under the shortcut circles) have their own text colour.
+
 NEW IN v1.1.182: Switch to hide the round box behind Where to? (Settings > Where to?, or tell the helper).
 
 NEW IN v1.1.181: Move items: the refresh icon can be dragged to any place.

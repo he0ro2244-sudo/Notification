@@ -1110,7 +1110,8 @@ class TilesWidget : AppWidgetProvider() {
                         rv.setViewVisibility(Q_ICON[i], View.GONE)
                     }
                     txt(rv, ctx, Q_NAME[i], q?.name ?: "Add", 10f * psc(ctx, "quicknames"), false)
-                    val dn = Prefs.partColor(ctx, "dialnames")
+                    // Its own colour; not set = the same colour as the fast-dial names, as before
+                    val dn = Prefs.partColor(ctx, "quicknames").let { if (it != 0) it else Prefs.partColor(ctx, "dialnames") }
                     rv.setTextColor(Q_NAME[i], if (dn != 0) dn else sub)
                     rv.setViewVisibility(Q_NAME[i], if (showNames && !(q != null && Prefs.quickNoName(ctx, i))) View.VISIBLE else View.GONE)
                 }

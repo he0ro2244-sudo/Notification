@@ -1166,6 +1166,7 @@ object Prefs {
         "updated" to "Widget: Updated line (weather)",
         "dialletter" to "Widget: fast-dial letters (inside circles)",
         "dialnames" to "Widget: fast-dial names (under circles)",
+        "quicknames" to "Widget: shortcut names (under shortcut circles)",
         "tapp" to "Widget tiles: app name",
         "ttitle" to "Widget tiles: message title",
         "ttext" to "Widget tiles: message text",

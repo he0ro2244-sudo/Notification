@@ -126,3 +126,5 @@ hide where to shape	whereNoBg
 hide the round shape of where to	whereNoBg
 remove the where to background	whereNoBg
 where to without background	whereNoBg
+shortcut names colour	partColor.quicknames
+color the words under the shortcuts	partColor.quicknames

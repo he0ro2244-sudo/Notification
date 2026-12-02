@@ -185,6 +185,7 @@ object HelperSettings {
         Entry("partColor.updated", COLOUR, 0, 0, 0, "Text colour: Widget: Updated line (weather)", listOf("updated line color", "colour of the widget: updated line"), listOf()),
         Entry("partColor.dialletter", COLOUR, 0, 0, 0, "Text colour: Widget: fast-dial letters (inside circles)", listOf("fast dial letters color", "colour of the widget: fast dial letters"), listOf()),
         Entry("partColor.dialnames", COLOUR, 0, 0, 0, "Text colour: Widget: fast-dial names (under circles)", listOf("fast dial names color", "colour of the widget: fast dial names"), listOf()),
+        Entry("partColor.quicknames", COLOUR, 0, 0, 0, "Text colour: Widget: shortcut names (under shortcut circles)", listOf("shortcut names color", "shortcut names colour", "colour of the shortcut names", "colour of the names under the shortcuts", "color the words under the shortcuts"), listOf()),
         Entry("partColor.tapp", COLOUR, 0, 0, 0, "Text colour: Widget tiles: app name", listOf("app name color", "colour of the widget tiles: app name"), listOf()),
         Entry("partColor.ttitle", COLOUR, 0, 0, 0, "Text colour: Widget tiles: message title", listOf("message title color", "colour of the widget tiles: message title"), listOf()),
         Entry("partColor.ttext", COLOUR, 0, 0, 0, "Text colour: Widget tiles: message text", listOf("message text color", "colour of the widget tiles: message text"), listOf()),
@@ -365,6 +366,7 @@ object HelperSettings {
         "partColor.updated" -> Prefs.partColor(c, "updated")
         "partColor.dialletter" -> Prefs.partColor(c, "dialletter")
         "partColor.dialnames" -> Prefs.partColor(c, "dialnames")
+        "partColor.quicknames" -> Prefs.partColor(c, "quicknames")
         "partColor.tapp" -> Prefs.partColor(c, "tapp")
         "partColor.ttitle" -> Prefs.partColor(c, "ttitle")
         "partColor.ttext" -> Prefs.partColor(c, "ttext")
@@ -508,6 +510,7 @@ object HelperSettings {
             "partColor.updated" -> { Prefs.setPartColor(c, "updated", v) }
             "partColor.dialletter" -> { Prefs.setPartColor(c, "dialletter", v) }
             "partColor.dialnames" -> { Prefs.setPartColor(c, "dialnames", v) }
+            "partColor.quicknames" -> { Prefs.setPartColor(c, "quicknames", v) }
             "partColor.tapp" -> { Prefs.setPartColor(c, "tapp", v) }
             "partColor.ttitle" -> { Prefs.setPartColor(c, "ttitle", v) }
             "partColor.ttext" -> { Prefs.setPartColor(c, "ttext", v) }
