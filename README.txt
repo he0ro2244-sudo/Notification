@@ -1,3 +1,5 @@
+NEW IN v1.1.176: Dials in a merged shape are drawn once; "Hide dial row" hides only the loose circles.
+
 NEW IN v1.1.173: Fast-dial circles no longer appear twice in free placement.
 
 NEW IN v1.1.172: No scroll bar on the right of the Move items screen.

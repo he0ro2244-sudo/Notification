@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.1.176
+- Same code as 1.1.175 under a new version number, so the build and the push are clean (1.1.174 was sent twice with different content).
+- **Fast-dial circles inside a merged shape are drawn once.** A circle that sits in a shape is drawn by the shape only; its separate free copy is hidden.
+- **"Hide dial row" hides only the loose circles.** Dials inside a merged shape stay on; an empty slot follows "Hide dial +".
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.173
 - **Fast-dial circles no longer appear twice in free placement.** The original row stays hidden while Free placement is on; the circles you moved are the only ones drawn.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.
