@@ -454,7 +454,9 @@ class TilesWidget : AppWidgetProvider() {
         private fun extraShown(ctx: Context, k: String): Boolean =
             when {
                 k.startsWith("q") -> Prefs.quick(ctx, k.drop(1).toIntOrNull() ?: -1) != null
-                k.startsWith("d") -> Prefs.show(ctx, "dial")
+                // A dial circle inside a merged shape stays on when "Hide dial row" is on (that switch hides only the loose circles);
+                // an empty slot (the + circle) follows the "hide + circles" setting
+                k.startsWith("d") -> { val i = k.drop(1).toIntOrNull() ?: 0; Prefs.dialNumber(ctx, i).isNotEmpty() || Prefs.dialAdd(ctx) }
                 k == "w_count" -> Feed.items(ctx).isNotEmpty() && Prefs.showItem(ctx, k)
                 k == "w_edit" -> Prefs.editBtn(ctx)
                 k == "w_where" -> Prefs.show(ctx, "maps")
