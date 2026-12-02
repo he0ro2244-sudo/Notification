@@ -680,9 +680,10 @@ object MergedUi {
                 if (commit) redraw()   // while a slider is dragged only the preview moves; the slider redraws the widget when released
             }
             // Space between the items when tidying. Once Tidy up has been pressed, moving the slider re-lines the items up at once.
-            slider(body, { p -> "Space between items when tidying $p dp" }, 40, Prefs.shapeTidyGap(a, n)) { v ->
+            slider(body, { p -> "Space between items $p dp (6 = normal)" }, 40, Prefs.shapeTidyGap(a, n)) { v ->
                 Prefs.setShapeTidyGap(a, n, v)
-                lastTidy?.let { tidyNow(it, false) }
+                // Free placement: line the items up again with the new gap (rows unless columns were used last). Flow: the widget redraws.
+                if (Prefs.shapeAbs(a, n)) tidyNow(lastTidy ?: false, false)
             }
             val tidyRows = Button(a)
             tidyRows.isAllCaps = false

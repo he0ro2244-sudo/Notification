@@ -1461,6 +1461,9 @@ object Prefs {
     /** The round box behind Where to? is not drawn: only the pin and the word show (off = as before). */
     fun whereNoBg(c: Context): Boolean = sp(c).getBoolean("look_where_nobg", false)
     fun setWhereNoBg(c: Context, v: Boolean) = sp(c).edit().putBoolean("look_where_nobg", v).apply()
+    /** The pin / Maps icon in Where to? is not shown: only the word shows (off = as before). */
+    fun whereNoPin(c: Context): Boolean = sp(c).getBoolean("look_where_nopin", false)
+    fun setWhereNoPin(c: Context, v: Boolean) = sp(c).edit().putBoolean("look_where_nopin", v).apply()
     fun refreshTop(c: Context): Boolean = sp(c).getBoolean("look_refresh_top", false)
     fun setRefreshTop(c: Context, v: Boolean) = sp(c).edit().putBoolean("look_refresh_top", v).apply()
     fun clearMode(c: Context): Int = sp(c).getInt("look_clearmode", 0)

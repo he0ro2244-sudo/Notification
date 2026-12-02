@@ -560,6 +560,8 @@ class TilesWidget : AppWidgetProvider() {
         // Show the real Google Maps icon from this phone; the built-in red pin stays if Maps isn't installed.
         // Settings > Where to? > Where to? icon can change it: the Maps icon (normal), the red pin, an emoji or your own picture.
         private fun mapsIcon(rv: RemoteViews, ctx: Context) {
+            for (pin in W_PIN) rv.setViewVisibility(pin, if (Prefs.whereNoPin(ctx)) View.GONE else View.VISIBLE)
+            if (Prefs.whereNoPin(ctx)) return
             val bmp: android.graphics.Bitmap? = when (Prefs.pinMode(ctx)) {
                 1 -> null
                 2 -> Prefs.emojiOf(ctx, "pin").let { if (it.isEmpty()) null else emojiBitmap(it) }
@@ -939,7 +941,7 @@ class TilesWidget : AppWidgetProvider() {
                 if (!Prefs.freeOn(ctx)) setShapeMargins(rv, mid, ctx, 1, 6f)
                 val minH = Math.round(topSize * isc(ctx, "w_merge") * hst(ctx, "w_merge") * ctx.resources.displayMetrics.density)
                 val perPart = if (Prefs.mergeHoriz(ctx)) minH else minH / mergedItems(ctx).size.coerceAtLeast(1)
-                val gapPx = Math.round(Prefs.mergeGap(ctx) * ctx.resources.displayMetrics.density)
+                val gapPx = Math.round((Prefs.mergeGap(ctx) + (Prefs.shapeTidyGap(ctx, 1) - 6) / 2f).coerceAtLeast(0f) * ctx.resources.displayMetrics.density)
                 for (pid in MC_ID.values) {
                     // Space around each part: bigger and easier to tap (up and down when stacked, left and right when side by side)
                     if (Prefs.mergeHoriz(ctx)) rv.setViewPadding(pid, gapPx, 0, gapPx, 0) else rv.setViewPadding(pid, 0, gapPx, 0, gapPx)
@@ -1389,6 +1391,7 @@ class TilesWidget : AppWidgetProvider() {
             rv.setTextColor(R.id.wmx_wtext, whereColor)
             val bmp = pinBitmap(ctx)
             if (bmp == null) rv.setImageViewResource(R.id.wmx_wpin, R.drawable.ic_pin) else rv.setImageViewBitmap(R.id.wmx_wpin, bmp)
+            rv.setViewVisibility(R.id.wmx_wpin, if (Prefs.whereNoPin(ctx)) View.GONE else View.VISIBLE)
             val pin = 20f * bs(ctx, "top") * isc(ctx, "w_where")
             rv.setViewLayoutWidth(R.id.wmx_wpin, pin, TypedValue.COMPLEX_UNIT_DIP)
             rv.setViewLayoutHeight(R.id.wmx_wpin, pin, TypedValue.COMPLEX_UNIT_DIP)
@@ -1502,12 +1505,14 @@ class TilesWidget : AppWidgetProvider() {
             if (Prefs.shapeHoriz(ctx, n)) {
                 // side by side: a little room left and right of each part, plus the "space between the parts" setting
                 val d = ctx.resources.displayMetrics.density
-                val side = Math.round((4f + Prefs.mergeGap(ctx) + Prefs.shapeGap(ctx, n)) * d)
+                // "Space between items" (6 = as before) moves the parts apart or together: half of the change on each side of a part
+                val extra = (Prefs.shapeTidyGap(ctx, n) - 6) / 2f
+                val side = Math.round((4f + Prefs.mergeGap(ctx) + Prefs.shapeGap(ctx, n) + extra).coerceAtLeast(0f) * d)
                 for (k in xs) rv.setViewPadding(XPART_ID.getValue(k), side, 0, side, 0)
-            } else if (Prefs.shapeGap(ctx, n) > 0) {
+            } else if (Prefs.shapeGap(ctx, n) + (Prefs.shapeTidyGap(ctx, n) - 6) / 2f > 0f) {
                 // one under the other: room above and below each part
                 val d = ctx.resources.displayMetrics.density
-                val vgap = Math.round(Prefs.shapeGap(ctx, n) * d)
+                val vgap = Math.round((Prefs.shapeGap(ctx, n) + (Prefs.shapeTidyGap(ctx, n) - 6) / 2f).coerceAtLeast(0f) * d)
                 for (k in xs) rv.setViewPadding(XPART_ID.getValue(k), 0, vgap, 0, vgap)
             }
             // Space around the shape in the rows layout (the free layout places it with Move instead)

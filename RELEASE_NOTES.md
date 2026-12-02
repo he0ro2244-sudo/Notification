@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.1.186
+- **Hide the pin in Where to?** New switch in Settings > Where to? (maps & location): "Hide the pin / Maps icon in Where to? (only the word shows)". Works in the normal box and inside a merged shape. Off = as before. The colour of the word is Settings > Text colours > Text colour per part > "Widget: Where to?".
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
+## 1.1.185
+- **"Space between items" now works in every mode.** The slider (Customize, 0-40 dp, 6 = as before) moves the parts apart or together in the normal flow too, not only after Tidy up. In Free placement it re-lines the items up as you drag, without pressing Tidy up first. In the clock / weather / date shape (shape ①) values under 6 change nothing; use Space between the parts for more room.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.184
 - **Control the space between items in a merged shape.** Settings > Merged widgets > ⚙ Customize (any shape, with Free placement on): new slider "Space between items when tidying" (0-40 dp, 6 as before). Press Tidy up in rows or columns once, then drag the slider and the items re-line up at once. Before, the space was fixed at 6 dp, so circles sat touching.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

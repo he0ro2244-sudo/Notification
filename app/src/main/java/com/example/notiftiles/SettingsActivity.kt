@@ -1460,6 +1460,7 @@ class SettingsActivity : Activity() {
         }))
         col.addView(smallBtn("Change the Where to? icon") { EmojiPicker.pickPin(this, { pickPinPicture() }) { applyLook(); rebuild() } })
         col.addView(toggleRaw("Hide the round box behind Where to? (only the pin and the word show)", Prefs.whereNoBg(this)) { Prefs.setWhereNoBg(this, it); applyLook(); rebuild() })
+        col.addView(toggleRaw("Hide the pin / Maps icon in Where to? (only the word shows)", Prefs.whereNoPin(this)) { Prefs.setWhereNoPin(this, it); applyLook(); rebuild() })
         // ---- "Where to?" search
         col.addView(title("\"Where to?\" search", 16f, 20))
         col.addView(hint("Travel mode used when you search"))
