@@ -390,6 +390,7 @@ object MergedUi {
             slider(body, { p -> "Space below $p dp" }, 40, Prefs.shapeMargin(a, n, "b")) { Prefs.setShapeMargin(a, n, "b", it); movePiece() }
             slider(body, { p -> "Space left $p dp" }, 40, Prefs.shapeMargin(a, n, "l")) { Prefs.setShapeMargin(a, n, "l", it); movePiece() }
             slider(body, { p -> "Space right $p dp" }, 40, Prefs.shapeMargin(a, n, "r")) { Prefs.setShapeMargin(a, n, "r", it); movePiece() }
+            body.addView(chip("Centre this shape in the widget (own row only)", Prefs.shapeCentre(a, n)) { Prefs.setShapeCentre(a, n, it); redraw() })
         }
 
         /**

@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.190
+- **Centre a shape in the widget.** Customize of shapes ② to ④ has a new chip "Centre this shape in the widget (own row only)" next to the Space above / below / left / right sliders. Before, a shape always started at the left edge of its row and could only be pushed right.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.189
 - **Notes and pencil icons in a merged shape are the same size as the mic and gear.** They started smaller (13 and 16 against the mic size), so the note looked tiny next to the others. Each item's Size slider still works.
 - **The old "Space between the parts" slider is gone from shapes ② to ④.** It added room inside every part, so with big icons everything slid to the right and the last items left the shape. Use "Space between items" instead. An old saved value is ignored.

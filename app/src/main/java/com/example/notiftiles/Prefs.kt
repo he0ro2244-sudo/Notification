@@ -678,6 +678,9 @@ object Prefs {
     /** Extra space between the parts, dp (0 = as before). */
     /** No longer used (1.1.189): it pushed items out of the shape. "Space between items" (shapeTidyGap) replaces it, so an old saved value is ignored. */
     fun shapeGap(c: Context, n: Int): Int = 0
+    /** Shape n sits in the middle of its own row instead of at the left (rows layout, row "new" only). */
+    fun shapeCentre(c: Context, n: Int): Boolean = sp(c).getBoolean(shapePfx(n) + "centre", false)
+    fun setShapeCentre(c: Context, n: Int, v: Boolean) = sp(c).edit().putBoolean(shapePfx(n) + "centre", v).apply()
     fun setShapeGap(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "gap", v.coerceIn(0, 30)).apply()
     /** Space (dp) between the items' boxes when Tidy up lines up the items of shape n in Customize. 6 = as before. */
     fun shapeTidyGap(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "tidygap", 6).coerceIn(0, 40)
