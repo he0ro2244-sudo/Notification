@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.179
+- **Move items: moving one item no longer pushes the others around.** With Auto-fix on, the item you just dropped is the only one that gives way when it lands on something; the other items keep their places (the icons row and the circles no longer slide or get cut off).
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.178
 - **Move items: one touch layer over the preview.** A finger that lands on any item (also the icons of a merged shape, dial and shortcut circles, the Where to? box) drags that item and the page does not scroll until you lift it. A finger on empty space still scrolls the page.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

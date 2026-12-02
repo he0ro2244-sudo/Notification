@@ -1,3 +1,5 @@
+NEW IN v1.1.179: Move items: with Auto-fix, only the item you dropped gives way; the others stay where they are.
+
 NEW IN v1.1.178: Move items: a touch layer finds the item under your finger, so every item drags and the page stays still while you drag.
 
 NEW IN v1.1.177: Move items: dragging an item switches the page scroll off until you let go, so items move and the page stays still.

@@ -592,7 +592,7 @@ class MoveActivity : Activity() {
      *  2. else the items of that row are packed side by side in their order, the moved item last, if they all fit;
      *  3. else it goes to the right of what it overlaps, or to the next line.
      */
-    private fun fixOverlaps(auto: Boolean, quiet: Boolean = false, redrawAlways: Boolean = false) {
+    private fun fixOverlaps(auto: Boolean, quiet: Boolean = false, redrawAlways: Boolean = false, movedKey: String? = null) {
         if (!Prefs.freeOn(this)) {
             if (!auto) showNote("Move an item first, then Tidy up can fix overlaps.")
             return
@@ -601,6 +601,8 @@ class MoveActivity : Activity() {
         val places = currentPlaces()
         val keys = places.keys.filter { it in sz && it != "merge" }
             .sortedWith(compareBy({ places.getValue(it).y }, { places.getValue(it).x }))
+            // The item the finger just dropped is handled last: it is the one that gives way, everything else stays put
+            .let { l -> if (movedKey != null && movedKey in l) l.filter { it != movedKey } + movedKey else l }
         val full = if (optW > 0f) optW else widthDp.toFloat()
         val m = 4f // smallest space kept between two items
         val placed = ArrayList<Box>()
@@ -641,7 +643,7 @@ class MoveActivity : Activity() {
             // 2. pack the row: the items already there keep their order, this one goes last
             val cluster = placed.filter { vOverlap(p.y, h, it) >= 0.3f * minOf(h, it.h) }.sortedBy { it.x }
             val total = cluster.sumOf { it.w.toDouble() }.toFloat() + w + m * cluster.size
-            if (cluster.isNotEmpty() && total <= full) {
+            if (k != movedKey && cluster.isNotEmpty() && total <= full) { // the dropped item never makes the others slide
                 var x = cluster.first().x
                 if (x + total > full) x = (full - total).coerceAtLeast(0f)
                 val snapshot = cluster.map { Pair(it.x, it.y) }
@@ -833,7 +835,7 @@ class MoveActivity : Activity() {
         if (Prefs.freeAuto(this)) {
             // Items that now sit on top of each other are separated (the one that moved last gives way); the widget is
             // redrawn once, not twice
-            fixOverlaps(true, true, redrawAlways = true)
+            fixOverlaps(true, true, redrawAlways = true, movedKey = key)
         } else {
             TilesWidget.rebuildAll(applicationContext)
             holder.post { render() }
