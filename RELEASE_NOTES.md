@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.204
+- **Settings search keeps the keyboard.** After the first letter typed in the search box the keyboard closed, because the list is built again at that moment. The box now gets its focus back and the keyboard opens again straight away. Nothing else changed.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.203
 - **Widget button in the panel's edit mode.** The banner now has Tiles, Widget and Done. Widget lists every home-screen part (clock, weather, date, Where to?, title, count, mic, + Note, Clear all, pencil, gear, refresh, each fast-dial and shortcut circle, each merged shape) and opens the same edit sheet you get by tapping it in Move. A last button opens the Merged widgets board (Arrange & resize). Nothing else changed.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone. Still open: Settings gear colour not changing inside the merged icons shape.

@@ -363,8 +363,13 @@ class SettingsActivity : Activity() {
                         scroll.post {
                             rebuild()
                             scroll.post { scroll.scrollTo(0, 0) }
-                            searchBox.requestFocus()
-                            searchBox.setSelection(searchBox.text.length)
+                            // The box was taken out and put back by rebuild(), which closes the keyboard: focus it again and reopen the keyboard once it is laid out
+                            searchBox.post {
+                                searchBox.requestFocus()
+                                searchBox.setSelection(searchBox.text.length)
+                                (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                                    .showSoftInput(searchBox, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                            }
                         }
                     } else if (now) {
                         applyFilter()
