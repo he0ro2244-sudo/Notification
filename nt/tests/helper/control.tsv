@@ -1,0 +1,67 @@
+# sentence <TAB> expected setting id (ASK = follow-up question, NONE = not a setting)
+set the dial size to 50	dialSize
+make the text bigger	fontScale
+turn the panel border off	borderPanel
+make accent red	accent
+change weather to fahrenheit	auto.weather.unit
+temperature in fahrenheit	auto.weather.unit
+use 24 hour clock	auto.clockFmt
+make the font bold	auto.boldMode
+quiet from 11pm	auto.quietStart
+night theme starts at 9pm	auto.autoNightStart
+day theme ocean	auto.autoDayTheme
+change the clcok format	auto.clockFmt
+set my home address to Main street 5	auto.fav.home
+sort messages oldest first	auto.sortMode
+shape of circles diamond	auto.shape
+dail size 40	dialSize
+make the widget transparent	widgetAlpha
+travel mode walking	auto.travelMode
+words to hide spam	auto.muteWords
+vip names Mom	auto.vipNames
+how the tiles scroll	auto.scrollMode
+group my messages	auto.groupMode
+panel border colour blue	borderColor.panel
+circle 2 text colour white	dialText.1
+weather source ecmwf	auto.weather.source
+the clear all button should mark read	auto.clearMode
+reply templates	auto.replyTemplates
+make settings screen text size large	auto.settingsTheme.size
+what is the capital of France	NONE
+change the clok format	auto.clockFmt
+bakground of the widget colour	widgetBg
+set the widjet transparancy to 50	widgetAlpha
+make the widget colur red	widgetBg
+adjust the spacing between rows	rowGap
+increase the scale of the clock text	partSize.clock
+change dark theme to ocean	auto.autoNightTheme
+make the temprature fahrenheit	auto.weather.unit
+make notifs tiles rounder	tileRadius
+the notificatin card corners smaller	tileRadius
+stop notifications at night	quietOn
+i want to see my wallpaper behind the widget	widgetAlpha
+stop everything moving	aliveOn
+make the writing thicker	auto.boldMode
+show 24 hours	auto.clockFmt
+put messages from one app together	auto.groupMode
+never show messages with these words	auto.muteWords
+ready made answers	auto.replyTemplates
+make icons look solid	icons3d
+stop accidental calls	dialAsk
+put things anywhere	freeOn
+the temperature is a few degrees off	weatherOffset
+hide old messages	maxAgeHours
+make circles into squares	squareShape
+make the circle shape diamond	auto.shape
+the outline around the inbox	borderPanel
+make the contact bubbles bigger	dialSize
+change the typeface	auto.fontFamily
+move the maps box to the left	pillPos
+let the language model pick the setting by itself	localAgent
+make the maps box wider in free layout	freeWhereWidth
+use only the language model and no keyword rules	localRulesFallback
+remove the plus button only from fast dial row	dialAdd
+remove the plus button from the fast dial row	dialAdd
+hide the plus button in fast dial row	dialAdd
+remove the plus button from the shortcuts row	quickAdd
+hide the plus in the shortcut row	quickAdd

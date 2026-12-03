@@ -1,0 +1,1707 @@
+package com.example.notiftiles
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.net.Uri
+import android.util.TypedValue
+import android.service.notification.StatusBarNotification
+import android.view.View
+import android.widget.RemoteViews
+import android.widget.RemoteViewsService
+
+class TilesWidget : AppWidgetProvider() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == ACTION_CLEAR) {
+            Alive.go(context, "clear", 1500)
+            if (Prefs.clearMode(context) == 1) {
+                Extras.markAllRead(context)
+            } else {
+                val svc = NotifListener.instance
+                if (svc != null) {
+                    val keys = Feed.items(context).filter { it.isClearable }.map { it.key }.toTypedArray()
+                    if (keys.isNotEmpty()) Feed.cancelKeys(svc, keys.toList())
+                }
+            }
+            refresh(context)
+        }
+        if (intent.action == ACTION_TICK) {
+            Extras.tick(context)
+            refresh(context)
+        }
+        if (intent.action == ACTION_PAGE_PREV || intent.action == ACTION_PAGE_NEXT) {
+            val total = Arrange.tileCount(context, Feed.items(context))
+            Arrange.move(context, "w", total, if (intent.action == ACTION_PAGE_NEXT) 1 else -1)
+            refresh(context)
+        }
+        if (intent.action == ACTION_WEATHER) fetchWeatherAsync(context)
+        if (intent.action == ACTION_REFRESH_ALL) {
+            // Re-count messages, redraw everything and fetch fresh weather.
+            val mgr = AppWidgetManager.getInstance(context)
+            val ids = mgr.getAppWidgetIds(ComponentName(context, TilesWidget::class.java))
+            for (id in ids) mgr.updateAppWidget(id, build(context, id))
+            refresh(context)
+            android.widget.Toast.makeText(context, "Refreshing…", android.widget.Toast.LENGTH_SHORT).show()
+            Alive.go(context, "refresh", 10000)
+            fetchWeatherAsync(context, true)
+        }
+    }
+
+    override fun onEnabled(context: Context) {
+        scheduleWeather(context)
+        Extras.tick(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+        am.cancel(weatherPending(context))
+    }
+
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        scheduleWeather(context)
+        Extras.tick(context)
+        for (id in appWidgetIds) appWidgetManager.updateAppWidget(id, build(context, id))
+        fetchWeatherAsync(context)
+    }
+
+    private fun fetchWeatherAsync(context: Context, tell: Boolean = false) {
+        val app = context.applicationContext
+        val pr = goAsync()
+        Thread {
+            try {
+                val ok = Weather.fetch(app)
+                refresh(app)
+                if (tell) {
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        android.widget.Toast.makeText(
+                            app,
+                            if (ok) "Refreshed: " + Weather.summary(app) else "Could not reach the weather service",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            } finally {
+                Alive.end(app, "refresh")
+                pr.finish()
+            }
+        }.start()
+    }
+
+    companion object {
+        private const val WEATHER_EVERY_MS = 15 * 60 * 1000L
+
+        private fun weatherPending(ctx: Context): PendingIntent {
+            val i = Intent(ctx, TilesWidget::class.java).setAction(ACTION_WEATHER)
+            return PendingIntent.getBroadcast(ctx, 99, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        }
+
+        /** Refreshes the weather about every 15 minutes, even when nothing else updates the widget. */
+        fun scheduleWeather(ctx: Context) {
+            try {
+                val am = ctx.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+                am.setInexactRepeating(
+                    android.app.AlarmManager.ELAPSED_REALTIME,
+                    android.os.SystemClock.elapsedRealtime() + WEATHER_EVERY_MS,
+                    WEATHER_EVERY_MS,
+                    weatherPending(ctx)
+                )
+            } catch (e: Exception) {
+                // widget still updates on its normal schedule
+            }
+        }
+
+        const val ACTION_CLEAR = "com.example.notiftiles.CLEAR_ALL"
+        const val ACTION_REFRESH_ALL = "com.example.notiftiles.REFRESH_ALL"
+        const val ACTION_WEATHER = "com.example.notiftiles.REFRESH_WEATHER"
+        const val ACTION_TICK = "com.example.notiftiles.TICK"
+        const val ACTION_PAGE_PREV = "com.example.notiftiles.PAGE_PREV"
+        const val ACTION_PAGE_NEXT = "com.example.notiftiles.PAGE_NEXT"
+
+        /** True only while Move draws its preview: every part is drawn then, so it can be dragged even when the inbox is empty. */
+        @Volatile var ignoreHideEmpty = false
+
+        // One view per item. Each item is added into the row it sits in (top row or Inbox row), see addItems.
+        val ITEM_VIEW = mapOf(
+            "clock" to R.id.wclock, "weather" to R.id.wweather, "date" to R.id.wdate, "maps" to R.id.wloc,
+            "merge" to R.id.wmerge, "merge2" to R.id.wmerge2, "title" to R.id.hdr_title, "count" to R.id.count, "mic" to R.id.wmic,
+            "note" to R.id.wnote, "clear" to R.id.wclear, "edit" to R.id.wedit, "gear" to R.id.wset
+        )
+        private val ITEM_LAYOUT = mapOf(
+            "clock" to R.layout.item_clock, "weather" to R.layout.item_weather, "date" to R.layout.item_date,
+            "maps" to R.layout.item_where, "title" to R.layout.item_title, "count" to R.layout.item_count,
+            "mic" to R.layout.item_mic, "note" to R.layout.item_note, "clear" to R.layout.item_clear,
+            "edit" to R.layout.item_edit, "gear" to R.layout.item_gear
+        )
+
+        /** Free layout: every item that can be placed anywhere, and the view that stands for it. */
+        val FREE_VIEW: Map<String, Int> = ITEM_VIEW + mapOf(
+            "d0" to R.id.dial0, "d1" to R.id.dial1, "d2" to R.id.dial2, "d3" to R.id.dial3, "d4" to R.id.dial4,
+            "q0" to R.id.quick0, "q1" to R.id.quick1, "q2" to R.id.quick2, "q3" to R.id.quick3, "q4" to R.id.quick4,
+            "merge3" to R.id.wmerge3, "merge4" to R.id.wmerge4, "refresh" to R.id.wrefreshf
+        )
+        private val FREE_LAYOUT = mapOf(
+            "clock" to R.layout.item_clock, "weather" to R.layout.item_weather, "date" to R.layout.item_date,
+            "maps" to R.layout.item_free_where, "merge" to R.layout.item_merge, "merge2" to R.layout.item_merge2, "title" to R.layout.item_free_title,
+            "count" to R.layout.item_count, "mic" to R.layout.item_mic, "note" to R.layout.item_note,
+            "clear" to R.layout.item_clear, "edit" to R.layout.item_edit, "gear" to R.layout.item_gear,
+            "d0" to R.layout.item_dial0, "d1" to R.layout.item_dial1, "d2" to R.layout.item_dial2,
+            "d3" to R.layout.item_dial3, "d4" to R.layout.item_dial4,
+            "q0" to R.layout.item_quick0, "q1" to R.layout.item_quick1, "q2" to R.layout.item_quick2,
+            "q3" to R.layout.item_quick3, "q4" to R.layout.item_quick4,
+            "refresh" to R.layout.item_free_refresh
+        )
+        private val W_CLOCK = intArrayOf(R.id.wclock)
+        private val W_WEATHER = intArrayOf(R.id.wweather)
+        private val W_DATE = intArrayOf(R.id.wdate)
+        private val W_MERGE = intArrayOf(R.id.wmerge)
+        // The Where to? box (one view; it sits where the Move screen put it)
+        private val W_LOC = intArrayOf(R.id.wloc)
+        private val W_PIN = intArrayOf(R.id.wpin)
+        private val W_WW = intArrayOf(R.id.ww)
+
+        private val BLOCK_LAYOUT = mapOf(
+            "top" to R.layout.widget_blk_top, "dial" to R.layout.widget_blk_dial,
+            "quick" to R.layout.widget_blk_quick, "head" to R.layout.widget_blk_header
+        )
+        private fun bs(ctx: Context, key: String): Float = Prefs.blockScale(ctx, key) / 100f
+        private fun isc(ctx: Context, key: String): Float = Prefs.itemScale(ctx, key) / 100f
+        private fun psc(ctx: Context, key: String): Float = Prefs.partSize(ctx, key) / 100f
+        private fun wst(ctx: Context, key: String): Float = Prefs.itemW(ctx, key) / 100f
+        private fun hst(ctx: Context, key: String): Float = Prefs.itemH(ctx, key) / 100f
+
+        private fun clickAll(rv: RemoteViews, ids: IntArray, pi: PendingIntent) {
+            for (id in ids) rv.setOnClickPendingIntent(id, pi)
+        }
+
+        private val DIAL_CIRCLE = intArrayOf(R.id.dc0, R.id.dc1, R.id.dc2, R.id.dc3, R.id.dc4)
+        private val DIAL_NAME = intArrayOf(R.id.dn0, R.id.dn1, R.id.dn2, R.id.dn3, R.id.dn4)
+        /** The refresh icon in the message area, and its free copy (used once it has been moved with Move). */
+        private val REFRESH_IDS = intArrayOf(R.id.wrefresh, R.id.wrefreshf)
+        private val DIAL_BOX = intArrayOf(R.id.dial0, R.id.dial1, R.id.dial2, R.id.dial3, R.id.dial4)
+        private val Q_CIRCLE = intArrayOf(R.id.qc0, R.id.qc1, R.id.qc2, R.id.qc3, R.id.qc4)
+        private val Q_ICON = intArrayOf(R.id.qi0, R.id.qi1, R.id.qi2, R.id.qi3, R.id.qi4)
+        private val Q_NAME = intArrayOf(R.id.qn0, R.id.qn1, R.id.qn2, R.id.qn3, R.id.qn4)
+        private val Q_BOX = intArrayOf(R.id.quick0, R.id.quick1, R.id.quick2, R.id.quick3, R.id.quick4)
+
+        // App icons are drawn once and kept for ten minutes: the widget is redrawn on every notification
+        private val iconCache = HashMap<String, Pair<Long, android.graphics.Bitmap>>()
+
+        private fun appIconBitmap(ctx: Context, pkg: String): android.graphics.Bitmap? {
+            val now = System.currentTimeMillis()
+            synchronized(iconCache) {
+                val e = iconCache[pkg]
+                if (e != null && now - e.first < 10 * 60 * 1000L) return e.second
+            }
+            val b = drawIcon(ctx, pkg)
+            if (b != null) synchronized(iconCache) {
+                if (iconCache.size > 24) iconCache.clear()
+                iconCache[pkg] = Pair(now, b)
+            }
+            return b
+        }
+
+        private fun drawIcon(ctx: Context, pkg: String): android.graphics.Bitmap? = try {
+            val d = ctx.packageManager.getApplicationIcon(pkg)
+            val b = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888)
+            d.setBounds(0, 0, 96, 96)
+            d.draw(android.graphics.Canvas(b))
+            b
+        } catch (e: Exception) {
+            null
+        }
+
+        /** The last thing the widget did, shown by Settings > Widget check: "OK" with the merged parts, or the error. */
+        fun diag(ctx: Context): String = try {
+            ctx.getSharedPreferences("widget_diag", Context.MODE_PRIVATE).getString("text", "") ?: ""
+        } catch (_: Throwable) { "" }
+
+        private fun saveDiag(ctx: Context, text: String) {
+            try {
+                ctx.getSharedPreferences("widget_diag", Context.MODE_PRIVATE).edit().putString("text", text).apply()
+            } catch (_: Throwable) { }
+        }
+
+        fun build(ctx: Context, id: Int): RemoteViews = try {
+            buildNow(ctx, id).also {
+                saveDiag(ctx, "Last widget build: OK\n" +
+                    "Merged parts saved: ${Prefs.mergeExtra(ctx).joinToString(", ")}\n" +
+                    "Parts drawn in the second shape: ${mergedExtras(ctx).joinToString(", ")}\n" +
+                    "Shape row shown: ${Prefs.mergeExtra(ctx).isNotEmpty()}\n" +
+                    "Free layout: ${Prefs.freeOn(ctx)}")
+            }
+        } catch (e: Throwable) {
+            saveDiag(ctx, "Last widget build FAILED: ${e.javaClass.simpleName}: ${e.message}\n" +
+                e.stackTrace.take(8).joinToString("\n"))
+            throw e
+        }
+
+        private fun buildNow(ctx: Context, id: Int): RemoteViews {
+            val rv = RemoteViews(ctx.packageName, R.layout.widget_tiles)
+            // The sections above the tiles are added in the order chosen in Arrange (they must exist before anything below is set on them).
+            // Clear first: the widget host re-applies these steps on every refresh and would otherwise stack a second copy.
+            rv.removeAllViews(R.id.blocks)
+            rv.removeAllViews(R.id.canvas)
+            val free = Prefs.freeOn(ctx)
+            if (free) {
+                // Free layout: no rows and no sections, every item is added on its own and placed by applyFree
+                addFree(rv, ctx)
+            } else {
+                // The second shape (merged icons, title, count, Clear all, Where to?, fast dial) gets its own row under the top row
+                val order = Prefs.blockOrder(ctx)
+                for (key in order) {
+                    rv.addView(R.id.blocks, RemoteViews(ctx.packageName, BLOCK_LAYOUT.getValue(key)))
+                    if (key == "top") rv.addView(R.id.blocks, RemoteViews(ctx.packageName, R.layout.widget_blk_extra))
+                }
+                if ("top" !in order) rv.addView(R.id.blocks, RemoteViews(ctx.packageName, R.layout.widget_blk_extra))
+                addItems(rv, ctx)
+            }
+
+            val svc = Intent(ctx, TilesService::class.java)
+            svc.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            svc.data = Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME))
+            if (Prefs.swipeThrough(ctx)) {
+                // No scrolling list at all in this mode: even an empty list can take an up / down swipe away from the launcher
+                rv.setViewVisibility(R.id.grid, View.GONE)
+            } else {
+                rv.setViewVisibility(R.id.grid, View.VISIBLE)
+                rv.setRemoteAdapter(R.id.grid, svc)
+            }
+            if (Prefs.swipeThrough(ctx)) {
+                // Swipe-through: the list stays empty (it would take up / down swipes away from the launcher) and the
+                // tiles are drawn as fixed views in "tilelist" by fixedTiles(); the "Nothing new" text is handled there.
+                rv.setEmptyView(R.id.grid, R.id.nodata)
+                rv.setViewVisibility(R.id.tilelist, View.VISIBLE)
+            } else {
+                rv.setEmptyView(R.id.grid, R.id.empty)
+                rv.removeAllViews(R.id.tilelist)
+                rv.setViewVisibility(R.id.tilelist, View.GONE)
+            }
+
+            val open = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            rv.setOnClickPendingIntent(
+                R.id.header,
+                PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            )
+            val newNote = Intent(ctx, PanelActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("key", "note:new")
+            rv.setOnClickPendingIntent(
+                R.id.wnote,
+                PendingIntent.getActivity(ctx, 2, newNote, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            )
+            val rec = Intent(ctx, RecordActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            rv.setOnClickPendingIntent(
+                R.id.wmic,
+                PendingIntent.getActivity(ctx, 40, rec, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            )
+            val clear = Intent(ctx, TilesWidget::class.java).setAction(ACTION_CLEAR)
+            rv.setOnClickPendingIntent(
+                R.id.wclear,
+                PendingIntent.getBroadcast(ctx, 3, clear, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            )
+            val pagePrev = Intent(ctx, TilesWidget::class.java).setAction(ACTION_PAGE_PREV)
+            rv.setOnClickPendingIntent(
+                R.id.wprev,
+                PendingIntent.getBroadcast(ctx, 50, pagePrev, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            )
+            val pageNext = Intent(ctx, TilesWidget::class.java).setAction(ACTION_PAGE_NEXT)
+            rv.setOnClickPendingIntent(
+                R.id.wnext,
+                PendingIntent.getBroadcast(ctx, 51, pageNext, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            )
+            val template = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            rv.setPendingIntentTemplate(
+                R.id.grid,
+                PendingIntent.getActivity(ctx, 1, template, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            )
+            for (i in 0 until Prefs.DIAL_SLOTS) {
+                val dial = Intent(ctx, DialActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("slot", i)
+                rv.setOnClickPendingIntent(
+                    DIAL_BOX[i],
+                    PendingIntent.getActivity(ctx, 10 + i, dial, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                )
+            }
+            for (i in 0 until Prefs.QUICK_SLOTS) {
+                val qi = Intent(ctx, QuickActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("slot", i)
+                rv.setOnClickPendingIntent(
+                    Q_BOX[i],
+                    PendingIntent.getActivity(ctx, 60 + i, qi, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                )
+            }
+            val wx = Intent(ctx, OpenWeatherActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            clickAll(rv, W_WEATHER + intArrayOf(R.id.wmc_weather), PendingIntent.getActivity(ctx, 4, wx, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            val clock = Intent(ctx, OpenClockActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            clickAll(rv, W_CLOCK + intArrayOf(R.id.wmc_clock), PendingIntent.getActivity(ctx, 6, clock, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            mapsIcon(rv, ctx)
+            val look = Intent(ctx, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("from_widget", true)
+            rv.setOnClickPendingIntent(
+                R.id.wset,
+                PendingIntent.getActivity(ctx, 8, look, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            )
+            val all = Intent(ctx, RefreshActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            for (rid in REFRESH_IDS) rv.setOnClickPendingIntent(
+                rid,
+                PendingIntent.getActivity(ctx, 11, all, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            )
+            val cal = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            clickAll(rv, W_DATE + intArrayOf(R.id.wmc_date), PendingIntent.getActivity(ctx, 7, cal, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            val where = Intent(ctx, DestinationActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra("exit_if_nav", true)
+            clickAll(rv, W_LOC, PendingIntent.getActivity(ctx, 5, where, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            if (free) {
+                // The title and the count used to be part of the Inbox row, which opened the panel
+                clickAll(rv, intArrayOf(R.id.hdr_title, R.id.count),
+                    PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+                applyFree(rv, ctx, id)
+            }
+            setDynamic(rv, ctx)
+            hideMergedParts(rv, ctx)
+            for (n in 2..4) renderExtraShape(rv, ctx, n)
+            return rv
+        }
+
+        /** Free layout: adds every item to the canvas (the views are placed by applyFree). */
+        private fun addFree(rv: RemoteViews, ctx: Context) {
+            for (key in Prefs.FREE_KEYS) rv.addView(R.id.canvas,
+                when (key) {
+                    "merge" -> mergeLayout(ctx)
+                    "merge2" -> extraShapeLayout(ctx, 2) // the second shape (mic, pencil, notes, Pic ...) is an item of its own here
+                    "merge3" -> extraShapeLayout(ctx, 3)
+                    "merge4" -> extraShapeLayout(ctx, 4)
+                    else -> RemoteViews(ctx.packageName, FREE_LAYOUT.getValue(key))
+                })
+        }
+
+        private val MC_ID = mapOf("clock" to R.id.wmc_clock, "weather" to R.id.wmc_weather, "date" to R.id.wmc_date)
+        private val WMX_Q = intArrayOf(R.id.wmx_q0, R.id.wmx_q1, R.id.wmx_q2, R.id.wmx_q3, R.id.wmx_q4)
+        private val WMX_LAYOUT = intArrayOf(R.layout.item_mx_q0, R.layout.item_mx_q1, R.layout.item_mx_q2, R.layout.item_mx_q3, R.layout.item_mx_q4)
+        /** The view of every merged part: clock, weather, date, and the icons and shortcuts merged in. */
+        private val WMX_D = intArrayOf(R.id.wmx_d0, R.id.wmx_d1, R.id.wmx_d2, R.id.wmx_d3, R.id.wmx_d4)
+        private val WMX_DLAYOUT = intArrayOf(R.layout.item_mx_d0, R.layout.item_mx_d1, R.layout.item_mx_d2, R.layout.item_mx_d3, R.layout.item_mx_d4)
+        private val PART_ID: Map<String, Int> = MC_ID + mapOf("w_mic" to R.id.wmx_mic, "w_edit" to R.id.wmx_edit,
+            "w_gear" to R.id.wmx_gear, "w_note" to R.id.wmx_note, "w_title" to R.id.wmx_title, "w_count" to R.id.wmx_count,
+            "w_clear" to R.id.wmx_clear, "w_where" to R.id.wmx_where) + (0 until Prefs.QUICK_SLOTS).associate { "q$it" to WMX_Q[it] } +
+            (0 until Prefs.DIAL_SLOTS).associate { "d$it" to WMX_D[it] }
+
+        /** The view of every part inside the SECOND shape (clock, weather and date have their own views there). */
+        private val XPART_ID: Map<String, Int> = PART_ID + mapOf("clock" to R.id.wmx_clock, "weather" to R.id.wmx_weather, "date" to R.id.wmx_date)
+
+        /** The view id of one shape (its box), for the real preview in Customize. */
+        fun shapeViewId(n: Int): Int = if (n == 1) R.id.wmerge else extraShapeId(n)
+
+        /** The view id of one item inside the widget, for the real preview in Customize (-1 when it has none). */
+        fun partId(k: String, n: Int): Int = if (n == 1 && k in MC_ID) MC_ID.getValue(k) else (XPART_ID[k] ?: -1)
+
+        /** Every part of the merged shape: clock, weather, date, then the icons and shortcuts merged in. */
+        private fun mergeAllKeys(ctx: Context): List<String> = mergeKeys(ctx)
+
+        /** The id of extra shape n (2 = the second shape, 3 and 4 = the extra shapes). */
+        private fun extraShapeId(n: Int): Int = when (n) {
+            2 -> R.id.wmerge2
+            3 -> R.id.wmerge3
+            else -> R.id.wmerge4
+        }
+
+        /** Which extra shape a free-layout key is: 2, 3 or 4; 0 for every other item. */
+        private fun extraShapeNo(key: String): Int = when (key) {
+            "merge2" -> 2
+            "merge3" -> 3
+            "merge4" -> 4
+            else -> 0
+        }
+
+        /** The second, third or fourth shape: its parts inside its own rounded box (rows layout or free layout). */
+        private fun extraShapeLayout(ctx: Context, n: Int): RemoteViews {
+            if (n >= 2 && Prefs.shapeAbs(ctx, n)) {
+                // Free placement: a FrameLayout, so each part sits at its own place (its margins) and the shape sizes to them
+                val ab = RemoteViews(ctx.packageName, when (n) { 2 -> R.layout.item_abs2; 3 -> R.layout.item_abs3; else -> R.layout.item_abs4 })
+                for (k in Prefs.shapeParts(ctx, n)) ab.addView(extraShapeId(n), RemoteViews(ctx.packageName, extraLayout(k)))
+                return ab
+            }
+            val horiz = Prefs.shapeHoriz(ctx, n)
+            val lay = when (n) {
+                2 -> if (horiz) R.layout.item_merge2_h else R.layout.item_merge2
+                3 -> if (horiz) R.layout.item_merge3_h else R.layout.item_merge3
+                else -> if (horiz) R.layout.item_merge4_h else R.layout.item_merge4
+            }
+            val m = RemoteViews(ctx.packageName, lay)
+            for (k in Prefs.shapeParts(ctx, n)) m.addView(extraShapeId(n), RemoteViews(ctx.packageName, extraLayout(k)))
+            return m
+        }
+
+        /** The layout of one icon or shortcut inside the merged shape. */
+        private fun extraLayout(k: String): Int = when (k) {
+            "w_mic" -> R.layout.item_mx_mic
+            "w_edit" -> R.layout.item_mx_edit
+            "w_gear" -> R.layout.item_mx_gear
+            "w_note" -> R.layout.item_mx_note
+            "w_title" -> R.layout.item_mx_title
+            "w_count" -> R.layout.item_mx_count
+            "w_clear" -> R.layout.item_mx_clear
+            "w_where" -> R.layout.item_mx_where
+            "clock" -> R.layout.item_mx_clock
+            "weather" -> R.layout.item_mx_weather
+            "date" -> R.layout.item_mx_date
+            else -> if (k.startsWith("d")) WMX_DLAYOUT[k.drop(1).toIntOrNull() ?: 0] else WMX_LAYOUT[k.drop(1).toIntOrNull() ?: 0]
+        }
+
+        /** Whether an icon or shortcut merged into the shape is on now (its item is shown, or its shortcut is set). */
+        private fun extraShown(ctx: Context, k: String): Boolean =
+            when {
+                k.startsWith("q") -> Prefs.quick(ctx, k.drop(1).toIntOrNull() ?: -1) != null
+                // A dial circle inside a merged shape stays on when "Hide dial row" is on (that switch hides only the loose circles);
+                // an empty slot (the + circle) follows the "hide + circles" setting
+                k.startsWith("d") -> { val i = k.drop(1).toIntOrNull() ?: 0; Prefs.dialNumber(ctx, i).isNotEmpty() || Prefs.dialAdd(ctx) }
+                k == "w_count" -> Feed.items(ctx).isNotEmpty() && Prefs.showItem(ctx, k)
+                k == "w_edit" -> Prefs.editBtn(ctx)
+                k == "w_where" -> Prefs.show(ctx, "maps")
+                k == "clock" || k == "weather" || k == "date" -> Prefs.show(ctx, k)
+                else -> Prefs.showItem(ctx, k)
+            }
+
+        /** The merged shape is on when two or more parts (clock, weather, date, icons, shortcuts) are on together. */
+        private fun mergeShapeOn(ctx: Context): Boolean = extraShapeOn(ctx, 1)
+
+        /** Extra shape n (2, 3 or 4) is on when one of its parts is on (icons, shortcuts, title, count, Clear all, Where to?, fast dial ...). */
+        private fun extraShapeOn(ctx: Context, n: Int): Boolean = Prefs.shapeOn(ctx, n) && Prefs.shapeParts(ctx, n).any { extraShown(ctx, it) }
+
+        /** The parts that sit in extra shape n now (none while it is off). */
+        private fun shownIn(ctx: Context, n: Int): List<String> =
+            if (extraShapeOn(ctx, n)) Prefs.shapeParts(ctx, n).filter { extraShown(ctx, it) } else emptyList()
+
+        /** Every icon and shortcut that sits in one of the extra shapes now (none while its shape is off). */
+        private fun mergedExtras(ctx: Context): List<String> = (1..4).flatMap { shownIn(ctx, it) }
+
+        /** The parts of the merged shape, in the top-row order. */
+        private fun mergeKeys(ctx: Context): List<String> {
+            val parts = Prefs.shapeParts(ctx, 1)
+            val order = Prefs.order(ctx).filter { it in parts }
+            return order + parts.filter { it !in order }
+        }
+
+        /** The merged shape: one rounded shape holding the clock, weather and date as separate parts, so each part opens its own app. */
+        private fun mergeLayout(ctx: Context): RemoteViews {
+            val horiz = Prefs.mergeHoriz(ctx)
+            // Free placement: a FrameLayout, so each part sits at its own place (as in shapes 2 to 4)
+            val m = RemoteViews(ctx.packageName, if (Prefs.shapeAbs(ctx, 1)) R.layout.item_abs1 else if (horiz) R.layout.item_merge_h else R.layout.item_merge)
+            for (k in mergeAllKeys(ctx)) {
+                if (k !in MC_ID && k in Prefs.MERGE_EXTRA_KEYS) { m.addView(R.id.wmerge, RemoteViews(ctx.packageName, extraLayout(k))); continue }
+                val lay = when (k) {
+                    "clock" -> if (horiz) R.layout.item_mc_clock_h else R.layout.item_mc_clock_v
+                    "weather" -> if (horiz) R.layout.item_mc_weather_h else R.layout.item_mc_weather_v
+                    else -> if (horiz) R.layout.item_mc_date_h else R.layout.item_mc_date_v
+                }
+                m.addView(R.id.wmerge, RemoteViews(ctx.packageName, lay))
+            }
+            return m
+        }
+
+        /** Free layout: puts each item at its own place (dp from the top-left corner) and the message tiles under the chosen line. */
+        private fun applyFree(rv: RemoteViews, ctx: Context, widgetId: Int) {
+            val pos = Prefs.freePos(ctx)
+            // The places were made for one widget width: when the widget is resized they are stretched to fit
+            val curW = try {
+                AppWidgetManager.getInstance(ctx).getAppWidgetOptions(widgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).toFloat()
+            } catch (e: Exception) { 0f }
+            val scale = Prefs.freeScaleFor(ctx, curW)
+            // A merged shape with no saved place goes under the lowest item: the message tiles then start below it (they used to start under the saved line and sit on top of it)
+            var gridTop = Prefs.freeGridTop(ctx)
+            for ((n, key) in Prefs.FREE_KEYS.withIndex()) {
+                val id = FREE_VIEW.getValue(key)
+                val p = pos[key]
+                // An extra shape has no place yet: start it under the lowest saved item, at the left edge (Move can separate overlaps)
+                val sn = extraShapeNo(key)
+                val below = if (sn >= 2 && p == null) pos.filterKeys { it != key }.values.maxOfOrNull { it.y } else null
+                val x = if (p != null) p.x * scale else if (below != null) 8f else (8f + (n % 8) * 34f)
+                val y = p?.y ?: if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, x, TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, y, TypedValue.COMPLEX_UNIT_DIP)
+                if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
+                if (key == "maps" && p != null && p.w > 0f) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
+            }
+            // The content area has an 8dp padding of its own
+            rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_TOP, (gridTop - 8f).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
+        }
+
+        /**
+         * Puts every item into the row it sits in, in the order chosen with Move. The merged shape always exists in the
+         * top row (hidden unless two or more of its items are on): it sits where the first of them is.
+         */
+        private fun addItems(rv: RemoteViews, ctx: Context) {
+            val rows = Prefs.rows(ctx)
+            val top = rows["top"] ?: emptyList()
+            val merged = Prefs.shapeParts(ctx, 1).filter { it in top }
+            val at = top.indexOfFirst { it in merged }
+            val mergeAt = if (mergeShapeOn(ctx) && at >= 0) at else top.size
+            for ((i, key) in top.withIndex()) {
+                if (i == mergeAt) rv.addView(R.id.top_row, mergeLayout(ctx))
+                rv.addView(R.id.top_row, RemoteViews(ctx.packageName, itemLayoutFor(ctx, key)))
+            }
+            if (mergeAt == top.size) rv.addView(R.id.top_row, mergeLayout(ctx))
+            for (key in rows["head"] ?: emptyList()) rv.addView(R.id.header, RemoteViews(ctx.packageName, itemLayoutFor(ctx, key)))
+            // the second shape: in its own row under the top row (default), or at the end of the top row or of the Inbox row
+            val extras = (2..4).filter { Prefs.shapeOn(ctx, it) && Prefs.shapeParts(ctx, it).isNotEmpty() }
+            rv.setViewVisibility(R.id.extra_row, if (extras.any { Prefs.shapeRow(ctx, it) == "new" }) View.VISIBLE else View.GONE)
+            for (n in extras) rv.addView(when (Prefs.shapeRow(ctx, n)) { "top" -> R.id.top_row; "head" -> R.id.header; else -> R.id.extra_row }, extraShapeLayout(ctx, n))
+            // A shape set to "Centre this shape" sits in the middle of its own row (rows layout)
+            rv.setInt(R.id.extra_row, "setGravity", if (extras.any { Prefs.shapeRow(ctx, it) == "new" && Prefs.shapeCentre(ctx, it) }) android.view.Gravity.CENTER else (android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL))
+        }
+
+        /** The Where to? box fills the rest of its row; with a chosen width it uses the fixed-width layout instead. */
+        private fun itemLayoutFor(ctx: Context, key: String): Int =
+            if (key == "maps" && Prefs.whereWidth(ctx) > 0) R.layout.item_free_where else ITEM_LAYOUT.getValue(key)
+
+        // Show the real Google Maps icon from this phone; the built-in red pin stays if Maps isn't installed.
+        // Settings > Where to? > Where to? icon can change it: the Maps icon (normal), the red pin, an emoji or your own picture.
+        private fun mapsIcon(rv: RemoteViews, ctx: Context) {
+            for (pin in W_PIN) rv.setViewVisibility(pin, if (Prefs.whereNoPin(ctx)) View.GONE else View.VISIBLE)
+            if (Prefs.whereNoPin(ctx)) return
+            val bmp: android.graphics.Bitmap? = when (Prefs.pinMode(ctx)) {
+                1 -> null
+                2 -> Prefs.emojiOf(ctx, "pin").let { if (it.isEmpty()) null else emojiBitmap(it) }
+                3 -> Prefs.pinPic(ctx)?.let { PinnedPic.thumb(ctx, it) }
+                else -> appIconBitmap(ctx, "com.google.android.apps.maps")
+            }
+            if (bmp == null) {
+                // the built-in red pin (also the fallback when Maps is not installed or the picture is gone)
+                for (pin in W_PIN) rv.setImageViewResource(pin, R.drawable.ic_pin)
+                return
+            }
+            for (pin in W_PIN) rv.setImageViewBitmap(pin, bmp)
+        }
+
+        private val emojiCache = HashMap<String, android.graphics.Bitmap>()
+
+        /** An emoji drawn as a small picture, so it can stand in the widget's icon. */
+        private fun emojiBitmap(e: String): android.graphics.Bitmap {
+            synchronized(emojiCache) { emojiCache[e]?.let { return it } }
+            val size = 96
+            val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+            val cv = android.graphics.Canvas(bmp)
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            p.textSize = size * 0.78f
+            p.textAlign = android.graphics.Paint.Align.CENTER
+            val fm = p.fontMetrics
+            cv.drawText(e, size / 2f, size / 2f - (fm.ascent + fm.descent) / 2f, p)
+            synchronized(emojiCache) {
+                if (emojiCache.size > 12) emojiCache.clear()
+                emojiCache[e] = bmp
+            }
+            return bmp
+        }
+
+        private fun txt(rv: RemoteViews, ctx: Context, id: Int, text: String, baseSp: Float, bold: Boolean) =
+            Look.setText(rv, ctx, id, text, baseSp, bold)
+
+        /** The word of the Inbox title or Clear all can be hidden: the view turns see-through, keeps its size and its tap. */
+        private fun hideWord(rv: RemoteViews, ctx: Context, key: String, id: Int) {
+            // With an emoji icon only the word goes (see clearText / titleText); with no icon the whole view turns see-through
+            val emojiKey = if (key == "title") "inbox" else key
+            val iconStays = Prefs.emojiFor(ctx, emojiKey, Feed.items(ctx).isEmpty()).isNotEmpty()
+            rv.setFloat(id, "setAlpha", if (Prefs.hideWord(ctx, key) && !iconStays) 0f else 1f)
+        }
+
+        /** The Clear all / Read all text: its icon and word, or the icon alone when the word is hidden and an icon is chosen. */
+        private fun clearText(ctx: Context, emoji: String): String {
+            val word = if (Prefs.clearMode(ctx) == 1) "Read all" else "Clear all"
+            return if (Prefs.hideWord(ctx, "clear") && emoji.isNotEmpty()) emoji else Look.withEmoji(emoji, word)
+        }
+
+        /** The Inbox title: its icon and word, or the icon alone when the word is hidden and an icon is chosen. */
+        private fun titleText(ctx: Context, empty: Boolean): String {
+            val e = Prefs.emojiFor(ctx, "inbox", empty)
+            return if (Prefs.hideWord(ctx, "title") && e.isNotEmpty()) e else Look.inboxLabel(ctx, empty)
+        }
+
+        /** Sets the text and colour of every part of the merged shape (the weather is plain text, so this is redone when the weather changes). */
+        private fun mergedFormats(rv: RemoteViews, ctx: Context) {
+            val mk = mergedItems(ctx)
+            if (mk.isEmpty()) return
+            val cf = Prefs.clockFmt(ctx)
+            val f12 = if (cf == 2) "HH:mm" else "h:mm"
+            val f24 = if (cf == 1) "h:mm" else "HH:mm"
+            val dateFmt = Prefs.DATE_FORMATS[Prefs.dateFmt(ctx)].first
+            val horiz = Prefs.mergeHoriz(ctx)
+            // Colours: a colour picked for "merged shape" colours all of it; otherwise every part keeps its own colour
+            // (clock, weather, date) and a part with no colour follows the circle text colour.
+            val ov = Prefs.textColor(ctx)
+            val circ = Prefs.circleColor(ctx)
+            val base = if (ov != 0) ov else if (circ != 0) Look.contrast(circ) else ctx.getColor(R.color.nt_text)
+            val whole = Prefs.partColor(ctx, "merge")
+            val all = mergeKeys(ctx)
+            for (k in all) rv.setViewVisibility(PART_ID.getValue(k), if (k in mk) View.VISIBLE else View.GONE)
+            val shown = all.filter { it in mk && it in MC_ID }
+            for ((i, k) in shown.withIndex()) {
+                val id = PART_ID.getValue(k)
+                val tail = if (horiz && i < shown.size - 1) " \u00B7" else ""
+                when (k) {
+                    "clock" -> {
+                        rv.setCharSequence(id, "setFormat12Hour", Look.span(ctx, f12 + tail, true))
+                        rv.setCharSequence(id, "setFormat24Hour", Look.span(ctx, f24 + tail, true))
+                    }
+                    "date" -> {
+                        rv.setCharSequence(id, "setFormat12Hour", Look.span(ctx, dateFmt + tail, true))
+                        rv.setCharSequence(id, "setFormat24Hour", Look.span(ctx, dateFmt + tail, true))
+                    }
+                    else -> rv.setTextViewText(id, Look.span(ctx, Weather.text(ctx) + tail, true))
+                }
+                rv.setTextColor(id, if (whole != 0) whole else Prefs.partColor(ctx, k).let { if (it != 0) it else base })
+            }
+        }
+
+        fun setWeather(rv: RemoteViews, ctx: Context) {
+            for (w in W_WEATHER) txt(rv, ctx, w, Weather.text(ctx), 13f * isc(ctx, "w_weather") * psc(ctx, "weather"), true)
+            mergedFormats(rv, ctx)
+            if ("weather" in Prefs.mergeExtra(ctx)) rv.setTextViewText(R.id.wmx_weather, Look.span(ctx, Weather.text(ctx), true))
+            val upd = Weather.updatedText(ctx)
+            if (Weather.showUpdated(ctx) && upd.isNotEmpty()) {
+                rv.setViewVisibility(R.id.wupdated, android.view.View.VISIBLE)
+                rv.setTextViewText(R.id.wupdated, Look.span(ctx, upd, false))
+                rv.setTextViewTextSize(R.id.wupdated, TypedValue.COMPLEX_UNIT_SP, 10f * Look.scale(ctx) * Prefs.updSize(ctx) / 100f)
+            } else {
+                rv.setTextViewText(R.id.wupdated, "")
+                rv.setViewVisibility(R.id.wupdated, android.view.View.GONE)
+            }
+        }
+
+        /** The colour the widget uses for secondary text and icons (same choice as in build). */
+        private fun aliveSub(ctx: Context): Int {
+            val custom = Prefs.widgetBg(ctx)
+            val lightText = custom != 0 && android.graphics.Color.luminance(custom) < 0.5f
+            val darkText = custom != 0 && !lightText
+            val ov = Prefs.textColor(ctx)
+            return if (ov != 0) Feed.alpha(ov, 0xB3) else if (lightText) 0xFFB4B4BC.toInt() else if (darkText) 0xFF55555C.toInt() else ctx.getColor(R.color.nt_sub)
+        }
+
+        /**
+         * One picture of the icons that are moving (Alive icons), as a partial update that holds only those icons.
+         * [act] = events that are running now (kind to how far), [rest] = events that just ended: those icons are
+         * drawn in their normal look again.
+         */
+        fun aliveFrame(ctx: Context, act: Map<String, Alive.Ev>, rest: Set<String>): RemoteViews {
+            val rv = RemoteViews(ctx.packageName, R.layout.widget_tiles)
+            val noMsg = Feed.items(ctx).isEmpty()
+            val hsc = bs(ctx, "head")
+            val ic = Prefs.iconColor(ctx)
+            val sub = aliveSub(ctx)
+            fun col(part: String, fallback: Int) = Prefs.partColor(ctx, part).let { if (it != 0) it else if (ic != 0) ic else fallback }
+            fun ease(x: Float) = 1f - (1f - x) * (1f - x) * (1f - x)
+
+            fun pic(id: Int, e: String, res: Int, color: Int, dp: Float, deg: Float, scale: Float) {
+                val bmp = if (e.isNotEmpty()) Look.emojiBitmap(ctx, e, dp)?.let { Alive.xform(it, deg, scale) }
+                else Alive.glyph(ctx, res, color, dp)?.let { Alive.xform(it, deg, scale) }
+                if (bmp != null) {
+                    rv.setImageViewBitmap(id, bmp)
+                    rv.setInt(id, "setColorFilter", 0)
+                }
+            }
+
+            // Mail box (Inbox title): the flag goes up when a message arrives
+            (act["inbox"] ?: if ("inbox" in rest) Alive.Ev(-1, 0f) else null)?.let { ev ->
+                if (Prefs.showItem(ctx, "w_title")) {
+                    val base = Prefs.emojiFor(ctx, "inbox", noMsg)
+                    val e = if (ev.f < 0) base else Alive.mailPose(base, ev.f)
+                    txt(rv, ctx, R.id.hdr_title, Look.withEmoji(e, "Inbox"), 16f * hsc * isc(ctx, "w_title") * psc(ctx, "title"), true)
+                }
+            }
+            // Note: a writing hand while a note is typed
+            (act["note"] ?: if ("note" in rest) Alive.Ev(-1, 0f) else null)?.let { ev ->
+                if (Prefs.showItem(ctx, "w_note")) {
+                    val base = Prefs.emojiFor(ctx, "note", noMsg)
+                    val e = if (ev.f < 0) base else Alive.writePose(base, ev.f)
+                    txt(rv, ctx, R.id.wnote, if (e.isEmpty()) "+ Note" else e, 13f * hsc * isc(ctx, "w_note") * psc(ctx, "note"), true)
+                }
+            }
+            // Clear all: the broom sweeps
+            (act["clear"] ?: if ("clear" in rest) Alive.Ev(-1, 0f) else null)?.let { ev ->
+                if (Prefs.showItem(ctx, "w_clear")) {
+                    val base = Prefs.emojiFor(ctx, "clear", noMsg)
+                    val e = if (ev.f < 0) base else Alive.sweepPose(base, ev.f)
+                    txt(rv, ctx, R.id.wclear, clearText(ctx, e), 13f * hsc * isc(ctx, "w_clear") * psc(ctx, "clear"), false)
+                }
+            }
+            // Pencil: wiggles when its menu opens
+            (act["edit"] ?: if ("edit" in rest) Alive.Ev(-1, 0f) else null)?.let { ev ->
+                if (Prefs.editBtn(ctx)) {
+                    val base = Prefs.emojiOf(ctx, "edit").ifEmpty { "✎" }
+                    rv.setTextViewText(R.id.wedit, if (ev.f < 0) base else Alive.sw(base, ev.f / 2))
+                    rv.setFloat(R.id.wedit, "setAlpha", if (ev.f >= 0 && !Alive.has(base)) floatArrayOf(1f, 0.6f)[ev.f % 2] else 1f)
+                }
+            }
+            // Mic: red and pulsing while recording
+            (act["mic"] ?: if ("mic" in rest) Alive.Ev(-1, 0f) else null)?.let { ev ->
+                if (Prefs.showItem(ctx, "w_mic")) {
+                    val sz = Prefs.micSize(ctx).toFloat() * hsc * isc(ctx, "w_mic")
+                    val micId = if ("w_mic" in mergedExtras(ctx)) R.id.wmx_mic else R.id.wmic
+                    val rec = Recorder.recording(ctx)
+                    val pulse = if (ev.f < 0) 1f else floatArrayOf(1f, 1.14f, 1.22f, 1.14f)[ev.f % 4]
+                    if (rec) pic(micId, "", R.drawable.ic_stop, 0xFFE53935.toInt(), sz, 0f, pulse)
+                    else {
+                        val base = Prefs.emojiFor(ctx, "mic", noMsg)
+                        pic(micId, if (ev.f < 0) base else Alive.sw(base, ev.f / 2), R.drawable.ic_mic, col("mic", Prefs.accent(ctx)), sz, 0f, pulse)
+                    }
+                }
+            }
+            // Gear: spins (and slows down) when you come back from Settings
+            (act["gear"] ?: if ("gear" in rest) Alive.Ev(-1, 0f) else null)?.let { ev ->
+                if (Prefs.showItem(ctx, "w_gear")) {
+                    val sz = Prefs.gearSize(ctx).toFloat() * hsc * isc(ctx, "w_gear")
+                    pic(R.id.wset, Prefs.emojiOf(ctx, "gear"), R.drawable.ic_gear, col("gear", sub), sz, if (ev.f < 0) 0f else 720f * ease(ev.p) % 360f, 1f)
+                }
+            }
+            // Refresh: turns while the widget refreshes
+            (act["refresh"] ?: if ("refresh" in rest) Alive.Ev(-1, 0f) else null)?.let { ev ->
+                if (Prefs.refreshShow(ctx)) {
+                    val sz = Prefs.refreshSize(ctx).toFloat() * isc(ctx, "w_refresh")
+                    for (rid in REFRESH_IDS) pic(rid, Prefs.emojiOf(ctx, "reset"), R.drawable.ic_refresh, col("refresh", Feed.alpha(sub, 0x99)), sz, if (ev.f < 0) 0f else (ev.f * 40f) % 360f, 1f)
+                }
+            }
+            return rv
+        }
+
+        /** Full redraw of every widget (not a partial update), for switches that must take effect at once. */
+        fun rebuildAll(ctx: Context) {
+            val mgr = AppWidgetManager.getInstance(ctx)
+            val ids = mgr.getAppWidgetIds(ComponentName(ctx, TilesWidget::class.java))
+            if (ids.isEmpty()) return
+            for (id in ids) mgr.updateAppWidget(id, build(ctx, id))
+            mgr.notifyAppWidgetViewDataChanged(ids, R.id.grid)
+        }
+
+        private fun bgImage(rv: RemoteViews, ctx: Context, viewId: Int, kind: String) {
+            val bmp = Look.bitmap(ctx, kind)
+            if (bmp != null) {
+                rv.setImageViewBitmap(viewId, bmp)
+                rv.setInt(viewId, "setImageAlpha", Prefs.imgAlpha(ctx, kind) * 255 / 100)
+                rv.setViewVisibility(viewId, View.VISIBLE)
+            } else {
+                rv.setViewVisibility(viewId, View.GONE)
+            }
+        }
+
+        /** Swipe-through mode: the tiles as fixed, display-only views, two per row. They take no taps, so a swipe that starts on one reaches the launcher. */
+        private fun fixedTiles(rv: RemoteViews, ctx: Context) {
+            rv.removeAllViews(R.id.tilelist)
+            val most = Prefs.maxTiles(ctx).let { if (it > 0) it else 8 }.coerceAtMost(12)
+            val list = try {
+                TilesFactory(ctx).fixedTiles(most)
+            } catch (e: Exception) {
+                emptyList()
+            }
+            rv.setViewVisibility(R.id.empty, if (list.isEmpty()) View.VISIBLE else View.GONE)
+            // Taps: only the top line of a tile (app name + count) takes the tap, so a swipe that starts on the rest of the tile still reaches
+            // the launcher. With "tap anywhere" on, the whole tile takes it. Each tile gets its own PendingIntent (own data + request code).
+            // (if the top line is hidden in Arrange, the whole tile takes the tap, otherwise it could not be opened at all)
+            val all = Prefs.swipeTapAll(ctx) || !(Prefs.showItem(ctx, "t_app") || Prefs.showItem(ctx, "t_cnt"))
+            val dm = ctx.resources.displayMetrics.density
+            ActionLog.add(ctx, "swipe-through: drew " + list.size + " tiles, tap on " + (if (all) "the whole tile" else "the top line"))
+            for ((i, p) in list.withIndex()) {
+                val go = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtras(p.second).setData(Uri.parse("nt://tile/$i"))
+                val pi = PendingIntent.getActivity(ctx, 200 + i, go, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                if (all) {
+                    p.first.setOnClickPendingIntent(R.id.tile_root, pi)
+                } else {
+                    p.first.setOnClickPendingIntent(R.id.tile_head, pi)
+                    if (Prefs.swipeTapName(ctx)) p.first.setOnClickPendingIntent(R.id.title, pi)
+                    // a taller top line is an easier thing to hit
+                    p.first.setViewPadding(R.id.tile_head, 0, (6 * dm).toInt(), 0, (8 * dm).toInt())
+                }
+            }
+            for (pair in list.chunked(2)) {
+                val row = RemoteViews(ctx.packageName, R.layout.widget_row)
+                row.addView(R.id.row_a, pair[0].first)
+                if (pair.size > 1) row.addView(R.id.row_b, pair[1].first)
+                rv.addView(R.id.tilelist, row)
+            }
+        }
+
+        private fun setDynamic(rv: RemoteViews, ctx: Context) {
+            setCount(rv, ctx)
+            if (Prefs.swipeThrough(ctx)) fixedTiles(rv, ctx)
+            setWeather(rv, ctx)
+            applyLayout(rv, ctx)
+
+            // ---- Backgrounds: colour + opacity, then the optional pictures
+            rv.setColorStateList(R.id.root, "setBackgroundTintList", ColorStateList.valueOf(Prefs.widgetBgArgb(ctx)))
+
+            // ---- Border around the whole widget (overlay on top of everything; off by default)
+            val bw = Prefs.borderWidthOf(ctx, "widget")
+            if (Prefs.borderWidget(ctx) && bw > 0) {
+                val auto = (Look.contrast(Prefs.widgetBgArgb(ctx)) and 0xFFFFFF) or 0x99000000.toInt()
+                val res = when (bw.coerceIn(1, 6)) {
+                    1 -> R.drawable.nt_wborder_1
+                    2 -> R.drawable.nt_wborder_2
+                    3 -> R.drawable.nt_wborder_3
+                    4 -> R.drawable.nt_wborder_4
+                    5 -> R.drawable.nt_wborder_5
+                    else -> R.drawable.nt_wborder_6
+                }
+                rv.setInt(R.id.wborder, "setBackgroundResource", res)
+                rv.setColorStateList(R.id.wborder, "setBackgroundTintList", ColorStateList.valueOf(Look.borderColorOf(ctx, "widget", auto)))
+                rv.setViewVisibility(R.id.wborder, View.VISIBLE)
+            } else {
+                rv.setViewVisibility(R.id.wborder, View.GONE)
+            }
+            bgImage(rv, ctx, R.id.wbgimg, "widget")
+            bgImage(rv, ctx, R.id.dialimg, "dial")
+            val dbg = Prefs.dialBg(ctx)
+            val dialTint = if (dbg != 0) ((Prefs.dialBgAlpha(ctx) * 255 / 100) shl 24) or (dbg and 0xFFFFFF) else 0
+            rv.setColorStateList(R.id.dialwrap, "setBackgroundTintList", ColorStateList.valueOf(dialTint))
+
+            // ---- Text colours (a picked text colour wins over the automatic light/dark choice)
+            val custom = Prefs.widgetBg(ctx)
+            val lightText = custom != 0 && android.graphics.Color.luminance(custom) < 0.5f
+            val darkText = custom != 0 && !lightText
+            val ov = Prefs.textColor(ctx)
+            val main = if (ov != 0) ov else if (lightText) 0xFFF2F2F5.toInt() else if (darkText) 0xFF1B1B1F.toInt() else ctx.getColor(R.color.nt_text)
+            val sub = if (ov != 0) Feed.alpha(ov, 0xB3) else if (lightText) 0xFFB4B4BC.toInt() else if (darkText) 0xFF55555C.toInt() else ctx.getColor(R.color.nt_sub)
+            val hsc = bs(ctx, "head")
+            val noMsg = Feed.items(ctx).isEmpty() // the icons can be different while the inbox is empty
+            txt(rv, ctx, R.id.hdr_title, titleText(ctx, noMsg), 16f * hsc * isc(ctx, "w_title") * psc(ctx, "title"), true)
+            hideWord(rv, ctx, "title", R.id.hdr_title)
+            rv.setTextColor(R.id.hdr_title, Prefs.partColor(ctx, "title").let { if (it != 0) it else main })
+            txt(rv, ctx, R.id.wnote, Look.noteLabel(ctx, noMsg), 13f * hsc * isc(ctx, "w_note") * psc(ctx, "note"), true)
+            txt(rv, ctx, R.id.wclear, clearText(ctx, Prefs.emojiFor(ctx, "clear", noMsg)), 13f * hsc * isc(ctx, "w_clear") * psc(ctx, "clear"), false)
+            hideWord(rv, ctx, "clear", R.id.wclear)
+            val ic = Prefs.iconColor(ctx)
+            rv.setTextColor(R.id.wclear, Prefs.partColor(ctx, "clear").let { if (it != 0) it else if (ic != 0) ic else sub })
+            rv.setInt(R.id.wset, "setColorFilter", Prefs.partColor(ctx, "gear").let { if (it != 0) it else if (ic != 0) ic else sub })
+            val gs = Prefs.gearSize(ctx).toFloat() * hsc * isc(ctx, "w_gear")
+            rv.setViewLayoutWidth(R.id.wset, gs + 6f, TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutHeight(R.id.wset, gs + 4f, TypedValue.COMPLEX_UNIT_DIP)
+            txt(rv, ctx, R.id.empty_txt, Extras.quietText(ctx) ?: Prefs.emptyText(ctx), 13f * psc(ctx, "empty"), false)
+            // Hide only the "Nothing new" wording; the snooze / quiet-hours message always stays visible.
+            rv.setViewVisibility(
+                R.id.empty_txt,
+                if (Prefs.showEmptyText(ctx) || Extras.quietText(ctx) != null) android.view.View.VISIBLE else android.view.View.GONE
+            )
+            rv.setTextColor(R.id.empty_txt, Prefs.partColor(ctx, "empty").let { if (it != 0) it else sub })
+            // Once the icon has been moved with Move it is drawn at its own place (the free copy) and not in the message area
+            val refreshMoved = Prefs.freeOn(ctx) && Prefs.freePos(ctx).containsKey("refresh")
+            rv.setViewVisibility(R.id.wrefresh, if (Prefs.refreshShow(ctx) && !refreshMoved) android.view.View.VISIBLE else android.view.View.GONE)
+            rv.setViewVisibility(R.id.wrefreshf, if (Prefs.refreshShow(ctx) && refreshMoved) android.view.View.VISIBLE else android.view.View.GONE)
+            rv.setInt(R.id.empty, "setGravity", if (Prefs.refreshTop(ctx)) (android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL) else android.view.Gravity.CENTER)
+            val rc = Prefs.partColor(ctx, "refresh").let { if (it != 0) it else if (ic != 0) ic else Feed.alpha(sub, 0x99) }
+            for (rid in REFRESH_IDS) rv.setInt(rid, "setColorFilter", rc)
+            rv.setTextColor(R.id.wupdated, Prefs.partColor(ctx, "updated").let { if (it != 0) it else Feed.alpha(sub, 0x99) })
+            val rs = Prefs.refreshSize(ctx).toFloat() * isc(ctx, "w_refresh")
+            for (rid in REFRESH_IDS) {
+                rv.setViewLayoutWidth(rid, rs + 12f, TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutHeight(rid, rs + 12f, TypedValue.COMPLEX_UNIT_DIP)
+            }
+
+            // ---- Clock / weather / date circles and the Where to? box
+            val circ = Prefs.circleColor(ctx)
+            val circleTint = ColorStateList.valueOf(if (circ != 0) circ else ctx.getColor(R.color.nt_circle))
+            val circleText = if (ov != 0) ov else if (circ != 0) Look.contrast(circ) else ctx.getColor(R.color.nt_text)
+            val circleSub = if (ov != 0 || circ != 0) Feed.alpha(circleText, 0xB3) else ctx.getColor(R.color.nt_sub)
+            val shapeRes = Look.shapeRes(ctx)
+            val topSize = Prefs.topSize(ctx).toFloat() * bs(ctx, "top")
+            val clockFmt = Prefs.clockFmt(ctx)
+            val f12 = if (clockFmt == 2) "HH:mm" else "h:mm"
+            val f24 = if (clockFmt == 1) "h:mm" else "HH:mm"
+            val dateFmt = Prefs.DATE_FORMATS[Prefs.dateFmt(ctx)].first
+            run {
+                val slot = 0 // one view per item now (see addItems)
+                for ((id, ik) in listOf(W_CLOCK[slot] to "w_clock", W_WEATHER[slot] to "w_weather", W_DATE[slot] to "w_date")) {
+                    rv.setColorStateList(id, "setBackgroundTintList", circleTint)
+                    rv.setInt(id, "setBackgroundResource", shapeRes)
+                    rv.setTextColor(id, circleText)
+                    rv.setViewLayoutWidth(id, topSize * isc(ctx, ik) * wst(ctx, ik), TypedValue.COMPLEX_UNIT_DIP)
+                    rv.setViewLayoutHeight(id, topSize * isc(ctx, ik) * hst(ctx, ik), TypedValue.COMPLEX_UNIT_DIP)
+                }
+                for ((k, ids) in listOf("clock" to W_CLOCK, "weather" to W_WEATHER, "date" to W_DATE)) {
+                    val pc = Prefs.partColor(ctx, k)
+                    if (pc != 0) rv.setTextColor(ids[slot], pc)
+                }
+                val clock = W_CLOCK[slot]
+                rv.setCharSequence(clock, "setFormat12Hour", Look.span(ctx, f12, true))
+                rv.setCharSequence(clock, "setFormat24Hour", Look.span(ctx, f24, true))
+                rv.setTextViewTextSize(clock, TypedValue.COMPLEX_UNIT_SP, 14f * Look.scale(ctx) * isc(ctx, "w_clock") * psc(ctx, "clock"))
+                val date = W_DATE[slot]
+                rv.setCharSequence(date, "setFormat12Hour", Look.span(ctx, dateFmt, true))
+                rv.setCharSequence(date, "setFormat24Hour", Look.span(ctx, dateFmt, true))
+                rv.setTextViewTextSize(date, TypedValue.COMPLEX_UNIT_SP, 12f * Look.scale(ctx) * isc(ctx, "w_date") * psc(ctx, "date"))
+                // The merged shape: the chosen parts in the top-row order, one under the other (or side by side).
+                val mid = W_MERGE[slot]
+                // Colour: the colour chosen for this shape in Customize, else the circle colour
+                val ownCol = Prefs.shapeColor(ctx, 1)
+                rv.setColorStateList(mid, "setBackgroundTintList", if (ownCol != 0) ColorStateList.valueOf(ownCol) else circleTint)
+                rv.setInt(mid, "setBackgroundResource", if (Prefs.mergeShape(ctx) >= 0) Look.shapeResFor(Prefs.mergeShape(ctx)) else shapeRes)
+                if (Prefs.shapeNoBg(ctx, 1)) rv.setInt(mid, "setBackgroundColor", 0)
+                else if (Prefs.shapeAlpha(ctx, 1) < 100) rv.setColorStateList(mid, "setBackgroundTintList", ColorStateList.valueOf(tintOf(if (ownCol != 0) ownCol else circleTint.defaultColor, Prefs.shapeAlpha(ctx, 1))))
+                // Space around the merged shape in the rows layout (the free layout places it with Move)
+                if (!Prefs.freeOn(ctx)) setShapeMargins(rv, mid, ctx, 1, 6f)
+                val minH = Math.round(topSize * isc(ctx, "w_merge") * hst(ctx, "w_merge") * ctx.resources.displayMetrics.density)
+                val perPart = if (Prefs.mergeHoriz(ctx)) minH else minH / mergedItems(ctx).size.coerceAtLeast(1)
+                val gapPx = Math.round((Prefs.mergeGap(ctx) + (Prefs.shapeTidyGap(ctx, 1) - 6) / 2f).coerceAtLeast(0f) * ctx.resources.displayMetrics.density)
+                for (pid in MC_ID.values) {
+                    // Space around each part: bigger and easier to tap (up and down when stacked, left and right when side by side)
+                    if (Prefs.mergeHoriz(ctx)) rv.setViewPadding(pid, gapPx, 0, gapPx, 0) else rv.setViewPadding(pid, 0, gapPx, 0, gapPx)
+                    rv.setInt(pid, "setMinHeight", perPart)
+                    rv.setTextViewTextSize(pid, TypedValue.COMPLEX_UNIT_SP, (if (pid == R.id.wmc_date) 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_merge") * psc(ctx, "merge"))
+                }
+                // Each part of the first shape: its own shape and its place (right and down), as in the other shapes
+                for ((idx, k) in mergeKeys(ctx).filter { it in mergedItems(ctx) }.withIndex()) applyItemLook(rv, ctx, k, PART_ID.getValue(k), 1, idx)
+                // Icons, shortcuts and dial circles in the first shape: the same look as in the other shapes
+                for (k in mergedItems(ctx)) if (k !in MC_ID) setExtraPart(rv, ctx, k, PART_ID.getValue(k), 1)
+                if (Prefs.itemW(ctx, "w_merge") != 100) {
+                    // Grow (or shrink) from the shape's natural wrap_content width instead of forcing a fixed width,
+                    // so the Width slider always shows and the "Space between the parts" slider still counts.
+                    val d = ctx.resources.displayMetrics.density
+                    val extra = (wst(ctx, "w_merge") - 1f) * 120f // total dp added (negative = narrower)
+                    val side = Math.round((14f + extra / 2f).coerceAtLeast(0f) * d)
+                    rv.setViewPadding(mid, side, 0, side, 0)
+                }
+                // Room inside the merged shape: the parts sit this far from its edge (the width setting above still counts)
+                val roomPx = Math.round(Prefs.mergeRoom(ctx) * ctx.resources.displayMetrics.density)
+                if (roomPx > 0) {
+                    val sidePx = if (Prefs.itemW(ctx, "w_merge") != 100) Math.round((14f + ((wst(ctx, "w_merge") - 1f) * 120f) / 2f).coerceAtLeast(0f) * ctx.resources.displayMetrics.density) else 0
+                    val s = maxOf(sidePx, roomPx)
+                    rv.setViewPadding(mid, s, roomPx, s, roomPx)
+                }
+                // Keep every part inside the drawn shape (a hexagon, a circle or a diamond does not fill its box), whatever the
+                // shape, the Width / Height sliders, the text size, the font or the number of parts. Only ever adds room.
+                run {
+                    val d = ctx.resources.displayMetrics.density
+                    val horizM = Prefs.mergeHoriz(ctx)
+                    val inShape = mergeKeys(ctx).filter { it in mergedItems(ctx) && it in MC_ID }
+                    if (inShape.isEmpty()) return@run
+                    val shapeNo = if (Prefs.mergeShape(ctx) >= 0) Prefs.mergeShape(ctx) else Prefs.shape(ctx)
+                    val parts = ArrayList<Pair<String, Float>>()
+                    for ((i, k) in inShape.withIndex()) {
+                        val tail = if (horizM && i < inShape.size - 1) " \u00B7" else ""
+                        val sp = (if (k == "date") 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_merge") * psc(ctx, "merge")
+                        val txt = when (k) {
+                            "clock" -> "00:00"
+                            "date" -> ShapeFit.dateText(Prefs.DATE_FORMATS[Prefs.dateFmt(ctx)].first)
+                            else -> Weather.text(ctx)
+                        }
+                        parts.add((txt + tail) to sp)
+                    }
+                    val need = ShapeFit.need(ctx, shapeNo, horizM, gapPx, parts)
+                    val wantSide = if (roomPx > 0 || Prefs.itemW(ctx, "w_merge") != 100) {
+                        val sidePx = Math.round((14f + ((wst(ctx, "w_merge") - 1f) * 120f) / 2f).coerceAtLeast(0f) * d)
+                        maxOf(sidePx, roomPx)
+                    } else Math.round(14f * d)
+                    val finalSide = maxOf(wantSide, need.sidePx)
+                    val finalVert = maxOf(roomPx, need.vertPx)
+                    if (finalSide != wantSide || finalVert != roomPx) rv.setViewPadding(mid, finalSide, finalVert, finalSide, finalVert)
+                }
+                // Free placement: the first shape hugs its items too (the room set in Customize, a small edge)
+                if (Prefs.shapeAbs(ctx, 1)) {
+                    val dd = ctx.resources.displayMetrics.density
+                    val cor = Prefs.shapeShape(ctx, 1) in 3..7
+                    val pad = Math.round(maxOf(4, Prefs.mergeRoom(ctx), if (cor) 8 else 0) * dd)
+                    rv.setViewPadding(mid, pad, pad, pad, pad)
+                }
+            }
+            for (i in W_LOC.indices) {
+                if (!Prefs.freeOn(ctx) && Prefs.whereWidth(ctx) > 0)
+                    rv.setViewLayoutWidth(W_LOC[i], Prefs.whereWidth(ctx).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+                rv.setColorStateList(W_LOC[i], "setBackgroundTintList", circleTint)
+                if (Prefs.whereNoBg(ctx)) rv.setInt(W_LOC[i], "setBackgroundColor", 0)
+                rv.setViewLayoutHeight(W_LOC[i], 40f * bs(ctx, "top") * isc(ctx, "w_where") * hst(ctx, "w_where"), TypedValue.COMPLEX_UNIT_DIP)
+            }
+            // While Google Maps is navigating this box becomes a one-tap red "Exit navigation"
+            val navigating = LocationAuto.navNotification() != null
+            val whereText = if (navigating) "Exit navigation" else "Where to?"
+            for (w in W_WW) txt(rv, ctx, w, whereText, 12f * bs(ctx, "top") * isc(ctx, "w_where") * psc(ctx, "where"), false)
+            val wc = Prefs.partColor(ctx, "where")
+            val whereColor = if (navigating) 0xFFE53935.toInt() else if (wc != 0) wc else circleSub
+            for (w in W_WW) rv.setTextColor(w, whereColor)
+
+            // ---- Fast-dial circles
+            val dark = Feed.isDark(ctx)
+            val filled = Feed.style("com.whatsapp")
+            val empty = Feed.style("")
+            val dc = Prefs.dialCircle(ctx)
+            val free = Prefs.freeOn(ctx)
+            val dsize = Prefs.dialSize(ctx).toFloat() * bs(ctx, "dial")
+            val qsize = Prefs.dialSize(ctx).toFloat() * bs(ctx, "quick")
+            val showNames = Prefs.dialNames(ctx)
+            for (i in 0 until Prefs.DIAL_SLOTS) {
+                val name = Prefs.dialName(ctx, i)
+                val has = Prefs.dialNumber(ctx, i).isNotEmpty()
+                val st = if (has) filled else empty
+                val label = if (name.isNotBlank()) name else if (has) Prefs.dialNumber(ctx, i) else ""
+                val initial = if (name.isNotBlank()) name.trim().first().uppercaseChar().toString() else if (has) "☎" else "+"
+                val own = Prefs.dialCircleOf(ctx, i)
+                val bgc = if (own != 0) own else if (dc != 0) dc else st.bg(dark)
+                val autoFg = if (own != 0) Look.contrast(own) else if (dc != 0) Look.contrast(dc) else st.fg(dark)
+                val ownText = Prefs.dialTextOf(ctx, i)
+                val letterC = Prefs.partColor(ctx, "dialletter")
+                val fgc = if (ownText != 0) ownText else if (letterC != 0) letterC else autoFg
+                txt(rv, ctx, DIAL_CIRCLE[i], initial, 18f * isc(ctx, "d$i") * psc(ctx, "dialletter"), true)
+                rv.setTextColor(DIAL_CIRCLE[i], fgc)
+                rv.setColorStateList(DIAL_CIRCLE[i], "setBackgroundTintList", ColorStateList.valueOf(bgc))
+                rv.setInt(DIAL_CIRCLE[i], "setBackgroundResource", shapeRes)
+                rv.setViewLayoutWidth(DIAL_CIRCLE[i], dsize * isc(ctx, "d$i") * wst(ctx, "d$i"), TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutHeight(DIAL_CIRCLE[i], dsize * isc(ctx, "d$i") * hst(ctx, "d$i"), TypedValue.COMPLEX_UNIT_DIP)
+                txt(rv, ctx, DIAL_NAME[i], if (has) label else "Add", 10f * psc(ctx, "dialnames"), false)
+                val dn = Prefs.partColor(ctx, "dialnames")
+                rv.setTextColor(DIAL_NAME[i], if (ownText != 0) ownText else if (dn != 0) dn else sub)
+                rv.setViewVisibility(DIAL_NAME[i], if (showNames) View.VISIBLE else View.GONE)
+                val hideAdd = !has && !Prefs.dialAdd(ctx)
+                if (!free) rv.setViewVisibility(DIAL_BOX[i], if (hideAdd) View.GONE else View.VISIBLE)
+                if (free) {
+                    // Each circle is on its own now: the strip colour (if one is set) becomes a plate behind each circle
+                    val pdbg = Prefs.dialBg(ctx)
+                    val plate = if (pdbg != 0) ((Prefs.dialBgAlpha(ctx) * 255 / 100) shl 24) or (pdbg and 0xFFFFFF) else 0
+                    rv.setInt(DIAL_BOX[i], "setBackgroundResource", R.drawable.nt_dial_bg)
+                    rv.setColorStateList(DIAL_BOX[i], "setBackgroundTintList", ColorStateList.valueOf(plate))
+                    // A circle that sits inside a merged shape is drawn by the shape, so its own free copy is not drawn too
+                    val inShape = "d$i" in mergedItems(ctx) || "d$i" in mergedExtras(ctx)
+                    rv.setViewVisibility(DIAL_BOX[i], if (Prefs.show(ctx, "dial") && !hideAdd && !inShape) View.VISIBLE else View.GONE)
+                }
+            }
+            // ---- Shortcuts row under the fast dial (off until switched on; filled slots + one "Add")
+            val qOn = Prefs.quickOn(ctx)
+            rv.setViewVisibility(R.id.quickwrap, if (qOn) View.VISIBLE else View.GONE)
+            if (free && !qOn) for (b in Q_BOX) rv.setViewVisibility(b, View.GONE)
+            if (qOn) {
+                val qdbg = Prefs.dialBg(ctx)
+                val qTint = if (qdbg != 0) ((Prefs.dialBgAlpha(ctx) * 255 / 100) shl 24) or (qdbg and 0xFFFFFF) else 0
+                rv.setColorStateList(R.id.quickwrap, "setBackgroundTintList", ColorStateList.valueOf(qTint))
+                var addShown = false
+                for (i in 0 until Prefs.QUICK_SLOTS) {
+                    val q = Prefs.quick(ctx, i)
+                    val qs = qsize * isc(ctx, "q$i")
+                    val qw = qs * wst(ctx, "q$i")
+                    val qh = qs * hst(ctx, "q$i")
+                    val qm = minOf(qw, qh)
+                    val has = q != null
+                    val show = has || (!addShown && Prefs.quickAdd(ctx))
+                    if (!has) addShown = true
+                    rv.setViewVisibility(Q_BOX[i], if ("q$i" in mergedExtras(ctx)) View.GONE else if (show) View.VISIBLE else if (free) View.GONE else View.INVISIBLE)
+                    if (free) {
+                        val pdbg = Prefs.dialBg(ctx)
+                        val plate = if (pdbg != 0) ((Prefs.dialBgAlpha(ctx) * 255 / 100) shl 24) or (pdbg and 0xFFFFFF) else 0
+                        rv.setInt(Q_BOX[i], "setBackgroundResource", R.drawable.nt_dial_bg)
+                        rv.setColorStateList(Q_BOX[i], "setBackgroundTintList", ColorStateList.valueOf(plate))
+                    }
+                    val st = if (has) filled else empty
+                    val bgc = if (dc != 0) dc else st.bg(dark)
+                    val letterC = Prefs.partColor(ctx, "dialletter")
+                    val fgc = if (letterC != 0) letterC else if (dc != 0) Look.contrast(dc) else st.fg(dark)
+                    val picEmoji = if (q?.type == "pic") Prefs.quickPicEmoji(ctx, i) else ""
+                    val icon = if (q == null) null else if (picEmoji.isNotEmpty()) emojiBitmap(picEmoji) else if (q.type == "pic") PinnedPic.thumb(ctx, q.target) else appIconBitmap(ctx, q.pkg)
+                    val isPic = q?.type == "pic" && picEmoji.isEmpty()
+                    val initial = if (q == null) "+" else if (icon != null) "" else q.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "•"
+                    txt(rv, ctx, Q_CIRCLE[i], initial, 18f * isc(ctx, "q$i") * psc(ctx, "quickletter"), true)
+                    rv.setTextColor(Q_CIRCLE[i], fgc)
+                    // "No background" for this shortcut: the shape stays in place (same size, same tap area) but is see-through
+                    rv.setColorStateList(Q_CIRCLE[i], "setBackgroundTintList", ColorStateList.valueOf(if (has && Prefs.quickNoBg(ctx, i)) 0 else bgc))
+                    rv.setInt(Q_CIRCLE[i], "setBackgroundResource", shapeRes)
+                    rv.setViewLayoutWidth(Q_CIRCLE[i], qw, TypedValue.COMPLEX_UNIT_DIP)
+                    rv.setViewLayoutHeight(Q_CIRCLE[i], qh, TypedValue.COMPLEX_UNIT_DIP)
+                    if (icon != null) {
+                        rv.setImageViewBitmap(Q_ICON[i], icon)
+                        val iconSize = if (isPic) (if (Prefs.picInside(ctx)) qm * 0.72f else qm * 0.94f) else qm * 0.62f   // a pinned picture sits inside the shape like other icons (or fills it)
+                        rv.setViewLayoutWidth(Q_ICON[i], iconSize, TypedValue.COMPLEX_UNIT_DIP)
+                        rv.setViewLayoutHeight(Q_ICON[i], iconSize, TypedValue.COMPLEX_UNIT_DIP)
+                        rv.setViewVisibility(Q_ICON[i], View.VISIBLE)
+                    } else {
+                        rv.setViewVisibility(Q_ICON[i], View.GONE)
+                    }
+                    txt(rv, ctx, Q_NAME[i], q?.name ?: "Add", 10f * psc(ctx, "quicknames"), false)
+                    // Its own colour; not set = the same colour as the fast-dial names, as before
+                    val dn = Prefs.partColor(ctx, "quicknames").let { if (it != 0) it else Prefs.partColor(ctx, "dialnames") }
+                    rv.setTextColor(Q_NAME[i], if (dn != 0) dn else sub)
+                    rv.setViewVisibility(Q_NAME[i], if (showNames && !(q != null && Prefs.quickNoName(ctx, i))) View.VISIBLE else View.GONE)
+                }
+            }
+            // Space between the rows of the widget (rows layout; ignored when items are placed freely)
+            val rg = Prefs.rowGap(ctx)
+            val dens = ctx.resources.displayMetrics.density
+            val rgPx = Math.round(rg * dens)
+            rv.setViewPadding(R.id.top_row, Math.round(4 * dens), 0, Math.round(4 * dens), rgPx)
+            rv.setViewPadding(R.id.extra_row, Math.round(4 * dens), 0, Math.round(4 * dens), rgPx)
+            rv.setViewPadding(R.id.header, Math.round(6 * dens), 0, Math.round(6 * dens), rgPx)
+            rv.setViewLayoutMargin(R.id.dialwrap, RemoteViews.MARGIN_BOTTOM, rg.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutMargin(R.id.quickwrap, RemoteViews.MARGIN_BOTTOM, rg.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+            applyItems(rv, ctx, sub)
+        }
+
+        private fun vis(on: Boolean, off: Int): Int = if (on) View.VISIBLE else off
+
+        private fun set3d(rv: RemoteViews, ctx: Context, id: Int, res: Int, color: Int, dp: Float) {
+            val bmp = Look.icon3d(ctx, res, color, dp)
+            if (bmp != null) {
+                rv.setImageViewBitmap(id, bmp)
+                rv.setInt(id, "setColorFilter", 0)
+            } else {
+                rv.setImageViewResource(id, res)
+            }
+        }
+
+        // Show / hide switches, the page bar and 3D icons. Everything is shown and flat unless changed in Look & colors.
+        private fun applyItems(rv: RemoteViews, ctx: Context, sub: Int) {
+            // A part set to "only when there are messages" goes while the inbox is empty and comes back with the next message
+            val noMsgs = !ignoreHideEmpty && Prefs.HIDE_EMPTY_PARTS.any { Prefs.hideWhenEmpty(ctx, it.first) } && Feed.items(ctx).isEmpty()
+            fun onNow(item: String, part: String) = Prefs.showItem(ctx, item) && !(noMsgs && Prefs.hideWhenEmpty(ctx, part))
+            val xs0 = mergedExtras(ctx)
+            rv.setViewVisibility(R.id.hdr_title, if ("w_title" in xs0) View.GONE else vis(onNow("w_title", "title"), View.INVISIBLE))
+            rv.setViewVisibility(R.id.wmic, if ("w_mic" in xs0) View.GONE else vis(onNow("w_mic", "mic"), View.GONE))
+            rv.setViewVisibility(R.id.wnote, if ("w_note" in xs0) View.GONE else vis(onNow("w_note", "note"), View.GONE))
+            rv.setViewVisibility(R.id.wclear, if ("w_clear" in xs0) View.GONE else vis(onNow("w_clear", "clear"), View.GONE))
+            rv.setViewVisibility(R.id.wset, if ("w_gear" in xs0) View.GONE else vis(Prefs.showItem(ctx, "w_gear"), View.GONE))
+            rv.setViewVisibility(R.id.wedit, if ("w_edit" in xs0) View.GONE else if (Prefs.editBtn(ctx)) View.VISIBLE else View.GONE)
+            rv.setTextViewText(R.id.wedit, Prefs.emojiOf(ctx, "edit").ifEmpty { "✎" })
+            rv.setTextViewTextSize(R.id.wedit, TypedValue.COMPLEX_UNIT_SP, 16f * bs(ctx, "head") * isc(ctx, "w_edit"))
+            rv.setTextColor(R.id.wedit, Prefs.partColor(ctx, "edit").let { if (it != 0) it else if (Prefs.iconColor(ctx) != 0) Prefs.iconColor(ctx) else sub })
+            rv.setOnClickPendingIntent(
+                R.id.wedit,
+                PendingIntent.getActivity(ctx, 70, Intent(ctx, EditMenuActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            )
+
+            // ---- Pages (‹ 1/3 ›)
+            val pages = Prefs.pagesOn(ctx)
+            rv.setViewVisibility(R.id.pagebar, if (pages) View.VISIBLE else View.GONE)
+            if (pages) {
+                val total = Arrange.tileCount(ctx, Feed.items(ctx))
+                val n = Arrange.pageCount(ctx, total)
+                val now = Arrange.pageNow(ctx, "w", total)
+                val pc = Prefs.partColor(ctx, "pages").let { if (it != 0) it else Prefs.accent(ctx) }
+                val pn = Arrange.pageName(ctx, "w")
+                txt(rv, ctx, R.id.wpage, (if (pn != null) "$pn  " else "") + "${now + 1}/$n", 12f * psc(ctx, "pages"), false)
+                rv.setTextColor(R.id.wpage, pc)
+                rv.setTextColor(R.id.wprev, pc)
+                rv.setTextColor(R.id.wnext, pc)
+            }
+
+            // ---- 3D icons
+            val ic = Prefs.iconColor(ctx)
+            if (Prefs.icons3d(ctx)) {
+                val gearC = Prefs.partColor(ctx, "gear").let { if (it != 0) it else if (ic != 0) ic else sub }
+                val refC = Prefs.partColor(ctx, "refresh").let { if (it != 0) it else if (ic != 0) ic else sub }
+                val rec = Recorder.recording(ctx)
+                val micC = if (rec) 0xFFE53935.toInt() else Prefs.partColor(ctx, "mic").let { if (it != 0) it else if (ic != 0) ic else Prefs.accent(ctx) }
+                set3d(rv, ctx, R.id.wset, R.drawable.ic_gear, gearC, Prefs.gearSize(ctx).toFloat() * bs(ctx, "head") * isc(ctx, "w_gear"))
+                for (rid in REFRESH_IDS) set3d(rv, ctx, rid, R.drawable.ic_refresh, refC, Prefs.refreshSize(ctx).toFloat() * isc(ctx, "w_refresh"))
+                set3d(rv, ctx, R.id.wmic, if (rec) R.drawable.ic_stop else R.drawable.ic_mic, micC, Prefs.micSize(ctx).toFloat() * bs(ctx, "head") * isc(ctx, "w_mic"))
+            } else {
+                rv.setImageViewResource(R.id.wset, R.drawable.ic_gear)
+                for (rid in REFRESH_IDS) rv.setImageViewResource(rid, R.drawable.ic_refresh)
+            }
+            applyEmoji(rv, ctx)
+        }
+
+        // Emoji instead of the built-in mic / refresh icons (the red stop icon stays while recording)
+        private fun applyEmoji(rv: RemoteViews, ctx: Context) {
+            val em = Prefs.emojiFor(ctx, "mic", Feed.items(ctx).isEmpty())
+            if (em.isNotEmpty() && !Recorder.recording(ctx)) {
+                Look.emojiBitmap(ctx, em, Prefs.micSize(ctx).toFloat() * bs(ctx, "head") * isc(ctx, "w_mic"))?.let {
+                    rv.setImageViewBitmap(R.id.wmic, it)
+                    rv.setInt(R.id.wmic, "setColorFilter", 0)
+                }
+            }
+            val eg = Prefs.emojiOf(ctx, "gear")
+            if (eg.isNotEmpty()) {
+                Look.emojiBitmap(ctx, eg, Prefs.gearSize(ctx).toFloat() * bs(ctx, "head") * isc(ctx, "w_gear"))?.let {
+                    rv.setImageViewBitmap(R.id.wset, it)
+                    rv.setInt(R.id.wset, "setColorFilter", 0)
+                }
+            }
+            val er = Prefs.emojiOf(ctx, "reset")
+            if (er.isNotEmpty()) {
+                Look.emojiBitmap(ctx, er, Prefs.refreshSize(ctx).toFloat() * isc(ctx, "w_refresh"))?.let {
+                    for (rid in REFRESH_IDS) {
+                        rv.setImageViewBitmap(rid, it)
+                        rv.setInt(rid, "setColorFilter", 0)
+                    }
+                }
+            }
+        }
+
+        /** One icon or shortcut inside the merged shape: its picture, its size, and the same tap as the standalone one. */
+        private fun setExtraPart(rv: RemoteViews, ctx: Context, k: String, id: Int, sh: Int) {
+            if (k == "clock" || k == "weather" || k == "date") { setExtraTop(rv, ctx, k, id, sh); return }
+            if (k == "w_title" || k == "w_count" || k == "w_clear" || k.startsWith("d")) { setExtraText(rv, ctx, k, id, sh); return }
+            if (k == "w_where") { setExtraWhere(rv, ctx, id, sh); return }
+            val qi = if (k.startsWith("q")) (k.drop(1).toIntOrNull() ?: 0) else -1
+            val q = if (qi >= 0) Prefs.quick(ctx, qi) else null
+            val emoji: String
+            var size: Float
+            val drawable: Int
+            when (k) {
+                "w_mic" -> { emoji = Prefs.emojiOf(ctx, "mic"); size = Prefs.micSize(ctx).toFloat() * isc(ctx, "w_mic"); drawable = R.drawable.ic_mic }
+                "w_gear" -> { emoji = Prefs.emojiOf(ctx, "gear"); size = Prefs.gearSize(ctx).toFloat() * isc(ctx, "w_gear"); drawable = R.drawable.ic_gear }
+                "w_edit" -> { emoji = Prefs.emojiOf(ctx, "edit").ifEmpty { "✎" }; size = Prefs.micSize(ctx).toFloat() * isc(ctx, "w_edit"); drawable = 0 }
+                "w_note" -> { emoji = Prefs.emojiOf(ctx, "note").ifEmpty { "📝" }; size = Prefs.micSize(ctx).toFloat() * isc(ctx, "w_note"); drawable = 0 }
+                else -> {
+                    emoji = if (q?.type == "pic") Prefs.quickPicEmoji(ctx, qi) else ""
+                    size = Prefs.dialSize(ctx).toFloat() * (Prefs.blockScale(ctx, "quick") / 100f) * 0.62f * isc(ctx, k)
+                    drawable = 0
+                }
+            }
+            val letter = q?.name?.trim()?.take(1)?.uppercase()?.ifEmpty { "•" } ?: "+"
+            // Plain glyphs (the pencil, a shortcut letter) are drawn in a colour that can be read on the shape
+            // Same colours as the standalone icons: the mic in the accent colour, the gear in the soft text colour
+            val defIconC = if (k == "w_mic") Prefs.accent(ctx) else if (k == "w_gear") aliveSub(ctx) else ctx.getColor(R.color.nt_text)
+            val glyphC = Prefs.partColor(ctx, k.removePrefix("w_")).let { if (it != 0) it else shapeIcon(ctx, sh, defIconC) }
+            size = size * Prefs.shapeIconSize(ctx, sh) / 100f
+            val bmp: android.graphics.Bitmap? = when {
+                emoji.isNotEmpty() -> Look.emojiBitmap(ctx, emoji, size, glyphC)
+                q == null -> null
+                q.type == "pic" -> PinnedPic.thumb(ctx, q.target) ?: Look.emojiBitmap(ctx, letter, size, glyphC)
+                else -> appIconBitmap(ctx, q.pkg) ?: Look.emojiBitmap(ctx, letter, size, glyphC)
+            }
+            if (k == "w_mic" && Recorder.recording(ctx)) {
+                // recording: the stop icon in red, the same as the standalone mic
+                rv.setImageViewResource(id, R.drawable.ic_stop)
+                rv.setInt(id, "setColorFilter", 0xFFE53935.toInt())
+            } else {
+                if (bmp != null) {
+                    rv.setImageViewBitmap(id, bmp)
+                    rv.setInt(id, "setColorFilter", 0)
+                } else if (drawable != 0) {
+                    // The same picture as the standalone icon: 3D when 3D icons are on, else the flat icon in its colour
+                    val b3 = if (Prefs.icons3d(ctx)) Look.icon3d(ctx, drawable, glyphC, size) else null
+                    if (b3 != null) {
+                        rv.setImageViewBitmap(id, b3)
+                        rv.setInt(id, "setColorFilter", 0)
+                    } else {
+                        rv.setImageViewResource(id, drawable)
+                        rv.setInt(id, "setColorFilter", glyphC)
+                    }
+                }
+            }
+            // shortcut circles follow their own width and height sliders, the same as the standalone ones
+            val wf = if (qi >= 0) wst(ctx, k) else 1f
+            val hf = if (qi >= 0) hst(ctx, k) else 1f
+            // The room around a part (Space between the parts) is padding inside this fixed-size picture, so it is added to the
+            // size: otherwise a big gap leaves no room for the picture itself and the icon disappears while text parts still show.
+            val padH = if (Prefs.shapeHoriz(ctx, sh)) 4f + Prefs.mergeGap(ctx) + Prefs.shapeGap(ctx, sh) else 0f
+            val padV = if (!Prefs.shapeHoriz(ctx, sh)) Prefs.shapeGap(ctx, sh).toFloat() else 0f
+            rv.setViewLayoutWidth(id, (size * wf).coerceAtLeast(10f) + 2f * padH, TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutHeight(id, (size * hf).coerceAtLeast(10f) + 2f * padV, TypedValue.COMPLEX_UNIT_DIP)
+            val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            val pi = when (k) {
+                "w_mic" -> PendingIntent.getActivity(ctx, 40, Intent(ctx, RecordActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
+                "w_edit" -> PendingIntent.getActivity(ctx, 70, Intent(ctx, EditMenuActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
+                "w_gear" -> PendingIntent.getActivity(ctx, 8, Intent(ctx, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("from_widget", true), flags)
+                "w_note" -> PendingIntent.getActivity(ctx, 2, Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("key", "note:new"), flags)
+                else -> PendingIntent.getActivity(ctx, 60 + qi, Intent(ctx, QuickActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("slot", qi), flags)
+            }
+            rv.setOnClickPendingIntent(id, pi)
+        }
+
+        /** The clock, the weather or the date inside the second shape: same text, colour, size and tap as the standalone ones. */
+        private fun setExtraTop(rv: RemoteViews, ctx: Context, k: String, id: Int, sh: Int) {
+            val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            rv.setTextColor(id, Prefs.partColor(ctx, k).let { if (it != 0) it else shapeText(ctx, sh) })
+            val sp = (if (k == "clock") 14f else if (k == "date") 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_$k") * psc(ctx, k) * Prefs.shapeIconSize(ctx, sh) / 100f
+            rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp)
+            when (k) {
+                "clock" -> {
+                    val cf = Prefs.clockFmt(ctx)
+                    rv.setCharSequence(id, "setFormat12Hour", Look.span(ctx, if (cf == 2) "HH:mm" else "h:mm", true))
+                    rv.setCharSequence(id, "setFormat24Hour", Look.span(ctx, if (cf == 1) "h:mm" else "HH:mm", true))
+                    rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 6, Intent(ctx, OpenClockActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags))
+                }
+                "date" -> {
+                    val dateFmt = Prefs.DATE_FORMATS[Prefs.dateFmt(ctx)].first
+                    rv.setCharSequence(id, "setFormat12Hour", Look.span(ctx, dateFmt, true))
+                    rv.setCharSequence(id, "setFormat24Hour", Look.span(ctx, dateFmt, true))
+                    val cal = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 7, cal, flags))
+                }
+                else -> {
+                    rv.setTextViewText(id, Look.span(ctx, Weather.text(ctx), true))
+                    rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 4, Intent(ctx, OpenWeatherActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags))
+                }
+            }
+        }
+
+        /** Inbox title, count, Clear all and a fast-dial circle inside the merged shape: the same text, colours and tap as the standalone ones. */
+        private fun setExtraText(rv: RemoteViews, ctx: Context, k: String, id: Int, sh: Int) {
+            val hsc = bs(ctx, "head")
+            val noMsg = Feed.items(ctx).isEmpty()
+            val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            val fallback = shapeText(ctx, sh)
+            when {
+                k == "w_title" -> {
+                    txt(rv, ctx, id, titleText(ctx, noMsg), 16f * hsc * isc(ctx, "w_title") * psc(ctx, "title") * Prefs.shapeIconSize(ctx, sh) / 100f, true)
+                    hideWord(rv, ctx, "title", id)
+                    rv.setTextColor(id, Prefs.partColor(ctx, "title").let { if (it != 0) it else fallback })
+                    val open = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 0, open, flags))
+                }
+                k == "w_count" -> {
+                    txt(rv, ctx, id, Feed.items(ctx).size.toString(), 12f * isc(ctx, "w_count") * Prefs.shapeIconSize(ctx, sh) / 100f, true)
+                    rv.setInt(id, "setBackgroundResource", R.drawable.nt_circle_bg)
+                    rv.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(Prefs.accent(ctx)))
+                    val open = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 0, open, flags))
+                }
+                k == "w_clear" -> {
+                    txt(rv, ctx, id, clearText(ctx, Prefs.emojiFor(ctx, "clear", noMsg)), 13f * isc(ctx, "w_clear") * psc(ctx, "clear") * Prefs.shapeIconSize(ctx, sh) / 100f, false)
+                    hideWord(rv, ctx, "clear", id)
+                    rv.setTextColor(id, Prefs.partColor(ctx, "clear").let { if (it != 0) it else fallback })
+                    val clear = Intent(ctx, TilesWidget::class.java).setAction(ACTION_CLEAR)
+                    rv.setOnClickPendingIntent(id, PendingIntent.getBroadcast(ctx, 3, clear, flags))
+                }
+                else -> {
+                    // fast-dial circle: the letter on the same circle as the standalone one, opens the same dial slot
+                    val i = k.drop(1).toIntOrNull() ?: 0
+                    val dark = Feed.isDark(ctx)
+                    val name = Prefs.dialName(ctx, i)
+                    val has = Prefs.dialNumber(ctx, i).isNotEmpty()
+                    // An empty fast-dial place never shows a "+" inside the merged shape: its circle is hidden instead
+                    if (!has && name.isBlank()) { rv.setViewVisibility(id, View.GONE); return }
+                    rv.setViewVisibility(id, View.VISIBLE)
+                    val st = if (has) Feed.style("com.whatsapp") else Feed.style("")
+                    val dc = Prefs.dialCircle(ctx)
+                    val own = Prefs.dialCircleOf(ctx, i)
+                    val bgc = if (own != 0) own else if (dc != 0) dc else st.bg(dark)
+                    val autoFg = if (own != 0) Look.contrast(own) else if (dc != 0) Look.contrast(dc) else st.fg(dark)
+                    val ownText = Prefs.dialTextOf(ctx, i)
+                    val letterC = Prefs.partColor(ctx, "dialletter")
+                    val fgc = if (ownText != 0) ownText else if (letterC != 0) letterC else autoFg
+                    val initial = if (name.isNotBlank()) name.trim().first().uppercaseChar().toString() else if (has) "☎" else "+"
+                    txt(rv, ctx, id, initial, 18f * isc(ctx, k) * psc(ctx, "dialletter") * Prefs.shapeIconSize(ctx, sh) / 100f, true)
+                    rv.setTextColor(id, fgc)
+                    rv.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(bgc))
+                    rv.setInt(id, "setBackgroundResource", Look.shapeRes(ctx))
+                    val dsize = Prefs.dialSize(ctx).toFloat() * bs(ctx, "dial")
+                    rv.setViewLayoutWidth(id, dsize * isc(ctx, k) * wst(ctx, k) * Prefs.shapeIconSize(ctx, sh) / 100f, TypedValue.COMPLEX_UNIT_DIP)
+                    rv.setViewLayoutHeight(id, dsize * isc(ctx, k) * hst(ctx, k) * Prefs.shapeIconSize(ctx, sh) / 100f, TypedValue.COMPLEX_UNIT_DIP)
+                    val dial = Intent(ctx, DialActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("slot", i)
+                    rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 10 + i, dial, flags))
+                }
+            }
+        }
+
+        /** The Where to? box inside the merged shape: the pin and the words, and the same tap as the standalone box. */
+        private fun setExtraWhere(rv: RemoteViews, ctx: Context, id: Int, sh: Int) {
+            val navigating = LocationAuto.navNotification() != null
+            val whereText = if (navigating) "Exit navigation" else "Where to?"
+            txt(rv, ctx, R.id.wmx_wtext, whereText, 12f * bs(ctx, "top") * isc(ctx, "w_where") * psc(ctx, "where") * Prefs.shapeIconSize(ctx, sh) / 100f, false)
+            val wc = Prefs.partColor(ctx, "where")
+            val whereColor = if (navigating) 0xFFE53935.toInt() else if (wc != 0) wc else ctx.getColor(R.color.nt_sub)
+            rv.setTextColor(R.id.wmx_wtext, whereColor)
+            val bmp = pinBitmap(ctx)
+            if (bmp == null) rv.setImageViewResource(R.id.wmx_wpin, R.drawable.ic_pin) else rv.setImageViewBitmap(R.id.wmx_wpin, bmp)
+            rv.setViewVisibility(R.id.wmx_wpin, if (Prefs.whereNoPin(ctx)) View.GONE else View.VISIBLE)
+            val pin = 20f * bs(ctx, "top") * isc(ctx, "w_where")
+            rv.setViewLayoutWidth(R.id.wmx_wpin, pin, TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutHeight(R.id.wmx_wpin, pin, TypedValue.COMPLEX_UNIT_DIP)
+            val where = Intent(ctx, DestinationActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("exit_if_nav", true)
+            rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 5, where, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+        }
+
+        /** The same picture the standalone Where to? box shows (Maps icon, red pin, emoji or your own picture). */
+        private fun pinBitmap(ctx: Context): android.graphics.Bitmap? = when (Prefs.pinMode(ctx)) {
+            1 -> null
+            2 -> Prefs.emojiOf(ctx, "pin").let { if (it.isEmpty()) null else emojiBitmap(it) }
+            3 -> Prefs.pinPic(ctx)?.let { PinnedPic.thumb(ctx, it) }
+            else -> appIconBitmap(ctx, "com.google.android.apps.maps")
+        }
+
+        /** Hides the standalone copies of the parts that sit in the merged shape. Runs last, so it wins over the normal layout. */
+        private fun hideMergedParts(rv: RemoteViews, ctx: Context) {
+            val xs = mergedExtras(ctx)
+            if ("w_title" in xs) rv.setViewVisibility(R.id.hdr_title, View.GONE)
+            if ("w_count" in xs) rv.setViewVisibility(R.id.count, View.GONE)
+            if ("w_clear" in xs) rv.setViewVisibility(R.id.wclear, View.GONE)
+            if ("w_where" in xs) for (w in W_LOC) rv.setViewVisibility(w, View.GONE)
+            for (i in 0 until Prefs.DIAL_SLOTS) if ("d$i" in xs) rv.setViewVisibility(DIAL_BOX[i], View.GONE)
+        }
+
+        /** The colour extra shape n is drawn in: its own colour, else the circle colour, else the normal circle. */
+        private fun shapeBg(ctx: Context, n: Int): Int =
+            if (Prefs.shapeColor(ctx, n) != 0) Prefs.shapeColor(ctx, n) else if (Prefs.circleColor(ctx) != 0) Prefs.circleColor(ctx) else ctx.getColor(R.color.nt_circle)
+
+        /** [base] with [pct] percent of its opacity (100 = the colour as it is, 0 = see-through). */
+        private fun tintOf(base: Int, pct: Int): Int {
+            val a = (android.graphics.Color.alpha(base) * pct / 100).coerceIn(0, 255)
+            return (a shl 24) or (base and 0xFFFFFF)
+        }
+
+        /** [col] on extra shape n: if they are too alike to read (white on white), the readable colour is used. */
+        private fun fitOnShape(ctx: Context, n: Int, col: Int): Int {
+            if (Prefs.shapeNoBg(ctx, n) || Prefs.shapeAlpha(ctx, n) < 35) return col // almost no background: the widget behind shows through
+            val bg = shapeBg(ctx, n)
+            return if (Math.abs(android.graphics.Color.luminance(col) - android.graphics.Color.luminance(bg)) < 0.3f) Look.contrast(bg) else col
+        }
+
+        /** Colour of the text in extra shape n (title, count, Clear all, clock, weather, date, dial letters without their own colour). */
+        private fun shapeText(ctx: Context, n: Int): Int {
+            if (Prefs.shapeIconColor(ctx, n) != 0) return Prefs.shapeIconColor(ctx, n)
+            val ov = Prefs.textColor(ctx)
+            return fitOnShape(ctx, n, if (ov != 0) ov else ctx.getColor(R.color.nt_text))
+        }
+
+        /** Colour of the icons in extra shape n (mic, gear, pencil, shortcut letters). */
+        private fun shapeIcon(ctx: Context, n: Int, def: Int = ctx.getColor(R.color.nt_text)): Int {
+            if (Prefs.shapeIconColor(ctx, n) != 0) return Prefs.shapeIconColor(ctx, n)
+            val ic = Prefs.iconColor(ctx)
+            return fitOnShape(ctx, n, if (ic != 0) ic else def)
+        }
+
+        /** Space around a merged shape in the rows layout. [startBase] is the 6dp the layout always had on the start side. */
+        private fun setShapeMargins(rv: RemoteViews, id: Int, ctx: Context, n: Int, startBase: Float) {
+            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, startBase + Prefs.shapeMargin(ctx, n, "l"), TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_END, Prefs.shapeMargin(ctx, n, "r").toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, Prefs.shapeMargin(ctx, n, "t").toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutMargin(id, RemoteViews.MARGIN_BOTTOM, Prefs.shapeMargin(ctx, n, "b").toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+        }
+
+        /** One part inside a merged shape: its own shape (if one is chosen) and its place (right and down from its normal place). */
+        private fun applyItemLook(rv: RemoteViews, ctx: Context, k: String, id: Int, n: Int, idx: Int) {
+            if (Prefs.itemNoBg(ctx, k)) rv.setInt(id, "setBackgroundColor", 0)
+            else {
+                val s = Prefs.itemShape(ctx, k)
+                if (s >= 0) rv.setInt(id, "setBackgroundResource", Look.shapeResFor(s))
+            }
+            if (Prefs.shapeAbs(ctx, n)) {
+                // Free placement: the part's own place inside the shape
+                val (px, py) = Prefs.itemPos(ctx, k, idx)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, px.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, py.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+                return
+            }
+            val x = Prefs.itemOffX(ctx, k)
+            val y = Prefs.itemOffY(ctx, k)
+            if (x > 0 || y > 0) {
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, x.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, y.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+            }
+        }
+
+        /** Extra shape n (2, 3 or 4): its parts (the shown ones drawn, the others hidden) and its look from the Merged widgets board. */
+        private fun renderExtraShape(rv: RemoteViews, ctx: Context, n: Int) {
+            val mid = extraShapeId(n)
+            val xs = shownIn(ctx, n)
+            for (k in Prefs.shapeParts(ctx, n)) rv.setViewVisibility(XPART_ID.getValue(k), if (k in xs) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(mid, if (xs.isNotEmpty()) View.VISIBLE else View.GONE)
+            for (k in xs) setExtraPart(rv, ctx, k, XPART_ID.getValue(k), n)
+            // Look of this shape: its own shape, colour, opacity (0 = see-through, No background = not drawn) and room
+            run {
+                val d = ctx.resources.displayMetrics.density
+                val shapeNo = Prefs.shapeShape(ctx, n)
+                rv.setInt(mid, "setBackgroundResource", if (shapeNo >= 0) Look.shapeResFor(shapeNo) else R.drawable.nt_circle_bg)
+                if (Prefs.shapeNoBg(ctx, n)) rv.setInt(mid, "setBackgroundColor", 0)
+                else rv.setColorStateList(mid, "setBackgroundTintList", ColorStateList.valueOf(tintOf(shapeBg(ctx, n), Prefs.shapeAlpha(ctx, n))))
+                // Shapes with corners or slanted sides (diamond, hexagon, octagon, teardrop, leaf) need a little more room so the circles stay inside
+                val cornered = shapeNo in 3..7
+                val room = Prefs.shapeRoom(ctx, n)
+                // Free placement: the shape hugs its items, so it only gets the room set in Customize and a small edge
+                val side = Math.round((if (Prefs.shapeAbs(ctx, n)) maxOf(4, room, if (cornered) 14 else 0) else maxOf(14, room, if (cornered) 22 else 0)) * d)
+                val vert = Math.round((if (Prefs.shapeAbs(ctx, n)) maxOf(4, room, if (cornered) 8 else 0) else maxOf(room, if (cornered) 8 else 0)) * d)
+                rv.setViewPadding(mid, side, vert, side, vert)
+            }
+            for (k in xs) setExtraPart(rv, ctx, k, XPART_ID.getValue(k), n)
+            for ((idx, k) in Prefs.shapeParts(ctx, n).withIndex()) if (k in xs) applyItemLook(rv, ctx, k, XPART_ID.getValue(k), n, idx)
+            if (Prefs.shapeHoriz(ctx, n)) {
+                // side by side: a little room left and right of each part, plus the "space between the parts" setting
+                val d = ctx.resources.displayMetrics.density
+                val side = Math.round((4f + Prefs.mergeGap(ctx) + Prefs.shapeGap(ctx, n)) * d)
+                for (k in xs) rv.setViewPadding(XPART_ID.getValue(k), side, 0, side, 0)
+            } else if (Prefs.shapeGap(ctx, n) > 0) {
+                // one under the other: room above and below each part
+                val d = ctx.resources.displayMetrics.density
+                val vgap = Math.round(Prefs.shapeGap(ctx, n) * d)
+                for (k in xs) rv.setViewPadding(XPART_ID.getValue(k), 0, vgap, 0, vgap)
+            }
+            // "Space between items" (6 = as before): real space OUTSIDE each part (a margin), so circles and other parts that draw their own
+            // shape move apart instead of just getting smaller inside. Half of the extra on each side of a part.
+            val outside = maxOf(0f, (Prefs.shapeTidyGap(ctx, n) - 6) / 2f)
+            if (outside > 0f && !Prefs.shapeAbs(ctx, n)) {   // free placement keeps its own places (the slider re-tidies them instead)
+                val horiz = Prefs.shapeHoriz(ctx, n)
+                for (k in xs) {
+                    val id = XPART_ID.getValue(k)
+                    if (horiz) {
+                        rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, outside + Prefs.itemOffX(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
+                        rv.setViewLayoutMargin(id, RemoteViews.MARGIN_END, outside, TypedValue.COMPLEX_UNIT_DIP)
+                    } else {
+                        rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, outside + Prefs.itemOffY(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
+                        rv.setViewLayoutMargin(id, RemoteViews.MARGIN_BOTTOM, outside, TypedValue.COMPLEX_UNIT_DIP)
+                    }
+                }
+            }
+            // Space around the shape in the rows layout (the free layout places it with Move instead)
+            if (!Prefs.freeOn(ctx)) setShapeMargins(rv, mid, ctx, n, 6f)
+        }
+
+        /** Items merged into one shape: the clock, weather and date that are on, when the shape is on. */
+        private fun mergedItems(ctx: Context): Set<String> {
+            if (!mergeShapeOn(ctx)) return emptySet()
+            return Prefs.shapeParts(ctx, 1).filter { extraShown(ctx, it) }.toSet()
+        }
+
+        private fun lit(s: String): String = "'" + s.replace("'", "''") + "'"
+
+        // Which top-row items are shown, and the merged shape (it replaces its items while two or more of them are on).
+        private fun applyLayout(rv: RemoteViews, ctx: Context) {
+            val mergedKeys = mergedItems(ctx) + mergedExtras(ctx)
+            rv.setViewVisibility(R.id.wclock, if (Prefs.show(ctx, "clock") && "clock" !in mergedKeys) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.wweather, if (Prefs.show(ctx, "weather") && "weather" !in mergedKeys) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.wdate, if (Prefs.show(ctx, "date") && "date" !in mergedKeys) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.wmerge, if (mergeShapeOn(ctx)) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.wloc, if (Prefs.show(ctx, "maps")) View.VISIBLE else View.GONE)
+            // Free placement: each fast-dial circle is placed on its own (the moved ones), so the original row is not drawn too
+            rv.setViewVisibility(R.id.dialwrap, if (Prefs.show(ctx, "dial") && !Prefs.freeOn(ctx)) View.VISIBLE else View.GONE)
+            val accent = Prefs.accent(ctx)
+            rv.setTextColor(R.id.wnote, Prefs.partColor(ctx, "note").let { if (it != 0) it else accent })
+            val recNow = Recorder.recording(ctx)
+            rv.setImageViewResource(R.id.wmic, if (recNow) R.drawable.ic_stop else R.drawable.ic_mic)
+            rv.setInt(R.id.wmic, "setColorFilter", if (recNow) 0xFFE53935.toInt() else Prefs.partColor(ctx, "mic").let { if (it != 0) it else if (Prefs.iconColor(ctx) != 0) Prefs.iconColor(ctx) else accent })
+            val ms = Prefs.micSize(ctx).toFloat() * bs(ctx, "head") * isc(ctx, "w_mic")
+            rv.setViewLayoutWidth(R.id.wmic, ms + 12f, TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutHeight(R.id.wmic, ms + 4f, TypedValue.COMPLEX_UNIT_DIP)
+            rv.setColorStateList(R.id.count, "setBackgroundTintList", ColorStateList.valueOf(accent))
+        }
+
+        private fun setCount(rv: RemoteViews, ctx: Context) {
+            val n = Feed.items(ctx).size
+            txt(rv, ctx, R.id.count, n.toString(), 12f * isc(ctx, "w_count"), true)
+            rv.setViewVisibility(R.id.count, if (n > 0 && Prefs.showItem(ctx, "w_count") && "w_count" !in mergedExtras(ctx)) View.VISIBLE else View.GONE)
+        }
+
+        fun refresh(ctx: Context) {
+            val mgr = AppWidgetManager.getInstance(ctx)
+            val ids = mgr.getAppWidgetIds(ComponentName(ctx, TilesWidget::class.java))
+            if (ids.isEmpty()) return
+            val rv = RemoteViews(ctx.packageName, R.layout.widget_tiles)
+            setDynamic(rv, ctx)
+            for (id in ids) mgr.partiallyUpdateAppWidget(id, rv)
+            mgr.notifyAppWidgetViewDataChanged(ids, R.id.grid)
+            if (Weather.stale(ctx)) {
+                val app = ctx.applicationContext
+                Thread {
+                    Weather.fetch(app)
+                    val r2 = RemoteViews(app.packageName, R.layout.widget_tiles)
+                    setWeather(r2, app)
+                    for (id in ids) mgr.partiallyUpdateAppWidget(id, r2)
+                }.start()
+            }
+        }
+    }
+}
+
+class TilesService : RemoteViewsService() {
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = TilesFactory(applicationContext)
+}
+
+class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFactory {
+    private var tiles: List<Tile> = emptyList()
+    private var shortcuts: List<String> = emptyList()
+
+    override fun onCreate() {}
+
+    override fun onDataSetChanged() {
+        // One tile per chat (or per app when grouped), in the chosen order; only the current page when pages are on.
+        val all = Arrange.slice(ctx, "w", Arrange.tiles(ctx, Feed.items(ctx), 4))
+        val most = Prefs.maxTiles(ctx)
+        tiles = if (most > 0 && Prefs.scrollMode(ctx) == 0) all.take(most) else all
+        shortcuts = Arrange.shortcuts(ctx, "w")
+    }
+
+    override fun onDestroy() {}
+
+    // Endless scrolling: the list repeats when you reach its end (only with 3 or more tiles, and not in pages mode)
+    private fun endless(): Boolean = Prefs.loop(ctx) && Prefs.scrollMode(ctx) == 0 && tiles.size >= 3
+
+    override fun getCount(): Int =
+        if (Prefs.swipeThrough(ctx)) 0 else if (endless()) tiles.size * 30 else tiles.size + shortcuts.size
+
+    /** Swipe-through mode: the first [max] tiles as ready views, each with what a tap should pass to the panel. */
+    fun fixedTiles(max: Int): List<Pair<RemoteViews, Intent>> {
+        onDataSetChanged()
+        val n = minOf(if (endless()) tiles.size else tiles.size + shortcuts.size, max)
+        val out = ArrayList<Pair<RemoteViews, Intent>>()
+        for (i in 0 until n) {
+            val v = getViewAt(i) ?: continue
+            val extra = Intent()
+            if (i >= tiles.size) {
+                val pkg = shortcuts.getOrNull(i - tiles.size) ?: continue
+                extra.putExtra("launch", pkg)
+            } else {
+                extra.putExtra("key", tiles[i].sbn.key)
+            }
+            out.add(Pair(v, extra))
+        }
+        return out
+    }
+
+    // My pages: an app shortcut tile (tap opens the app).
+    private fun shortcutView(pkg: String): RemoteViews {
+        val dark = Feed.isDark(ctx)
+        val st = Feed.style(ctx, pkg)
+        val bg = st.bg(dark)
+        val fg = st.fg(dark)
+        val rv = RemoteViews(ctx.packageName, R.layout.widget_tile)
+        rv.setColorStateList(R.id.tile_root, "setBackgroundTintList", ColorStateList.valueOf(bg))
+        Look.setText(rv, ctx, R.id.appname, Feed.label(ctx, pkg), 11f * Prefs.partSize(ctx, "tapp") / 100f, false)
+        rv.setTextColor(R.id.appname, Prefs.partColor(ctx, "tapp").let { if (it != 0) it else Feed.alpha(fg, 0xCC) })
+        Look.setText(rv, ctx, R.id.title, "Shortcut", 13f * Prefs.partSize(ctx, "ttitle") / 100f, true)
+        rv.setTextColor(R.id.title, Prefs.partColor(ctx, "ttitle").let { if (it != 0) it else fg })
+        Look.setText(rv, ctx, R.id.text, "Tap to open", 12f * Prefs.partSize(ctx, "ttext") / 100f, false)
+        rv.setTextColor(R.id.text, Prefs.partColor(ctx, "ttext").let { if (it != 0) it else Feed.alpha(fg, 0xDD) })
+        rv.setViewVisibility(R.id.cnt, View.GONE)
+        rv.setViewVisibility(R.id.appname, if (Prefs.showItem(ctx, "t_app")) View.VISIBLE else View.INVISIBLE)
+        rv.setViewVisibility(R.id.title, if (Prefs.showItem(ctx, "t_title")) View.VISIBLE else View.GONE)
+        rv.setViewVisibility(R.id.text, if (Prefs.showItem(ctx, "t_text")) View.VISIBLE else View.GONE)
+        rv.setOnClickFillInIntent(R.id.tile_root, Intent().putExtra("launch", pkg))
+        return rv
+    }
+
+    override fun getViewAt(position: Int): RemoteViews? {
+        if (!endless() && position >= tiles.size) {
+            val pkg = shortcuts.getOrNull(position - tiles.size) ?: return null
+            return shortcutView(pkg)
+        }
+        if (tiles.isEmpty()) return null
+        val tile = tiles[position % tiles.size]
+        val sbn = tile.sbn
+        val dark = Feed.isDark(ctx)
+        val st = Feed.style(ctx, sbn.packageName)
+        val bg = st.bg(dark)
+        val fg = st.fg(dark)
+
+        val rv = RemoteViews(ctx.packageName, R.layout.widget_tile)
+        rv.setColorStateList(R.id.tile_root, "setBackgroundTintList", ColorStateList.valueOf(bg))
+        Look.setText(rv, ctx, R.id.appname, Feed.label(ctx, sbn.packageName), 11f * Prefs.partSize(ctx, "tapp") / 100f, false)
+        rv.setTextColor(R.id.appname, Prefs.partColor(ctx, "tapp").let { if (it != 0) it else Feed.alpha(fg, 0xCC) })
+        Look.setText(rv, ctx, R.id.cnt, tile.count.toString(), 11f, true)
+        rv.setTextColor(R.id.cnt, bg)
+        rv.setColorStateList(R.id.cnt, "setBackgroundTintList", ColorStateList.valueOf(fg))
+        Look.setText(rv, ctx, R.id.title, tile.title, 13f * Prefs.partSize(ctx, "ttitle") / 100f, true)
+        rv.setTextColor(R.id.title, Prefs.partColor(ctx, "ttitle").let { if (it != 0) it else fg })
+        Look.setText(rv, ctx, R.id.text, tile.text, 12f * Prefs.partSize(ctx, "ttext") / 100f, false)
+        rv.setTextColor(R.id.text, Prefs.partColor(ctx, "ttext").let { if (it != 0) it else Feed.alpha(fg, 0xDD) })
+
+        // Show / hide the parts of a tile
+        val showApp = Prefs.showItem(ctx, "t_app")
+        val showCnt = Prefs.showItem(ctx, "t_cnt")
+        rv.setViewVisibility(R.id.appname, if (showApp) View.VISIBLE else View.INVISIBLE)
+        rv.setViewVisibility(R.id.cnt, if (showCnt) View.VISIBLE else View.GONE)
+        rv.setViewVisibility(R.id.tile_head, if (showApp || showCnt) View.VISIBLE else View.GONE)
+        rv.setViewVisibility(R.id.title, if (Prefs.showItem(ctx, "t_title")) View.VISIBLE else View.GONE)
+        rv.setViewVisibility(R.id.text, if (Prefs.showItem(ctx, "t_text")) View.VISIBLE else View.GONE)
+
+        rv.setOnClickFillInIntent(R.id.tile_root, Intent().putExtra("key", sbn.key))
+        return rv
+    }
+
+    override fun getLoadingView(): RemoteViews? = null
+    override fun getViewTypeCount(): Int = 1
+    override fun getItemId(position: Int): Long {
+        if (!endless() && position >= tiles.size) return ("sc" + shortcuts.getOrNull(position - tiles.size)).hashCode().toLong()
+        if (tiles.isEmpty()) return position.toLong()
+        return tiles[position % tiles.size].sbn.key.hashCode().toLong()
+    }
+    override fun hasStableIds(): Boolean = false
+}

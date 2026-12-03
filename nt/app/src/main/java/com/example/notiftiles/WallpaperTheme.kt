@@ -1,0 +1,99 @@
+package com.example.notiftiles
+
+import android.app.WallpaperManager
+import android.content.Context
+import android.graphics.Color
+
+/**
+ * Colours taken from the phone's wallpaper, always kept readable: the widget background is a dark tint of the wallpaper colour that is
+ * pushed away from the wallpaper until it stands out from it (a black wallpaper never gives a black widget), the text is light on it, and the
+ * accent / icon colour is moved lighter or darker until it reads well on that background. Shape and font are left as the person set them.
+ */
+object WallpaperTheme {
+    private const val MIN_BG_VS_WALLPAPER = 1.8   // the widget background must differ from the wallpaper by at least this contrast ratio
+    private const val MIN_ACCENT_ON_BG = 4.5      // accent / icons on the widget background (readable text level)
+
+    private fun lum(c: Int): Double {
+        fun ch(v: Int): Double { val s = v / 255.0; return if (s <= 0.03928) s / 12.92 else Math.pow((s + 0.055) / 1.055, 2.4) }
+        return 0.2126 * ch(Color.red(c)) + 0.7152 * ch(Color.green(c)) + 0.0722 * ch(Color.blue(c))
+    }
+
+    fun ratio(a: Int, b: Int): Double {
+        val la = lum(a); val lb = lum(b)
+        return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
+    }
+
+    /** Moves [fg] lighter (or darker when [lighter] is false) in small steps until it reaches [min] contrast against [bg]. */
+    fun ensure(fg: Int, bg: Int, min: Double, lighter: Boolean): Int {
+        if (ratio(fg, bg) >= min) return fg
+        val hsv = FloatArray(3)
+        Color.colorToHSV(fg, hsv)
+        for (i in 1..60) {
+            if (lighter) { hsv[2] = minOf(1f, hsv[2] + 0.015f); hsv[1] = maxOf(0f, hsv[1] - 0.008f) }
+            else hsv[2] = maxOf(0f, hsv[2] - 0.015f)
+            val c = Color.HSVToColor(hsv)
+            if (ratio(c, bg) >= min) return c
+        }
+        return if (lighter) Color.WHITE else Color.BLACK
+    }
+
+    /** The wallpaper's main colours (primary, secondary, tertiary), or null when the phone does not give them. */
+    private fun colors(c: Context): IntArray? = try {
+        val wc = WallpaperManager.getInstance(c).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+        if (wc == null) null else intArrayOf(
+            wc.primaryColor.toArgb(),
+            wc.secondaryColor?.toArgb() ?: wc.primaryColor.toArgb(),
+            wc.tertiaryColor?.toArgb() ?: wc.primaryColor.toArgb()
+        )
+    } catch (e: Exception) { null }
+
+    private fun signature(cs: IntArray): String = cs.joinToString(",") { Integer.toHexString(it) }
+
+    /** Builds the readable theme for these wallpaper colours. */
+    fun build(c: Context, cs: IntArray): Themes.Theme {
+        val wall = cs[0]
+        val hsv = FloatArray(3)
+        Color.colorToHSV(wall, hsv)
+        // A dark tint of the wallpaper colour (not too grey when the wallpaper is colourful, never pure black)
+        val base = Color.HSVToColor(floatArrayOf(hsv[0], minOf(hsv[1], 0.55f), 0.26f))
+        val wallDarker = lum(wall) > lum(base)
+        // Stand out from the wallpaper: lighter when the wallpaper is dark (black wallpaper), darker when it is bright
+        val bg = ensure(base, wall, MIN_BG_VS_WALLPAPER, !wallDarker)
+        val bgLum = lum(bg)
+        val lightText = bgLum < 0.4
+        // Accent: the wallpaper's secondary colour, made readable on the background
+        val accent = ensure(cs[1], bg, MIN_ACCENT_ON_BG, lightText)
+        // Circles: the background moved a little away from itself, so they show on it
+        val circle = FloatArray(3).let { h ->
+            Color.colorToHSV(bg, h)
+            h[2] = if (lightText) minOf(1f, h[2] + 0.12f) else maxOf(0f, h[2] - 0.12f)
+            Color.HSVToColor(h)
+        }
+        val full = 0xFF000000.toInt()
+        return Themes.Theme(
+            "Wallpaper", bg or full, full, 50, bg or full, 90, accent or full,
+            icon = accent or full, font = Prefs.fontFamily(c), shape = Prefs.shape(c),
+            circle = circle or full, bw = Prefs.borderWidth(c), bc = accent or full
+        )
+    }
+
+    /** Applies the wallpaper colours now. False when the phone gave no wallpaper colours. */
+    fun apply(c: Context): Boolean {
+        val cs = colors(c) ?: return false
+        val t = build(c, cs)
+        Themes.apply(c, t)
+        // Text is light or dark on the new background, never the colour of the wallpaper
+        Prefs.setTextColor(c, if (lum(t.widget) < 0.4) 0xFFF5F5F5.toInt() else 0xFF1A1A1A.toInt())
+        Prefs.setWallpaperSig(c, signature(cs))
+        return true
+    }
+
+    /** With "Follow the wallpaper" on: applies the colours again when the wallpaper changed. Cheap when nothing changed. */
+    fun refreshIfChanged(c: Context) {
+        if (!Prefs.wallpaperMatch(c)) return
+        val cs = colors(c) ?: return
+        if (signature(cs) == Prefs.wallpaperSig(c)) return
+        apply(c)
+        TilesWidget.rebuildAll(c)
+    }
+}

@@ -1,0 +1,139 @@
+# Everyday ways to describe a setting WITHOUT knowing its name. id <TAB> phrases separated by |
+# gen_settings.py adds them to the setting's phrases, so the helper finds it from a description.
+# Keep each phrase specific (3+ words where you can): a phrase that is inside a sentence wins over the ranking.
+quietOn	stop notifications at night|silence the phone at night|do not disturb at night|be quiet while i sleep|no sounds while sleeping
+auto.quietStart	start being quiet at|silence starts at|stop disturbing me from
+auto.quietEnd	be loud again at|silence ends at|disturb me again from
+fontScale	make everything easier to read|letters too small to read|make words larger overall
+auto.boldMode	make the writing thicker|make letters heavier|thicker writing
+italic	slanted writing|make letters lean
+widgetAlpha	see through the widget|see my wallpaper behind the widget|let the wallpaper show through
+widgetBg	colour behind the widget|paint the widget|widget paint
+panelBg	colour behind the messages|colour of the inbox screen
+tileFill	colour of each message card|paint the message cards
+tileRadius	make cards rounder|make message cards pointy|soften the card corners
+rowGap	space between lines of tiles|air between rows|tiles too close together
+freeGap	space between pieces in free layout|air between free items
+maxTiles	only show a few messages|limit how many messages show|show fewer messages
+maxAgeHours	hide old messages|get rid of stale messages|forget messages after a day
+pageSize	how many messages on one page|messages on each page
+loop	pages go round and round|never reach the last page|go back to first page after last
+swipeThrough	swipe past the tile|swipe over the widget
+dialAsk	stop accidental calls|check before calling someone|are you sure before call
+dialAdd	empty circles with plus|plus signs in empty circles
+dialNames	show who each circle calls|names of my contacts under circles
+icons3d	make icons look solid|give icons depth|make icons look real
+squareShape	make circles into squares|boxes instead of circles
+mergeHoriz	put clock weather and date in a row|merged shape in a line
+editBtn	button to move things around|button to rearrange the widget
+freeOn	put things anywhere|place items wherever i want|move items freely
+freeSnap	items stick to each other|make items line up
+freeAuto	stop items covering each other|fix items on top of each other
+aliveOn	stop everything moving|turn off all the motion|no movement at all|stop the animations
+animSpeed	make the movement quicker|make the movement slower|slow down the motion
+aliveWave	icons wiggle when a message comes|icons jump on new message
+autoTheme	switch to dark automatically|dark at night light in day|change look by time of day
+auto.autoNightTheme	look of the app at night|what it looks like in the dark
+auto.autoDayTheme	look of the app in daytime|what it looks like in the light
+auto.clockFmt	show 24 hours|show am and pm|military time
+auto.dateFmt	how the date is written|day and month order
+auto.weather.unit	show temperature in degrees|hot or cold units|use fahrenheit or celsius
+auto.weather.source	where the weather comes from|which weather service
+weatherOffset	weather shows wrong temperature|temperature is a few degrees off|correct the temperature
+auto.stampStyle	how the time under a message looks|when the message arrived wording|ago or clock time on messages
+auto.groupMode	put messages from one app together|bundle messages|stack messages by app
+auto.sortMode	newest on top|oldest on top|which message comes first
+auto.scrollMode	pages or scrolling|swipe sideways or up and down|move through messages
+auto.clearMode	what the delete all button does|what happens when i press clear all
+auto.muteWords	never show messages with these words|block messages about|hide spam messages
+auto.vipNames	messages from these people matter most|my important contacts|always show these people
+auto.replyTemplates	ready made answers|quick replies|canned replies|saved answers
+auto.recorder.startAction	which recorder the mic opens|what the mic button starts
+auto.travelMode	how i get around|walk or drive|bike or car
+auto.fav.home	where i live|my house address
+auto.fav.work	where i work|my job address
+countRead	number badge goes down when i read|badge shrinks after reading
+dismissHandled	clear the phone's own notification too|remove from the status bar too
+closeAfterClear	panel closes after clear all|close the inbox when it is empty
+backToTiles	back button goes to the messages|press back to see tiles
+noteDirect	note button goes straight to the notes app|skip the note screen
+builtinRecorder	record without opening another app|record voice inside this app
+recTapX	press the red record button further left or right|red button sideways
+recTapY	press the red record button higher or lower|red button up or down
+navNow	begin driving directions immediately|start the trip without asking
+autoLocation	switch gps on by itself|turn on location by itself
+autoLocationOff	switch gps off after the trip|turn off location after driving
+suggestions	show place ideas while typing|autocomplete places
+rememberPlaces	keep my last destinations|remember where i went
+voiceButton	speak the destination|microphone in the search box
+showEmptyText	say something when there are no messages|text when the inbox is empty
+emptyText	what it says when there are no messages|wording for no messages
+sBg	background of the settings page|colour of the settings page
+sText	writing colour of the settings page
+sAccent	colour of the switches and sliders|settings highlight colour
+previewMini	live preview gets small when i scroll|stop the preview covering settings
+accent	main colour of the app|highlight colour|theme colour
+textColor	colour of all the writing|colour of the letters
+iconColor	colour of the little buttons|colour of the icons
+scrimColor	colour of the dim behind the panel
+scrimAlpha	darken the background behind the panel|dim the screen behind the inbox
+dialBgAlpha	see through the strip behind the contacts|contacts strip see through
+updSize	size of the last updated writing|updated writing too small
+topSize	size of the three round things at the top|make the clock and weather circles bigger
+gearSize	size of the cog|size of the little wheel for settings
+refreshSize	size of the reload arrow|size of the round arrow
+micSize	size of the microphone button|size of the voice recorder button
+dialSize	size of the contact circles|make the contact bubbles bigger
+tileFillAlpha	how solid the message cards look|see through message cards
+mergeGap	space between clock weather and date when joined|joined shape too tight
+whereWidth	length of the search box|make the maps box wider
+borderWidth	how thick the outline is|make the outline thicker
+borderColor	colour of the outline
+circleColor	colour of the round things at the top|colour behind the clock and weather circles
+dialCircle	colour of the contact bubbles
+dialBg	colour behind the contacts strip
+quickOn	row of little app buttons|row of favourite apps
+pillFirst	search box before the circles|put the maps box first
+freePackCenter	keep rows in the middle|centre the rows of items
+oneSection	open one settings part and close the others|close other sections when i open one
+locOffAlways	always turn gps off after navigating
+exitOnPopupClose	closing the maps window ends the trip|stop navigation when i close the popup
+mapsSearchDirect	tapping where to goes to the maps search|skip the where to box and open maps
+borderPanel	outline around the inbox|line around the panel
+borderTiles	outline around each message|line around the message cards
+borderWidget	outline around the widget|line around the home screen widget
+refreshShow	show the reload arrow|reload button on the widget
+refreshTop	reload arrow at the top|move the reload arrow up
+quickAdd	plus button in the app buttons row|add circle for app buttons
+keepPlusHidden	do not show the plus again after picking an app
+countLeave	badge number drops when i close the message|number goes down on closing
+countReply	badge number drops after i answer|number goes down after reply
+cardBtnAuto	put the buttons i use most first|reorder message buttons by what i press
+alivePanel	motion when the inbox opens|inbox screen animations
+swipeTapAll	tap anywhere on the tile to swipe
+pillPos	where the maps box sits|move the maps box to the left
+showUpdated	show when the weather last refreshed|last refreshed time under the reload arrow
+showUpdTime	time in the last updated line
+showUpdSource	weather source in the last updated line
+showUpdNote	remark about matching the phone in the updated line
+picInside	keep photos inside the circle|picture fits inside the bubble
+swipeTapName	tap on the name to swipe too
+readRepeatNumbers	hide repeated messages that only change a number|same message with new number counts as read
+sCard	colour of the bars in settings|colour of the search box in settings
+updatedLabel	word shown before the update time|change the word updated
+auto.autoDayStart	when light mode begins|what time the day look starts
+auto.autoNightStart	when dark mode begins|what time the night look starts
+auto.settingsTheme.mode	make settings dark or light
+auto.settingsTheme.size	make the settings page bigger|settings page writing size
+auto.settingsTheme.font	letters used in the settings page
+auto.settingsTheme.radius	roundness of the bars in settings|make settings bars pointy
+auto.fontFamily	which letters the widget uses|change the typeface|pick another font
+auto.textCase	big letters or small letters|all capitals|make words lowercase
+auto.shape	shape of the little round things|make circles into diamonds|change the circle shape
+auto.weather.mode	weather from the internet or the phone|where the weather is read from
+auto.hideWord.title	hide the word inbox on the widget|remove the title word
+auto.hideWord.clear	hide the words clear all on the widget|remove the clear all words
+localModelFirst	let the language model read my sentence before the rules|model goes first
+localAgent	let the language model pick the setting by itself|stop the model choosing settings
+localRulesFallback	use only the language model and no keyword rules|keep keyword rules as backup
+freeWhereWidth	make the maps box wider in free layout|free layout search box length
