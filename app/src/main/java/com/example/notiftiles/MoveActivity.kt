@@ -82,7 +82,7 @@ class MoveActivity : Activity() {
         col.addView(holder, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
 
         val allBtn = Button(this)
-        allBtn.text = "ALIGN ALL (one tap: line up and space everything)"
+        allBtn.text = "ALIGN ALL (one tap: every row starts at the same left)"
         allBtn.isAllCaps = false
         allBtn.setOnClickListener { alignAll(false) }
         col.addView(allBtn, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(16) })
@@ -428,7 +428,7 @@ class MoveActivity : Activity() {
      * Lines items up. Items whose middles are within about 14dp of each other form a row and are put on one line;
      * with [space] the items of a row (3 or more) also get equal gaps between the first and the last.
      */
-    private fun tidy(mode: Int, savePrev: Boolean = true, only: Set<String>? = null) {
+    private fun tidy(mode: Int, savePrev: Boolean = true, only: Set<String>? = null, leftX: Float? = null) {
         val space = mode == 1
         if (!Prefs.freeOn(this)) {
             showNote("Move an item first, then Tidy up lines the items up.")
@@ -465,7 +465,7 @@ class MoveActivity : Activity() {
                 val byX = row.sortedBy { places.getValue(it).x }
                 val total = byX.sumOf { sz.getValue(it).first.toDouble() }.toFloat() + gap * (byX.size - 1)
                 val full = if (optW > 0f) optW else widthDp.toFloat()
-                var x = if (Prefs.freePackCenter(this)) ((full - total) / 2f).coerceAtLeast(0f) else places.getValue(byX.first()).x
+                var x = if (leftX != null) leftX else if (Prefs.freePackCenter(this)) ((full - total) / 2f).coerceAtLeast(0f) else places.getValue(byX.first()).x
                 for (k in byX) {
                     val p = places.getValue(k)
                     places[k] = Prefs.FreePos(x, p.y, p.w)
@@ -522,8 +522,8 @@ class MoveActivity : Activity() {
 
     /**
      * ONE button for everything: separates overlapping items, puts each top row (clock, weather, date, Where to?,
-     * fast dial) on one line with equal gaps, then lays out everything below it (shortcuts, buttons, Inbox row) with
-     * the same gap and closes the empty spaces. One Undo takes back all of it.
+     * fast dial) on one line starting at the SAME LEFT edge, then lays out everything below it (shortcuts, buttons,
+     * Inbox row) from that same left with the same gap and closes the empty spaces. One Undo takes back all of it.
      */
     private fun alignAll(auto: Boolean) {
         if (!Prefs.freeOn(this)) {
@@ -533,8 +533,13 @@ class MoveActivity : Activity() {
         }
         Prefs.saveFreePrev(this) // one Undo for all steps
         try { fixOverlaps(true, true) } catch (e: Throwable) { android.util.Log.e("NotifTilesMove", "alignAll overlaps", e) }
-        try { tidy(1, false) } catch (e: Throwable) { android.util.Log.e("NotifTilesMove", "alignAll rows", e) }
-        reflowAll(auto, false)
+        // One common left edge: every row starts at the same left, the items follow side by side with the same gap
+        val left = try {
+            val sz = sizes()
+            currentPlaces().filter { it.key in sz && it.key != "refresh" }.values.minOfOrNull { it.x }?.coerceIn(0f, 16f) ?: 0f
+        } catch (e: Throwable) { 0f }
+        try { tidy(2, false, null, left) } catch (e: Throwable) { android.util.Log.e("NotifTilesMove", "alignAll rows", e) }
+        reflowAll(auto, false, left)
     }
 
     /**
@@ -542,7 +547,7 @@ class MoveActivity : Activity() {
      * Clear all, pencil, gear) is laid out again in reading order, side by side with a small gap, a new line when a row is full.
      * Gaps left by deleted items close, and the line "Messages start here" moves up or down to sit just under them.
      */
-    private fun reflowAll(auto: Boolean, savePrev: Boolean = true) {
+    private fun reflowAll(auto: Boolean, savePrev: Boolean = true, leftOverride: Float? = null) {
         if (!Prefs.freeOn(this)) {
             android.widget.Toast.makeText(this, "The widget is in the normal rows layout: nothing to fix. Use Move first.", android.widget.Toast.LENGTH_LONG).show()
             closeIfAuto()
@@ -568,7 +573,7 @@ class MoveActivity : Activity() {
         val rest = group.filter { it !in bottomKeys && it !in buttonKeys && it !in circles }
         val main = circles + buttonKeys + rest
         val topBottom = places.keys.filter { it in sz && it in topKeys && it != "merge" }.maxOfOrNull { places.getValue(it).y + sz.getValue(it).second } ?: 0f
-        val left = group.minOf { places.getValue(it).x }.coerceIn(0f, 16f)
+        val left = leftOverride ?: group.minOf { places.getValue(it).x }.coerceIn(0f, 16f)
         var y = maxOf(group.minOf { places.getValue(it).y }, topBottom + 4f)
         val out = LinkedHashMap(places)
         var bottom = y

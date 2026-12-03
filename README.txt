@@ -1,4 +1,4 @@
-NEW IN v1.1.192: One "Align all" button (Move screen, bottom bar, and the pencil menu). It separates overlaps, lines every row up with equal gaps, lays out everything below and closes empty spaces, all in one step. One Undo takes it back.
+NEW IN v1.1.193: One "Align all" button (Move screen bottom bar and the pencil menu). It separates overlaps, makes every row start at the same left edge with the same gap between items, and closes empty spaces, all in one step. One Undo takes it back.
 
 NEW IN v1.1.183: Shortcut names (under the shortcut circles) have their own text colour.
 

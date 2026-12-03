@@ -42,7 +42,7 @@ class EditMenuActivity : Activity() {
         col.addView(choice("Move", "Press any item of the widget (clock, date, weather, Where to?, each fast-dial circle, each shortcut circle, title, count, mic, + Note, Clear all, pencil, gear) and drag it to any place. No rows.") {
             startActivity(Intent(this, MoveActivity::class.java))
         })
-        col.addView(choice("Align all", "One tap: lines up and spaces every item (top rows and everything below), closes gaps. One tap after you delete or add items: closes the gaps: circles and buttons in rows at the top, Inbox and Clear all on the last line just above the messages, and the refresh icon right under them. Undo is in Move.") {
+        col.addView(choice("Align all", "One tap: every row starts at the same left edge, equal gaps, gaps closed. One tap after you delete or add items: closes the gaps: circles and buttons in rows at the top, Inbox and Clear all on the last line just above the messages, and the refresh icon right under them. Undo is in Move.") {
             startActivity(Intent(this, MoveActivity::class.java).putExtra("auto_tidy", true).putExtra("fix_all", true))
         })
         col.addView(choice("Arrange & resize", "Order of the sections, sizes, colours and what is shown.") {
