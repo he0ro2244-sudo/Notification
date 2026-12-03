@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.207
+- **Pencil > Add something.** One list for everything that can be added, so the + circles can stay hidden: a shortcut circle (app, activity, shortcut, link, voice assistant, pinned pic) in the next free place, a fast-dial contact in the next free place, a new empty merged shape (then the Merged widgets board opens to drag items in), and any part you hid (clock, weather, date, Where to?, title, count, mic, + Note, Clear all, gear, refresh) to bring it back. When every circle is used it says so.
+- Nothing else changed. Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.206
 - **Settings search: the keyboard now stays open after the first letter.** In 1.1.204 it closed and opened again quickly. The search box is no longer taken out of the screen when the list is rebuilt (that was what closed the keyboard); the rest of the list is rebuilt around it. Nothing else changed.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

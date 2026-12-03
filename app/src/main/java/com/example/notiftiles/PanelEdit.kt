@@ -192,6 +192,21 @@ object PanelEdit {
         }
     }
 
+    private val ALL_WKEYS = listOf("clock", "weather", "date", "maps", "title", "count", "mic", "note", "clear", "gear", "refresh")
+
+    /** The widget parts that are switched off right now, as (key, label): the pencil's Add offers to switch them back on. */
+    fun hiddenWidgetParts(act: Activity): List<Pair<String, String>> = ALL_WKEYS.mapNotNull { k ->
+        val p = wpart(k)
+        if (p != null && p.on != null && !p.on.invoke(act)) Pair(k, p.label) else null
+    }
+
+    /** Switches one hidden widget part back on. */
+    fun showWidgetPart(act: Activity, key: String) {
+        val p = wpart(key) ?: return
+        p.setOn?.invoke(act, true)
+        TilesWidget.rebuildAll(act.applicationContext)
+    }
+
     /** Opens the small sheet of one widget item: show / hide, size, colour, emoji, animation. [changed] runs after each change. */
     fun openWidget(act: Activity, key: String, changed: () -> Unit) {
         val p = wpart(key) ?: return

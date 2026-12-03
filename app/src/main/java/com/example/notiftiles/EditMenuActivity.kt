@@ -46,6 +46,9 @@ class EditMenuActivity : Activity() {
             startActivity(Intent(this, PanelActivity::class.java).putExtra("edit_mode", true))
             finish()
         })
+        col.addView(choice("Add something", "Add anything to the widget and panel from here, without the + circles: an app, activity, shortcut or link circle, a fast-dial contact, a pinned pic, a voice assistant, a merged shape, or a part you hid.") {
+            showAdd()
+        })
         col.addView(choice("Move", "Press any item of the widget (clock, date, weather, Where to?, each fast-dial circle, each shortcut circle, title, count, mic, + Note, Clear all, pencil, gear) and drag it to any place. No rows.") {
             startActivity(Intent(this, MoveActivity::class.java))
         })
@@ -190,6 +193,49 @@ class EditMenuActivity : Activity() {
             }
             .setNegativeButton("Cancel", null)
             .show()
+    }
+
+    /** The pencil's Add: one list for everything that can be added, so the + circles can stay hidden. */
+    private fun showAdd() {
+        val labels = ArrayList<String>()
+        val runs = ArrayList<() -> Unit>()
+        fun toast(m: String) = android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_LONG).show()
+        labels.add("Shortcut circle: app, activity, shortcut, link, voice assistant or pinned pic")
+        runs.add {
+            val free = (0 until Prefs.QUICK_SLOTS).firstOrNull { Prefs.quick(this, it) == null }
+            if (free == null) toast("All ${Prefs.QUICK_SLOTS} shortcut circles are used. Tap one in Move to change it, or remove one first.")
+            else { startActivity(Intent(this, QuickActivity::class.java).putExtra("slot", free).putExtra("pick", true)); finish() }
+        }
+        labels.add("Fast-dial contact")
+        runs.add {
+            val free = (0 until Prefs.DIAL_SLOTS).firstOrNull { Prefs.dialNumber(this, it).isEmpty() }
+            if (free == null) toast("All ${Prefs.DIAL_SLOTS} fast-dial circles are used. Tap one to change the contact, or remove one first.")
+            else { startActivity(Intent(this, DialActivity::class.java).putExtra("slot", free).putExtra("pick", true)); finish() }
+        }
+        labels.add("Merged shape (new, empty)")
+        runs.add {
+            if (Prefs.extraShapes(this) < 2) {
+                Prefs.setExtraShapes(this, Prefs.extraShapes(this) + 1)
+                TilesWidget.rebuildAll(applicationContext)
+                toast("New shape added. Drag items into it on the board.")
+            }
+            startActivity(Intent(this, ArrangeActivity::class.java)); finish()
+        }
+        val hidden = PanelEdit.hiddenWidgetParts(this)
+        if (hidden.isNotEmpty()) {
+            labels.add("A part you hid (" + hidden.joinToString(", ") { it.second } + ")")
+            runs.add {
+                AlertDialog.Builder(this).setTitle("Show again")
+                    .setItems(hidden.map { it.second }.toTypedArray()) { _, i ->
+                        PanelEdit.showWidgetPart(this, hidden[i].first)
+                        toast(hidden[i].second + " is back")
+                    }
+                    .setNegativeButton("Cancel", null).show()
+            }
+        }
+        AlertDialog.Builder(this).setTitle("Add something")
+            .setItems(labels.toTypedArray()) { _, i -> runs[i]() }
+            .setNegativeButton("Cancel", null).show()
     }
 
     private fun choice(name: String, sub: String, onTap: () -> Unit): View {
