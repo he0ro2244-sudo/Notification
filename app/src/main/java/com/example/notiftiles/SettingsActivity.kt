@@ -159,8 +159,44 @@ class SettingsActivity : Activity() {
         }
     }
 
+    // ---- Reset this section: remembers which look / layout / animation settings were changed while one section was open.
+    private val sectPrefs by lazy { getSharedPreferences("nt_sect", MODE_PRIVATE) }
+    private val trackPrefixes = listOf("look_", "lay_", "anim", "alive_", "ui_")
+    private val keyListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key != null && openSections.size == 1 && query.isBlank() && trackPrefixes.any { key.startsWith(it) } && key != "ui_simple") {
+            val s = openSections.first()
+            val set = HashSet(sectPrefs.getStringSet(s, emptySet()) ?: emptySet())
+            if (set.add(key)) sectPrefs.edit().putStringSet(s, set).apply()
+        }
+    }
+
+    private fun resetButton(name: String): View? {
+        val keys = sectPrefs.getStringSet(name, emptySet()) ?: emptySet()
+        if (keys.isEmpty()) return null
+        val b = Button(this)
+        b.text = "Reset this section (" + keys.size + " settings changed here)"
+        b.isAllCaps = false
+        b.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setMessage("Put the " + keys.size + " settings you changed in \"" + name + "\" back to their defaults? You can undo this with Undo at the top.")
+                .setPositiveButton("Reset") { _, _ ->
+                    val e = Prefs.store(this).edit()
+                    for (k in keys) e.remove(k)
+                    e.apply()
+                    sectPrefs.edit().remove(name).apply()
+                    TilesWidget.rebuildAll(applicationContext)
+                    applyLook()
+                    rebuild()
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
+        return b
+    }
+
     override fun onResume() {
         super.onResume()
+        Prefs.store(this).registerOnSharedPreferenceChangeListener(keyListener)
         live.start()
         childOpen = false
         tracker.start()
@@ -173,6 +209,7 @@ class SettingsActivity : Activity() {
     }
 
     override fun onPause() {
+        Prefs.store(this).unregisterOnSharedPreferenceChangeListener(keyListener)
         modelHandler.removeCallbacks(modelTick)
         // Opening a screen from Settings (contacts, shortcuts, notes, Arrange...) keeps tracking, so what is changed there is also one undo step
         if (!childOpen) tracker.stop()
@@ -378,7 +415,15 @@ class SettingsActivity : Activity() {
 
     private val allSections = LinkedHashSet<String>()
 
+    // Sections that Simple view leaves out (the search box still finds everything in them).
+    private val ADVANCED = setOf(
+        "Language model", "Settings screen look", "Backgrounds & pictures", "Text size per part", "Text colours",
+        "Wording & time stamp", "Shapes & borders", "Merged widgets", "Arrange the widget", "Shortcuts row (under fast dial)",
+        "Pages, shortcuts & grouping", "Message buttons", "Counts & clearing", "Filters & limits", "Where to? (maps & location)"
+    )
+
     private fun section(name: String, sub: String = "", body: () -> Unit) {
+        if (Prefs.simpleSettings(this) && query.isBlank() && name in ADVANCED) return
         allSections.add(name)
         val open = query.isNotBlank() || name in openSections
         val h = TextView(this)
@@ -412,6 +457,7 @@ class SettingsActivity : Activity() {
         if (open) {
             val start = col.childCount
             body()
+            if (query.isBlank()) resetButton(name)?.let { col.addView(it) }
             if (query.isNotBlank()) grps.add(Grp(h, (start until col.childCount).map { col.getChildAt(it) }))
         }
     }
@@ -445,6 +491,8 @@ class SettingsActivity : Activity() {
         col.addView(noResults)
         val topStart = col.childCount
         col.addView(hint("Tap a section to open or close it. Sections are grouped under LOOK, WIDGET AND PANEL, MESSAGES, TOOLS, SYSTEM and HELP. Use the search box to jump straight to any setting."))
+        col.addView(toggleRaw("Simple view (only the common settings)", Prefs.simpleSettings(this)) { Prefs.setSimpleSettings(this, it); rebuild() })
+        col.addView(hint(if (Prefs.simpleSettings(this)) "Simple view hides the advanced sections (fonts per part, colours per part, shapes, merged widgets, arranging, filters, Where to? and more). Switch it off to see everything. The search box always finds every setting." else "Switch on Simple view to see only the common settings."))
         val openRow = LinearLayout(this)
         openRow.orientation = LinearLayout.HORIZONTAL
         val openAll = Button(this)
@@ -1030,6 +1078,7 @@ class SettingsActivity : Activity() {
             text = "🎞️  Open the animation picker (tabs + live preview)"
             setOnClickListener { AnimPicker.show(this@SettingsActivity, { k, st -> if (Prefs.aliveOn(this@SettingsActivity)) live.demo(k, st) }, { rebuild() }) }
         })
+        col.addView(toggleRaw("Calm mode (only open, close, Clear all and presses move)", Prefs.animCalm(this)) { Prefs.setAnimCalm(this, it); rebuild() })
         col.addView(toggleRaw("Animation (master switch)", Prefs.aliveOn(this)) { Prefs.setAliveOn(this, it); TilesWidget.rebuildAll(applicationContext); applyLook(); if (it) live.demo("open", Alive.chosen(this, "open")) })
         col.addView(toggleRaw("Panel animations", Prefs.alivePanel(this)) { Prefs.setAlivePanel(this, it); if (it) live.demo("open", Alive.chosen(this, "open")) })
         col.addView(toggleRaw("Widget: icons move when something happens", Prefs.aliveWave(this)) { Prefs.setAliveWave(this, it) })

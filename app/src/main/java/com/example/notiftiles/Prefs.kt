@@ -1024,6 +1024,12 @@ object Prefs {
     }
 
     /** Settings: opening a section closes the others. */
+    /** Simple view: Settings lists the common sections only (the rest is under Advanced, or found with the search box). */
+    fun simpleSettings(c: Context): Boolean = sp(c).getBoolean("ui_simple", false)
+    fun setSimpleSettings(c: Context, v: Boolean) = sp(c).edit().putBoolean("ui_simple", v).apply()
+    /** The short "make the panel yours" tour was shown once. */
+    fun tourSeen(c: Context): Boolean = sp(c).getBoolean("ui_tour_seen", false)
+    fun setTourSeen(c: Context, v: Boolean) = sp(c).edit().putBoolean("ui_tour_seen", v).apply()
     fun oneSection(c: Context): Boolean = sp(c).getBoolean("ui_one_section", false)
     fun setOneSection(c: Context, v: Boolean) = sp(c).edit().putBoolean("ui_one_section", v).apply()
 
@@ -1595,6 +1601,9 @@ object Prefs {
     /** Animation: the style picked for one panel part (see Alive.ELEMENTS). Empty = the default style. */
     fun animStyle(c: Context, key: String): String = sp(c).getString("anim_$key", "") ?: ""
     fun setAnimStyle(c: Context, key: String, v: String) = sp(c).edit().putString("anim_$key", v).apply()
+    /** Calm mode: only opening, closing, Clear all, presses and page changes move; the small decorations stay still. */
+    fun animCalm(c: Context): Boolean = sp(c).getBoolean("anim_calm", false)
+    fun setAnimCalm(c: Context, v: Boolean) = sp(c).edit().putBoolean("anim_calm", v).apply()
     /** Animation speed: 0 = Slow, 1 = Normal (default), 2 = Fast. */
     fun animSpeed(c: Context): Int = sp(c).getInt("anim_speed", 1)
     fun setAnimSpeed(c: Context, v: Int) = sp(c).edit().putInt("anim_speed", v).apply()

@@ -1,5 +1,35 @@
 # Release notes
 
+## 1.1.199
+- **Reset this section.** At the bottom of a Settings section that has look, layout or animation settings you changed, a button "Reset this section (N settings changed here)" puts those back to their defaults, after a question. It is also one Undo step. It only knows changes made from this version on, and only while one section is open; notes, contacts, shortcuts and message data are never touched.
+- **A short tour, once.** The first time the panel opens, three lines explain Edit the panel, Quick looks and Simple view, with a button "Edit the panel now". It is shown once only.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
+## 1.1.198
+- **Simple view in Settings.** New switch under the search box: "Simple view (only the common settings)". It leaves out 15 advanced sections (language model, settings screen look, backgrounds, text size and colours per part, wording, shapes and borders, merged widgets, arrange the widget, shortcuts row, pages and grouping, message buttons, counts and clearing, filters and limits, Where to?). The search box still finds every setting. Off = as before.
+- **Quick looks in the pencil menu.** One tap: Minimal (title, Clear all and gear only), Large text and buttons, Calm animations, Everything shown, Normal sizes. Undo at the bottom of the pencil menu undoes it.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
+## 1.1.197
+- **Edit the panel by tapping it.** New first choice in the pencil menu: "Edit the panel (tap a part)". The panel opens in edit mode with an orange bar on top. Tap the title, + Note, Clear all, mic, pencil, refresh or gear and a small sheet opens with only that part: show or hide, size (- / +), colour, emoji, animation, and "Reset this part". Hidden parts show faded so you can switch them back on. Press Done to go back to the normal panel. Uses the same saved settings as Settings.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
+## 1.1.196
+- **Calm mode.** New switch in Settings > Animation: "Calm mode". Only opening, closing, Clear all, presses and page changes move; the small decorations (mic, gear, note, badge and so on) stay still. Off = as before.
+- **Bigger touch area for the panel buttons.** Clear all, mic, pencil and refresh have more padding, so they are easier to hit. The look is the same.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
+## 1.1.195
+- **Stopping a phone-Recorder recording opens the Recorder as it is.** Before, it was restarted from its main screen, which has no stop button, so "could not find the stop button" could happen even while recording. This was the likely cause of the stuck red square.
+- **Less battery use while recording.** While only the recording mic moves, the widget is redrawn about 2 times a second instead of 7.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
+## 1.1.194
+- **The red stop square no longer gets stuck.** (1) If the stop button is not found in the phone's Recorder, the recording mark is cleared and the widget redraws. (2) After 20 seconds, if Android reports that nothing on the phone is recording, the mark is cleared by itself (for example you stopped it inside the Recorder). (3) The safety limit is 1 hour, not 4. With the mark gone, the mic animation loop stops too.
+- **Clear all in the panel plays one animation.** The widget broom no longer runs behind the bin, and the list is not rebuilt (no rows popping back) while the messages are being removed.
+- **Many removals = one refresh.** Removing many notifications at once refreshes the widget and the panel once per burst, not once per notification.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.190
 - **Centre a shape in the widget.** Customize of shapes ② to ④ has a new chip "Centre this shape in the widget (own row only)" next to the Space above / below / left / right sliders. Before, a shape always started at the left edge of its row and could only be pushed right.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

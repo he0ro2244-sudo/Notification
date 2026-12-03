@@ -102,15 +102,17 @@ class NotifListener : NotificationListenerService() {
         }
     }
 
+    private val nowRun = Runnable { onChange?.invoke(); refreshWidget() }
+    private val msgRun = Runnable { try { Alive.onMessages(applicationContext) } catch (e: Exception) { } }
+
     private fun changed() {
-        onChange?.invoke()
-        refreshWidget()
-        handler.postDelayed({ try { Alive.onMessages(applicationContext) } catch (e: Exception) { } }, 900)
+        // Clear all removes many notifications at once: each burst is one refresh, not one per notification.
+        handler.removeCallbacks(nowRun)
+        handler.postDelayed(nowRun, 120)
+        handler.removeCallbacks(msgRun)
+        handler.postDelayed(msgRun, 900)
         // The system can still list a just-removed notification for a moment: count again shortly after.
-        handler.postDelayed({
-            onChange?.invoke()
-            refreshWidget()
-        }, 800)
+        handler.postDelayed(nowRun, 800)
     }
 }
 

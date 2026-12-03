@@ -36,10 +36,24 @@ object Recorder {
     fun useBuiltin(c: Context): Boolean = builtinOn(c) && !RecorderTapService.enabled(c)
 
     /** Phone Recorder mode (helper on): a recording was started in the phone's Recorder from this app. Valid for 4 hours. */
-    private const val PHONE_REC_MS = 4 * 60 * 60 * 1000L
+    private const val PHONE_REC_MS = 60 * 60 * 1000L
+    private const val PHONE_GRACE_MS = 20 * 1000L
     fun phoneOn(c: Context): Boolean {
         val at = sp(c).getLong("rec_phone_at", 0L)
-        return at > 0L && System.currentTimeMillis() - at < PHONE_REC_MS
+        if (at <= 0L) return false
+        val age = System.currentTimeMillis() - at
+        if (age >= PHONE_REC_MS) { setPhoneOn(c, false); return false }
+        // After a short grace time, if nothing on the phone is recording any more, the red stop square was left behind: clear it.
+        if (age > PHONE_GRACE_MS && micIdle(c)) { setPhoneOn(c, false); return false }
+        return true
+    }
+
+    /** True only when Android says for sure that no app is recording audio. Unknown = false (the flag is kept). */
+    private fun micIdle(c: Context): Boolean = try {
+        val am = c.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        am.activeRecordingConfigurations.isEmpty()
+    } catch (e: Throwable) {
+        false
     }
     fun setPhoneOn(c: Context, v: Boolean) = sp(c).edit().putLong("rec_phone_at", if (v) System.currentTimeMillis() else 0L).apply()
     /** Either recorder is running: the widget and the panel show the red stop. */

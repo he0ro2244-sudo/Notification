@@ -39,6 +39,13 @@ class EditMenuActivity : Activity() {
         hint.setPadding(0, dp(2), 0, dp(4))
         col.addView(hint)
 
+        col.addView(choice("Quick looks", "One tap: Minimal (fewer buttons), Large text, Calm animations, Everything shown, or normal sizes. Undo is at the bottom of this menu.") {
+            showQuickLooks()
+        })
+        col.addView(choice("Edit the panel (tap a part)", "Opens the panel in edit mode. Tap the title, + Note, Clear all, mic, pencil, refresh or gear and change just that part: show or hide, size, colour, emoji, animation, reset.") {
+            startActivity(Intent(this, PanelActivity::class.java).putExtra("edit_mode", true))
+            finish()
+        })
         col.addView(choice("Move", "Press any item of the widget (clock, date, weather, Where to?, each fast-dial circle, each shortcut circle, title, count, mic, + Note, Clear all, pencil, gear) and drag it to any place. No rows.") {
             startActivity(Intent(this, MoveActivity::class.java))
         })
@@ -90,6 +97,33 @@ class EditMenuActivity : Activity() {
         barLp.setMargins(dp(16), dp(6), dp(16), dp(10))
         page.addView(pinned, barLp)
         setContentView(page)
+    }
+
+    private fun showQuickLooks() {
+        val groups = listOf("head", "small", "hdr", "clear", "gear", "text", "title", "buttons")
+        val names = arrayOf("Minimal (title, Clear all and gear only)", "Large text and buttons", "Calm animations", "Everything shown", "Normal sizes")
+        AlertDialog.Builder(this)
+            .setTitle("Quick looks")
+            .setItems(names) { _, i ->
+                when (i) {
+                    0 -> {
+                        for (k in listOf("p_note", "p_badge", "p_mic", "p_edit", "p_refresh")) Prefs.setShowItem(this, k, false)
+                        for (k in listOf("p_title", "p_clear", "p_gear")) Prefs.setShowItem(this, k, true)
+                    }
+                    1 -> for (g in groups) Prefs.setGrpSize(this, g, 130)
+                    2 -> Prefs.setAnimCalm(this, true)
+                    3 -> for (k in listOf("p_title", "p_badge", "p_note", "p_clear", "p_mic", "p_edit", "p_refresh", "p_gear")) Prefs.setShowItem(this, k, true)
+                    else -> {
+                        for (g in groups) Prefs.setGrpSize(this, g, 100)
+                        Prefs.setAnimCalm(this, false)
+                    }
+                }
+                TilesWidget.rebuildAll(applicationContext)
+                android.widget.Toast.makeText(this, names[i], android.widget.Toast.LENGTH_SHORT).show()
+                recreate()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun showThemes() {

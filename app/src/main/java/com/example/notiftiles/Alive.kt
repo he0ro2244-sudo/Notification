@@ -166,7 +166,9 @@ object Alive {
             val ids = mgr.getAppWidgetIds(ComponentName(c, TilesWidget::class.java))
             if (ids.isEmpty()) { endAt.clear(); startAt.clear(); looping = false; return }
             if (pm.isInteractive) try { mgr.partiallyUpdateAppWidget(ids, TilesWidget.aliveFrame(c, act, rest)) } catch (e: Exception) { }
-            main.postDelayed(this, STEP)
+            // while only the recording mic moves, redraw less often (saves battery)
+            val onlyMic = rest.isEmpty() && act.keys.all { it == "mic" }
+            main.postDelayed(this, if (onlyMic) 420L else STEP)
         }
     }
 
@@ -222,7 +224,12 @@ object Alive {
 
     /** The style the panel plays for [key]: "off" when Animation or Panel animations are switched off. */
     fun style(c: Context, key: String): String =
-        if (!Prefs.aliveOn(c) || !Prefs.alivePanel(c)) "off" else chosen(c, key)
+        if (!Prefs.aliveOn(c) || !Prefs.alivePanel(c)) "off"
+        else if (Prefs.animCalm(c) && key !in CALM_KEYS) "off"
+        else chosen(c, key)
+
+    /** The parts that still move in Calm mode. */
+    private val CALM_KEYS = setOf("open", "close", "clear", "press", "list")
 
     /** How long a panel animation takes: Slow is longer, Fast is shorter, Normal is as designed. */
     fun t(c: Context, ms: Long): Long {

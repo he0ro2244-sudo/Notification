@@ -1,6 +1,7 @@
 package com.example.notiftiles
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.ActivityOptions
 import android.app.Notification
 import android.app.PendingIntent
@@ -34,6 +35,7 @@ class PanelActivity : Activity() {
     private lateinit var back: TextView
     private lateinit var titleView: TextView
     private val aliveViews = HashMap<String, View>()
+    private var clearing = false
     private var lastCount = -1
     private var arrived = false
     private lateinit var fxRoot: FrameLayout
@@ -182,10 +184,11 @@ class PanelActivity : Activity() {
         clear.textSize = 14f
         clear.setTag(R.id.nt_grp, "clear")
         clear.setTextColor(if (Prefs.iconColor(this) != 0) Prefs.iconColor(this) else cSub)
-        clear.setPadding(dp(8), dp(6), dp(8), dp(6))
+        clear.setPadding(dp(12), dp(10), dp(12), dp(10))
         clear.visibility = if (Prefs.showItem(this, "p_clear")) View.VISIBLE else View.GONE
         clear.setOnClickListener {
-            Alive.go(this, "clear", 1900)
+            // one animation only (the chosen Clear all style): no widget broom behind it, and no list rebuild while the messages go
+            clearing = true
             PanelFx.rowsOut(this, list)
             PanelFx.clearAll(this, fxRoot, clear, if (Prefs.clearMode(this) == 1) "Read all" else "Clear all") {
                 if (Prefs.clearMode(this) == 1) {
@@ -196,6 +199,7 @@ class PanelActivity : Activity() {
                     clearAll()
                 }
                 if (Prefs.closeAfterClear(this)) finish()
+                else list.postDelayed({ clearing = false; refresh() }, 900)
             }
         }
         header.addView(clear)
@@ -209,7 +213,7 @@ class PanelActivity : Activity() {
             b.setTag(R.id.nt_grp, "hdr")
             b.setTextColor(if (Prefs.iconColor(this) != 0) Prefs.iconColor(this) else cSub)
             if (key == "mic" && Recorder.recording(this)) { b.text = "⏹"; b.setTextColor(0xFFE53935.toInt()) }
-            b.setPadding(dp(8), dp(4), dp(8), dp(4))
+            b.setPadding(dp(12), dp(8), dp(12), dp(8))
             b.visibility = if (Prefs.showItem(this, show)) View.VISIBLE else View.GONE
             b.setOnClickListener {
                 when (key) {
@@ -256,6 +260,19 @@ class PanelActivity : Activity() {
         header.addView(gear, LinearLayout.LayoutParams(gsz + dp(6), gsz + dp(4)))
         aliveViews["gear"] = gear
         sheet.addView(header)
+        if (intent?.getBooleanExtra("edit_mode", false) == true) {
+            // Edit mode: every part opens its own small sheet; hidden parts show faded so they can be switched back on
+            for (part in PanelEdit.PARTS) {
+                val v = aliveViews[part.key] ?: continue
+                if (part.key == "badge") continue
+                if (v.visibility == View.GONE) { v.visibility = View.VISIBLE; v.alpha = 0.35f }
+                v.setOnClickListener { PanelEdit.open(this, part.key) { recreate() } }
+            }
+            sheet.addView(PanelEdit.banner(this) {
+                startActivity(Intent(this, PanelActivity::class.java))
+                finish()
+            }, 0)
+        }
                 val scroll = ScrollView(this)
         scrollRef = scroll
         list = LinearLayout(this)
@@ -268,6 +285,27 @@ class PanelActivity : Activity() {
         Look.applyTree(root, this)
         PanelFx.pressAll(this, header)
         PanelFx.open(this, sheet, header, root, intent?.sourceBounds)
+        if (!Prefs.tourSeen(this) && intent?.getBooleanExtra("edit_mode", false) != true) {
+            list.postDelayed({ if (!isFinishing && !isDestroyed) showTour() }, 900)
+        }
+    }
+
+    /** Shown once: three lines on how to make the panel yours. */
+    private fun showTour() {
+        Prefs.setTourSeen(this, true)
+        AlertDialog.Builder(this)
+            .setTitle("Make the panel yours")
+            .setMessage(
+                "1. Tap the pencil ✎ on the widget, then \"Edit the panel\": tap any part to show, hide, resize or recolour it.\n\n" +
+                "2. \"Quick looks\" in the same menu: Minimal, Large text or Calm in one tap.\n\n" +
+                "3. In Settings, switch on \"Simple view\" for the common settings only, and use the search box to find any setting."
+            )
+            .setPositiveButton("Edit the panel now") { _, _ ->
+                startActivity(Intent(this, PanelActivity::class.java).putExtra("edit_mode", true))
+                finish()
+            }
+            .setNegativeButton("Later", null)
+            .show()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -341,7 +379,7 @@ class PanelActivity : Activity() {
     override fun onResume() {
         super.onResume()
         Access.rebindIfNeeded(this)
-        NotifListener.onChange = { runOnUiThread { if (!hasDraft() && screenSig() != lastSig) refresh() } }
+        NotifListener.onChange = { runOnUiThread { if (!clearing && !hasDraft() && screenSig() != lastSig) refresh() } }
         refresh()
 
     }

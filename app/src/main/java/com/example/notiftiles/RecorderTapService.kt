@@ -69,7 +69,8 @@ class RecorderTapService : AccessibilityService() {
     /** Second press in phone-Recorder mode: bring the Recorder forward, then press its save (stop) button. */
     fun stopRecorder() {
         stopTries = 0
-        Recorder.open(this, true)
+        // bring the running Recorder forward as it is: a fresh start (clear task) would show its main screen, which has no stop button
+        Recorder.open(this, false)
         handler.postDelayed({ stopStep() }, 1200)
     }
 
@@ -84,12 +85,15 @@ class RecorderTapService : AccessibilityService() {
                 while (n != null && !n.isClickable) n = n.parent
                 (n ?: node).performAction(AccessibilityNodeInfo.ACTION_CLICK)
                 Recorder.setPhoneOn(this, false)
+                try { TilesWidget.refresh(applicationContext) } catch (e: Exception) { }
                 toast("recording saved")
                 return
             }
         }
         if (++stopTries >= 6) {
             toast("could not find the stop button in the Recorder")
+            Recorder.setPhoneOn(this, false)
+            try { TilesWidget.refresh(applicationContext) } catch (e: Exception) { }
             return
         }
         handler.postDelayed({ stopStep() }, 1000)
