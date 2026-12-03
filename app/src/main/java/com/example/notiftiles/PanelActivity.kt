@@ -36,6 +36,7 @@ class PanelActivity : Activity() {
     private lateinit var titleView: TextView
     private val aliveViews = HashMap<String, View>()
     private var clearing = false
+    private var editModeOn = false
     private var lastCount = -1
     private var arrived = false
     private lateinit var fxRoot: FrameLayout
@@ -132,6 +133,7 @@ class PanelActivity : Activity() {
             refresh()
         }
         header.addView(back)
+        aliveViews["back"] = back
 
         val title = TextView(this)
         titleView = title
@@ -264,11 +266,11 @@ class PanelActivity : Activity() {
             // Edit mode: every part opens its own small sheet; hidden parts show faded so they can be switched back on
             for (part in PanelEdit.PARTS) {
                 val v = aliveViews[part.key] ?: continue
-                if (part.key == "badge") continue
                 if (v.visibility == View.GONE) { v.visibility = View.VISIBLE; v.alpha = 0.35f }
                 v.setOnClickListener { PanelEdit.open(this, part.key) { recreate() } }
             }
-            sheet.addView(PanelEdit.banner(this) {
+            editModeOn = true
+            sheet.addView(PanelEdit.banner(this, { PanelEdit.openTiles(this) { recreate() } }) {
                 startActivity(Intent(this, PanelActivity::class.java))
                 finish()
             }, 0)
@@ -473,6 +475,8 @@ class PanelActivity : Activity() {
         if (arrived) { PanelFx.badge(this, badge, prevCount); PanelFx.mail(this, titleView, "Inbox") }
         lastCount = items.size
         badge.visibility = if (items.isEmpty() || !Prefs.showItem(this, "p_badge")) View.GONE else View.VISIBLE
+        // Edit mode: the count is always there to tap (faded while it is switched off)
+        if (editModeOn) { badge.visibility = View.VISIBLE; badge.alpha = if (Prefs.showItem(this, "p_badge")) 1f else 0.35f }
 
         val key = expanded
         if (key != null) {
@@ -494,6 +498,8 @@ class PanelActivity : Activity() {
             viewing = null
         }
         back.visibility = View.GONE
+        // Edit mode: the Back button is always there to tap (faded while it is switched off)
+        if (editModeOn) { back.visibility = View.VISIBLE; back.alpha = if (Prefs.showItem(this, "p_back")) 1f else 0.35f }
 
         if (svc == null) {
             list.addView(
@@ -511,7 +517,7 @@ class PanelActivity : Activity() {
         val onLastPage = Arrange.pageNow(this, "p", allTiles.size) >= Arrange.pageCount(this, allTiles.size) - 1
         if (!pagesOn || onLastPage) for (n in notes) cells.add(noteTile(n))
         if (cells.isEmpty()) {
-            if (svc != null) list.addView(note("Nothing new from your apps. Tap + Note to write something down."))
+            if (svc != null) list.addView(note(Prefs.emptyText(this).trimEnd('.', ' ') + ". Tap + Note to write something down."))
             if (pagesOn && Arrange.customOn(this)) list.addView(pageBar(allTiles.size))
             return
         }

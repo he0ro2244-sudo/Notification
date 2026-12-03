@@ -57,7 +57,7 @@ class MoveActivity : Activity() {
         col.addView(heading)
 
         val hint = TextView(this)
-        hint.text = "Press and drag any item of the widget to any place, then let go. Every item (clock, date, weather, Where to?, each fast-dial circle, each shortcut circle, title, count, mic, + Note, Clear all, pencil, gear) stays exactly where you drop it. Drag the bar \"Messages start here\" to choose where the message tiles begin. While you drag, an item clicks into line with its neighbours (same height, same left or right edge) when it is close. \"Tidy up\" lines up whole rows for you. With Auto-fix on, the widget checks for overlaps after every move and separates them by itself. The Fix layout button at the bottom is always on screen. A hidden item is shown again in Arrange & resize first."
+        hint.text = "Press and drag any item of the widget to any place, then let go. Every item (clock, date, weather, Where to?, each fast-dial circle, each shortcut circle, title, count, mic, + Note, Clear all, pencil, gear) stays exactly where you drop it. Tap an item (without dragging) to change just that item: show or hide, size, colour, emoji, animation. Drag the bar \"Messages start here\" to choose where the message tiles begin. While you drag, an item clicks into line with its neighbours (same height, same left or right edge) when it is close. \"Tidy up\" lines up whole rows for you. With Auto-fix on, the widget checks for overlaps after every move and separates them by itself. The Fix layout button at the bottom is always on screen. A hidden item is shown again in Arrange & resize first."
         hint.textSize = 13f
         hint.alpha = 0.7f
         hint.setPadding(0, dp(2), 0, dp(6))
@@ -154,6 +154,12 @@ class MoveActivity : Activity() {
             render()
         }
         col.addView(back, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
+
+        val tilesBtn = Button(this)
+        tilesBtn.text = "Message tiles (what shows, text size)…"
+        tilesBtn.isAllCaps = false
+        tilesBtn.setOnClickListener { PanelEdit.openTiles(this) { TilesWidget.rebuildAll(applicationContext); holder.post { render() } } }
+        col.addView(tilesBtn, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
 
         val arr = Button(this)
         arr.text = "Arrange & resize (sizes, colours, show / hide)…"
@@ -796,6 +802,13 @@ class MoveActivity : Activity() {
                     } else {
                         v.translationX = 0f
                         v.translationY = 0f
+                        // a plain tap (no drag): edit this item
+                        if (ev.actionMasked == MotionEvent.ACTION_UP && abs(dx) < slop && abs(dy) < slop) {
+                            PanelEdit.openWidget(this@MoveActivity, key) {
+                                TilesWidget.rebuildAll(applicationContext)
+                                holder.post { render() }
+                            }
+                        }
                     }
                     true
                 }

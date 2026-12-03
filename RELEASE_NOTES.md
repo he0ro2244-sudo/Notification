@@ -1,5 +1,19 @@
 # Release notes
 
+## 1.1.202
+- **More of the panel and widget is editable by tap.** (1) The "‹ Back" button in the panel's edit mode (shown faded when off). (2) "Emoji when the inbox is empty…" in the sheets of the title, + Note, Clear all and mic. The title now also has its normal emoji. (3) The Where to? pin icon: "Emoji…" in its Move sheet. (4) The Updated line under the refresh icon: a switch and a colour, in the refresh sheet in Move. (5) "Empty-inbox wording…" in the Message tiles sheet. The panel now uses that wording too.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
+## 1.1.201
+- **Clear all keeps its icon.** On the widget, pressing Clear all turned the bin into a broom, then soap, then bubbles, then sparkles. The icon you chose now stays as it is (or only wiggles if it has its own frames). The messages are cleared the same way as before.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
+## 1.1.200
+- **Tap any widget item to edit it.** In Move (pencil menu), a tap without dragging on the clock, weather, date, Where to?, title, count, mic, + Note, Clear all, pencil, gear, refresh, a merged shape or any circle opens a small sheet: show or hide, size, colour, emoji, animation, "Reset this item". The pencil cannot be hidden here (it is the way back to Reset).
+- **Message tiles can be edited.** New button "Message tiles (what shows, text size)…" in Move, and a "Tiles" button in the panel's edit mode: switch the app icon, count, title and text of the panel tiles and the widget tiles, and change the title, text and small-text sizes.
+- **The count badge can be edited in the panel's edit mode.** It stays visible there (faded when it is off) so you can tap it.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.199
 - **Reset this section.** At the bottom of a Settings section that has look, layout or animation settings you changed, a button "Reset this section (N settings changed here)" puts those back to their defaults, after a question. It is also one Undo step. It only knows changes made from this version on, and only while one section is open; notes, contacts, shortcuts and message data are never touched.
 - **A short tour, once.** The first time the panel opens, three lines explain Edit the panel, Quick looks and Simple view, with a button "Edit the panel now". It is shown once only.

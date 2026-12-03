@@ -87,9 +87,8 @@ object Alive {
     fun writePose(base: String, f: Int): String =
         if (base in NOTE_ICONS) listOf("✍️", "📝", "✍️", "🖊️", "✍️")[(f / 2) % 5] else sw(base, f / 2)
 
-    /** The broom sweeping: used for Clear all while the inbox is cleared. */
-    fun sweepPose(base: String, f: Int): String =
-        if (base in CLEAN_ICONS) listOf("🧹", "🧹", "🧼", "🫧", "✨")[(f / 2) % 5] else sw(base, f / 2)
+    /** Clear all on the widget: the icon you chose stays the same (it no longer turns into a broom, soap, bubbles and sparkles). */
+    fun sweepPose(base: String, f: Int): String = sw(base, f / 2)
 
     /** Mail arriving: the flag goes up. */
     fun mailPose(base: String, f: Int): String =
