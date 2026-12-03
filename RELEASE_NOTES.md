@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.203
+- **Widget button in the panel's edit mode.** The banner now has Tiles, Widget and Done. Widget lists every home-screen part (clock, weather, date, Where to?, title, count, mic, + Note, Clear all, pencil, gear, refresh, each fast-dial and shortcut circle, each merged shape) and opens the same edit sheet you get by tapping it in Move. A last button opens the Merged widgets board (Arrange & resize). Nothing else changed.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone. Still open: Settings gear colour not changing inside the merged icons shape.
+
 ## 1.1.202
 - **More of the panel and widget is editable by tap.** (1) The "‹ Back" button in the panel's edit mode (shown faded when off). (2) "Emoji when the inbox is empty…" in the sheets of the title, + Note, Clear all and mic. The title now also has its normal emoji. (3) The Where to? pin icon: "Emoji…" in its Move sheet. (4) The Updated line under the refresh icon: a switch and a colour, in the refresh sheet in Move. (5) "Empty-inbox wording…" in the Message tiles sheet. The panel now uses that wording too.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

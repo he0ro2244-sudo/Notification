@@ -1,5 +1,5 @@
 # Notif Tiles - User Manual
-Version 1.1.183
+Version 1.1.203
 
 Notif Tiles is a home-screen widget that shows your notifications as tiles, together with a clock, weather, date, fast-dial contacts, app shortcuts, quick notes, a voice recorder and a "Where to?" button for Google Maps. Everything can be moved, resized and coloured.
 
@@ -351,3 +351,7 @@ Pencil > Arrange & resize, or Settings > Merged widgets. The board has up to fou
 
 ## Colours from my wallpaper (1.1.187)
 Settings > LOOK > Themes > **Colours from my wallpaper**. *Use my wallpaper colours now* sets the widget, accent, icon and circle colours from the wallpaper and keeps them readable: the widget always stands out from the wallpaper (a black wallpaper gives a lighter widget) and text and icons are light or dark enough to read. Shape and font are kept. *Change the colours when I change the wallpaper* does it again by itself the next time the widget updates after a new wallpaper. Undo is in the pencil menu.
+
+
+## Panel edit mode: Widget button
+In the panel's edit mode the banner has Tiles, **Widget** and Done. Widget lists every home-screen part (clock, weather, date, Where to?, title, count, mic, + Note, Clear all, pencil, gear, refresh, fast-dial and shortcut circles, merged shapes); tap one to open its sheet. The last button opens the Merged widgets board.

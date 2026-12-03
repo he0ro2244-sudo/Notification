@@ -270,10 +270,10 @@ class PanelActivity : Activity() {
                 v.setOnClickListener { PanelEdit.open(this, part.key) { recreate() } }
             }
             editModeOn = true
-            sheet.addView(PanelEdit.banner(this, { PanelEdit.openTiles(this) { recreate() } }) {
+            sheet.addView(PanelEdit.banner(this, { PanelEdit.openTiles(this) { recreate() } }, {
                 startActivity(Intent(this, PanelActivity::class.java))
                 finish()
-            }, 0)
+            }, { PanelEdit.openWidgetList(this) { recreate() } }), 0)
         }
                 val scroll = ScrollView(this)
         scrollRef = scroll

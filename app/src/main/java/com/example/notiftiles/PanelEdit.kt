@@ -414,8 +414,60 @@ object PanelEdit {
         built.show()
     }
 
+    /** Panel edit mode: one list of every home-screen widget part; tapping one opens its own sheet (same as tapping it in Move). */
+    fun openWidgetList(act: Activity, changed: () -> Unit) {
+        val d = act.resources.displayMetrics.density
+        fun dp(n: Int) = (n * d).toInt()
+        val box = LinearLayout(act)
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding(dp(20), dp(12), dp(20), dp(4))
+        var dlg: AlertDialog? = null
+        fun item(label: String, key: String) {
+            val b = Button(act)
+            b.text = label
+            b.isAllCaps = false
+            b.setOnClickListener {
+                dlg?.dismiss()
+                openWidget(act, key) { TilesWidget.rebuildAll(act.applicationContext); changed() }
+            }
+            box.addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+        fun head(t: String) {
+            val h = TextView(act)
+            h.text = t
+            h.textSize = 15f
+            h.setTypeface(h.typeface, Typeface.BOLD)
+            h.setPadding(0, dp(10), 0, dp(2))
+            box.addView(h)
+        }
+        head("Top row")
+        item("Clock", "clock"); item("Weather", "weather"); item("Date", "date"); item("Where to? box", "maps")
+        head("Inbox row")
+        item("Inbox title", "title"); item("Count badge", "count"); item("Mic", "mic"); item("+ Note", "note")
+        item("Clear all", "clear"); item("Pencil", "edit"); item("Settings gear", "gear"); item("Refresh icon", "refresh")
+        head("Circles")
+        for (i in 0 until Prefs.DIAL_SLOTS) item("Fast-dial circle " + (i + 1), "d$i")
+        for (i in 0 until Prefs.QUICK_SLOTS) item("Shortcut circle " + (i + 1), "q$i")
+        head("Merged shapes")
+        item("Merged shape \u2460", "merge"); item("Merged shape \u2461", "merge2")
+        for (n in 3..(2 + Prefs.extraShapes(act))) item("Merged shape " + (if (n == 3) "\u2462" else "\u2463"), "merge$n")
+        val more = Button(act)
+        more.text = "Merged widgets board (what goes in each shape, look, position)\u2026"
+        more.isAllCaps = false
+        more.setOnClickListener {
+            dlg?.dismiss()
+            act.startActivity(android.content.Intent(act, ArrangeActivity::class.java))
+        }
+        box.addView(more, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
+        val sv = android.widget.ScrollView(act)
+        sv.addView(box)
+        val built = AlertDialog.Builder(act).setTitle("Widget parts").setView(sv).setNegativeButton("Close", null).create()
+        dlg = built
+        built.show()
+    }
+
     /** The banner shown at the top of the panel in edit mode. */
-    fun banner(act: Activity, onTiles: () -> Unit, onDone: () -> Unit): View {
+    fun banner(act: Activity, onTiles: () -> Unit, onDone: () -> Unit, onWidget: (() -> Unit)? = null): View {
         val d = act.resources.displayMetrics.density
         val row = LinearLayout(act)
         row.orientation = LinearLayout.HORIZONTAL
@@ -432,6 +484,13 @@ object PanelEdit {
         tiles.isAllCaps = false
         tiles.setOnClickListener { onTiles() }
         row.addView(tiles)
+        if (onWidget != null) {
+            val wd = Button(act)
+            wd.text = "Widget"
+            wd.isAllCaps = false
+            wd.setOnClickListener { onWidget() }
+            row.addView(wd)
+        }
         val done = Button(act)
         done.text = "Done"
         done.isAllCaps = false
