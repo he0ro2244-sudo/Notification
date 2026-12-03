@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.209
+- **Shift a whole group at once.** Panel edit mode > Widget now has "All fast-dial circles together" and "All shortcut circles together", and the sheet of a merged shape has "Shift all items in this shape together". Each opens two sliders (left / right and up / down, 30 dp each way) that move every item in the group by the same amount. Each item can still be shifted on its own afterwards.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.208
 - **Shift sliders for every part** (panel edit mode > Widget > the part, or a tap on it in Move): "Left (−) / right (+)" and "Up (−) / down (+)", from 30 dp left or up to 40 dp right or down. They work for loose items (fast-dial and shortcut circles, clock, weather, date, Where to?, title, count, mic, + Note, Clear all, pencil, gear), in the rows layout and in the free layout, and inside merged shapes. A fast-dial circle sits 7 dp inside its box, so shifting it left by 7 lines it up with the icons above.
 - The space sliders of a merged shape (above, below, left, right) now go to 20 dp the other way as well.

@@ -314,6 +314,10 @@ object PanelEdit {
             slider({ "Below $it dp (minus = the other way)" }, -20, 40, Prefs.shapeMargin(act, n, "b")) { Prefs.setShapeMargin(act, n, "b", it) }
             slider({ "Left $it dp (minus = the other way)" }, -20, 40, Prefs.shapeMargin(act, n, "l")) { Prefs.setShapeMargin(act, n, "l", it) }
             slider({ "Right $it dp (minus = the other way)" }, -20, 40, Prefs.shapeMargin(act, n, "r")) { Prefs.setShapeMargin(act, n, "r", it) }
+            action("Shift all items in this shape together…") {
+                dlg?.dismiss()
+                openGroupShift(act, "Shape " + n, Prefs.shapeParts(act, n)) { TilesWidget.rebuildAll(act.applicationContext); changed() }
+            }
             head("Inside the shape")
             slider({ "Room between the edge and the items $it dp" }, 0, 30, Prefs.shapeRoom(act, n)) { Prefs.setShapeRoom(act, n, it) }
             slider({ "Space between items $it dp (6 = normal)" }, 0, 40, Prefs.shapeTidyGap(act, n)) { Prefs.setShapeTidyGap(act, n, it) }
@@ -536,6 +540,51 @@ object PanelEdit {
         built.show()
     }
 
+    /** One sheet that shifts several items together (all fast-dial circles, all shortcut circles, or every item of a shape). */
+    fun openGroupShift(act: Activity, title: String, keys: List<String>, changed: () -> Unit) {
+        val d = act.resources.displayMetrics.density
+        fun dp(n: Int) = (n * d).toInt()
+        val box = LinearLayout(act)
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding(dp(20), dp(12), dp(20), dp(4))
+        var dirty = false
+        fun row(label: (Int) -> String, cur: Int, save: (Int) -> Unit) {
+            val tv = TextView(act)
+            tv.text = label(cur)
+            tv.textSize = 14f
+            tv.setPadding(0, dp(8), 0, 0)
+            val sb = android.widget.SeekBar(act)
+            sb.max = 70
+            sb.progress = (cur + 30).coerceIn(0, 70)
+            sb.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sk: android.widget.SeekBar, pr: Int, fromUser: Boolean) { tv.text = label(pr - 30) }
+                override fun onStartTrackingTouch(sk: android.widget.SeekBar) {}
+                override fun onStopTrackingTouch(sk: android.widget.SeekBar) {
+                    save(sk.progress - 30)
+                    dirty = true
+                    TilesWidget.rebuildAll(act.applicationContext)
+                }
+            })
+            box.addView(tv)
+            box.addView(sb)
+        }
+        row({ "Left (−) / right (+): $it dp" }, keys.firstOrNull()?.let { Prefs.itemOffX(act, it) } ?: 0) { v ->
+            for (k in keys) Prefs.setItemOff(act, k, v, Prefs.itemOffY(act, k))
+        }
+        row({ "Up (−) / down (+): $it dp" }, keys.firstOrNull()?.let { Prefs.itemOffY(act, it) } ?: 0) { v ->
+            for (k in keys) Prefs.setItemOff(act, k, Prefs.itemOffX(act, k), v)
+        }
+        val note = TextView(act)
+        note.text = "Moves all of them by the same amount. Each one can still be changed on its own."
+        note.textSize = 12f
+        note.alpha = 0.7f
+        note.setPadding(0, dp(8), 0, 0)
+        box.addView(note)
+        val built = AlertDialog.Builder(act).setTitle(title).setView(box).setNegativeButton("Close", null).create()
+        built.setOnDismissListener { if (dirty) { dirty = false; changed() } }
+        built.show()
+    }
+
     /** Panel edit mode: one list of every home-screen widget part; tapping one opens its own sheet (same as tapping it in Move). */
     fun openWidgetList(act: Activity, changed: () -> Unit) {
         val d = act.resources.displayMetrics.density
@@ -568,6 +617,18 @@ object PanelEdit {
         item("Inbox title", "title"); item("Count badge", "count"); item("Mic", "mic"); item("+ Note", "note")
         item("Clear all", "clear"); item("Pencil", "edit"); item("Settings gear", "gear"); item("Refresh icon", "refresh")
         head("Circles")
+        fun group(label: String, keys: List<String>) {
+            val b = Button(act)
+            b.text = label
+            b.isAllCaps = false
+            b.setOnClickListener {
+                dlg?.dismiss()
+                openGroupShift(act, label, keys) { TilesWidget.rebuildAll(act.applicationContext); changed() }
+            }
+            box.addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+        group("All fast-dial circles together (shift)", (0 until Prefs.DIAL_SLOTS).map { "d$it" })
+        group("All shortcut circles together (shift)", (0 until Prefs.QUICK_SLOTS).map { "q$it" })
         for (i in 0 until Prefs.DIAL_SLOTS) item("Fast-dial circle " + (i + 1), "d$i")
         for (i in 0 until Prefs.QUICK_SLOTS) item("Shortcut circle " + (i + 1), "q$i")
         head("Merged shapes")
