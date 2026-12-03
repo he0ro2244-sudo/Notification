@@ -552,7 +552,10 @@ class TilesWidget : AppWidgetProvider() {
             rv.setViewVisibility(R.id.extra_row, if (extras.any { Prefs.shapeRow(ctx, it) == "new" }) View.VISIBLE else View.GONE)
             for (n in extras) rv.addView(when (Prefs.shapeRow(ctx, n)) { "top" -> R.id.top_row; "head" -> R.id.header; else -> R.id.extra_row }, extraShapeLayout(ctx, n))
             // A shape set to "Centre this shape" sits in the middle of its own row (rows layout)
-            rv.setInt(R.id.extra_row, "setGravity", if (extras.any { Prefs.shapeRow(ctx, it) == "new" && Prefs.shapeCentre(ctx, it) }) android.view.Gravity.CENTER else (android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL))
+            rv.setInt(R.id.extra_row, "setGravity",
+                if (extras.any { Prefs.shapeRow(ctx, it) == "new" && Prefs.shapeCentre(ctx, it) }) android.view.Gravity.CENTER
+                else if (extras.any { Prefs.shapeRow(ctx, it) == "new" && Prefs.shapeRight(ctx, it) }) (android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL)
+                else (android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL))
         }
 
         /** The Where to? box fills the rest of its row; with a chosen width it uses the fixed-width layout instead. */

@@ -1,5 +1,16 @@
 # Release notes
 
+## 1.1.206
+- **Settings search: the keyboard now stays open after the first letter.** In 1.1.204 it closed and opened again quickly. The search box is no longer taken out of the screen when the list is rebuilt (that was what closed the keyboard); the rest of the list is rebuilt around it. Nothing else changed.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
+## 1.1.205
+- **Full editing in the sheet of a merged shape** (panel edit mode > Widget > Merged shape, or a tap on it in Move). Sliders for the space above, below, left and right of the shape; room between the edge and the items; space between items; side by side or one under the other; icon size; background opacity and no background; shape colour; colour of the items; background shape; the row it sits in; align left / centre / right in its row; space between the widget rows; and an Align all button. Sliders change the widget as you let go; the panel or Move screen redraws when the sheet closes.
+- **Every other widget part** now has Width and Height sliders in its sheet. A part inside a merged shape also gets space from the left, space from the top, no background and its own shape.
+- New: "Right side" alignment for a shape that sits in its own row (shapes 2-4). Shape 1 (top row) is placed with the space sliders.
+- The sheet scrolls. Nothing else changed.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone. Still open: Settings gear colour not changing inside the merged icons shape.
+
 ## 1.1.204
 - **Settings search keeps the keyboard.** After the first letter typed in the search box the keyboard closed, because the list is built again at that moment. The box now gets its focus back and the keyboard opens again straight away. Nothing else changed.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

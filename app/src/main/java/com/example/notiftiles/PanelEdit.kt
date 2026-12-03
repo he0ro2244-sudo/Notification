@@ -201,7 +201,8 @@ object PanelEdit {
         box.orientation = LinearLayout.VERTICAL
         box.setPadding(dp(20), dp(12), dp(20), dp(4))
         var dlg: AlertDialog? = null
-        fun done() { dlg?.dismiss(); changed() }
+        var dirty = false
+        fun done() { dirty = false; dlg?.dismiss(); changed() }
 
         if (p.on != null && p.setOn != null) {
             val sw = Switch(act)
@@ -243,6 +244,101 @@ object PanelEdit {
             b.isAllCaps = false
             b.setOnClickListener { run() }
             box.addView(b)
+        }
+
+
+        // ---- Space and alignment (v1.1.205): live sliders; the panel / Move screen redraws when this sheet closes
+        fun live() { dirty = true; TilesWidget.rebuildAll(act.applicationContext) }
+        fun head(t: String) {
+            val h = TextView(act)
+            h.text = t
+            h.textSize = 15f
+            h.setTypeface(h.typeface, Typeface.BOLD)
+            h.setPadding(0, dp(14), 0, dp(2))
+            box.addView(h)
+        }
+        fun slider(label: (Int) -> String, min: Int, max: Int, cur: Int, save: (Int) -> Unit) {
+            val tv = TextView(act)
+            tv.text = label(cur)
+            tv.textSize = 14f
+            tv.setPadding(0, dp(6), 0, 0)
+            val sb = android.widget.SeekBar(act)
+            sb.max = max - min
+            sb.progress = (cur - min).coerceIn(0, max - min)
+            sb.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(s: android.widget.SeekBar, pr: Int, fromUser: Boolean) { tv.text = label(pr + min) }
+                override fun onStartTrackingTouch(s: android.widget.SeekBar) {}
+                override fun onStopTrackingTouch(s: android.widget.SeekBar) { save(s.progress + min); live() }
+            })
+            box.addView(tv)
+            box.addView(sb)
+        }
+        fun toggle(label: String, on: Boolean, set: (Boolean) -> Unit) {
+            val t = Switch(act)
+            t.text = label
+            t.textSize = 15f
+            t.isChecked = on
+            t.setOnCheckedChangeListener { _, v -> set(v); live() }
+            box.addView(t)
+        }
+        fun pickColor(title: String, cur: Int, set: (Int) -> Unit) = action(title) {
+            dlg?.dismiss()
+            ColorPicker.show(act, title, cur, true) { c -> set(c); changed() }
+        }
+        fun choose(title: String, label: String, names: List<String>, set: (Int) -> Unit) = action(label) {
+            dlg?.dismiss()
+            AlertDialog.Builder(act).setTitle(title).setItems(names.toTypedArray()) { _, i -> set(i); TilesWidget.rebuildAll(act.applicationContext); changed() }
+                .setNegativeButton("Cancel", null).show()
+        }
+
+        val shapeNo = when (key) { "merge" -> 1; "merge2" -> 2; "merge3" -> 3; "merge4" -> 4; else -> 0 }
+        if (shapeNo > 0) {
+            val n = shapeNo
+            head("Space around the shape")
+            slider({ "Above $it dp" }, 0, 40, Prefs.shapeMargin(act, n, "t")) { Prefs.setShapeMargin(act, n, "t", it) }
+            slider({ "Below $it dp" }, 0, 40, Prefs.shapeMargin(act, n, "b")) { Prefs.setShapeMargin(act, n, "b", it) }
+            slider({ "Left $it dp" }, 0, 40, Prefs.shapeMargin(act, n, "l")) { Prefs.setShapeMargin(act, n, "l", it) }
+            slider({ "Right $it dp" }, 0, 40, Prefs.shapeMargin(act, n, "r")) { Prefs.setShapeMargin(act, n, "r", it) }
+            head("Inside the shape")
+            slider({ "Room between the edge and the items $it dp" }, 0, 30, Prefs.shapeRoom(act, n)) { Prefs.setShapeRoom(act, n, it) }
+            slider({ "Space between items $it dp (6 = normal)" }, 0, 40, Prefs.shapeTidyGap(act, n)) { Prefs.setShapeTidyGap(act, n, it) }
+            toggle("Items side by side (horizontal)", Prefs.shapeHoriz(act, n)) { Prefs.setShapeHoriz(act, n, it) }
+            slider({ "Icon size $it%" }, 50, 200, Prefs.shapeIconSize(act, n)) { Prefs.setShapeIconSize(act, n, it) }
+            head("Look")
+            toggle("No background (parts stay where they are)", Prefs.shapeNoBg(act, n)) { Prefs.setShapeNoBg(act, n, it) }
+            slider({ "Background opacity $it%" }, 0, 100, Prefs.shapeAlpha(act, n)) { Prefs.setShapeAlpha(act, n, it) }
+            pickColor("Shape colour…", Prefs.shapeColor(act, n)) { Prefs.setShapeColor(act, n, it) }
+            pickColor("Colour of the items in it…", Prefs.shapeIconColor(act, n)) { Prefs.setShapeIconColor(act, n, it) }
+            choose("Background shape", "Background shape…", listOf("Round pill (as before)") + Look.SHAPES.map { it.second }) { Prefs.setShapeShape(act, n, it - 1) }
+            head("Alignment")
+            if (n >= 2) {
+                choose("Where it sits", "Row: where the shape sits…", listOf("In a new row under the top row", "In the top row", "In the Inbox row")) {
+                    Prefs.setShapeRow(act, n, listOf("new", "top", "head")[it])
+                }
+                choose("Align with the panel sides", "Align in its row: left / centre / right…", listOf("Left side", "Centre", "Right side")) {
+                    Prefs.setShapeCentre(act, n, it == 1)
+                    Prefs.setShapeRight(act, n, it == 2)
+                }
+            }
+            slider({ "Space between the widget rows $it dp" }, 0, 30, Prefs.rowGap(act)) { Prefs.setRowGap(act, it) }
+            action("Align all (same left edge, equal gaps)…") {
+                dlg?.dismiss()
+                act.startActivity(android.content.Intent(act, MoveActivity::class.java).putExtra("auto_tidy", true).putExtra("fix_all", true))
+            }
+        } else {
+            // Any other part: its own width and height, and, inside a merged shape, its space and background
+            head("Size of this item")
+            slider({ "Width $it%" }, 50, 250, Prefs.itemW(act, p.scale)) { Prefs.setItemW(act, p.scale, it) }
+            slider({ "Height $it%" }, 50, 250, Prefs.itemH(act, p.scale)) { Prefs.setItemH(act, p.scale, it) }
+            val sk = when (key) { "clock", "weather", "date" -> key; "maps" -> "w_where"; else -> if (key.length <= 3 && (key[0] == 'd' || key[0] == 'q')) key else "w_$key" }
+            val inShape = (1..4).firstOrNull { Prefs.shapeOn(act, it) && sk in Prefs.shapeParts(act, it) }
+            if (inShape != null) {
+                head("Space and look inside its merged shape")
+                slider({ "Space from the left $it dp" }, 0, 40, Prefs.itemOffX(act, sk)) { Prefs.setItemOff(act, sk, it, Prefs.itemOffY(act, sk)) }
+                slider({ "Space from the top $it dp" }, 0, 40, Prefs.itemOffY(act, sk)) { Prefs.setItemOff(act, sk, Prefs.itemOffX(act, sk), it) }
+                toggle("No background for this item", Prefs.itemNoBg(act, sk)) { Prefs.setItemNoBg(act, sk, it) }
+                choose("Shape of this item", "Shape of this item…", listOf("As the others") + Look.SHAPES.map { it.second }) { Prefs.setItemShape(act, sk, it - 1) }
+            }
         }
 
         if (p.color != null) action("Colour…") {
@@ -305,13 +401,16 @@ object PanelEdit {
             done()
         }
         val note = TextView(act)
-        note.text = "Drag to move it. Size is only for this item."
+        note.text = "Drag to move it in Move. Sliders show on the widget as you let go."
         note.textSize = 12f
         note.alpha = 0.7f
         note.setPadding(0, dp(8), 0, 0)
         box.addView(note)
 
-        val built = AlertDialog.Builder(act).setTitle(p.label).setView(box).setNegativeButton("Close", null).create()
+        val sv = android.widget.ScrollView(act)
+        sv.addView(box)
+        val built = AlertDialog.Builder(act).setTitle(p.label).setView(sv).setNegativeButton("Close", null).create()
+        built.setOnDismissListener { if (dirty) { dirty = false; changed() } }
         dlg = built
         built.show()
     }

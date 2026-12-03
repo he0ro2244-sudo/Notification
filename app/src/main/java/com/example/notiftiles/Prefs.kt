@@ -681,6 +681,9 @@ object Prefs {
     /** Shape n sits in the middle of its own row instead of at the left (rows layout, row "new" only). */
     fun shapeCentre(c: Context, n: Int): Boolean = sp(c).getBoolean(shapePfx(n) + "centre", false)
     fun setShapeCentre(c: Context, n: Int, v: Boolean) = sp(c).edit().putBoolean(shapePfx(n) + "centre", v).apply()
+    /** Shape n sits at the right end of its own row (rows layout; "Centre" wins if both are on). */
+    fun shapeRight(c: Context, n: Int): Boolean = sp(c).getBoolean(shapePfx(n) + "right", false)
+    fun setShapeRight(c: Context, n: Int, v: Boolean) = sp(c).edit().putBoolean(shapePfx(n) + "right", v).apply()
     fun setShapeGap(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "gap", v.coerceIn(0, 30)).apply()
     /** Space (dp) between the items' boxes when Tidy up lines up the items of shape n in Customize. 6 = as before. */
     fun shapeTidyGap(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "tidygap", 6).coerceIn(0, 40)

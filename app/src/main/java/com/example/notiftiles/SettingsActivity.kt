@@ -30,6 +30,7 @@ class SettingsActivity : Activity() {
 
     private lateinit var scroll: ScrollView
     private lateinit var col: LinearLayout
+    private var keptHead = 0
     private var helperBox: EditText? = null
     private var helperHow: TextView? = null
     private var helperHowLast = ""
@@ -251,9 +252,22 @@ class SettingsActivity : Activity() {
     /** Rebuilds the list. With [focus] the list scrolls so that section's title is at the top and its options are in view. */
     private fun rebuild(focus: String? = null) {
         val y = scroll.scrollY
-        col.removeAllViews()
+        // While you type, the search box itself is never taken out of the screen (taking it out closes the keyboard):
+        // everything else is rebuilt around it and the views that belong above it are moved back in front of it.
+        val keepBox = searchBox.hasFocus() && searchBox.parent === col
+        if (keepBox) {
+            for (i in col.childCount - 1 downTo 0) if (col.getChildAt(i) !== searchBox) col.removeViewAt(i)
+        } else col.removeAllViews()
+        keptHead = 0
         headerViews.clear()
         build()
+        if (keepBox) {
+            for (j in 0 until keptHead) {
+                val v = col.getChildAt(j + 1)
+                col.removeViewAt(j + 1)
+                col.addView(v, j)
+            }
+        }
         applyFilter()
         applyTheme()
         if (focus == null) { scroll.post { scroll.scrollTo(0, y) }; return }
@@ -487,7 +501,8 @@ class SettingsActivity : Activity() {
         updateModelBanner()
 
         grps.clear(); topViews.clear(); catViews.clear(); allSections.clear()
-        col.addView(searchBox, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
+        if (searchBox.parent === col) keptHead = col.childCount - 1   // kept in place while typing (see rebuild)
+        else col.addView(searchBox, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
         noResults = TextView(this).apply {
             text = "No settings match that."
             visibility = View.GONE
