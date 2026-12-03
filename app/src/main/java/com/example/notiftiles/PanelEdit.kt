@@ -208,8 +208,10 @@ object PanelEdit {
     }
 
     /** Opens the small sheet of one widget item: show / hide, size, colour, emoji, animation. [changed] runs after each change. */
-    fun openWidget(act: Activity, key: String, changed: () -> Unit) {
+    fun openWidget(act: Activity, key: String, liveCb: (() -> Unit)? = null, changed: () -> Unit) {
         val p = wpart(key) ?: return
+        // v1.1.210: from Move the widget is already on screen (it is redrawn through [liveCb]); from the panel a small live copy rides on the sheet
+        val strip = if (liveCb == null) LiveSheet.Strip(act) else null
         val d = act.resources.displayMetrics.density
         fun dp(n: Int) = (n * d).toInt()
         val box = LinearLayout(act)
@@ -245,7 +247,9 @@ object PanelEdit {
             b.isAllCaps = false
             b.setOnClickListener {
                 Prefs.setItemScale(act, p.scale, Prefs.itemScale(act, p.scale) + delta)
-                done()
+                sizeLabel.text = "Size  " + Prefs.itemScale(act, p.scale) + "%"
+                dirty = true
+                LiveSheet.tick(act, strip, liveCb, 40)
             }
             sizeRow.addView(b)
         }
@@ -263,7 +267,7 @@ object PanelEdit {
 
 
         // ---- Space and alignment (v1.1.205): live sliders; the panel / Move screen redraws when this sheet closes
-        fun live() { dirty = true; TilesWidget.rebuildAll(act.applicationContext) }
+        fun live() { dirty = true; LiveSheet.tick(act, strip, liveCb, 40) }
         fun head(t: String) {
             val h = TextView(act)
             h.text = t
@@ -281,7 +285,11 @@ object PanelEdit {
             sb.max = max - min
             sb.progress = (cur - min).coerceIn(0, max - min)
             sb.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(s: android.widget.SeekBar, pr: Int, fromUser: Boolean) { tv.text = label(pr + min) }
+                override fun onProgressChanged(s: android.widget.SeekBar, pr: Int, fromUser: Boolean) {
+                    tv.text = label(pr + min)
+                    // v1.1.210: the widget follows the finger, a moment behind it
+                    if (fromUser) { save(pr + min); dirty = true; LiveSheet.tick(act, strip, liveCb) }
+                }
                 override fun onStartTrackingTouch(s: android.widget.SeekBar) {}
                 override fun onStopTrackingTouch(s: android.widget.SeekBar) { save(s.progress + min); live() }
             })
@@ -316,7 +324,7 @@ object PanelEdit {
             slider({ "Right $it dp (minus = the other way)" }, -20, 40, Prefs.shapeMargin(act, n, "r")) { Prefs.setShapeMargin(act, n, "r", it) }
             action("Shift all items in this shape together…") {
                 dlg?.dismiss()
-                openGroupShift(act, "Shape " + n, Prefs.shapeParts(act, n)) { TilesWidget.rebuildAll(act.applicationContext); changed() }
+                openGroupShift(act, "Shape " + n, Prefs.shapeParts(act, n), liveCb) { TilesWidget.rebuildAll(act.applicationContext); changed() }
             }
             head("Inside the shape")
             slider({ "Room between the edge and the items $it dp" }, 0, 30, Prefs.shapeRoom(act, n)) { Prefs.setShapeRoom(act, n, it) }
@@ -428,18 +436,16 @@ object PanelEdit {
             done()
         }
         val note = TextView(act)
-        note.text = "Drag to move it in Move. Sliders show on the widget as you let go."
+        note.text = "Drag to move it in Move. Sliders show on the widget while you drag."
         note.textSize = 12f
         note.alpha = 0.7f
         note.setPadding(0, dp(8), 0, 0)
         box.addView(note)
 
-        val sv = android.widget.ScrollView(act)
-        sv.addView(box)
-        val built = AlertDialog.Builder(act).setTitle(p.label).setView(sv).setNegativeButton("Close", null).create()
+        val built = AlertDialog.Builder(act).setTitle(p.label).setView(LiveSheet.body(act, box, strip)).setNegativeButton("Close", null).create()
         built.setOnDismissListener { if (dirty) { dirty = false; changed() } }
         dlg = built
-        built.show()
+        LiveSheet.showBottom(act, built)
     }
 
     // ------------------------------------------------------------------ Message tiles (panel and widget)
@@ -541,7 +547,8 @@ object PanelEdit {
     }
 
     /** One sheet that shifts several items together (all fast-dial circles, all shortcut circles, or every item of a shape). */
-    fun openGroupShift(act: Activity, title: String, keys: List<String>, changed: () -> Unit) {
+    fun openGroupShift(act: Activity, title: String, keys: List<String>, liveCb: (() -> Unit)? = null, changed: () -> Unit) {
+        val strip = if (liveCb == null) LiveSheet.Strip(act) else null
         val d = act.resources.displayMetrics.density
         fun dp(n: Int) = (n * d).toInt()
         val box = LinearLayout(act)
@@ -557,12 +564,15 @@ object PanelEdit {
             sb.max = 70
             sb.progress = (cur + 30).coerceIn(0, 70)
             sb.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(sk: android.widget.SeekBar, pr: Int, fromUser: Boolean) { tv.text = label(pr - 30) }
+                override fun onProgressChanged(sk: android.widget.SeekBar, pr: Int, fromUser: Boolean) {
+                    tv.text = label(pr - 30)
+                    if (fromUser) { save(pr - 30); dirty = true; LiveSheet.tick(act, strip, liveCb) }
+                }
                 override fun onStartTrackingTouch(sk: android.widget.SeekBar) {}
                 override fun onStopTrackingTouch(sk: android.widget.SeekBar) {
                     save(sk.progress - 30)
                     dirty = true
-                    TilesWidget.rebuildAll(act.applicationContext)
+                    LiveSheet.tick(act, strip, liveCb, 40)
                 }
             })
             box.addView(tv)
@@ -580,9 +590,9 @@ object PanelEdit {
         note.alpha = 0.7f
         note.setPadding(0, dp(8), 0, 0)
         box.addView(note)
-        val built = AlertDialog.Builder(act).setTitle(title).setView(box).setNegativeButton("Close", null).create()
+        val built = AlertDialog.Builder(act).setTitle(title).setView(LiveSheet.body(act, box, strip)).setNegativeButton("Close", null).create()
         built.setOnDismissListener { if (dirty) { dirty = false; changed() } }
-        built.show()
+        LiveSheet.showBottom(act, built, 0.5f)
     }
 
     /** Panel edit mode: one list of every home-screen widget part; tapping one opens its own sheet (same as tapping it in Move). */
@@ -611,6 +621,14 @@ object PanelEdit {
             h.setPadding(0, dp(10), 0, dp(2))
             box.addView(h)
         }
+        val alignBtn = Button(act)
+        alignBtn.text = "Align every row to the same left edge\u2026"
+        alignBtn.isAllCaps = false
+        alignBtn.setOnClickListener {
+            dlg?.dismiss()
+            alignAllRows(act, changed)
+        }
+        box.addView(alignBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         head("Top row")
         item("Clock", "clock"); item("Weather", "weather"); item("Date", "date"); item("Where to? box", "maps")
         head("Inbox row")
@@ -647,6 +665,36 @@ object PanelEdit {
         val built = AlertDialog.Builder(act).setTitle("Widget parts").setView(sv).setNegativeButton("Close", null).create()
         dlg = built
         built.show()
+    }
+
+    /**
+     * v1.1.210: one tap to line every row up like the first row. Free layout: the existing Align all (same left edge, equal gaps).
+     * Rows layout: the left space and shifts of the merged shapes and loose items go back to 0, every shape starts at the left side,
+     * the fast-dial circles move 7 dp left (they sit 7 dp inside their box) so their left edge meets the icons above, and the rows get the same gap.
+     */
+    fun alignAllRows(act: Activity, changed: () -> Unit) {
+        AlertDialog.Builder(act)
+            .setTitle("Align every row")
+            .setMessage("Every row starts at the same left edge and the gaps between rows become equal. Your own shifts and left space are reset first (sizes, colours and what is in each shape stay).")
+            .setPositiveButton("Align") { _, _ ->
+                if (Prefs.freeOn(act)) {
+                    act.startActivity(android.content.Intent(act, MoveActivity::class.java).putExtra("auto_tidy", true).putExtra("fix_all", true))
+                } else {
+                    val keys = Prefs.MERGE_EXTRA_KEYS
+                    for (k in keys) Prefs.setItemOff(act, k, 0, 0)
+                    for (i in 0 until Prefs.DIAL_SLOTS) if ((1..4).none { Prefs.shapeOn(act, it) && "d$i" in Prefs.shapeParts(act, it) }) Prefs.setItemOff(act, "d$i", -7, 0)
+                    for (n in 1..4) {
+                        Prefs.setShapeMargin(act, n, "l", 0)
+                        Prefs.setShapeMargin(act, n, "r", 0)
+                        if (n >= 2) { Prefs.setShapeCentre(act, n, false); Prefs.setShapeRight(act, n, false) }
+                    }
+                    Prefs.setRowGap(act, 6)
+                    TilesWidget.rebuildAll(act.applicationContext)
+                    changed()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     /** The banner shown at the top of the panel in edit mode. */

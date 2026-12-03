@@ -1,5 +1,12 @@
 # Release notes
 
+## 1.1.210
+- **Edits show while you make them.** Every slider in the edit sheets (shift, width, height, space, icon size, opacity, Shift all) now moves the widget while you drag, a moment behind your finger, not only when you let go. The Size − / + buttons and the switches no longer close the sheet either.
+- **The sheet no longer hides the result.** Edit sheets sit at the bottom without dimming the screen. In Move the widget stays above the sheet and redraws live. In the panel's pencil mode (where the widget is not on screen) a small live copy of the widget sits on top of the sheet.
+- **Shift now works in free placement.** A merged shape set to "Free placement (any direction)" ignored the Shift sliders and Shift all (they only worked when the shape arranges its items itself). The shift is now added to each item's saved place.
+- **New: Pencil > Widget > "Align every row to the same left edge…".** Rows layout: left space and shifts go back to 0, shapes start at the left side, fast-dial circles move 7 dp left to meet the icons above, rows get equal gaps. Free layout: runs the existing Align all. Sizes, colours and shape contents stay.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.209
 - **Shift a whole group at once.** Panel edit mode > Widget now has "All fast-dial circles together" and "All shortcut circles together", and the sheet of a merged shape has "Shift all items in this shape together". Each opens two sliders (left / right and up / down, 30 dp each way) that move every item in the group by the same amount. Each item can still be shifted on its own afterwards.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

@@ -355,3 +355,8 @@ Settings > LOOK > Themes > **Colours from my wallpaper**. *Use my wallpaper colo
 
 ## Panel edit mode: Widget button
 In the panel's edit mode the banner has Tiles, **Widget** and Done. Widget lists every home-screen part (clock, weather, date, Where to?, title, count, mic, + Note, Clear all, pencil, gear, refresh, fast-dial and shortcut circles, merged shapes); tap one to open its sheet. The last button opens the Merged widgets board.
+
+## Live editing and aligning rows (1.1.210)
+- Sliders in the edit sheets move the widget while you drag. The sheet sits at the bottom and does not dim the screen; in the panel it carries a small live copy of the widget.
+- Shift and Shift all also work for shapes in Free placement.
+- Pencil > Widget > "Align every row to the same left edge…" lines every row up like the first row with equal gaps between rows.

@@ -804,7 +804,7 @@ class MoveActivity : Activity() {
                         v.translationY = 0f
                         // a plain tap (no drag): edit this item
                         if (ev.actionMasked == MotionEvent.ACTION_UP && abs(dx) < slop && abs(dy) < slop) {
-                            PanelEdit.openWidget(this@MoveActivity, key) {
+                            PanelEdit.openWidget(this@MoveActivity, key, { holder.post { render() } }) {
                                 TilesWidget.rebuildAll(applicationContext)
                                 holder.post { render() }
                             }
