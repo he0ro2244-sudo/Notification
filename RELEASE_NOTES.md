@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.211
+- **Space between the Where to? icon and its words.** Pencil > Widget > Where to? box (or a tap on it in Move) now has "Space between the icon and the words" (0 to 40 dp, 5 = as before). It works in the normal box, the fixed-width box and inside a merged shape, and shows while you drag.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.210
 - **Edits show while you make them.** Every slider in the edit sheets (shift, width, height, space, icon size, opacity, Shift all) now moves the widget while you drag, a moment behind your finger, not only when you let go. The Size − / + buttons and the switches no longer close the sheet either.
 - **The sheet no longer hides the result.** Edit sheets sit at the bottom without dimming the screen. In Move the widget stays above the sheet and redraws live. In the panel's pencil mode (where the widget is not on screen) a small live copy of the widget sits on top of the sheet.

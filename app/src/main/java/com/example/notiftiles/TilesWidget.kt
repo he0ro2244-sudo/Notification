@@ -578,6 +578,8 @@ class TilesWidget : AppWidgetProvider() {
         // Show the real Google Maps icon from this phone; the built-in red pin stays if Maps isn't installed.
         // Settings > Where to? > Where to? icon can change it: the Maps icon (normal), the red pin, an emoji or your own picture.
         private fun mapsIcon(rv: RemoteViews, ctx: Context) {
+            // v1.1.211: your own space between the icon and the words
+            if (Prefs.whereGap(ctx) >= 0) for (w in W_WW) rv.setViewLayoutMargin(w, RemoteViews.MARGIN_START, Prefs.whereGap(ctx).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
             for (pin in W_PIN) rv.setViewVisibility(pin, if (Prefs.whereNoPin(ctx)) View.GONE else View.VISIBLE)
             if (Prefs.whereNoPin(ctx)) return
             val bmp: android.graphics.Bitmap? = when (Prefs.pinMode(ctx)) {
@@ -1421,6 +1423,7 @@ class TilesWidget : AppWidgetProvider() {
             val wc = Prefs.partColor(ctx, "where")
             val whereColor = if (navigating) 0xFFE53935.toInt() else if (wc != 0) wc else ctx.getColor(R.color.nt_sub)
             rv.setTextColor(R.id.wmx_wtext, whereColor)
+            if (Prefs.whereGap(ctx) >= 0) rv.setViewLayoutMargin(R.id.wmx_wtext, RemoteViews.MARGIN_START, Prefs.whereGap(ctx).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
             val bmp = pinBitmap(ctx)
             if (bmp == null) rv.setImageViewResource(R.id.wmx_wpin, R.drawable.ic_pin) else rv.setImageViewBitmap(R.id.wmx_wpin, bmp)
             rv.setViewVisibility(R.id.wmx_wpin, if (Prefs.whereNoPin(ctx)) View.GONE else View.VISIBLE)

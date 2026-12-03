@@ -357,6 +357,10 @@ object PanelEdit {
             head("Size of this item")
             slider({ "Width $it%" }, 50, 250, Prefs.itemW(act, p.scale)) { Prefs.setItemW(act, p.scale, it) }
             slider({ "Height $it%" }, 50, 250, Prefs.itemH(act, p.scale)) { Prefs.setItemH(act, p.scale, it) }
+            if (key == "maps") {
+                head("Icon and words")
+                slider({ "Space between the icon and the words $it dp (5 = normal)" }, 0, 40, Prefs.whereGap(act).let { if (it < 0) 5 else it }) { Prefs.setWhereGap(act, it) }
+            }
             val sk = when (key) { "clock", "weather", "date" -> key; "maps" -> "w_where"; else -> if (key.length <= 3 && (key[0] == 'd' || key[0] == 'q')) key else "w_$key" }
             if (key != "refresh") {
                 head("Shift this item")

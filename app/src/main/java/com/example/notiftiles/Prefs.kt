@@ -1477,6 +1477,9 @@ object Prefs {
     /** The pin / Maps icon in Where to? is not shown: only the word shows (off = as before). */
     fun whereNoPin(c: Context): Boolean = sp(c).getBoolean("look_where_nopin", false)
     fun setWhereNoPin(c: Context, v: Boolean) = sp(c).edit().putBoolean("look_where_nopin", v).apply()
+    /** Space between the pin / Maps icon and the words in Where to?, in dp. -1 = as before (5 dp, 6 dp inside a merged shape). */
+    fun whereGap(c: Context): Int = sp(c).getInt("look_where_gap", -1).coerceIn(-1, 40)
+    fun setWhereGap(c: Context, v: Int) = sp(c).edit().putInt("look_where_gap", v.coerceIn(0, 40)).apply()
     fun refreshTop(c: Context): Boolean = sp(c).getBoolean("look_refresh_top", false)
     fun setRefreshTop(c: Context, v: Boolean) = sp(c).edit().putBoolean("look_refresh_top", v).apply()
     fun clearMode(c: Context): Int = sp(c).getInt("look_clearmode", 0)
