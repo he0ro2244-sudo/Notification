@@ -698,8 +698,8 @@ object Prefs {
     fun shapeRow(c: Context, n: Int): String = (sp(c).getString(shapePfx(n) + "row", "new") ?: "new").let { if (it == "top" || it == "head") it else "new" }
     fun setShapeRow(c: Context, n: Int, v: String) = sp(c).edit().putString(shapePfx(n) + "row", if (v == "top" || v == "head") v else "new").apply()
     /** Space around shape n in the rows layout, dp on one side: "t" top, "b" bottom, "l" left, "r" right (0 = as before). */
-    fun shapeMargin(c: Context, n: Int, side: String): Int = sp(c).getInt(shapePfx(n) + "m" + side, 0).coerceIn(0, 40)
-    fun setShapeMargin(c: Context, n: Int, side: String, v: Int) = sp(c).edit().putInt(shapePfx(n) + "m" + side, v.coerceIn(0, 40)).apply()
+    fun shapeMargin(c: Context, n: Int, side: String): Int = sp(c).getInt(shapePfx(n) + "m" + side, 0).coerceIn(-20, 40)
+    fun setShapeMargin(c: Context, n: Int, side: String, v: Int) = sp(c).edit().putInt(shapePfx(n) + "m" + side, v.coerceIn(-20, 40)).apply()
 
     /** Free placement: the items of shape n sit at their own places inside it (any direction), not in the list. */
     fun shapeAbs(c: Context, n: Int): Boolean = sp(c).getBoolean(shapePfx(n) + "abs", false)
@@ -774,11 +774,11 @@ object Prefs {
     /** No background behind one item inside a merged shape: only its icon, text or circle shows (its shape is not drawn). */
     fun itemNoBg(c: Context, k: String): Boolean = sp(c).getBoolean("lay_inobg_$k", false)
     fun setItemNoBg(c: Context, k: String, v: Boolean) = sp(c).edit().putBoolean("lay_inobg_$k", v).apply()
-    /** Space an item moves right and down inside its merged shape, dp (0 = its normal place). Up and left are not possible in the rows layout. */
-    fun itemOffX(c: Context, k: String): Int = sp(c).getInt("lay_ioff_${k}_x", 0).coerceIn(0, 40)
-    fun itemOffY(c: Context, k: String): Int = sp(c).getInt("lay_ioff_${k}_y", 0).coerceIn(0, 40)
+    /** Shift of one item from its normal place, dp: minus = left / up, plus = right / down (0 = its normal place). Works for loose items and inside merged shapes (not in free placement inside a shape: Move places those). */
+    fun itemOffX(c: Context, k: String): Int = sp(c).getInt("lay_ioff_${k}_x", 0).coerceIn(-30, 40)
+    fun itemOffY(c: Context, k: String): Int = sp(c).getInt("lay_ioff_${k}_y", 0).coerceIn(-30, 40)
     fun setItemOff(c: Context, k: String, x: Int, y: Int) =
-        sp(c).edit().putInt("lay_ioff_${k}_x", x.coerceIn(0, 40)).putInt("lay_ioff_${k}_y", y.coerceIn(0, 40)).apply()
+        sp(c).edit().putInt("lay_ioff_${k}_x", x.coerceIn(-30, 40)).putInt("lay_ioff_${k}_y", y.coerceIn(-30, 40)).apply()
 
     /** Moves an item one place earlier (dir -1) or later (dir 1) inside its shape. Shape 1 follows the top-row order. */
     fun moveInShape(c: Context, k: String, n: Int, dir: Int) {

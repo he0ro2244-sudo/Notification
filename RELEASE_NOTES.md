@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.208
+- **Shift sliders for every part** (panel edit mode > Widget > the part, or a tap on it in Move): "Left (−) / right (+)" and "Up (−) / down (+)", from 30 dp left or up to 40 dp right or down. They work for loose items (fast-dial and shortcut circles, clock, weather, date, Where to?, title, count, mic, + Note, Clear all, pencil, gear), in the rows layout and in the free layout, and inside merged shapes. A fast-dial circle sits 7 dp inside its box, so shifting it left by 7 lines it up with the icons above.
+- The space sliders of a merged shape (above, below, left, right) now go to 20 dp the other way as well.
+- Not done: the refresh icon has no shift slider (Move places it), and items placed freely inside a shape are placed with Move. Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.207
 - **Pencil > Add something.** One list for everything that can be added, so the + circles can stay hidden: a shortcut circle (app, activity, shortcut, link, voice assistant, pinned pic) in the next free place, a fast-dial contact in the next free place, a new empty merged shape (then the Merged widgets board opens to drag items in), and any part you hid (clock, weather, date, Where to?, title, count, mic, + Note, Clear all, gear, refresh) to bring it back. When every circle is used it says so.
 - Nothing else changed. Not compiled (no Android SDK in the build environment) and not tried on a phone.

@@ -504,6 +504,15 @@ class TilesWidget : AppWidgetProvider() {
             return m
         }
 
+        /** The key under which an item's shift (Prefs.itemOffX / Y) is saved: the same key as inside a merged shape. */
+        private fun nudgeKey(key: String): String? = when {
+            key == "clock" || key == "weather" || key == "date" -> key
+            key == "maps" -> "w_where"
+            key in setOf("title", "count", "mic", "note", "clear", "edit", "gear") -> "w_$key"
+            key.length == 2 && (key[0] == 'd' || key[0] == 'q') && key[1].isDigit() -> key
+            else -> null
+        }
+
         /** Free layout: puts each item at its own place (dp from the top-left corner) and the message tiles under the chosen line. */
         private fun applyFree(rv: RemoteViews, ctx: Context, widgetId: Int) {
             val pos = Prefs.freePos(ctx)
@@ -522,8 +531,12 @@ class TilesWidget : AppWidgetProvider() {
                 val below = if (sn >= 2 && p == null) pos.filterKeys { it != key }.values.maxOfOrNull { it.y } else null
                 val x = if (p != null) p.x * scale else if (below != null) 8f else (8f + (n % 8) * 34f)
                 val y = p?.y ?: if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
-                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, x, TypedValue.COMPLEX_UNIT_DIP)
-                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, y, TypedValue.COMPLEX_UNIT_DIP)
+                // "Shift" slider of the item's sheet: a few dp left / right and up / down of its saved place
+                val nk = nudgeKey(key)
+                val nx = if (nk != null) Prefs.itemOffX(ctx, nk) else 0
+                val ny = if (nk != null) Prefs.itemOffY(ctx, nk) else 0
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (y + ny).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 if (key == "maps" && p != null && p.w > 0f) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
             }
@@ -1056,6 +1069,13 @@ class TilesWidget : AppWidgetProvider() {
                 rv.setViewVisibility(DIAL_NAME[i], if (showNames) View.VISIBLE else View.GONE)
                 val hideAdd = !has && !Prefs.dialAdd(ctx)
                 if (!free) rv.setViewVisibility(DIAL_BOX[i], if (hideAdd) View.GONE else View.VISIBLE)
+                if (!free) {
+                    val nx = Prefs.itemOffX(ctx, "d$i"); val ny = Prefs.itemOffY(ctx, "d$i")
+                    if (nx != 0 || ny != 0) {
+                        rv.setViewLayoutMargin(DIAL_BOX[i], RemoteViews.MARGIN_START, nx.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+                        rv.setViewLayoutMargin(DIAL_BOX[i], RemoteViews.MARGIN_TOP, ny.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+                    }
+                }
                 if (free) {
                     // Each circle is on its own now: the strip colour (if one is set) becomes a plate behind each circle
                     val pdbg = Prefs.dialBg(ctx)
@@ -1086,6 +1106,13 @@ class TilesWidget : AppWidgetProvider() {
                     val show = has || (!addShown && Prefs.quickAdd(ctx))
                     if (!has) addShown = true
                     rv.setViewVisibility(Q_BOX[i], if ("q$i" in mergedExtras(ctx)) View.GONE else if (show) View.VISIBLE else if (free) View.GONE else View.INVISIBLE)
+                    if (!free) {
+                        val nx = Prefs.itemOffX(ctx, "q$i"); val ny = Prefs.itemOffY(ctx, "q$i")
+                        if (nx != 0 || ny != 0) {
+                            rv.setViewLayoutMargin(Q_BOX[i], RemoteViews.MARGIN_START, nx.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+                            rv.setViewLayoutMargin(Q_BOX[i], RemoteViews.MARGIN_TOP, ny.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+                        }
+                    }
                     if (free) {
                         val pdbg = Prefs.dialBg(ctx)
                         val plate = if (pdbg != 0) ((Prefs.dialBgAlpha(ctx) * 255 / 100) shl 24) or (pdbg and 0xFFFFFF) else 0
@@ -1477,7 +1504,7 @@ class TilesWidget : AppWidgetProvider() {
             }
             val x = Prefs.itemOffX(ctx, k)
             val y = Prefs.itemOffY(ctx, k)
-            if (x > 0 || y > 0) {
+            if (x != 0 || y != 0) {
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, x.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, y.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
             }

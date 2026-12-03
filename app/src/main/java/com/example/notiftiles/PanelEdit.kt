@@ -310,10 +310,10 @@ object PanelEdit {
         if (shapeNo > 0) {
             val n = shapeNo
             head("Space around the shape")
-            slider({ "Above $it dp" }, 0, 40, Prefs.shapeMargin(act, n, "t")) { Prefs.setShapeMargin(act, n, "t", it) }
-            slider({ "Below $it dp" }, 0, 40, Prefs.shapeMargin(act, n, "b")) { Prefs.setShapeMargin(act, n, "b", it) }
-            slider({ "Left $it dp" }, 0, 40, Prefs.shapeMargin(act, n, "l")) { Prefs.setShapeMargin(act, n, "l", it) }
-            slider({ "Right $it dp" }, 0, 40, Prefs.shapeMargin(act, n, "r")) { Prefs.setShapeMargin(act, n, "r", it) }
+            slider({ "Above $it dp (minus = the other way)" }, -20, 40, Prefs.shapeMargin(act, n, "t")) { Prefs.setShapeMargin(act, n, "t", it) }
+            slider({ "Below $it dp (minus = the other way)" }, -20, 40, Prefs.shapeMargin(act, n, "b")) { Prefs.setShapeMargin(act, n, "b", it) }
+            slider({ "Left $it dp (minus = the other way)" }, -20, 40, Prefs.shapeMargin(act, n, "l")) { Prefs.setShapeMargin(act, n, "l", it) }
+            slider({ "Right $it dp (minus = the other way)" }, -20, 40, Prefs.shapeMargin(act, n, "r")) { Prefs.setShapeMargin(act, n, "r", it) }
             head("Inside the shape")
             slider({ "Room between the edge and the items $it dp" }, 0, 30, Prefs.shapeRoom(act, n)) { Prefs.setShapeRoom(act, n, it) }
             slider({ "Space between items $it dp (6 = normal)" }, 0, 40, Prefs.shapeTidyGap(act, n)) { Prefs.setShapeTidyGap(act, n, it) }
@@ -346,11 +346,19 @@ object PanelEdit {
             slider({ "Width $it%" }, 50, 250, Prefs.itemW(act, p.scale)) { Prefs.setItemW(act, p.scale, it) }
             slider({ "Height $it%" }, 50, 250, Prefs.itemH(act, p.scale)) { Prefs.setItemH(act, p.scale, it) }
             val sk = when (key) { "clock", "weather", "date" -> key; "maps" -> "w_where"; else -> if (key.length <= 3 && (key[0] == 'd' || key[0] == 'q')) key else "w_$key" }
+            if (key != "refresh") {
+                head("Shift this item")
+                slider({ "Left (−) / right (+): $it dp" }, -30, 40, Prefs.itemOffX(act, sk)) { Prefs.setItemOff(act, sk, it, Prefs.itemOffY(act, sk)) }
+                slider({ "Up (−) / down (+): $it dp" }, -30, 40, Prefs.itemOffY(act, sk)) { Prefs.setItemOff(act, sk, Prefs.itemOffX(act, sk), it) }
+                val hint = TextView(act)
+                hint.text = "Tip: a fast-dial circle sits 7 dp inside its box. To line it up with the icons above, shift it left by 7."
+                hint.textSize = 12f
+                hint.alpha = 0.7f
+                box.addView(hint)
+            }
             val inShape = (1..4).firstOrNull { Prefs.shapeOn(act, it) && sk in Prefs.shapeParts(act, it) }
             if (inShape != null) {
-                head("Space and look inside its merged shape")
-                slider({ "Space from the left $it dp" }, 0, 40, Prefs.itemOffX(act, sk)) { Prefs.setItemOff(act, sk, it, Prefs.itemOffY(act, sk)) }
-                slider({ "Space from the top $it dp" }, 0, 40, Prefs.itemOffY(act, sk)) { Prefs.setItemOff(act, sk, Prefs.itemOffX(act, sk), it) }
+                head("Look inside its merged shape")
                 toggle("No background for this item", Prefs.itemNoBg(act, sk)) { Prefs.setItemNoBg(act, sk, it) }
                 choose("Shape of this item", "Shape of this item…", listOf("As the others") + Look.SHAPES.map { it.second }) { Prefs.setItemShape(act, sk, it - 1) }
             }
