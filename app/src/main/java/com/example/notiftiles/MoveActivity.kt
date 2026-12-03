@@ -81,6 +81,12 @@ class MoveActivity : Activity() {
         holder.clipChildren = false
         col.addView(holder, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
 
+        val allBtn = Button(this)
+        allBtn.text = "ALIGN ALL (one tap: line up and space everything)"
+        allBtn.isAllCaps = false
+        allBtn.setOnClickListener { alignAll(false) }
+        col.addView(allBtn, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(16) })
+
         val alignBtn = Button(this)
         alignBtn.text = "Tidy up: align items in each row"
         alignBtn.isAllCaps = false
@@ -174,9 +180,9 @@ class MoveActivity : Activity() {
         bar.setPadding(dp(8), dp(6), dp(8), dp(6))
         bar.setBackgroundColor(0xF0202020.toInt())
         val fixPinned = Button(this)
-        fixPinned.text = "Fix layout"
+        fixPinned.text = "Align all"
         fixPinned.isAllCaps = false
-        fixPinned.setOnClickListener { reflowAll(false) }
+        fixPinned.setOnClickListener { alignAll(false) }
         bar.addView(fixPinned, LinearLayout.LayoutParams(0, WRAP, 1f))
         val donePinned = Button(this)
         donePinned.text = "Done"
@@ -291,7 +297,7 @@ class MoveActivity : Activity() {
             } else if (intent.getBooleanExtra("fix_all", false) && !fixAllDone) {
                 fixAllDone = true
                 Prefs.setTidyPending(this, false)
-                holder.postDelayed({ reflowAll(true) }, 500)
+                holder.postDelayed({ alignAll(true) }, 500)
             } else if (Prefs.tidyPending(this) && Prefs.freeOn(this)) {
                 Prefs.setTidyPending(this, false)
                 holder.postDelayed({ fixOverlaps(true) }, 500)
@@ -515,11 +521,28 @@ class MoveActivity : Activity() {
     private var fixAllDone = false
 
     /**
+     * ONE button for everything: separates overlapping items, puts each top row (clock, weather, date, Where to?,
+     * fast dial) on one line with equal gaps, then lays out everything below it (shortcuts, buttons, Inbox row) with
+     * the same gap and closes the empty spaces. One Undo takes back all of it.
+     */
+    private fun alignAll(auto: Boolean) {
+        if (!Prefs.freeOn(this)) {
+            android.widget.Toast.makeText(this, "The widget is in the normal rows layout: it is already lined up. Use Move first.", android.widget.Toast.LENGTH_LONG).show()
+            closeIfAuto()
+            return
+        }
+        Prefs.saveFreePrev(this) // one Undo for all steps
+        try { fixOverlaps(true, true) } catch (e: Throwable) { android.util.Log.e("NotifTilesMove", "alignAll overlaps", e) }
+        try { tidy(1, false) } catch (e: Throwable) { android.util.Log.e("NotifTilesMove", "alignAll rows", e) }
+        reflowAll(auto, false)
+    }
+
+    /**
      * One-tap "Fix layout": everything below the clock / fast-dial rows (shortcut circles, title, count, mic, + Note,
      * Clear all, pencil, gear) is laid out again in reading order, side by side with a small gap, a new line when a row is full.
      * Gaps left by deleted items close, and the line "Messages start here" moves up or down to sit just under them.
      */
-    private fun reflowAll(auto: Boolean) {
+    private fun reflowAll(auto: Boolean, savePrev: Boolean = true) {
         if (!Prefs.freeOn(this)) {
             android.widget.Toast.makeText(this, "The widget is in the normal rows layout: nothing to fix. Use Move first.", android.widget.Toast.LENGTH_LONG).show()
             closeIfAuto()
@@ -579,7 +602,7 @@ class MoveActivity : Activity() {
         }
         flow(main)
         flow(bottomKeys)
-        Prefs.saveFreePrev(this)
+        if (savePrev) Prefs.saveFreePrev(this)
         Prefs.setFreePos(this, out)
         Prefs.setFreeRefW(this, optW)
         Prefs.setFreeGridTop(this, bottom + 4f)
