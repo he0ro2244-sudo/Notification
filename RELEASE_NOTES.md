@@ -1,5 +1,14 @@
 # Release notes
 
+## 1.1.227
+- Same changes as 1.1.226 (no new fixes recorded yet). Not compiled and not tried on a phone.
+
+## 1.1.226
+- **Move: changes are kept only when you tap Done.** Every move, Neat all, Tidy up and Fix layout is staged while the Move screen is open. Cancel, Back, or leaving the screen without Done puts the widget and its undo list back to how they were when Move opened.
+- **Move: Undo is at the top** of the screen, above the preview.
+- **Move: live position line** above the preview shows where the dragged item is (x and y in dp) and whether it lines up with another item or the widget.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.225
 - **Move: live guide lines.** While you drag an item, a dashed line and a dot now appear when it is in line with a neighbour (same middle height, same left edge, same right edge) or with the left side, the middle or the right side of the widget, with a small label saying which. Before, the "click into line" only happened silently after you let go, so you never saw it.
 - **Move: the item clicks onto the guide while your finger is still down**, and where it lands is calculated the same way as when you let go, so it no longer jumps afterwards. (Snap to neighbours, in Arrange & resize, must be on for the click; with it off the guide still shows when the item is exactly in line.)
