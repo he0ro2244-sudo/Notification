@@ -360,3 +360,7 @@ In the panel's edit mode the banner has Tiles, **Widget** and Done. Widget lists
 - Sliders in the edit sheets move the widget while you drag. The sheet sits at the bottom and does not dim the screen; in the panel it carries a small live copy of the widget.
 - Shift and Shift all also work for shapes in Free placement.
 - Pencil > Widget > "Align every row to the same left edge…" lines every row up like the first row with equal gaps between rows.
+
+
+### Note reminders
+While writing a note, tap **⏰ Remind me** and pick a time (In 30 minutes, In 1 hour, Tomorrow 9:00 or a date and time). Save or send the note and its text comes back as a notification at that time. Allow notifications, and "Alarms & reminders" in the phone settings for the exact minute.

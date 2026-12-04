@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.221
+- **A note can be a reminder.** When you write a note (+ Note) there is now a **⏰ Remind me** button next to Save / Send to notes app. Pick In 30 minutes, In 1 hour, Tomorrow 9:00, or Pick date and time…; the button then shows the time. When you save or send the note, the text comes back as a notification at that time. Reminders are kept over a restart of the phone.
+- The first time, the phone may ask to allow notifications; for the exact minute, allow "Alarms & reminders" for NotifTiles in the phone settings (otherwise it can be a few minutes late).
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.220
 - **Adding something after you saved or arranged the layout no longer messes it up.** In the free layout, any item that has no place of its own yet (a new shortcut or fast-dial circle, an icon you switched on, a part moved out of a merged shape) now goes into free space under your layout, left to right and then down, instead of piling on one line over your saved items. The message tiles move down to make room. Saved places are never changed. Move it where you want with Move, and it is remembered from then on.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.
