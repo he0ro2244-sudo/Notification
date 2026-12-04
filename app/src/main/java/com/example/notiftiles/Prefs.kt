@@ -297,6 +297,20 @@ object Prefs {
         false
     }
 
+    /** Puts the widget back to a copy taken earlier (a Move that was cancelled). Not a new undo step. */
+    fun restoreFullJson(c: Context, json: String): Boolean = restoreFull(c, json)
+
+    /** The undo and redo lists of [scope] as they are now, so a cancelled Move can put them back. */
+    fun historyRaw(c: Context, scope: String): Pair<String, String> =
+        Pair(sp(c).getString(uKey(scope), "") ?: "", sp(c).getString(rKey(scope), "") ?: "")
+
+    fun setHistoryRaw(c: Context, scope: String, h: Pair<String, String>) {
+        val e = sp(c).edit()
+        if (h.first.isEmpty()) e.remove(uKey(scope)) else e.putString(uKey(scope), h.first)
+        if (h.second.isEmpty()) e.remove(rKey(scope)) else e.putString(rKey(scope), h.second)
+        e.apply()
+    }
+
     // ---- Undo / redo history. One list per scope (the pencil screens and Settings each keep their own), newest last.
     // Every step keeps: when, a short description of what changed, and a full copy of the settings (s).
     // In the undo list s = how things were BEFORE the step. In the redo list s = how things were AFTER the step.
@@ -898,7 +912,7 @@ object Prefs {
 
     /** Every item that can be placed freely: the 11 items, the merged shapes (up to four), the 5 fast-dial and the 5 shortcut circles. */
     val FREE_KEYS: List<String> = ALL_ITEMS + listOf("merge", "merge2") +
-        (0 until DIAL_SLOTS).map { "d$it" } + (0 until QUICK_SLOTS).map { "q$it" } + listOf("merge3", "merge4", "refresh")
+        (0 until DIAL_SLOTS).map { "d$it" } + (0 until QUICK_SLOTS).map { "q$it" } + listOf("merge3", "merge4", "refresh", "updated")
 
     /**
      * Something was switched ON or added in the free layout: it may now sit on top of other items. Remember that, and
@@ -1172,6 +1186,7 @@ object Prefs {
         "clear" to "Widget: Clear all",
         "gear" to "Widget: settings icon",
         "refresh" to "Widget: refresh icon",
+        "count" to "Widget: message count number",
         "edit" to "Widget: pencil (arrange) button",
         "clock" to "Widget: clock",
         "weather" to "Widget: weather",

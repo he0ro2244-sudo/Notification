@@ -852,6 +852,51 @@ class PanelActivity : Activity() {
         bar.orientation = LinearLayout.HORIZONTAL
         bar.setPadding(0, dp(10), 0, 0)
         val plp = { LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(6) } }
+        // Reminder: pick a time and the note comes back as a notification then
+        var remindAt = 0L
+        var remindBtn: Button? = null
+        val remindLabel = {
+            if (remindAt == 0L) "\u23F0 Remind me"
+            else "\u23F0 " + android.text.format.DateFormat.format(
+                if (android.text.format.DateFormat.is24HourFormat(this)) "EEE d MMM, HH:mm" else "EEE d MMM, h:mm a", remindAt)
+        }
+        val setRemind = { at: Long ->
+            remindAt = at
+            remindBtn?.text = remindLabel()
+            if (at != 0L) {
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 78)
+                else if (!Reminders.exactAllowed(this)) toast("Allow Alarms & reminders for NotifTiles in the phone settings to ring at the exact minute")
+            }
+        }
+        val pickDateTime = {
+            val now = java.util.Calendar.getInstance()
+            android.app.DatePickerDialog(this, { _, y, m, d ->
+                android.app.TimePickerDialog(this, { _, h, min ->
+                    val cal = java.util.Calendar.getInstance()
+                    cal.set(y, m, d, h, min, 0)
+                    cal.set(java.util.Calendar.MILLISECOND, 0)
+                    if (cal.timeInMillis <= System.currentTimeMillis() + 5000L) toast("Pick a time in the future")
+                    else setRemind(cal.timeInMillis)
+                }, now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE),
+                    android.text.format.DateFormat.is24HourFormat(this)).show()
+            }, now.get(java.util.Calendar.YEAR), now.get(java.util.Calendar.MONTH), now.get(java.util.Calendar.DAY_OF_MONTH)).show()
+        }
+        val tomorrow9 = {
+            val cal = java.util.Calendar.getInstance()
+            cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
+            cal.set(java.util.Calendar.HOUR_OF_DAY, 9); cal.set(java.util.Calendar.MINUTE, 0)
+            cal.set(java.util.Calendar.SECOND, 0); cal.set(java.util.Calendar.MILLISECOND, 0)
+            cal.timeInMillis
+        }
+        val remindNow = { txt: String ->
+            if (remindAt > 0L) {
+                Reminders.add(this, remindAt, txt)
+                toast("Reminder set")
+                remindAt = 0L
+            }
+        }
         bar.addView(pill(if (existing == null && !Notes.keepInApp(this)) "Send to notes app" else "Save", fg, bg, true) {
             val txt = et.text.toString().trim()
             if (txt.isEmpty()) {
@@ -859,6 +904,7 @@ class PanelActivity : Activity() {
             } else {
                 if (existing == null && !Notes.keepInApp(this)) {
                     val sendNow = {
+                        remindNow(txt)
                         if (Notes.send(this, txt)) {
                             et.setText("")
                             expanded = null
@@ -876,6 +922,7 @@ class PanelActivity : Activity() {
                     }
                     if (Notes.needsPick(this)) Notes.pickDialog(this) { sendNow() } else sendNow()
                 } else {
+                    remindNow(txt)
                     if (existing == null) Prefs.addNote(this, txt) else Prefs.updateNote(this, existing.id, txt)
                     et.setText("")
                     expanded = null
@@ -886,6 +933,25 @@ class PanelActivity : Activity() {
                 }
             }
         }, plp())
+        val rb = pill(remindLabel(), fg, bg, false) {
+            val opts = arrayListOf("In 30 minutes", "In 1 hour", "Tomorrow 9:00", "Pick date and time\u2026")
+            if (remindAt != 0L) opts.add("No reminder")
+            AlertDialog.Builder(this)
+                .setTitle("Remind me")
+                .setItems(opts.toTypedArray()) { _, i ->
+                    when (i) {
+                        0 -> setRemind(System.currentTimeMillis() + 30 * 60_000L)
+                        1 -> setRemind(System.currentTimeMillis() + 60 * 60_000L)
+                        2 -> setRemind(tomorrow9())
+                        3 -> pickDateTime()
+                        else -> setRemind(0L)
+                    }
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
+        remindBtn = rb
+        bar.addView(rb, plp())
         if (existing != null) {
             bar.addView(pill("Delete", fg, bg, false) {
                 Prefs.deleteNote(this, existing.id)
