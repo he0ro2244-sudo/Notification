@@ -596,7 +596,7 @@ object PanelEdit {
         box.addView(note)
         val built = AlertDialog.Builder(act).setTitle(title).setView(LiveSheet.body(act, box, strip)).setNegativeButton("Close", null).create()
         built.setOnDismissListener { if (dirty) { dirty = false; changed() } }
-        LiveSheet.showBottom(act, built, 0.5f)
+        LiveSheet.showBottom(act, built, 0.7f)
     }
 
     /** Panel edit mode: one list of every home-screen widget part; tapping one opens its own sheet (same as tapping it in Move). */

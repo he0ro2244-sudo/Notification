@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.216
+- **Edit sheets keep room for the settings.** Since 1.1.210 the pencil's part and shape sheets sit at the bottom with a live copy of the widget on top; on some screens that left almost no room for the settings. The sheet is now 80% of the screen high, the live copy is slimmer (13%), and the settings always get at least 40% of the screen height.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.215
 - Build fix: the Show switch used the live redraw before it was declared (PanelEdit.kt:231). Nothing else changed from 1.1.214.
 

@@ -53,8 +53,8 @@ object LiveSheet {
                 v.pivotY = 0f
                 v.scaleX = s; v.scaleY = s
                 view.addView(v, FrameLayout.LayoutParams(dp(widthDp.toFloat()), dp(heightDp.toFloat()), Gravity.CENTER_HORIZONTAL))
-                // only the top part of the widget is edited here: about a quarter of the screen at most
-                val h = minOf(dp(heightDp * s), Math.round(dm.heightPixels * 0.24f))
+                // only a slim top part of the widget: the settings below must keep most of the room
+                val h = minOf(dp(heightDp * s), Math.round(dm.heightPixels * 0.13f))
                 view.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h)
                 view.isClickable = true   // the copy is only to look at
             } catch (e: Throwable) {
@@ -68,6 +68,8 @@ object LiveSheet {
     fun body(act: Activity, content: View, strip: Strip?): View {
         val sv = ScrollView(act)
         sv.addView(content)
+        // v1.1.216: the settings always keep at least 40% of the screen, whatever the preview takes
+        sv.minimumHeight = Math.round(act.resources.displayMetrics.heightPixels * 0.40f)
         if (strip == null) return sv
         val outer = LinearLayout(act)
         outer.orientation = LinearLayout.VERTICAL
@@ -78,7 +80,7 @@ object LiveSheet {
     }
 
     /** Shows [d] at the bottom of the screen without dimming what is behind it, so the change stays in view. */
-    fun showBottom(act: Activity, d: AlertDialog, heightFrac: Float = 0.55f) {
+    fun showBottom(act: Activity, d: AlertDialog, heightFrac: Float = 0.8f) {
         d.show()
         val w = d.window ?: return
         w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
