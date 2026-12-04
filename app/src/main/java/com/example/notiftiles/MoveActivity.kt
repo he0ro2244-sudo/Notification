@@ -580,7 +580,22 @@ class MoveActivity : Activity() {
             val full = if (optW > 0f) optW else widthDp.toFloat()
             val gap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f)
             val vgap = (gap / 2f).coerceIn(4f, 10f)
-            fun anc(k: String) = anchorOf(k, sz.getValue(k).second)
+            val shapeKeys = setOf("merge2", "merge3", "merge4")
+            // v1.1.218: a merged shape is lined up on the middle of the icons INSIDE it (the tallest one), not on the middle of its box,
+            // so mic, note, key ... sit on the same horizontal line as the shortcut circles next to them
+            fun shapeMid(k: String): Float? {
+                if (k != "merge" && k !in shapeKeys) return null
+                val id = TilesWidget.FREE_VIEW[k] ?: return null
+                val g = root?.findViewById<View>(id) as? ViewGroup ?: return null
+                var best: View? = null
+                for (i in 0 until g.childCount) {
+                    val c = g.getChildAt(i)
+                    if (c.visibility == View.GONE || c.height <= 0) continue
+                    if (best == null || c.height > best.height) best = c
+                }
+                return best?.let { (it.top + it.height / 2f) / density }
+            }
+            fun anc(k: String) = shapeMid(k) ?: anchorOf(k, sz.getValue(k).second)
             fun cy(k: String) = places.getValue(k).y + anc(k)
             val left = keys.minOf { places.getValue(it).x }.coerceIn(0f, 16f)
             // rows: items whose middle lines are within 14 dp of each other
@@ -590,7 +605,6 @@ class MoveActivity : Activity() {
                 if (r != null && Math.abs(cy(k) - r.map { cy(it) }.average().toFloat()) <= 14f) r.add(k) else rows.add(mutableListOf(k))
             }
             // a merged shape alone on its row joins the row of the shortcut circles when everything fits on one line
-            val shapeKeys = setOf("merge2", "merge3", "merge4")
             val qRow = rows.firstOrNull { r -> r.any { it.startsWith("q") } }
             if (qRow != null) {
                 for (r in ArrayList(rows)) {

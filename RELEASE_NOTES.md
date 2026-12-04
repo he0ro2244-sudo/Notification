@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.218
+- **Neat all: mic, note, key, brush, gear (any merged shape) sit on the same horizontal line as the items next to them.** A merged shape is now lined up on the middle of the icons inside it instead of the middle of its box, so it matches the middle of the shortcut circles' icons (the name under a circle is not counted).
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.217
 - **Move screen: "Neat all" (replaces "Align all") makes everything neat with one tap.**
   - Every merged shape's items get the same size, no shifts, the same 6 dp gap, and sit side by side on one middle line (a shape in Free placement becomes side by side).
