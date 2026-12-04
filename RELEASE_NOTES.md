@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.230
+- **The count inside a merged shape updates when messages come or go.** The quick refresh used when a notification changes redrew only the standalone count; the count, Clear all and the other parts inside the merged shapes kept the old number until the widget was rebuilt.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.229
 - **Note reminders ring like an alarm.** The reminder uses the phone's alarm ringtone at alarm volume, vibrates, and keeps ringing until you tap or swipe it away (it stops by itself after a minute). It also rings through Do Not Disturb if you allow that for NotifTiles. It uses a new notification channel, "Note reminders (alarm sound)"; the old silent one is removed.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

@@ -1,3 +1,5 @@
+NEW IN v1.1.230: The count inside a merged shape updates when messages arrive or are cleared.
+
 NEW IN v1.1.229: Note reminders ring like an alarm (alarm ringtone, vibration, repeats until tapped).
 
 NEW IN v1.1.193: One "Align all" button (Move screen bottom bar and the pencil menu). It separates overlaps, makes every row start at the same left edge with the same gap between items, and closes empty spaces, all in one step. One Undo takes it back.

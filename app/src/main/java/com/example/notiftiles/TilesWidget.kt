@@ -1655,6 +1655,9 @@ class TilesWidget : AppWidgetProvider() {
             if (ids.isEmpty()) return
             val rv = RemoteViews(ctx.packageName, R.layout.widget_tiles)
             setDynamic(rv, ctx)
+            // The count (and the other texts) inside the merged shapes are drawn there, not by setDynamic: redraw them too, or they keep the old number
+            hideMergedParts(rv, ctx)
+            for (n in 2..4) renderExtraShape(rv, ctx, n)
             for (id in ids) mgr.partiallyUpdateAppWidget(id, rv)
             mgr.notifyAppWidgetViewDataChanged(ids, R.id.grid)
             if (Weather.stale(ctx)) {
