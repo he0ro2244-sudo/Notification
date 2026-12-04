@@ -1,5 +1,5 @@
 # Notif Tiles - User Manual
-Version 1.1.209
+Version 1.1.229
 
 Notif Tiles is a home-screen widget that shows your notifications as tiles, together with a clock, weather, date, fast-dial contacts, app shortcuts, quick notes, a voice recorder and a "Where to?" button for Google Maps. Everything can be moved, resized and coloured.
 
@@ -363,4 +363,4 @@ In the panel's edit mode the banner has Tiles, **Widget** and Done. Widget lists
 
 
 ### Note reminders
-While writing a note, tap **⏰ Remind me** and pick a time (In 30 minutes, In 1 hour, Tomorrow 9:00 or a date and time). Save or send the note and its text comes back as a notification at that time. Allow notifications, and "Alarms & reminders" in the phone settings for the exact minute.
+While writing a note, tap **⏰ Remind me** and pick a time (In 30 minutes, In 1 hour, Tomorrow 9:00 or a date and time). Save or send the note and its text comes back as a notification at that time. Allow notifications, and "Alarms & reminders" in the phone settings for the exact minute. The reminder rings like an alarm (alarm ringtone and volume, vibration) until you tap or swipe it away, or for one minute. To change the sound, open the phone settings > Apps > NotifTiles > Notifications > Note reminders (alarm sound). Turn on "Override Do Not Disturb" there to ring in silent modes.

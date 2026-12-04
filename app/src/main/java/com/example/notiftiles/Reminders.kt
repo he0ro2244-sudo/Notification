@@ -7,13 +7,18 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import org.json.JSONArray
 import org.json.JSONObject
 
 /** v1.1.221: a note can be made a reminder. The text comes back as a notification at the time you pick (kept over reboots). */
 object Reminders {
     const val ACTION_FIRE = "com.example.notiftiles.REMINDER_FIRE"
-    private const val CHANNEL = "reminders"
+    // v1.1.229: a new channel (a channel keeps its sound for life, so the old silent one is deleted): alarm ringtone at alarm volume
+    private const val CHANNEL = "reminders_alarm"
+    private const val OLD_CHANNEL = "reminders"
+    private const val RING_MS = 60_000L
 
     class Item(val id: Int, val at: Long, val text: String)
 
@@ -81,7 +86,21 @@ object Reminders {
         save(c, list)
         try {
             val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Note reminders", NotificationManager.IMPORTANCE_HIGH))
+            val sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            val ch = NotificationChannel(CHANNEL, "Note reminders (alarm sound)", NotificationManager.IMPORTANCE_HIGH)
+            ch.description = "Rings like an alarm when a note reminder is due"
+            ch.setSound(sound, AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build())
+            ch.enableVibration(true)
+            ch.vibrationPattern = longArrayOf(0, 700, 300, 700, 300, 700)
+            ch.lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            // Rings through Do Not Disturb when the phone allows it for this app
+            ch.setBypassDnd(true)
+            nm.createNotificationChannel(ch)
+            nm.deleteNotificationChannel(OLD_CHANNEL)
             val open = PendingIntent.getActivity(
                 c, 7000 + id, Intent(c, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -93,7 +112,11 @@ object Reminders {
                 .setStyle(android.app.Notification.BigTextStyle().bigText(r.text))
                 .setContentIntent(open)
                 .setAutoCancel(true)
+                .setCategory(android.app.Notification.CATEGORY_ALARM)
+                .setTimeoutAfter(RING_MS)
                 .build()
+            // Keeps ringing (like an alarm) until it is tapped or swiped away; stops by itself after a minute
+            n.flags = n.flags or android.app.Notification.FLAG_INSISTENT
             nm.notify(8000 + id, n)
         } catch (e: Exception) {
         }
