@@ -514,6 +514,13 @@ class TilesWidget : AppWidgetProvider() {
             else -> null
         }
 
+        /** True while there are messages to show: the refresh icon and the Updated line are hidden then, and shown when there are none. */
+        private fun messagesPresent(ctx: Context): Boolean = try {
+            Feed.items(ctx).isNotEmpty()
+        } catch (e: Throwable) {
+            false
+        }
+
         /** Free layout: puts each item at its own place (dp from the top-left corner) and the message tiles under the chosen line. */
         private fun applyFree(rv: RemoteViews, ctx: Context, widgetId: Int) {
             val pos = Prefs.freePos(ctx)
@@ -718,7 +725,7 @@ class TilesWidget : AppWidgetProvider() {
                     rv.setTextViewText(uid, Look.span(ctx, upd, false))
                     rv.setTextViewTextSize(uid, TypedValue.COMPLEX_UNIT_SP, 10f * Look.scale(ctx) * Prefs.updSize(ctx) / 100f)
                 } else rv.setTextViewText(uid, "")
-                rv.setViewVisibility(uid, if (updOn && mine) android.view.View.VISIBLE else android.view.View.GONE)
+                rv.setViewVisibility(uid, if (updOn && mine && !(uid == R.id.wupdatedf && messagesPresent(ctx))) android.view.View.VISIBLE else android.view.View.GONE)
             }
         }
 
@@ -938,7 +945,7 @@ class TilesWidget : AppWidgetProvider() {
             // Once the icon has been moved with Move it is drawn at its own place (the free copy) and not in the message area
             val refreshMoved = Prefs.freeOn(ctx) && Prefs.freePos(ctx).isNotEmpty()
             rv.setViewVisibility(R.id.wrefresh, if (Prefs.refreshShow(ctx) && !refreshMoved) android.view.View.VISIBLE else android.view.View.GONE)
-            rv.setViewVisibility(R.id.wrefreshf, if (Prefs.refreshShow(ctx) && refreshMoved) android.view.View.VISIBLE else android.view.View.GONE)
+            rv.setViewVisibility(R.id.wrefreshf, if (Prefs.refreshShow(ctx) && refreshMoved && !messagesPresent(ctx)) android.view.View.VISIBLE else android.view.View.GONE)
             rv.setInt(R.id.empty, "setGravity", if (Prefs.refreshTop(ctx)) (android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL) else android.view.Gravity.CENTER)
             val rc = Prefs.partColor(ctx, "refresh").let { if (it != 0) it else if (ic != 0) ic else Feed.alpha(sub, 0x99) }
             for (rid in REFRESH_IDS) rv.setInt(rid, "setColorFilter", rc)
