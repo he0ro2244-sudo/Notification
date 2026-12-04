@@ -186,9 +186,9 @@ class MoveActivity : Activity() {
         bar.setPadding(dp(8), dp(6), dp(8), dp(6))
         bar.setBackgroundColor(0xF0202020.toInt())
         val fixPinned = Button(this)
-        fixPinned.text = "Align all"
+        fixPinned.text = "Neat all"
         fixPinned.isAllCaps = false
-        fixPinned.setOnClickListener { alignAll(false) }
+        fixPinned.setOnClickListener { neatAll(false) }
         bar.addView(fixPinned, LinearLayout.LayoutParams(0, WRAP, 1f))
         val savePinned = Button(this)
         savePinned.text = "Save layout"
@@ -305,6 +305,10 @@ class MoveActivity : Activity() {
                     } else tidy(mode)
                     closeIfAuto()
                 }, 500)
+            } else if (intent.getBooleanExtra("neat_all", false) && !fixAllDone) {
+                fixAllDone = true
+                Prefs.setTidyPending(this, false)
+                holder.postDelayed({ neatAll(true) }, 500)
             } else if (intent.getBooleanExtra("fix_all", false) && !fixAllDone) {
                 fixAllDone = true
                 Prefs.setTidyPending(this, false)
@@ -530,6 +534,108 @@ class MoveActivity : Activity() {
     }
 
     private var fixAllDone = false
+
+    /**
+     * v1.1.217: ONE button that makes the whole widget neat, the way it looked before an item was moved and pushed down:
+     *  1. every merged shape's items go back to the same size, no shifts, the same gap (6 dp) and sit side by side on one middle line;
+     *  2. every row starts at the same left edge, equal gaps between items, equal gaps between rows, items lined up on the middle of their shape;
+     *  3. a merged shape that sits alone on a row joins the shortcut circles' row when it fits (so mic, note, ... follow the shortcuts, not drop below).
+     * The widget as it was is saved first as the layout "Before neat" (Save layout > Before neat brings it back); Undo works too.
+     */
+    private fun neatAll(auto: Boolean) {
+        if (!Prefs.freeOn(this)) {
+            // normal rows layout: the pencil's version of the same thing
+            PanelEdit.alignAllRows(this) { holder.post { render() } }
+            return
+        }
+        Prefs.savePreset(this, "Before neat")
+        Prefs.saveFreePrev(this)
+        for (n in 1..4) {
+            if (!Prefs.shapeOn(this, n)) continue
+            val wasAbs = Prefs.shapeAbs(this, n)
+            for (k in Prefs.shapeParts(this, n)) {
+                Prefs.setItemOff(this, k, 0, 0)
+                Prefs.clearItemPos(this, k)
+                PanelEdit.scaleKeyOf(k)?.let { sc ->
+                    Prefs.setItemScale(this, sc, 100); Prefs.setItemW(this, sc, 100); Prefs.setItemH(this, sc, 100)
+                }
+            }
+            Prefs.setShapeTidyGap(this, n, 6)
+            for (side in listOf("t", "b", "l", "r")) Prefs.setShapeMargin(this, n, side, 0)
+            if (wasAbs) { Prefs.setShapeAbs(this, n, false); Prefs.setShapeHoriz(this, n, true) }
+            if (n >= 2) { Prefs.setShapeCentre(this, n, false); Prefs.setShapeRight(this, n, false) }
+        }
+        TilesWidget.rebuildAll(applicationContext)
+        render()
+        // the new sizes are known after the preview has been laid out
+        holder.postDelayed({ neatRows(auto) }, 450)
+    }
+
+    private fun neatRows(auto: Boolean) {
+        try {
+            val sz = sizes()
+            val places = currentPlaces()
+            val keys = places.keys.filter { it in sz && it != "refresh" }
+            if (keys.isEmpty()) { closeIfAuto(); return }
+            val full = if (optW > 0f) optW else widthDp.toFloat()
+            val gap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f)
+            val vgap = (gap / 2f).coerceIn(4f, 10f)
+            fun anc(k: String) = anchorOf(k, sz.getValue(k).second)
+            fun cy(k: String) = places.getValue(k).y + anc(k)
+            val left = keys.minOf { places.getValue(it).x }.coerceIn(0f, 16f)
+            // rows: items whose middle lines are within 14 dp of each other
+            val rows = ArrayList<MutableList<String>>()
+            for (k in keys.sortedBy { cy(it) }) {
+                val r = rows.lastOrNull()
+                if (r != null && Math.abs(cy(k) - r.map { cy(it) }.average().toFloat()) <= 14f) r.add(k) else rows.add(mutableListOf(k))
+            }
+            // a merged shape alone on its row joins the row of the shortcut circles when everything fits on one line
+            val shapeKeys = setOf("merge2", "merge3", "merge4")
+            val qRow = rows.firstOrNull { r -> r.any { it.startsWith("q") } }
+            if (qRow != null) {
+                for (r in ArrayList(rows)) {
+                    if (r === qRow || r.isEmpty() || !r.all { it in shapeKeys }) continue
+                    val all = qRow + r
+                    val need = all.sumOf { sz.getValue(it).first.toDouble() }.toFloat() + 4f * (all.size - 1)
+                    if (left + need <= full) { qRow.addAll(r); rows.remove(r) }
+                }
+            }
+            val out = LinkedHashMap(places)
+            var y = keys.minOf { places.getValue(it).y }
+            for (r in rows) {
+                // inside a row: left to right as they are now; shapes that joined the shortcut row come after its circles
+                val line = if (r === qRow) r.filter { it !in shapeKeys }.sortedBy { places.getValue(it).x } + r.filter { it in shapeKeys }.sortedBy { places.getValue(it).x }
+                           else r.sortedBy { places.getValue(it).x }
+                val total = line.sumOf { sz.getValue(it).first.toDouble() }.toFloat()
+                // the same gap everywhere; when a line is too long the gap shrinks to 4 dp at the least
+                val g = if (line.size > 1 && left + total + gap * (line.size - 1) > full) ((full - left - total) / (line.size - 1)).coerceIn(4f, gap) else gap
+                val above = line.maxOf { anc(it) }
+                val below = line.maxOf { sz.getValue(it).second - anc(it) }
+                var px = left
+                for (k in line) {
+                    val p = places.getValue(k)
+                    out[k] = Prefs.FreePos(px, y + above - anc(k), p.w)
+                    px += sz.getValue(k).first + g
+                }
+                y += above + below + vgap
+            }
+            Prefs.saveFreePrev(this)
+            Prefs.setFreePos(this, out)
+            Prefs.setFreeRefW(this, optW)
+            Prefs.setFreeGridTop(this, y + 4f)
+            Prefs.setRefreshTop(this, true)
+            TilesWidget.rebuildAll(applicationContext)
+            holder.post {
+                render()
+                showNote("Neat: same sizes, same left edge, equal gaps. The widget as it was is saved as the layout \"Before neat\".")
+                closeIfAuto()
+            }
+        } catch (e: Throwable) {
+            android.util.Log.e("NotifTilesMove", "neatRows", e)
+            showNote("Could not make it neat: " + (e.message ?: e.javaClass.simpleName))
+            closeIfAuto()
+        }
+    }
 
     /**
      * ONE button for everything: separates overlapping items, puts each top row (clock, weather, date, Where to?,

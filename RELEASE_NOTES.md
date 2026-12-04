@@ -1,5 +1,15 @@
 # Release notes
 
+## 1.1.217
+- **Move screen: "Neat all" (replaces "Align all") makes everything neat with one tap.**
+  - Every merged shape's items get the same size, no shifts, the same 6 dp gap, and sit side by side on one middle line (a shape in Free placement becomes side by side).
+  - Every row starts at the same left edge, with equal gaps between items and between rows, lined up on the middle of each shape.
+  - A merged shape that sits alone on a row (the one that "went down") joins the shortcut circles' row when everything fits on one line.
+  - The widget as it was is first saved as the layout "Before neat" (Save layout > Before neat brings it back); Undo works too.
+- **Why the second merged shape went down:** its items were 123% big with a 27 dp gap, so the shape was too wide to sit next to the shortcut circles on one line. Auto-fix / Align all then put it on the next line. Neat all resets that width first.
+- Pencil > Widget > "Align every row to the same left edge…" in the free layout now runs the same Neat all.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.216
 - **Edit sheets keep room for the settings.** Since 1.1.210 the pencil's part and shape sheets sit at the bottom with a live copy of the widget on top; on some screens that left almost no room for the settings. The sheet is now 80% of the screen high, the live copy is slimmer (13%), and the settings always get at least 40% of the screen height.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

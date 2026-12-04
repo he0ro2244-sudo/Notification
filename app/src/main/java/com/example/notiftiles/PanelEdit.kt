@@ -165,6 +165,16 @@ object PanelEdit {
     private fun hdrShow(k: String): Pair<(Activity) -> Boolean, (Activity, Boolean) -> Unit> =
         Pair({ a: Activity -> Prefs.showItem(a, k) }, { a: Activity, v: Boolean -> Prefs.setShowItem(a, k, v) })
 
+    /** The size key (width / height / size sliders) of a part as a merged shape lists it (w_mic, w_where, q0 ...); null if unknown. */
+    fun scaleKeyOf(shapeKey: String): String? {
+        val k = when {
+            shapeKey == "w_where" -> "maps"
+            shapeKey.startsWith("w_") -> shapeKey.drop(2)
+            else -> shapeKey
+        }
+        return wpart(k)?.scale
+    }
+
     private fun wpart(key: String): WPart? {
         val clock = topShow("clock"); val weather = topShow("weather"); val date = topShow("date"); val maps = topShow("maps")
         val title = hdrShow("w_title"); val count = hdrShow("w_count"); val mic = hdrShow("w_mic")
@@ -774,7 +784,7 @@ object PanelEdit {
             .setMessage("Every row starts at the same left edge and the gaps between rows become equal. Your own shifts and left space are reset first (sizes, colours and what is in each shape stay).")
             .setPositiveButton("Align") { _, _ ->
                 if (Prefs.freeOn(act)) {
-                    act.startActivity(android.content.Intent(act, MoveActivity::class.java).putExtra("auto_tidy", true).putExtra("fix_all", true))
+                    act.startActivity(android.content.Intent(act, MoveActivity::class.java).putExtra("auto_tidy", true).putExtra("neat_all", true))
                 } else {
                     val keys = Prefs.MERGE_EXTRA_KEYS
                     for (k in keys) Prefs.setItemOff(act, k, 0, 0)
