@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.223
+- **Free layout: the refresh icon and the Updated line no longer move with the "Messages start here" bar.** Before, they lived in the message area, so dragging the bar dragged them too, and the bar sat on top of the icon so it was hard to grab. Now, once you have a free layout, they are items of their own like the others: they sit in free space under your items (they never move on their own), and you drag them with Move wherever you want.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.222
 - **Merged shape sheet: the Size − / + now works.** It used to change only the clock, weather and date text of the first shape and did nothing for the other shapes. Now it makes everything inside the shape bigger or smaller (icons, text, fast-dial and shortcut circles, Where to?), for every shape, together with the Icon size slider.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

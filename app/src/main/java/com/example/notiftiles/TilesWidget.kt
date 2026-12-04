@@ -534,13 +534,18 @@ class TilesWidget : AppWidgetProvider() {
                 var fy = pos.values.maxOf { it.y } + 48f
                 val maxX = (if (curW > 0f) curW else 320f) - 56f
                 for (fk in Prefs.FREE_KEYS) {
-                    if (pos.containsKey(fk) || fk == "refresh" || fk == "updated" || fk.startsWith("merge")) continue
+                    if (pos.containsKey(fk) || fk.startsWith("merge")) continue
                     val ek = when {
                         fk == "maps" -> "w_where"
                         fk in setOf("title", "count", "mic", "note", "clear", "edit", "gear") -> "w_$fk"
                         else -> fk
                     }
-                    if (fk in mk || ek in mk || ek in mx || !extraShown(ctx, ek)) continue
+                    val shownNow = when (fk) {
+                        "refresh" -> Prefs.refreshShow(ctx)
+                        "updated" -> Weather.showUpdated(ctx) && Weather.updatedText(ctx).isNotEmpty()
+                        else -> !(fk in mk || ek in mk || ek in mx) && extraShown(ctx, ek)
+                    }
+                    if (!shownNow) continue
                     if (fx > maxX) { fx = 8f; fy += 56f }
                     flow[fk] = Pair(fx, fy)
                     fx += 48f
@@ -705,7 +710,7 @@ class TilesWidget : AppWidgetProvider() {
             mergedFormats(rv, ctx)
             if ("weather" in Prefs.mergeExtra(ctx)) rv.setTextViewText(R.id.wmx_weather, Look.span(ctx, Weather.text(ctx), true))
             val upd = Weather.updatedText(ctx)
-            val updMoved = Prefs.freeOn(ctx) && Prefs.freePos(ctx).containsKey("updated")
+            val updMoved = Prefs.freeOn(ctx) && Prefs.freePos(ctx).isNotEmpty()
             val updOn = Weather.showUpdated(ctx) && upd.isNotEmpty()
             for (uid in UPDATED_IDS) {
                 val mine = (uid == R.id.wupdatedf) == updMoved
@@ -931,7 +936,7 @@ class TilesWidget : AppWidgetProvider() {
             )
             rv.setTextColor(R.id.empty_txt, Prefs.partColor(ctx, "empty").let { if (it != 0) it else sub })
             // Once the icon has been moved with Move it is drawn at its own place (the free copy) and not in the message area
-            val refreshMoved = Prefs.freeOn(ctx) && Prefs.freePos(ctx).containsKey("refresh")
+            val refreshMoved = Prefs.freeOn(ctx) && Prefs.freePos(ctx).isNotEmpty()
             rv.setViewVisibility(R.id.wrefresh, if (Prefs.refreshShow(ctx) && !refreshMoved) android.view.View.VISIBLE else android.view.View.GONE)
             rv.setViewVisibility(R.id.wrefreshf, if (Prefs.refreshShow(ctx) && refreshMoved) android.view.View.VISIBLE else android.view.View.GONE)
             rv.setInt(R.id.empty, "setGravity", if (Prefs.refreshTop(ctx)) (android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL) else android.view.Gravity.CENTER)
