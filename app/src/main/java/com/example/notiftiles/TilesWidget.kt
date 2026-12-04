@@ -1502,8 +1502,8 @@ class TilesWidget : AppWidgetProvider() {
                 // Free placement: the part's own place inside the shape
                 val (px, py) = Prefs.itemPos(ctx, k, idx)
                 // v1.1.210: the Shift sliders (and Shift all) also work here: they add to the saved place
-                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (px + Prefs.itemOffX(ctx, k)).coerceAtLeast(0).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
-                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (py + Prefs.itemOffY(ctx, k)).coerceAtLeast(0).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (px + Prefs.itemOffX(ctx, k)).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (py + Prefs.itemOffY(ctx, k)).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
                 return
             }
             val x = Prefs.itemOffX(ctx, k)

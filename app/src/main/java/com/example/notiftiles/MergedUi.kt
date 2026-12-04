@@ -209,6 +209,7 @@ object MergedUi {
                     if (fromUser) {
                         save(p)
                         livePreview?.invoke()
+                        LiveSheet.tick(a, null, null)   // v1.1.214: the widget itself follows the slider too
                     }
                 }
                 override fun onStartTrackingTouch(s: SeekBar) {}
@@ -328,11 +329,15 @@ object MergedUi {
                 .setTitle(titleText)
                 .setView(sv)
                 .setPositiveButton("Done", null)
+                .setNeutralButton("Save layout", null)
                 .setOnDismissListener {
                     refreshBoard()
                     rebuild()
                 }
-                .show()
+                .show().also { dlg ->
+                    // the sheet stays open: a layout is saved from here and the editing goes on
+                    dlg.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener { PanelEdit.openLayouts(a) }
+                }
         }
 
         /** The preview of extra shape n on the board: its colour (with its opacity) and its corners. */
@@ -414,6 +419,7 @@ object MergedUi {
             body.addView(hint("This preview is the widget itself. Drag an item to move it. Tap an item to choose its shape, size and background. In free placement items never overlap."))
             val modeRow = flow()
             body.addView(modeRow)
+            body.addView(hint("The preview shows the inside of this shape from its top-left corner. Where the shape sits in the widget is set in Move, Centre and the Space sliders above."))
             val readout = TextView(a)
             readout.textSize = 12f
             val preview = FrameLayout(a)
@@ -586,6 +592,18 @@ object MergedUi {
                                 val s2 = p.getChildAt(i)
                                 if (s2 !== cur) s2.visibility = View.GONE
                             }
+                            // v1.1.212: the preview shows the inside of the shape from its top-left corner. The shape's place in the widget
+                            // (its saved place in the free layout, its row margins, centring) is set in Move / the Alignment buttons, not here;
+                            // it used to leave the left half and the top of the preview empty and push items out of view.
+                            val clp = cur.layoutParams
+                            if (clp is ViewGroup.MarginLayoutParams) {
+                                clp.leftMargin = 0; clp.topMargin = 0; clp.rightMargin = 0; clp.bottomMargin = 0
+                                clp.marginStart = 0; clp.marginEnd = 0
+                            }
+                            if (clp is FrameLayout.LayoutParams) clp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
+                            if (clp is LinearLayout.LayoutParams) clp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
+                            if (clp != null) cur.layoutParams = clp
+                            if (p is LinearLayout) p.gravity = android.view.Gravity.TOP or android.view.Gravity.START
                             cur = p
                         }
                     }
@@ -676,7 +694,9 @@ object MergedUi {
                         if (iv.width > 0) sizes[k] = Pair(Math.round(iv.width / d), Math.round(iv.height / d))
                     }
                 }
-                for ((tk, p) in Prefs.tidyPlaces(a, n, items, sizes, vertical)) Prefs.setItemPos(a, tk, p.first, p.second)
+                // v1.1.212: a line is as long as the preview is wide (it used to break at 260 dp whatever the width), so icons wrap only when they really do not fit
+                val lineLen = if (preview.width > 0) (Math.round(preview.width / d) - 24).coerceIn(150, 420) else 260
+                for ((tk, p) in Prefs.tidyPlaces(a, n, items, sizes, vertical, lineLen)) Prefs.setItemPos(a, tk, p.first, p.second)
                 renderPreview()
                 if (commit) redraw()   // while a slider is dragged only the preview moves; the slider redraws the widget when released
             }

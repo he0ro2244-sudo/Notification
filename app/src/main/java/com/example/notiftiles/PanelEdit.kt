@@ -208,7 +208,7 @@ object PanelEdit {
     }
 
     /** Opens the small sheet of one widget item: show / hide, size, colour, emoji, animation. [changed] runs after each change. */
-    fun openWidget(act: Activity, key: String, liveCb: (() -> Unit)? = null, changed: () -> Unit) {
+    fun openWidget(act: Activity, key: String, liveCb: (() -> Unit)? = null, startDirty: Boolean = false, changed: () -> Unit) {
         val p = wpart(key) ?: return
         // v1.1.210: from Move the widget is already on screen (it is redrawn through [liveCb]); from the panel a small live copy rides on the sheet
         val strip = if (liveCb == null) LiveSheet.Strip(act) else null
@@ -218,7 +218,7 @@ object PanelEdit {
         box.orientation = LinearLayout.VERTICAL
         box.setPadding(dp(20), dp(12), dp(20), dp(4))
         var dlg: AlertDialog? = null
-        var dirty = false
+        var dirty = startDirty
         fun done() { dirty = false; dlg?.dismiss(); changed() }
 
         if (p.on != null && p.setOn != null) {
@@ -228,7 +228,7 @@ object PanelEdit {
             sw.isChecked = p.on.invoke(act)
             sw.setOnCheckedChangeListener { _, v ->
                 p.setOn.invoke(act, v)
-                done()
+                live()   // v1.1.214: the sheet stays open and the widget follows
             }
             box.addView(sw)
         }
@@ -306,12 +306,13 @@ object PanelEdit {
         }
         fun pickColor(title: String, cur: Int, set: (Int) -> Unit) = action(title) {
             dlg?.dismiss()
-            ColorPicker.show(act, title, cur, true) { c -> set(c); changed() }
+            // v1.1.214: after the colour the sheet comes back, so the editing goes on and the result stays in view
+            ColorPicker.show(act, title, cur, true) { c -> set(c); TilesWidget.rebuildAll(act.applicationContext); openWidget(act, key, liveCb, true, changed) }
         }
         fun choose(title: String, label: String, names: List<String>, set: (Int) -> Unit) = action(label) {
             dlg?.dismiss()
-            AlertDialog.Builder(act).setTitle(title).setItems(names.toTypedArray()) { _, i -> set(i); TilesWidget.rebuildAll(act.applicationContext); changed() }
-                .setNegativeButton("Cancel", null).show()
+            AlertDialog.Builder(act).setTitle(title).setItems(names.toTypedArray()) { _, i -> set(i); TilesWidget.rebuildAll(act.applicationContext); openWidget(act, key, liveCb, true, changed) }
+                .setNegativeButton("Cancel", null).setOnCancelListener { openWidget(act, key, liveCb, startDirty, changed) }.show()
         }
 
         val shapeNo = when (key) { "merge" -> 1; "merge2" -> 2; "merge3" -> 3; "merge4" -> 4; else -> 0 }
@@ -418,8 +419,7 @@ object PanelEdit {
             sw2.isChecked = Weather.showUpdated(act)
             sw2.setOnCheckedChangeListener { _, v ->
                 Weather.setShowUpdated(act, v)
-                TilesWidget.rebuildAll(act.applicationContext)
-                done()
+                live()
             }
             box.addView(sw2)
             action("Updated line colour…") {
@@ -633,6 +633,11 @@ object PanelEdit {
             alignAllRows(act, changed)
         }
         box.addView(alignBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        val saveBtn = Button(act)
+        saveBtn.text = "Save layout\u2026 (save / load my layouts)"
+        saveBtn.isAllCaps = false
+        saveBtn.setOnClickListener { dlg?.dismiss(); openLayouts(act, changed) }
+        box.addView(saveBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         head("Top row")
         item("Clock", "clock"); item("Weather", "weather"); item("Date", "date"); item("Where to? box", "maps")
         head("Inbox row")
@@ -671,6 +676,93 @@ object PanelEdit {
         built.show()
     }
 
+
+    /**
+     * v1.1.212: Save layout. One place to save the widget as it is now under a name and to load or delete a saved one.
+     * Saves every look and layout setting (shapes, places, shifts, gaps, sizes, colours). Same list as Pencil menu > Saved layouts.
+     */
+    fun openLayouts(act: Activity, changed: () -> Unit = {}) {
+        val names = Prefs.presetNames(act)
+        val items = arrayOf("+ Save the widget as it is now\u2026") + names.toTypedArray()
+        AlertDialog.Builder(act)
+            .setTitle("Saved layouts")
+            .setItems(items) { _, i ->
+                if (i == 0) askSaveLayout(act, names) else askLoadLayout(act, names[i - 1], changed)
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun askSaveLayout(act: Activity, existing: List<String>) {
+        val input = android.widget.EditText(act)
+        input.hint = "Name, for example Aligned"
+        input.setSingleLine()
+        AlertDialog.Builder(act)
+            .setTitle("Save this layout")
+            .setView(input)
+            .setPositiveButton("Save") { _, _ ->
+                val name = input.text.toString().trim().take(30)
+                if (name.isEmpty()) {
+                    android.widget.Toast.makeText(act, "Type a name first", android.widget.Toast.LENGTH_SHORT).show()
+                } else if (existing.any { it.equals(name, ignoreCase = true) }) {
+                    AlertDialog.Builder(act)
+                        .setTitle("Replace \"$name\"?")
+                        .setMessage("A saved layout with this name exists. Replace it with the widget as it is now?")
+                        .setPositiveButton("Replace") { _, _ ->
+                            Prefs.savePreset(act, existing.first { it.equals(name, ignoreCase = true) })
+                            android.widget.Toast.makeText(act, "Saved", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
+                } else {
+                    Prefs.savePreset(act, name)
+                    android.widget.Toast.makeText(act, "Saved as $name", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun askLoadLayout(act: Activity, name: String, changed: () -> Unit) {
+        AlertDialog.Builder(act)
+            .setTitle(name)
+            .setItems(arrayOf("Load it", "Replace it with the widget as it is now", "Rename", "Delete")) { _, i ->
+                when (i) {
+                    0 -> AlertDialog.Builder(act)
+                        .setTitle("Load \"$name\"?")
+                        .setMessage("It replaces the current look and places. Undo (pencil / Move) takes it back.")
+                        .setPositiveButton("Load") { _, _ ->
+                            val ok = Prefs.loadPreset(act, name, Prefs.SCOPE_PENCIL)
+                            TilesWidget.rebuildAll(act.applicationContext)
+                            android.widget.Toast.makeText(act, if (ok) "Loaded" else "Could not load it", android.widget.Toast.LENGTH_SHORT).show()
+                            changed()
+                        }
+                        .setNegativeButton("Cancel", null).show()
+                    1 -> { Prefs.savePreset(act, name); android.widget.Toast.makeText(act, "Saved", android.widget.Toast.LENGTH_SHORT).show() }
+                    2 -> {
+                        val input = android.widget.EditText(act)
+                        input.setText(name)
+                        input.setSingleLine()
+                        AlertDialog.Builder(act).setTitle("Rename").setView(input)
+                            .setPositiveButton("Rename") { _, _ ->
+                                val nn = input.text.toString().trim().take(30)
+                                val json = Prefs.store(act).getString("preset_$name", "") ?: ""
+                                if (nn.isNotEmpty() && json.isNotEmpty() && Prefs.presetNames(act).none { it.equals(nn, true) && !it.equals(name, true) }) {
+                                    Prefs.store(act).edit().remove("preset_$name").putString("preset_$nn", json).apply()
+                                    android.widget.Toast.makeText(act, "Renamed", android.widget.Toast.LENGTH_SHORT).show()
+                                } else android.widget.Toast.makeText(act, "That name is empty or already used", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                            .setNegativeButton("Cancel", null).show()
+                    }
+                    else -> AlertDialog.Builder(act).setTitle("Delete \"$name\"?")
+                        .setPositiveButton("Delete") { _, _ -> Prefs.deletePreset(act, name); android.widget.Toast.makeText(act, "Deleted", android.widget.Toast.LENGTH_SHORT).show() }
+                        .setNegativeButton("Cancel", null).show()
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
     /**
      * v1.1.210: one tap to line every row up like the first row. Free layout: the existing Align all (same left edge, equal gaps).
      * Rows layout: the left space and shifts of the merged shapes and loose items go back to 0, every shape starts at the left side,
@@ -693,6 +785,10 @@ object PanelEdit {
                         if (n >= 2) { Prefs.setShapeCentre(act, n, false); Prefs.setShapeRight(act, n, false) }
                     }
                     Prefs.setRowGap(act, 6)
+                    // a shape in Free placement: its items line up from the same left edge with the same gap
+                    for (n in 1..4) if (Prefs.shapeOn(act, n) && Prefs.shapeAbs(act, n)) {
+                        for ((tk, pl) in Prefs.tidyPlaces(act, n, Prefs.shapeParts(act, n))) Prefs.setItemPos(act, tk, pl.first, pl.second)
+                    }
                     TilesWidget.rebuildAll(act.applicationContext)
                     changed()
                 }

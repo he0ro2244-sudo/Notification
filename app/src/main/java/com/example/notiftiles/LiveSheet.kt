@@ -36,10 +36,11 @@ object LiveSheet {
             view.removeAllViews()
             val mgr = AppWidgetManager.getInstance(act)
             val ids = mgr.getAppWidgetIds(ComponentName(act, TilesWidget::class.java))
-            if (ids.isEmpty()) { view.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0); return }
+            // no widget on the home screen yet: the same drawing without an id, as the Merged board preview does
+            val wid = if (ids.isEmpty()) AppWidgetManager.INVALID_APPWIDGET_ID else ids[0]
             try {
-                val v = TilesWidget.build(act.applicationContext, ids[0]).apply(act, view)
-                val opt = mgr.getAppWidgetOptions(ids[0])
+                val v = TilesWidget.build(act.applicationContext, wid).apply(act, view)
+                val opt = if (ids.isEmpty()) android.os.Bundle() else mgr.getAppWidgetOptions(wid)
                 val screenW = Math.round(dm.widthPixels / dm.density)
                 val wOpt = opt.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
                 val widthDp = (if (wOpt > 0) wOpt else 320).coerceIn(120, screenW)

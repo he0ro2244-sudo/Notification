@@ -1,5 +1,22 @@
 # Release notes
 
+## 1.1.214
+- **More of the editing is live.** The Show switch and the Updated line switch no longer close the sheet. After a colour or a list choice (shape, animation ...) the sheet comes back instead of closing, so you keep editing with the result in view. In the Merged board Customize sheet the widget itself now follows every slider while you drag, not only the preview.
+- **Shift in free placement can go left and up too** (it was cut at the shape's edge).
+- **Align every row** also lines up the items of shapes in Free placement from the same left edge with the same gap.
+- **Saved layouts:** tap one to Load, Replace it with the widget as it is now, Rename or Delete.
+- The live copy on the pencil sheets also shows when no widget is on the home screen yet. The Customize sheet says where a shape's place in the widget is set (the preview starts at the top-left).
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
+## 1.1.213
+- **New: Save layout button.** Save the widget as it is now under your own name (every shape, place, shift, gap, size and colour), then load or delete it later. The button is on the Move screen's bottom bar, in the pencil's Widget list and in every merged shape's Customize sheet. It uses the same list as Pencil menu > Saved layouts, and asks before replacing a name that exists. Loading can be undone.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
+## 1.1.212
+- **Merged shape preview (Merged widgets board > Customize) starts at the top-left.** The preview is the real widget with everything else hidden, so the shape stayed at its place in the widget (its saved place in the free layout, row margins, centring). That left the left half and the top of the preview empty and pushed the last icons out of view. The preview now shows the inside of the shape from its top-left corner; the shape's place in the widget is unchanged.
+- **Space between items no longer wraps early.** Tidy up used to break a line at 260 dp whatever the width. A line is now as long as the preview is wide. Icons still go to a second line when they really do not fit (for example with icon size 123% and a large space).
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.211
 - **Space between the Where to? icon and its words.** Pencil > Widget > Where to? box (or a tap on it in Move) now has "Space between the icon and the words" (0 to 40 dp, 5 = as before). It works in the normal box, the fixed-width box and inside a merged shape, and shows while you drag.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

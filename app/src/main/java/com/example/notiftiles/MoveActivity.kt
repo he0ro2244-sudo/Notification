@@ -190,6 +190,11 @@ class MoveActivity : Activity() {
         fixPinned.isAllCaps = false
         fixPinned.setOnClickListener { alignAll(false) }
         bar.addView(fixPinned, LinearLayout.LayoutParams(0, WRAP, 1f))
+        val savePinned = Button(this)
+        savePinned.text = "Save layout"
+        savePinned.isAllCaps = false
+        savePinned.setOnClickListener { PanelEdit.openLayouts(this) { holder.post { render() } } }
+        bar.addView(savePinned, LinearLayout.LayoutParams(0, WRAP, 1f))
         val donePinned = Button(this)
         donePinned.text = "Done"
         donePinned.isAllCaps = false

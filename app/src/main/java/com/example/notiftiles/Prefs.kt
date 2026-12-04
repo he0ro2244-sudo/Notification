@@ -741,10 +741,10 @@ object Prefs {
     fun tidyPlaces(c: Context, n: Int, keys: List<String>): Map<String, Pair<Int, Int>> = tidyPlaces(c, n, keys, emptyMap())
 
     /** Same, with the real size in dp of each item when it is known (sizes), else the estimate. */
-    fun tidyPlaces(c: Context, n: Int, keys: List<String>, sizes: Map<String, Pair<Int, Int>>, vertical: Boolean = false): Map<String, Pair<Int, Int>> {
+    fun tidyPlaces(c: Context, n: Int, keys: List<String>, sizes: Map<String, Pair<Int, Int>>, vertical: Boolean = false, lineLen: Int = 260): Map<String, Pair<Int, Int>> {
         // The space between the items' boxes: this shape's own setting (6 dp unless changed). The Space between the parts setting still adds inside each item.
         val gap = shapeTidyGap(c, n)
-        val maxLen = 260
+        val maxLen = lineLen
         val out = LinkedHashMap<String, Pair<Int, Int>>()
         var along = 0
         var line = 0
