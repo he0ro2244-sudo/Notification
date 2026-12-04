@@ -220,6 +220,7 @@ object PanelEdit {
         var dlg: AlertDialog? = null
         var dirty = startDirty
         fun done() { dirty = false; dlg?.dismiss(); changed() }
+        fun live() { dirty = true; LiveSheet.tick(act, strip, liveCb, 40) }
 
         if (p.on != null && p.setOn != null) {
             val sw = Switch(act)
@@ -267,7 +268,6 @@ object PanelEdit {
 
 
         // ---- Space and alignment (v1.1.205): live sliders; the panel / Move screen redraws when this sheet closes
-        fun live() { dirty = true; LiveSheet.tick(act, strip, liveCb, 40) }
         fun head(t: String) {
             val h = TextView(act)
             h.text = t

@@ -1,5 +1,8 @@
 # Release notes
 
+## 1.1.215
+- Build fix: the Show switch used the live redraw before it was declared (PanelEdit.kt:231). Nothing else changed from 1.1.214.
+
 ## 1.1.214
 - **More of the editing is live.** The Show switch and the Updated line switch no longer close the sheet. After a colour or a list choice (shape, animation ...) the sheet comes back instead of closing, so you keep editing with the result in view. In the Merged board Customize sheet the widget itself now follows every slider while you drag, not only the preview.
 - **Shift in free placement can go left and up too** (it was cut at the shape's edge).
