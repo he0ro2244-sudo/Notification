@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.219
+- **The message count number has its own colour.** Settings > Look & colors > Text colour per part > "Widget: message count number", or tap the count in the pencil menu > Colour. Default stays white. Works in the header and inside a merged shape.
+- **The "Updated" line can be moved with Move.** Drag it like any other item; until you move it, it stays under the refresh icon. Its colour setting still works.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.218
 - **Neat all: mic, note, key, brush, gear (any merged shape) sit on the same horizontal line as the items next to them.** A merged shape is now lined up on the middle of the icons inside it instead of the middle of its box, so it matches the middle of the shortcut circles' icons (the name under a circle is not counted).
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.

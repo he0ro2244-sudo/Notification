@@ -344,6 +344,15 @@ class MoveActivity : Activity() {
         } catch (e: Throwable) {
             android.util.Log.e("NotifTilesMove", "Could not make the refresh icon draggable", e)
         }
+        // The Updated line: same idea as the refresh icon
+        try {
+            if (!Prefs.freeOn(this) || Prefs.freePos(this)["updated"] == null) {
+                val uf = view.findViewById<View>(R.id.wupdated)
+                if (uf != null && uf.isShown && uf.width > 0) attachDrag(uf, "updated")
+            }
+        } catch (e: Throwable) {
+            android.util.Log.e("NotifTilesMove", "Could not make the Updated line draggable", e)
+        }
         addTouchLayer()
         addGridBar()
     }
@@ -455,7 +464,7 @@ class MoveActivity : Activity() {
         // Rows are lined up on the middle of the visible shape (the circle of a shortcut, not the circle plus its name),
         // so a shortcut circle, an emoji and a text button sit at the same height
         fun mid(k: String): Float = places.getValue(k).y + anchorOf(k, sz.getValue(k).second)
-        val keys = places.keys.filter { it in sz && it != "refresh" }.sortedBy { mid(it) }
+        val keys = places.keys.filter { it in sz && it != "refresh" && it != "updated" }.sortedBy { mid(it) }
         val rows = ArrayList<MutableList<String>>()
         for (k in keys) {
             val c = mid(k)
@@ -575,7 +584,7 @@ class MoveActivity : Activity() {
         try {
             val sz = sizes()
             val places = currentPlaces()
-            val keys = places.keys.filter { it in sz && it != "refresh" }
+            val keys = places.keys.filter { it in sz && it != "refresh" && it != "updated" }
             if (keys.isEmpty()) { closeIfAuto(); return }
             val full = if (optW > 0f) optW else widthDp.toFloat()
             val gap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f)
@@ -687,7 +696,7 @@ class MoveActivity : Activity() {
         val sz = sizes()
         val places = currentPlaces()
         val topKeys = setOf("clock", "weather", "date", "merge", "maps", "d0", "d1", "d2", "d3", "d4")
-        val group = places.keys.filter { it in sz && it !in topKeys && it != "refresh" }
+        val group = places.keys.filter { it in sz && it !in topKeys && it != "refresh" && it != "updated" }
         if (group.isEmpty()) {
             closeIfAuto()
             return
@@ -767,7 +776,7 @@ class MoveActivity : Activity() {
         }
         val sz = sizes()
         val places = currentPlaces()
-        val keys = places.keys.filter { it in sz && it != "merge" && it != "refresh" }
+        val keys = places.keys.filter { it in sz && it != "merge" && it != "refresh" && it != "updated" }
             .sortedWith(compareBy({ places.getValue(it).y }, { places.getValue(it).x }))
             // The item the finger just dropped is handled last: it is the one that gives way, everything else stays put
             .let { l -> if (movedKey != null && movedKey in l) l.filter { it != movedKey } + movedKey else l }
@@ -1005,7 +1014,7 @@ class MoveActivity : Activity() {
             // Auto-detect: an item let go on the line where the messages start pushes the line down below it
             val h = dragged.height / density
             val gt = Prefs.freeGridTop(this)
-            if (key != "refresh" && y < gt && y + h > gt - 2f) Prefs.setFreeGridTop(this, y + h + 8f)
+            if (key != "refresh" && key != "updated" && y < gt && y + h > gt - 2f) Prefs.setFreeGridTop(this, y + h + 8f)
         }
         if (Prefs.freeAuto(this)) {
             // Items that now sit on top of each other are separated (the one that moved last gives way); the widget is

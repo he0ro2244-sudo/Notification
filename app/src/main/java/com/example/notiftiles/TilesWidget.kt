@@ -143,7 +143,7 @@ class TilesWidget : AppWidgetProvider() {
         val FREE_VIEW: Map<String, Int> = ITEM_VIEW + mapOf(
             "d0" to R.id.dial0, "d1" to R.id.dial1, "d2" to R.id.dial2, "d3" to R.id.dial3, "d4" to R.id.dial4,
             "q0" to R.id.quick0, "q1" to R.id.quick1, "q2" to R.id.quick2, "q3" to R.id.quick3, "q4" to R.id.quick4,
-            "merge3" to R.id.wmerge3, "merge4" to R.id.wmerge4, "refresh" to R.id.wrefreshf
+            "merge3" to R.id.wmerge3, "merge4" to R.id.wmerge4, "refresh" to R.id.wrefreshf, "updated" to R.id.wupdatedf
         )
         private val FREE_LAYOUT = mapOf(
             "clock" to R.layout.item_clock, "weather" to R.layout.item_weather, "date" to R.layout.item_date,
@@ -154,7 +154,7 @@ class TilesWidget : AppWidgetProvider() {
             "d3" to R.layout.item_dial3, "d4" to R.layout.item_dial4,
             "q0" to R.layout.item_quick0, "q1" to R.layout.item_quick1, "q2" to R.layout.item_quick2,
             "q3" to R.layout.item_quick3, "q4" to R.layout.item_quick4,
-            "refresh" to R.layout.item_free_refresh
+            "refresh" to R.layout.item_free_refresh, "updated" to R.layout.item_free_updated
         )
         private val W_CLOCK = intArrayOf(R.id.wclock)
         private val W_WEATHER = intArrayOf(R.id.wweather)
@@ -182,6 +182,7 @@ class TilesWidget : AppWidgetProvider() {
         private val DIAL_CIRCLE = intArrayOf(R.id.dc0, R.id.dc1, R.id.dc2, R.id.dc3, R.id.dc4)
         private val DIAL_NAME = intArrayOf(R.id.dn0, R.id.dn1, R.id.dn2, R.id.dn3, R.id.dn4)
         /** The refresh icon in the message area, and its free copy (used once it has been moved with Move). */
+        private val UPDATED_IDS = intArrayOf(R.id.wupdated, R.id.wupdatedf)
         private val REFRESH_IDS = intArrayOf(R.id.wrefresh, R.id.wrefreshf)
         private val DIAL_BOX = intArrayOf(R.id.dial0, R.id.dial1, R.id.dial2, R.id.dial3, R.id.dial4)
         private val Q_CIRCLE = intArrayOf(R.id.qc0, R.id.qc1, R.id.qc2, R.id.qc3, R.id.qc4)
@@ -680,13 +681,15 @@ class TilesWidget : AppWidgetProvider() {
             mergedFormats(rv, ctx)
             if ("weather" in Prefs.mergeExtra(ctx)) rv.setTextViewText(R.id.wmx_weather, Look.span(ctx, Weather.text(ctx), true))
             val upd = Weather.updatedText(ctx)
-            if (Weather.showUpdated(ctx) && upd.isNotEmpty()) {
-                rv.setViewVisibility(R.id.wupdated, android.view.View.VISIBLE)
-                rv.setTextViewText(R.id.wupdated, Look.span(ctx, upd, false))
-                rv.setTextViewTextSize(R.id.wupdated, TypedValue.COMPLEX_UNIT_SP, 10f * Look.scale(ctx) * Prefs.updSize(ctx) / 100f)
-            } else {
-                rv.setTextViewText(R.id.wupdated, "")
-                rv.setViewVisibility(R.id.wupdated, android.view.View.GONE)
+            val updMoved = Prefs.freeOn(ctx) && Prefs.freePos(ctx).containsKey("updated")
+            val updOn = Weather.showUpdated(ctx) && upd.isNotEmpty()
+            for (uid in UPDATED_IDS) {
+                val mine = (uid == R.id.wupdatedf) == updMoved
+                if (updOn) {
+                    rv.setTextViewText(uid, Look.span(ctx, upd, false))
+                    rv.setTextViewTextSize(uid, TypedValue.COMPLEX_UNIT_SP, 10f * Look.scale(ctx) * Prefs.updSize(ctx) / 100f)
+                } else rv.setTextViewText(uid, "")
+                rv.setViewVisibility(uid, if (updOn && mine) android.view.View.VISIBLE else android.view.View.GONE)
             }
         }
 
@@ -910,7 +913,7 @@ class TilesWidget : AppWidgetProvider() {
             rv.setInt(R.id.empty, "setGravity", if (Prefs.refreshTop(ctx)) (android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL) else android.view.Gravity.CENTER)
             val rc = Prefs.partColor(ctx, "refresh").let { if (it != 0) it else if (ic != 0) ic else Feed.alpha(sub, 0x99) }
             for (rid in REFRESH_IDS) rv.setInt(rid, "setColorFilter", rc)
-            rv.setTextColor(R.id.wupdated, Prefs.partColor(ctx, "updated").let { if (it != 0) it else Feed.alpha(sub, 0x99) })
+            for (uid in UPDATED_IDS) rv.setTextColor(uid, Prefs.partColor(ctx, "updated").let { if (it != 0) it else Feed.alpha(sub, 0x99) })
             val rs = Prefs.refreshSize(ctx).toFloat() * isc(ctx, "w_refresh")
             for (rid in REFRESH_IDS) {
                 rv.setViewLayoutWidth(rid, rs + 12f, TypedValue.COMPLEX_UNIT_DIP)
@@ -1372,6 +1375,7 @@ class TilesWidget : AppWidgetProvider() {
                 }
                 k == "w_count" -> {
                     txt(rv, ctx, id, Feed.items(ctx).size.toString(), 12f * isc(ctx, "w_count") * Prefs.shapeIconSize(ctx, sh) / 100f, true)
+                    rv.setTextColor(id, Prefs.partColor(ctx, "count").let { if (it != 0) it else 0xFFFFFFFF.toInt() })
                     rv.setInt(id, "setBackgroundResource", R.drawable.nt_circle_bg)
                     rv.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(Prefs.accent(ctx)))
                     val open = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -1601,6 +1605,7 @@ class TilesWidget : AppWidgetProvider() {
         private fun setCount(rv: RemoteViews, ctx: Context) {
             val n = Feed.items(ctx).size
             txt(rv, ctx, R.id.count, n.toString(), 12f * isc(ctx, "w_count"), true)
+            rv.setTextColor(R.id.count, Prefs.partColor(ctx, "count").let { if (it != 0) it else 0xFFFFFFFF.toInt() })
             rv.setViewVisibility(R.id.count, if (n > 0 && Prefs.showItem(ctx, "w_count") && "w_count" !in mergedExtras(ctx)) View.VISIBLE else View.GONE)
         }
 

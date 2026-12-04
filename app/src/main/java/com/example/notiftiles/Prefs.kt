@@ -898,7 +898,7 @@ object Prefs {
 
     /** Every item that can be placed freely: the 11 items, the merged shapes (up to four), the 5 fast-dial and the 5 shortcut circles. */
     val FREE_KEYS: List<String> = ALL_ITEMS + listOf("merge", "merge2") +
-        (0 until DIAL_SLOTS).map { "d$it" } + (0 until QUICK_SLOTS).map { "q$it" } + listOf("merge3", "merge4", "refresh")
+        (0 until DIAL_SLOTS).map { "d$it" } + (0 until QUICK_SLOTS).map { "q$it" } + listOf("merge3", "merge4", "refresh", "updated")
 
     /**
      * Something was switched ON or added in the free layout: it may now sit on top of other items. Remember that, and
@@ -1172,6 +1172,7 @@ object Prefs {
         "clear" to "Widget: Clear all",
         "gear" to "Widget: settings icon",
         "refresh" to "Widget: refresh icon",
+        "count" to "Widget: message count number",
         "edit" to "Widget: pencil (arrange) button",
         "clock" to "Widget: clock",
         "weather" to "Widget: weather",
