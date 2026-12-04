@@ -3,11 +3,6 @@ package com.example.notiftiles
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
-import android.content.Context
-import android.graphics.Canvas
-import android.graphics.DashPathEffect
-import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
@@ -42,7 +37,6 @@ class MoveActivity : Activity() {
     private lateinit var tracker: ChangeTracker
     private var undoBar: UndoBar? = null
     private var scrollView: LockScrollView? = null
-    private var guide: GuideLayer? = null
     private var optW = 0f // the widget width (dp) the home screen reports; the places are saved for it
 
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
@@ -63,7 +57,7 @@ class MoveActivity : Activity() {
         col.addView(heading)
 
         val hint = TextView(this)
-        hint.text = "Press and drag any item of the widget to any place, then let go. Every item (clock, date, weather, Where to?, each fast-dial circle, each shortcut circle, title, count, mic, + Note, Clear all, pencil, gear) stays exactly where you drop it. Tap an item (without dragging) to change just that item: show or hide, size, colour, emoji, animation. Drag the bar \"Messages start here\" to choose where the message tiles begin. While you drag, a dashed guide line and a dot show when the item is in line with a neighbour (same height, same left or right edge) or with the middle or the sides of the widget, and the item clicks onto the line (Snap to neighbours, in Arrange & resize, must be on for the click). \"Tidy up\" lines up whole rows for you. With Auto-fix on, the widget checks for overlaps after every move and separates them by itself. The Fix layout button at the bottom is always on screen. A hidden item is shown again in Arrange & resize first."
+        hint.text = "Press and drag any item of the widget to any place, then let go. Every item (clock, date, weather, Where to?, each fast-dial circle, each shortcut circle, title, count, mic, + Note, Clear all, pencil, gear) stays exactly where you drop it. Tap an item (without dragging) to change just that item: show or hide, size, colour, emoji, animation. Drag the bar \"Messages start here\" to choose where the message tiles begin. While you drag, an item clicks into line with its neighbours (same height, same left or right edge) when it is close. \"Tidy up\" lines up whole rows for you. With Auto-fix on, the widget checks for overlaps after every move and separates them by itself. The Fix layout button at the bottom is always on screen. A hidden item is shown again in Arrange & resize first."
         hint.textSize = 13f
         hint.alpha = 0.7f
         hint.setPadding(0, dp(2), 0, dp(6))
@@ -253,7 +247,6 @@ class MoveActivity : Activity() {
     /** Draws the real widget (built the same way the home screen gets it) and makes its items draggable. */
     private fun render() {
         holder.removeAllViews()
-        guide = null
         root = null
         val mgr = AppWidgetManager.getInstance(this)
         val ids = mgr.getAppWidgetIds(ComponentName(this, TilesWidget::class.java))
@@ -351,16 +344,6 @@ class MoveActivity : Activity() {
         } catch (e: Throwable) {
             android.util.Log.e("NotifTilesMove", "Could not make the refresh icon draggable", e)
         }
-        // The Updated line: same idea as the refresh icon
-        try {
-            if (!Prefs.freeOn(this) || Prefs.freePos(this)["updated"] == null) {
-                val uf = view.findViewById<View>(R.id.wupdated)
-                if (uf != null && uf.isShown && uf.width > 0) attachDrag(uf, "updated")
-            }
-        } catch (e: Throwable) {
-            android.util.Log.e("NotifTilesMove", "Could not make the Updated line draggable", e)
-        }
-        guide = GuideLayer(this).also { holder.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
         addTouchLayer()
         addGridBar()
     }
@@ -472,7 +455,7 @@ class MoveActivity : Activity() {
         // Rows are lined up on the middle of the visible shape (the circle of a shortcut, not the circle plus its name),
         // so a shortcut circle, an emoji and a text button sit at the same height
         fun mid(k: String): Float = places.getValue(k).y + anchorOf(k, sz.getValue(k).second)
-        val keys = places.keys.filter { it in sz && it != "refresh" && it != "updated" }.sortedBy { mid(it) }
+        val keys = places.keys.filter { it in sz && it != "refresh" }.sortedBy { mid(it) }
         val rows = ArrayList<MutableList<String>>()
         for (k in keys) {
             val c = mid(k)
@@ -592,27 +575,12 @@ class MoveActivity : Activity() {
         try {
             val sz = sizes()
             val places = currentPlaces()
-            val keys = places.keys.filter { it in sz && it != "refresh" && it != "updated" }
+            val keys = places.keys.filter { it in sz && it != "refresh" }
             if (keys.isEmpty()) { closeIfAuto(); return }
             val full = if (optW > 0f) optW else widthDp.toFloat()
             val gap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f)
             val vgap = (gap / 2f).coerceIn(4f, 10f)
-            val shapeKeys = setOf("merge2", "merge3", "merge4")
-            // v1.1.218: a merged shape is lined up on the middle of the icons INSIDE it (the tallest one), not on the middle of its box,
-            // so mic, note, key ... sit on the same horizontal line as the shortcut circles next to them
-            fun shapeMid(k: String): Float? {
-                if (k != "merge" && k !in shapeKeys) return null
-                val id = TilesWidget.FREE_VIEW[k] ?: return null
-                val g = root?.findViewById<View>(id) as? ViewGroup ?: return null
-                var best: View? = null
-                for (i in 0 until g.childCount) {
-                    val c = g.getChildAt(i)
-                    if (c.visibility == View.GONE || c.height <= 0) continue
-                    if (best == null || c.height > best.height) best = c
-                }
-                return best?.let { (it.top + it.height / 2f) / density }
-            }
-            fun anc(k: String) = shapeMid(k) ?: anchorOf(k, sz.getValue(k).second)
+            fun anc(k: String) = anchorOf(k, sz.getValue(k).second)
             fun cy(k: String) = places.getValue(k).y + anc(k)
             val left = keys.minOf { places.getValue(it).x }.coerceIn(0f, 16f)
             // rows: items whose middle lines are within 14 dp of each other
@@ -622,6 +590,7 @@ class MoveActivity : Activity() {
                 if (r != null && Math.abs(cy(k) - r.map { cy(it) }.average().toFloat()) <= 14f) r.add(k) else rows.add(mutableListOf(k))
             }
             // a merged shape alone on its row joins the row of the shortcut circles when everything fits on one line
+            val shapeKeys = setOf("merge2", "merge3", "merge4")
             val qRow = rows.firstOrNull { r -> r.any { it.startsWith("q") } }
             if (qRow != null) {
                 for (r in ArrayList(rows)) {
@@ -704,7 +673,7 @@ class MoveActivity : Activity() {
         val sz = sizes()
         val places = currentPlaces()
         val topKeys = setOf("clock", "weather", "date", "merge", "maps", "d0", "d1", "d2", "d3", "d4")
-        val group = places.keys.filter { it in sz && it !in topKeys && it != "refresh" && it != "updated" }
+        val group = places.keys.filter { it in sz && it !in topKeys && it != "refresh" }
         if (group.isEmpty()) {
             closeIfAuto()
             return
@@ -784,7 +753,7 @@ class MoveActivity : Activity() {
         }
         val sz = sizes()
         val places = currentPlaces()
-        val keys = places.keys.filter { it in sz && it != "merge" && it != "refresh" && it != "updated" }
+        val keys = places.keys.filter { it in sz && it != "merge" && it != "refresh" }
             .sortedWith(compareBy({ places.getValue(it).y }, { places.getValue(it).x }))
             // The item the finger just dropped is handled last: it is the one that gives way, everything else stays put
             .let { l -> if (movedKey != null && movedKey in l) l.filter { it != movedKey } + movedKey else l }
@@ -907,10 +876,6 @@ class MoveActivity : Activity() {
         var downX = 0f
         var downY = 0f
         var moving = false
-        var p0x = 0f
-        var p0y = 0f
-        var livePlaces: Map<String, Prefs.FreePos> = emptyMap()
-        var liveSizes: Map<String, Pair<Float, Float>> = emptyMap()
         val handler = View.OnTouchListener { v, ev ->
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -928,31 +893,10 @@ class MoveActivity : Activity() {
                         moving = true
                         v.elevation = dp(6).toFloat()
                         v.alpha = 0.85f
-                        // The start place and the neighbours are read once, before the item has moved
-                        try {
-                            val st = placeOf(v, rootLoc())
-                            p0x = st.first
-                            p0y = st.second
-                            livePlaces = currentPlaces()
-                            liveSizes = sizes()
-                        } catch (e: Throwable) {
-                            android.util.Log.e("NotifTilesMove", "Guides could not start", e)
-                            livePlaces = emptyMap()
-                        }
                     }
                     if (moving) {
-                        if (livePlaces.isEmpty()) {
-                            v.translationX = dx
-                            v.translationY = dy
-                        } else {
-                            // Live: the item clicks onto the guide while the finger is still down
-                            val mw = v.width / density
-                            val mh = v.height / density
-                            val sn = snapCalc(key, mw, mh, p0x + dx / density, p0y + dy / density, livePlaces, liveSizes)
-                            v.translationX = (sn.x - p0x) * density
-                            v.translationY = (sn.y - p0y) * density
-                            guide?.show(sn, mw, mh)
-                        }
+                        v.translationX = dx
+                        v.translationY = dy
                     }
                     true
                 }
@@ -963,7 +907,6 @@ class MoveActivity : Activity() {
                     val dy = ev.rawY - downY
                     v.elevation = 0f
                     v.alpha = 1f
-                    guide?.clear()
                     if (didMove && ev.actionMasked == MotionEvent.ACTION_UP) {
                         // The item stays where it was let go until the preview is redrawn: it no longer jumps back and forth
                         drop(v, key, dx / density, dy / density)
@@ -1000,135 +943,6 @@ class MoveActivity : Activity() {
         return measureAll()
     }
 
-    /** A merged shape has an empty edge of 14 dp inside it, so its place may go a little left of 0: then its items reach the left edge of the widget. */
-    private fun minXFor(key: String): Float {
-        val n = when (key) { "merge" -> 1; "merge2" -> 2; "merge3" -> 3; "merge4" -> 4; else -> 0 }
-        if (n == 0) return 0f
-        return -(if (Prefs.shapeAbs(this, n)) 4 else maxOf(14, Prefs.shapeRoom(this, n))).toFloat().coerceAtMost(30f)
-    }
-
-    /** Where an item ends up: its place (dp) and the guides it is in line with (dp from the top-left of the widget). */
-    private class Snap(val x: Float, val y: Float, val guideX: Float?, val guideY: Float?, val what: String)
-
-    /**
-     * The place of a dragged item (raw place [rawX], [rawY] in dp) after the 4 dp grid and the click onto neighbours:
-     * same middle height, same left or right edge, and the middle / sides of the widget. With Snap to neighbours off
-     * nothing moves, but a guide is still shown when the item is exactly in line.
-     */
-    private fun snapCalc(
-        key: String, mw: Float, mh: Float, rawX: Float, rawY: Float,
-        places: Map<String, Prefs.FreePos>, sz: Map<String, Pair<Float, Float>>
-    ): Snap {
-        val on = Prefs.freeSnap(this)
-        val maxX = (widthDp - 24).toFloat().coerceAtLeast(0f)
-        val maxY = (heightDp - 24).toFloat().coerceAtLeast(0f)
-        val minX = minXFor(key)
-        var x = snap(rawX).coerceIn(minX, maxX)
-        var y = snap(rawY).coerceIn(0f, maxY)
-        var gx: Float? = null
-        var gy: Float? = null
-        var whatX = ""
-        var whatY = ""
-        var bestY = if (on) 9f else 1f
-        var bestX = if (on) 7f else 1f
-        val myA = anchorOf(key, mh)
-        for ((ok, op) in places) {
-            if (ok == key) continue
-            val s = sz[ok] ?: continue
-            val oa = anchorOf(ok, s.second)
-            val lineY = op.y + oa
-            val dyc = lineY - (rawY + myA)
-            if (abs(dyc) < bestY) {
-                bestY = abs(dyc); gy = lineY; whatY = "same height"
-                if (on) y = (lineY - myA).coerceIn(0f, maxY)
-            }
-            val dl = op.x - rawX
-            val dr = (op.x + s.first) - (rawX + mw)
-            if (abs(dl) < bestX) {
-                bestX = abs(dl); gx = op.x; whatX = "same left edge"
-                if (on) x = op.x.coerceIn(minX, maxX)
-            }
-            if (abs(dr) < bestX) {
-                bestX = abs(dr); gx = op.x + s.first; whatX = "same right edge"
-                if (on) x = (op.x + s.first - mw).coerceIn(minX, maxX)
-            }
-        }
-        // The widget itself: its left side, its middle and its right side
-        val wd = widthDp.toFloat()
-        val dc = wd / 2f - (rawX + mw / 2f)
-        if (abs(dc) < bestX) {
-            bestX = abs(dc); gx = wd / 2f; whatX = "middle of the widget"
-            if (on) x = (wd / 2f - mw / 2f).coerceIn(minX, maxX)
-        }
-        val dw0 = 0f - rawX
-        if (abs(dw0) < minOf(bestX, if (on) 4f else 1f)) {
-            bestX = abs(dw0); gx = 0f; whatX = "left side of the widget"
-            if (on) x = 0f.coerceIn(minX, maxX)
-        }
-        val dw1 = wd - (rawX + mw)
-        if (abs(dw1) < minOf(bestX, if (on) 4f else 1f)) {
-            bestX = abs(dw1); gx = wd; whatX = "right side of the widget"
-            if (on) x = (wd - mw).coerceIn(minX, maxX)
-        }
-        val what = listOf(whatY, whatX).filter { it.isNotEmpty() }.joinToString(" · ")
-        return Snap(x, y, gx, gy, what)
-    }
-
-    /** Draws the dashed guide lines, the dots and a small label over the preview while an item is dragged. Never takes a touch. */
-    private inner class GuideLayer(c: Context) : View(c) {
-        private var sn: Snap? = null
-        private var mw = 0f
-        private var mh = 0f
-        private val line = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val txt = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val rect = RectF()
-
-        init {
-            val col = 0xFF000000.toInt() or (Prefs.accent(c) and 0xFFFFFF)
-            line.color = col
-            line.style = Paint.Style.STROKE
-            line.strokeWidth = density * 1.5f
-            line.pathEffect = DashPathEffect(floatArrayOf(density * 6f, density * 4f), 0f)
-            fill.color = col
-            fill.style = Paint.Style.FILL
-            txt.color = 0xFFFFFFFF.toInt()
-            txt.textSize = density * 11f
-        }
-
-        fun show(s: Snap, w: Float, h: Float) {
-            sn = s; mw = w; mh = h
-            invalidate()
-        }
-
-        fun clear() {
-            if (sn != null) { sn = null; invalidate() }
-        }
-
-        override fun onDraw(cv: Canvas) {
-            val s = sn ?: return
-            val gx = s.guideX
-            val gy = s.guideY
-            val midX = (s.x + mw / 2f) * density
-            val midY = (s.y + mh / 2f) * density
-            if (gx != null) {
-                cv.drawLine(gx * density, 0f, gx * density, height.toFloat(), line)
-                cv.drawCircle(gx * density, midY, density * 3.5f, fill)
-            }
-            if (gy != null) {
-                cv.drawLine(0f, gy * density, width.toFloat(), gy * density, line)
-                cv.drawCircle(midX, gy * density, density * 3.5f, fill)
-            }
-            if (s.what.isNotEmpty()) {
-                val tw = txt.measureText(s.what)
-                val pad = density * 6f
-                rect.set(density * 4f, density * 4f, density * 4f + tw + pad * 2, density * 4f + density * 20f)
-                cv.drawRoundRect(rect, density * 10f, density * 10f, fill)
-                cv.drawText(s.what, rect.left + pad, rect.top + density * 14f, txt)
-            }
-        }
-    }
-
     /** Rounds a place to a 4dp grid when snapping is on. */
     private fun snap(v: Float): Float = if (Prefs.freeSnap(this)) Math.round(v / 4f) * 4f else v
 
@@ -1141,22 +955,43 @@ class MoveActivity : Activity() {
         // placeOf counts the drag offset the item still has: take it off to get the place it started from
         val p0 = Pair(here.first - dragged.translationX / density, here.second - dragged.translationY / density)
         val old = places[key]
-        // The same calculation as the live guides while dragging, so the item lands exactly where the guide showed it
-        val sn = snapCalc(key, dragged.width / density, dragged.height / density, p0.first + dxDp, p0.second + dyDp, places, sizes())
-        val x = sn.x
-        val y = sn.y
-        guide?.clear()
+        val maxX = (widthDp - 24).toFloat().coerceAtLeast(0f)
+        val maxY = (heightDp - 24).toFloat().coerceAtLeast(0f)
+        var x = snap(p0.first + dxDp).coerceIn(0f, maxX)
+        var y = snap(p0.second + dyDp).coerceIn(0f, maxY)
+        // Guides: click into line with a neighbour (same middle height, same left or right edge) when it is close
+        if (Prefs.freeSnap(this)) {
+            val sz = sizes()
+            val mw = dragged.width / density
+            val mh = dragged.height / density
+            val myA = anchorOf(key, mh)
+            var bestY = 9f
+            var bestX = 7f
+            val rawX = p0.first + dxDp
+            val rawY = p0.second + dyDp
+            for ((ok, op) in places) {
+                if (ok == key) continue
+                val s = sz[ok] ?: continue
+                // Same height means the same middle of the visible shape (a circle without its name), like Tidy up
+                val oa = anchorOf(ok, s.second)
+                val dyc = (op.y + oa) - (rawY + myA)
+                if (kotlin.math.abs(dyc) < bestY) { bestY = kotlin.math.abs(dyc); y = (op.y + oa - myA).coerceIn(0f, maxY) }
+                val dl = op.x - rawX
+                val dr = (op.x + s.first) - (rawX + mw)
+                if (kotlin.math.abs(dl) < bestX) { bestX = kotlin.math.abs(dl); x = op.x.coerceIn(0f, maxX) }
+                if (kotlin.math.abs(dr) < bestX) { bestX = kotlin.math.abs(dr); x = (op.x + s.first - mw).coerceIn(0f, maxX) }
+            }
+        }
         val w = old?.w ?: (if (key == "maps") dragged.width / density else 0f)
         places[key] = Prefs.FreePos(x, y, w)
         Prefs.setFreePos(this, places)
         Prefs.setFreeRefW(this, optW)
         Prefs.setFreeOn(this, true)
-        showNote("Placed. Not right? Tap Undo below. Tap Done when you are finished.")
         if (Prefs.freeAuto(this)) {
             // Auto-detect: an item let go on the line where the messages start pushes the line down below it
             val h = dragged.height / density
             val gt = Prefs.freeGridTop(this)
-            if (key != "refresh" && key != "updated" && y < gt && y + h > gt - 2f) Prefs.setFreeGridTop(this, y + h + 8f)
+            if (key != "refresh" && y < gt && y + h > gt - 2f) Prefs.setFreeGridTop(this, y + h + 8f)
         }
         if (Prefs.freeAuto(this)) {
             // Items that now sit on top of each other are separated (the one that moved last gives way); the widget is

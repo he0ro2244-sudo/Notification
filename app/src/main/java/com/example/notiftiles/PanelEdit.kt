@@ -185,7 +185,7 @@ object PanelEdit {
             "date" -> WPart("Date", "w_date", "date", null, null, date.first, date.second)
             "maps" -> WPart("Where to? box", "w_where", "where", "pin", null, maps.first, maps.second)
             "title" -> WPart("Inbox title", "w_title", "title", "inbox", null, title.first, title.second, "inbox_e")
-            "count" -> WPart("Count badge", "w_count", "count", null, null, count.first, count.second)
+            "count" -> WPart("Count badge", "w_count", null, null, null, count.first, count.second)
             "mic" -> WPart("Mic", "w_mic", "mic", "mic", "mic", mic.first, mic.second, "mic_e")
             "note" -> WPart("+ Note", "w_note", "note", "note", "note", note.first, note.second, "note_e")
             "clear" -> WPart("Clear all", "w_clear", "clear", "clear", "clear", clear.first, clear.second, "clear_e")
@@ -193,7 +193,6 @@ object PanelEdit {
             // the pencil stays on: it is the way back to this screen and to Reset
             "edit" -> WPart("Pencil", "w_edit", "edit", "edit", "edit", null, null)
             "refresh" -> WPart("Refresh icon", "w_refresh", "refresh", "reset", "refresh", { a -> Prefs.refreshShow(a) }, { a, v -> Prefs.setRefreshShow(a, v) })
-            "updated" -> WPart("Updated line", "w_updated", "updated", null, null, null, null)
             "merge", "merge2", "merge3", "merge4" -> WPart("Merged shape", "w_" + key, "merge", null, null, null, null)
             else -> when {
                 key.startsWith("d") && key.length <= 3 -> WPart("Fast-dial circle " + ((key.drop(1).toIntOrNull() ?: 0) + 1), key, null, null, null, null, null)
@@ -374,7 +373,7 @@ object PanelEdit {
                 slider({ "Space between the icon and the words $it dp (5 = normal)" }, 0, 40, Prefs.whereGap(act).let { if (it < 0) 5 else it }) { Prefs.setWhereGap(act, it) }
             }
             val sk = when (key) { "clock", "weather", "date" -> key; "maps" -> "w_where"; else -> if (key.length <= 3 && (key[0] == 'd' || key[0] == 'q')) key else "w_$key" }
-            if (key != "refresh" && key != "updated") {
+            if (key != "refresh") {
                 head("Shift this item")
                 slider({ "Left (−) / right (+): $it dp" }, -30, 40, Prefs.itemOffX(act, sk)) { Prefs.setItemOff(act, sk, it, Prefs.itemOffY(act, sk)) }
                 slider({ "Up (−) / down (+): $it dp" }, -30, 40, Prefs.itemOffY(act, sk)) { Prefs.setItemOff(act, sk, Prefs.itemOffX(act, sk), it) }
