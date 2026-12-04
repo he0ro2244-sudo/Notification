@@ -966,6 +966,13 @@ class MoveActivity : Activity() {
         return measureAll()
     }
 
+    /** A merged shape has an empty edge of 14 dp inside it, so its place may go a little left of 0: then its items reach the left edge of the widget. */
+    private fun minXFor(key: String): Float {
+        val n = when (key) { "merge" -> 1; "merge2" -> 2; "merge3" -> 3; "merge4" -> 4; else -> 0 }
+        if (n == 0) return 0f
+        return -(if (Prefs.shapeAbs(this, n)) 4 else maxOf(14, Prefs.shapeRoom(this, n))).toFloat().coerceAtMost(30f)
+    }
+
     /** Rounds a place to a 4dp grid when snapping is on. */
     private fun snap(v: Float): Float = if (Prefs.freeSnap(this)) Math.round(v / 4f) * 4f else v
 
@@ -980,7 +987,8 @@ class MoveActivity : Activity() {
         val old = places[key]
         val maxX = (widthDp - 24).toFloat().coerceAtLeast(0f)
         val maxY = (heightDp - 24).toFloat().coerceAtLeast(0f)
-        var x = snap(p0.first + dxDp).coerceIn(0f, maxX)
+        val minX = minXFor(key)
+        var x = snap(p0.first + dxDp).coerceIn(minX, maxX)
         var y = snap(p0.second + dyDp).coerceIn(0f, maxY)
         // Guides: click into line with a neighbour (same middle height, same left or right edge) when it is close
         if (Prefs.freeSnap(this)) {
@@ -1001,8 +1009,8 @@ class MoveActivity : Activity() {
                 if (kotlin.math.abs(dyc) < bestY) { bestY = kotlin.math.abs(dyc); y = (op.y + oa - myA).coerceIn(0f, maxY) }
                 val dl = op.x - rawX
                 val dr = (op.x + s.first) - (rawX + mw)
-                if (kotlin.math.abs(dl) < bestX) { bestX = kotlin.math.abs(dl); x = op.x.coerceIn(0f, maxX) }
-                if (kotlin.math.abs(dr) < bestX) { bestX = kotlin.math.abs(dr); x = (op.x + s.first - mw).coerceIn(0f, maxX) }
+                if (kotlin.math.abs(dl) < bestX) { bestX = kotlin.math.abs(dl); x = op.x.coerceIn(minX, maxX) }
+                if (kotlin.math.abs(dr) < bestX) { bestX = kotlin.math.abs(dr); x = (op.x + s.first - mw).coerceIn(minX, maxX) }
             }
         }
         val w = old?.w ?: (if (key == "maps") dragged.width / density else 0f)
@@ -1010,6 +1018,7 @@ class MoveActivity : Activity() {
         Prefs.setFreePos(this, places)
         Prefs.setFreeRefW(this, optW)
         Prefs.setFreeOn(this, true)
+        showNote("Placed. Not right? Tap Undo below. Tap Done when you are finished.")
         if (Prefs.freeAuto(this)) {
             // Auto-detect: an item let go on the line where the messages start pushes the line down below it
             val h = dragged.height / density

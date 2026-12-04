@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.224
+- **Move: a merged shape can go all the way to the left.** A merged shape has an empty edge inside it (14 dp), so its items could not reach the left side of the widget. Its place may now go that much past the edge, so the items touch the left side.
+- **Move: every drop now says what happened** ("Placed. Not right? Tap Undo below. Tap Done when you are finished."), so a wrong move is not silent and you know Undo takes it back.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.223
 - **Free layout: the refresh icon and the Updated line no longer move with the "Messages start here" bar.** Before, they lived in the message area, so dragging the bar dragged them too, and the bar sat on top of the icon so it was hard to grab. Now, once you have a free layout, they are items of their own like the others: they sit in free space under your items (they never move on their own), and you drag them with Move wherever you want.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.
