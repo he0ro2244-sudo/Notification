@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.220
+- **Adding something after you saved or arranged the layout no longer messes it up.** In the free layout, any item that has no place of its own yet (a new shortcut or fast-dial circle, an icon you switched on, a part moved out of a merged shape) now goes into free space under your layout, left to right and then down, instead of piling on one line over your saved items. The message tiles move down to make room. Saved places are never changed. Move it where you want with Move, and it is remembered from then on.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.219
 - **The message count number has its own colour.** Settings > Look & colors > Text colour per part > "Widget: message count number", or tap the count in the pencil menu > Colour. Default stays white. Works in the header and inside a merged shape.
 - **The "Updated" line can be moved with Move.** Drag it like any other item; until you move it, it stays under the refresh icon. Its colour setting still works.

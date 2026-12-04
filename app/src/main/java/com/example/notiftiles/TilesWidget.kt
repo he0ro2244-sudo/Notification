@@ -524,14 +524,38 @@ class TilesWidget : AppWidgetProvider() {
             val scale = Prefs.freeScaleFor(ctx, curW)
             // A merged shape with no saved place goes under the lowest item: the message tiles then start below it (they used to start under the saved line and sit on top of it)
             var gridTop = Prefs.freeGridTop(ctx)
+            // Items with no saved place (added after the layout was made or saved) flow into free space under the layout,
+            // left to right and then down, instead of piling up on one line over the saved items. Saved places never change.
+            val flow = HashMap<String, Pair<Float, Float>>()
+            if (pos.isNotEmpty()) {
+                val mk = mergedItems(ctx)
+                val mx = mergedExtras(ctx)
+                var fx = 8f
+                var fy = pos.values.maxOf { it.y } + 48f
+                val maxX = (if (curW > 0f) curW else 320f) - 56f
+                for (fk in Prefs.FREE_KEYS) {
+                    if (pos.containsKey(fk) || fk == "refresh" || fk == "updated" || fk.startsWith("merge")) continue
+                    val ek = when {
+                        fk == "maps" -> "w_where"
+                        fk in setOf("title", "count", "mic", "note", "clear", "edit", "gear") -> "w_$fk"
+                        else -> fk
+                    }
+                    if (fk in mk || ek in mk || ek in mx || !extraShown(ctx, ek)) continue
+                    if (fx > maxX) { fx = 8f; fy += 56f }
+                    flow[fk] = Pair(fx, fy)
+                    fx += 48f
+                }
+                if (flow.isNotEmpty()) gridTop = maxOf(gridTop, flow.values.maxOf { it.second } + 56f)
+            }
             for ((n, key) in Prefs.FREE_KEYS.withIndex()) {
                 val id = FREE_VIEW.getValue(key)
                 val p = pos[key]
+                val fl = flow[key]
                 // An extra shape has no place yet: start it under the lowest saved item, at the left edge (Move can separate overlaps)
                 val sn = extraShapeNo(key)
                 val below = if (sn >= 2 && p == null) pos.filterKeys { it != key }.values.maxOfOrNull { it.y } else null
-                val x = if (p != null) p.x * scale else if (below != null) 8f else (8f + (n % 8) * 34f)
-                val y = p?.y ?: if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
+                val x = if (p != null) p.x * scale else if (fl != null) fl.first else if (below != null) 8f else (8f + (n % 8) * 34f)
+                val y = p?.y ?: if (fl != null) fl.second else if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
                 // "Shift" slider of the item's sheet: a few dp left / right and up / down of its saved place
                 val nk = nudgeKey(key)
                 val nx = if (nk != null) Prefs.itemOffX(ctx, nk) else 0
