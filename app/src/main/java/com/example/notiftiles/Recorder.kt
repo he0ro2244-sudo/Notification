@@ -35,7 +35,7 @@ object Recorder {
     fun setBuiltinOn(c: Context, v: Boolean) = sp(c).edit().putBoolean("rec_builtin", v).apply()
     fun useBuiltin(c: Context): Boolean = builtinOn(c) && !RecorderTapService.enabled(c)
 
-    /** Phone Recorder mode (helper on): a recording was started in the phone's Recorder from this app. Valid for 4 hours. */
+    /** Phone Recorder mode (helper on): a recording was started in the phone's Recorder from this app. Valid for 1 hour. */
     private const val PHONE_REC_MS = 60 * 60 * 1000L
     private const val PHONE_GRACE_MS = 20 * 1000L
     fun phoneOn(c: Context): Boolean {
@@ -55,6 +55,36 @@ object Recorder {
     } catch (e: Throwable) {
         false
     }
+    /** The red stop flag is set (not yet checked against the microphone). */
+    fun phoneFlag(c: Context): Boolean = sp(c).getLong("rec_phone_at", 0L) > 0L
+
+    /**
+     * Called when the phone's microphone use changes, and after the stop button was pressed by hand in the Recorder.
+     * Clears a left-behind red stop and redraws the widget at once (the widget did not redraw by itself before).
+     */
+    fun syncPhone(c: Context) {
+        val app = c.applicationContext
+        if (!phoneFlag(app)) return
+        if (!phoneOn(app)) {
+            try { TilesWidget.refresh(app) } catch (e: Exception) { }
+            return
+        }
+        // still inside the 20 s grace time: look again right after it
+        val left = PHONE_GRACE_MS - (System.currentTimeMillis() - sp(app).getLong("rec_phone_at", 0L)) + 1500L
+        if (left in 1..PHONE_GRACE_MS + 1500L) {
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                if (phoneFlag(app) && !phoneOn(app)) try { TilesWidget.refresh(app) } catch (e: Exception) { }
+            }, left)
+        }
+    }
+
+    /** The Recorder's own stop/save button was pressed by hand: the recording is over. */
+    fun phoneStoppedByHand(c: Context) {
+        if (!phoneFlag(c)) return
+        setPhoneOn(c, false)
+        try { TilesWidget.refresh(c.applicationContext) } catch (e: Exception) { }
+    }
+
     fun setPhoneOn(c: Context, v: Boolean) = sp(c).edit().putLong("rec_phone_at", if (v) System.currentTimeMillis() else 0L).apply()
     /** Either recorder is running: the widget and the panel show the red stop. */
     fun recording(c: Context): Boolean = RecordService.running() || phoneOn(c)

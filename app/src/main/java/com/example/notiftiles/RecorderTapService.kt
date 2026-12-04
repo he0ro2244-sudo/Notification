@@ -40,6 +40,14 @@ class RecorderTapService : AccessibilityService() {
         val now = System.currentTimeMillis()
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
             if (now < learnUntil) learn(event)
+            else if (Recorder.phoneFlag(this) && now - lastPhoneStop > 3000L) {
+                // you pressed save/stop yourself in the Recorder: clear the red stop on the widget
+                val id = event.source?.viewIdResourceName ?: ""
+                if (id.endsWith(":id/recorder_save") || (Recorder.learnedId(this).isNotBlank() && id == Recorder.learnedId(this))) {
+                    lastPhoneStop = now
+                    handler.postDelayed({ Recorder.phoneStoppedByHand(this) }, 800)
+                }
+            }
             return
         }
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
@@ -57,9 +65,25 @@ class RecorderTapService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+            am.registerAudioRecordingCallback(micWatch, handler)
+        } catch (e: Throwable) { }
+    }
+
+    private var lastPhoneStop = 0L
+
+    // The microphone stopped being used (you stopped the Recorder yourself, from its notification, etc.): clear the red stop.
+    private val micWatch = object : android.media.AudioManager.AudioRecordingCallback() {
+        override fun onRecordingConfigChanged(configs: MutableList<android.media.AudioRecordingConfiguration>?) {
+            if (configs.isNullOrEmpty()) handler.postDelayed({ Recorder.syncPhone(this@RecorderTapService) }, 800)
+        }
     }
 
     override fun onDestroy() {
+        try {
+            (getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).unregisterAudioRecordingCallback(micWatch)
+        } catch (e: Throwable) { }
         instance = null
         super.onDestroy()
     }
