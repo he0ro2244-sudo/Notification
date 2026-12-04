@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.225
+- **Move: live guide lines.** While you drag an item, a dashed line and a dot now appear when it is in line with a neighbour (same middle height, same left edge, same right edge) or with the left side, the middle or the right side of the widget, with a small label saying which. Before, the "click into line" only happened silently after you let go, so you never saw it.
+- **Move: the item clicks onto the guide while your finger is still down**, and where it lands is calculated the same way as when you let go, so it no longer jumps afterwards. (Snap to neighbours, in Arrange & resize, must be on for the click; with it off the guide still shows when the item is exactly in line.)
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.224
 - **Move: a merged shape can go all the way to the left.** A merged shape has an empty edge inside it (14 dp), so its items could not reach the left side of the widget. Its place may now go that much past the edge, so the items touch the left side.
 - **Move: every drop now says what happened** ("Placed. Not right? Tap Undo below. Tap Done when you are finished."), so a wrong move is not silent and you know Undo takes it back.
