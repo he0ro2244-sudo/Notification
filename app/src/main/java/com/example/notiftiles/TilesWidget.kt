@@ -1309,7 +1309,7 @@ class TilesWidget : AppWidgetProvider() {
             // Same colours as the standalone icons: the mic in the accent colour, the gear in the soft text colour
             val defIconC = if (k == "w_mic") Prefs.accent(ctx) else if (k == "w_gear") aliveSub(ctx) else ctx.getColor(R.color.nt_text)
             val glyphC = Prefs.partColor(ctx, k.removePrefix("w_")).let { if (it != 0) it else shapeIcon(ctx, sh, defIconC) }
-            size = size * Prefs.shapeIconSize(ctx, sh) / 100f
+            size = size * shapeK(ctx, sh)
             val bmp: android.graphics.Bitmap? = when {
                 emoji.isNotEmpty() -> Look.emojiBitmap(ctx, emoji, size, glyphC)
                 q == null -> null
@@ -1360,7 +1360,7 @@ class TilesWidget : AppWidgetProvider() {
         private fun setExtraTop(rv: RemoteViews, ctx: Context, k: String, id: Int, sh: Int) {
             val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             rv.setTextColor(id, Prefs.partColor(ctx, k).let { if (it != 0) it else shapeText(ctx, sh) })
-            val sp = (if (k == "clock") 14f else if (k == "date") 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_$k") * psc(ctx, k) * Prefs.shapeIconSize(ctx, sh) / 100f
+            val sp = (if (k == "clock") 14f else if (k == "date") 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_$k") * psc(ctx, k) * shapeK(ctx, sh)
             rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp)
             when (k) {
                 "clock" -> {
@@ -1391,14 +1391,14 @@ class TilesWidget : AppWidgetProvider() {
             val fallback = shapeText(ctx, sh)
             when {
                 k == "w_title" -> {
-                    txt(rv, ctx, id, titleText(ctx, noMsg), 16f * hsc * isc(ctx, "w_title") * psc(ctx, "title") * Prefs.shapeIconSize(ctx, sh) / 100f, true)
+                    txt(rv, ctx, id, titleText(ctx, noMsg), 16f * hsc * isc(ctx, "w_title") * psc(ctx, "title") * shapeK(ctx, sh), true)
                     hideWord(rv, ctx, "title", id)
                     rv.setTextColor(id, Prefs.partColor(ctx, "title").let { if (it != 0) it else fallback })
                     val open = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 0, open, flags))
                 }
                 k == "w_count" -> {
-                    txt(rv, ctx, id, Feed.items(ctx).size.toString(), 12f * isc(ctx, "w_count") * Prefs.shapeIconSize(ctx, sh) / 100f, true)
+                    txt(rv, ctx, id, Feed.items(ctx).size.toString(), 12f * isc(ctx, "w_count") * shapeK(ctx, sh), true)
                     rv.setTextColor(id, Prefs.partColor(ctx, "count").let { if (it != 0) it else 0xFFFFFFFF.toInt() })
                     rv.setInt(id, "setBackgroundResource", R.drawable.nt_circle_bg)
                     rv.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(Prefs.accent(ctx)))
@@ -1406,7 +1406,7 @@ class TilesWidget : AppWidgetProvider() {
                     rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 0, open, flags))
                 }
                 k == "w_clear" -> {
-                    txt(rv, ctx, id, clearText(ctx, Prefs.emojiFor(ctx, "clear", noMsg)), 13f * isc(ctx, "w_clear") * psc(ctx, "clear") * Prefs.shapeIconSize(ctx, sh) / 100f, false)
+                    txt(rv, ctx, id, clearText(ctx, Prefs.emojiFor(ctx, "clear", noMsg)), 13f * isc(ctx, "w_clear") * psc(ctx, "clear") * shapeK(ctx, sh), false)
                     hideWord(rv, ctx, "clear", id)
                     rv.setTextColor(id, Prefs.partColor(ctx, "clear").let { if (it != 0) it else fallback })
                     val clear = Intent(ctx, TilesWidget::class.java).setAction(ACTION_CLEAR)
@@ -1430,13 +1430,13 @@ class TilesWidget : AppWidgetProvider() {
                     val letterC = Prefs.partColor(ctx, "dialletter")
                     val fgc = if (ownText != 0) ownText else if (letterC != 0) letterC else autoFg
                     val initial = if (name.isNotBlank()) name.trim().first().uppercaseChar().toString() else if (has) "☎" else "+"
-                    txt(rv, ctx, id, initial, 18f * isc(ctx, k) * psc(ctx, "dialletter") * Prefs.shapeIconSize(ctx, sh) / 100f, true)
+                    txt(rv, ctx, id, initial, 18f * isc(ctx, k) * psc(ctx, "dialletter") * shapeK(ctx, sh), true)
                     rv.setTextColor(id, fgc)
                     rv.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(bgc))
                     rv.setInt(id, "setBackgroundResource", Look.shapeRes(ctx))
                     val dsize = Prefs.dialSize(ctx).toFloat() * bs(ctx, "dial")
-                    rv.setViewLayoutWidth(id, dsize * isc(ctx, k) * wst(ctx, k) * Prefs.shapeIconSize(ctx, sh) / 100f, TypedValue.COMPLEX_UNIT_DIP)
-                    rv.setViewLayoutHeight(id, dsize * isc(ctx, k) * hst(ctx, k) * Prefs.shapeIconSize(ctx, sh) / 100f, TypedValue.COMPLEX_UNIT_DIP)
+                    rv.setViewLayoutWidth(id, dsize * isc(ctx, k) * wst(ctx, k) * shapeK(ctx, sh), TypedValue.COMPLEX_UNIT_DIP)
+                    rv.setViewLayoutHeight(id, dsize * isc(ctx, k) * hst(ctx, k) * shapeK(ctx, sh), TypedValue.COMPLEX_UNIT_DIP)
                     val dial = Intent(ctx, DialActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("slot", i)
                     rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 10 + i, dial, flags))
                 }
@@ -1447,7 +1447,7 @@ class TilesWidget : AppWidgetProvider() {
         private fun setExtraWhere(rv: RemoteViews, ctx: Context, id: Int, sh: Int) {
             val navigating = LocationAuto.navNotification() != null
             val whereText = if (navigating) "Exit navigation" else "Where to?"
-            txt(rv, ctx, R.id.wmx_wtext, whereText, 12f * bs(ctx, "top") * isc(ctx, "w_where") * psc(ctx, "where") * Prefs.shapeIconSize(ctx, sh) / 100f, false)
+            txt(rv, ctx, R.id.wmx_wtext, whereText, 12f * bs(ctx, "top") * isc(ctx, "w_where") * psc(ctx, "where") * shapeK(ctx, sh), false)
             val wc = Prefs.partColor(ctx, "where")
             val whereColor = if (navigating) 0xFFE53935.toInt() else if (wc != 0) wc else ctx.getColor(R.color.nt_sub)
             rv.setTextColor(R.id.wmx_wtext, whereColor)
@@ -1520,6 +1520,10 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         /** One part inside a merged shape: its own shape (if one is chosen) and its place (right and down from its normal place). */
+        /** How big everything inside shape n is: its "Icon size" slider times the "Size" +/- of the sheet (v1.1.222: Size used to do nothing for icons, circles and shortcuts). */
+        private fun shapeK(ctx: Context, n: Int): Float =
+            Prefs.shapeIconSize(ctx, n) / 100f * Prefs.itemScale(ctx, if (n == 1) "w_merge" else "w_merge$n") / 100f
+
         private fun applyItemLook(rv: RemoteViews, ctx: Context, k: String, id: Int, n: Int, idx: Int) {
             if (Prefs.itemNoBg(ctx, k)) rv.setInt(id, "setBackgroundColor", 0)
             else {

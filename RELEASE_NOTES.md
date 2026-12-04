@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.222
+- **Merged shape sheet: the Size − / + now works.** It used to change only the clock, weather and date text of the first shape and did nothing for the other shapes. Now it makes everything inside the shape bigger or smaller (icons, text, fast-dial and shortcut circles, Where to?), for every shape, together with the Icon size slider.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.221
 - **A note can be a reminder.** When you write a note (+ Note) there is now a **⏰ Remind me** button next to Save / Send to notes app. Pick In 30 minutes, In 1 hour, Tomorrow 9:00, or Pick date and time…; the button then shows the time. When you save or send the note, the text comes back as a notification at that time. Reminders are kept over a restart of the phone.
 - The first time, the phone may ask to allow notifications; for the exact minute, allow "Alarms & reminders" for NotifTiles in the phone settings (otherwise it can be a few minutes late).
