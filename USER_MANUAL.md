@@ -370,6 +370,8 @@ A small tile with the song that is playing, Previous, Play / Pause, Next and a S
 
 - **Switch it on**: Arrange & resize > Every item > Top row > Music tile (it is off until you switch it on), or tell the Helper "show the music tile".
 - **Controls**: they work with the music app that is playing (YouTube Music, Spotify and others). Tap the song line to open that app.
+- **App icon and button icons** (1.1.234): a small icon of the playing app shows before the song (switch in Arrange & resize > Music tile). **Button icons** there changes the look of the buttons (Emoji, Symbols, Round, Words), and **Your own button icons** lets you type an emoji or short text for each button.
+- **Opacity and colour**: Arrange & resize > Music tile > **Background opacity %** and **Background colour**. They only change what you see while **Background** is on.
 - **Search**: tap the search icon, type a song or an artist and confirm. YouTube Music opens on those search results. The tile does not list the results and does not start a song by itself (YouTube Music offers no way for other apps to do that).
 - **Look**: Size and Tile width sliders and a text colour in Arrange & resize; Move places it like any other item. It is coloured like the clock, weather and date circles.
 - **Needs** the notification access NotifTiles already uses. If it is off the tile says "Allow notification access".

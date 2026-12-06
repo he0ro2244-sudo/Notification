@@ -1590,6 +1590,9 @@ object Prefs {
     /** The music tile's own background: on (the circle colour) or off (no background, only the song and the buttons). */
     fun musicBg(c: Context): Boolean = sp(c).getBoolean("lay_music_bg", true)
     fun setMusicBg(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_music_bg", v).apply()
+    /** Content (song and buttons) packed to the left of the tile instead of centred: the tile can then sit flush with the left edge (on by default). */
+    fun musicLeft(c: Context): Boolean = sp(c).getBoolean("lay_music_left", true)
+    fun setMusicLeft(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_music_left", v).apply()
     /** Hide the whole tile while no music app has anything to play (on by default). It comes back when music starts. */
     fun musicHideIdle(c: Context): Boolean = sp(c).getBoolean("lay_music_idle", true)
     fun setMusicHideIdle(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_music_idle", v).apply()
@@ -1598,6 +1601,15 @@ object Prefs {
     fun setMusicBgColor(c: Context, v: Int) = sp(c).edit().putInt("lay_music_bgc", v).apply()
     fun musicBgAlpha(c: Context): Int = sp(c).getInt("lay_music_bga", 100).coerceIn(0, 100)
     fun setMusicBgAlpha(c: Context, v: Int) = sp(c).edit().putInt("lay_music_bga", v.coerceIn(0, 100)).apply()
+    /** The small icon of the music app that is playing, shown before the song (on by default). */
+    fun musicAppIcon(c: Context): Boolean = sp(c).getBoolean("lay_music_appicon", true)
+    fun setMusicAppIcon(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_music_appicon", v).apply()
+    /** Look of the four buttons and the search icon: 0 emoji, 1 symbols, 2 round, 3 words. */
+    fun musicIconStyle(c: Context): Int = sp(c).getInt("lay_music_style", 0).coerceIn(0, 3)
+    fun setMusicIconStyle(c: Context, v: Int) = sp(c).edit().putInt("lay_music_style", v.coerceIn(0, 3)).apply()
+    /** Your own text or emoji for one button ("prev", "play", "pause", "next", "search"); empty = the style's icon. */
+    fun musicIconOwn(c: Context, name: String): String = sp(c).getString("lay_music_ic_$name", "").orEmpty()
+    fun setMusicIconOwn(c: Context, name: String, v: String) = sp(c).edit().putString("lay_music_ic_$name", v.trim().take(6)).apply()
 
     fun showItem(c: Context, k: String): Boolean = sp(c).getBoolean("lay_item_$k", k !in OFF_BY_DEFAULT)
     fun setShowItem(c: Context, k: String, v: Boolean) { sp(c).edit().putBoolean("lay_item_$k", v).apply(); markTidy(c, v) }

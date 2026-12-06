@@ -383,6 +383,7 @@ class TilesWidget : AppWidgetProvider() {
                     "merge2" -> extraShapeLayout(ctx, 2) // the second shape (mic, pencil, notes, Pic ...) is an item of its own here
                     "merge3" -> extraShapeLayout(ctx, 3)
                     "merge4" -> extraShapeLayout(ctx, 4)
+                    "music" -> RemoteViews(ctx.packageName, if (Prefs.musicLeft(ctx)) R.layout.item_music_l else R.layout.item_music)
                     else -> RemoteViews(ctx.packageName, FREE_LAYOUT.getValue(key))
                 })
         }
@@ -616,7 +617,9 @@ class TilesWidget : AppWidgetProvider() {
 
         /** The Where to? box fills the rest of its row; with a chosen width it uses the fixed-width layout instead. */
         private fun itemLayoutFor(ctx: Context, key: String): Int =
-            if (key == "maps" && Prefs.whereWidth(ctx) > 0) R.layout.item_free_where else ITEM_LAYOUT.getValue(key)
+            if (key == "maps" && Prefs.whereWidth(ctx) > 0) R.layout.item_free_where
+            else if (key == "music" && Prefs.musicLeft(ctx)) R.layout.item_music_l
+            else ITEM_LAYOUT.getValue(key)
 
         // Show the real Google Maps icon from this phone; the built-in red pin stays if Maps isn't installed.
         // Settings > Where to? > Where to? icon can change it: the Maps icon (normal), the red pin, an emoji or your own picture.
@@ -907,13 +910,25 @@ class TilesWidget : AppWidgetProvider() {
             rv.setViewLayoutWidth(R.id.wmusic, 190f * isc(ctx, "w_music") * wst(ctx, "w_music"), TypedValue.COMPLEX_UNIT_DIP)
             Look.setText(rv, ctx, R.id.wmusic_text, Music.line(ctx), 12f * k, false)
             rv.setTextColor(R.id.wmusic_text, ink)
-            for ((id, label) in listOf(R.id.wmusic_prev to "⏮", R.id.wmusic_next to "⏭", R.id.wmusic_search to "🔍")) {
+            // The small icon of the app that is playing, before the song (not when nothing plays or it is switched off)
+            val appBmp = if (now != null && Prefs.musicAppIcon(ctx)) Music.appIcon(ctx, now.pkg) else null
+            if (appBmp != null) {
+                rv.setImageViewBitmap(R.id.wmusic_app, appBmp)
+                rv.setViewLayoutWidth(R.id.wmusic_app, 14f * k, TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutHeight(R.id.wmusic_app, 14f * k, TypedValue.COMPLEX_UNIT_DIP)
+            }
+            rv.setViewVisibility(R.id.wmusic_app, if (appBmp != null) View.VISIBLE else View.GONE)
+            for ((id, name) in listOf(R.id.wmusic_prev to "prev", R.id.wmusic_next to "next", R.id.wmusic_search to "search")) {
+                val label = Music.icon(ctx, name)
                 rv.setTextViewText(id, label)
-                rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, (if (id == R.id.wmusic_search) 16f else 18f) * k)
+                // words are smaller than symbols so four of them still fit the tile
+                val base = if (label.length > 2) 11f else if (id == R.id.wmusic_search) 16f else 18f
+                rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, base * k)
                 rv.setTextColor(id, ink)
             }
-            rv.setTextViewText(R.id.wmusic_play, if (now?.playing == true) "⏸" else "▶")
-            rv.setTextViewTextSize(R.id.wmusic_play, TypedValue.COMPLEX_UNIT_SP, 18f * k)
+            val playLabel = Music.icon(ctx, if (now?.playing == true) "pause" else "play")
+            rv.setTextViewText(R.id.wmusic_play, playLabel)
+            rv.setTextViewTextSize(R.id.wmusic_play, TypedValue.COMPLEX_UNIT_SP, (if (playLabel.length > 2) 11f else 18f) * k)
             rv.setTextColor(R.id.wmusic_play, ink)
             val fl = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             fun send(code: Int, cmd: String) = PendingIntent.getBroadcast(ctx, 210 + code,

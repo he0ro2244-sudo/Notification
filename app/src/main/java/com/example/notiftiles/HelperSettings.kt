@@ -205,8 +205,11 @@ object HelperSettings {
         Entry("showItem.w_mic", BOOL, 0, 0, 0, "Widget: mic icon", listOf("show mic icon", "mic icon", "get rid of the mic icon", "stop showing the mic icon", "bring back the mic icon"), listOf()),
         Entry("showItem.w_music", BOOL, 0, 0, 0, "Widget: music tile (song, play, search)", listOf("show music tile", "music tile", "show the music player", "get rid of the music tile", "stop showing the music tile", "bring back the music tile", "hide the music tile"), listOf()),
         Entry("musicBg", BOOL, 0, 0, 0, "Music tile background", listOf("music tile background", "music background", "show music tile background", "get rid of the music tile background", "no background on the music tile"), listOf()),
+        Entry("musicLeft", BOOL, 0, 0, 0, "Music tile: song and buttons to the left", listOf("music tile to the left", "align the music tile to the left", "music tile left aligned"), listOf()),
         Entry("musicHideIdle", BOOL, 0, 0, 0, "Hide the music tile when nothing is playing", listOf("hide the music tile when nothing is playing", "music tile only when playing", "hide music tile when not playing"), listOf()),
         Entry("musicBgAlpha", INT, 0, 100, 10, "Music tile background opacity", listOf("music tile opacity", "music background opacity", "music tile transparency"), listOf()),
+        Entry("musicAppIcon", BOOL, 0, 0, 0, "Music tile: small icon of the playing app", listOf("music app icon", "show the music app icon", "app icon on the music tile", "icon of the playing app"), listOf()),
+        Entry("musicIconStyle", INT, 0, 3, 1, "Music tile button icons (0 emoji, 1 symbols, 2 round, 3 words)", listOf("music button icons", "music tile button style", "music controller icons"), listOf()),
         Entry("showItem.w_note", BOOL, 0, 0, 0, "Widget: + Note", listOf("show note", "get rid of the note", "stop showing the note", "bring back the note"), listOf()),
         Entry("showItem.w_clear", BOOL, 0, 0, 0, "Widget: Clear all / Read all", listOf("show clear all read all", "clear all read all", "get rid of the clear all read all", "stop showing the clear all read all", "bring back the clear all read all"), listOf()),
         Entry("showItem.w_gear", BOOL, 0, 0, 0, "Widget: settings icon", listOf("show settings icon", "settings icon", "get rid of the settings icon", "stop showing the settings icon", "bring back the settings icon"), listOf()),
@@ -631,8 +634,11 @@ object HelperSettings {
         "showItem.w_mic" -> Prefs.showItem(c, "w_mic")
         "showItem.w_music" -> Prefs.showItem(c, "w_music")
         "musicBg" -> Prefs.musicBg(c)
+        "musicLeft" -> Prefs.musicLeft(c)
         "musicHideIdle" -> Prefs.musicHideIdle(c)
         "musicBgAlpha" -> Prefs.musicBgAlpha(c)
+        "musicAppIcon" -> Prefs.musicAppIcon(c)
+        "musicIconStyle" -> Prefs.musicIconStyle(c)
         "showItem.w_note" -> Prefs.showItem(c, "w_note")
         "showItem.w_clear" -> Prefs.showItem(c, "w_clear")
         "showItem.w_gear" -> Prefs.showItem(c, "w_gear")
@@ -736,8 +742,11 @@ object HelperSettings {
             "showItem.w_mic" -> { Prefs.setShowItem(c, "w_mic", v) }
             "showItem.w_music" -> { Prefs.setShowItem(c, "w_music", v) }
             "musicBg" -> { Prefs.setMusicBg(c, v) }
+            "musicLeft" -> { Prefs.setMusicLeft(c, v) }
             "musicHideIdle" -> { Prefs.setMusicHideIdle(c, v) }
             "musicBgAlpha" -> { Prefs.setMusicBgAlpha(c, v) }
+            "musicAppIcon" -> { Prefs.setMusicAppIcon(c, v) }
+            "musicIconStyle" -> { Prefs.setMusicIconStyle(c, v) }
             "showItem.w_note" -> { Prefs.setShowItem(c, "w_note", v) }
             "showItem.w_clear" -> { Prefs.setShowItem(c, "w_clear", v) }
             "showItem.w_gear" -> { Prefs.setShowItem(c, "w_gear", v) }

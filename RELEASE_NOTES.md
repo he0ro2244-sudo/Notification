@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.1.234
+- **Music tile: small icon of the app that is playing**, shown before the song name (YouTube Music, Spotify and others). It is the app's own launcher icon, read from the phone. Switch: Arrange & resize > Music tile > "Small icon of the playing app before the song" (on by default). It follows the tile's Size slider and is hidden while nothing plays.
+- **Music tile: change the controller icons.** Arrange & resize > Music tile > **Button icons**: Emoji (as before), Symbols, Round or Words. **Your own button icons** lets you type an emoji or a short text for Previous, Play, Pause, Next and Search; "Clear all" goes back to the style. The Helper knows "music button icons" and "music app icon".
+- **Fix: the Background opacity slider and the Background colour button are always shown** in Arrange & resize > Music tile. Before, they disappeared when the Background switch was off, so they looked missing. A line now says to switch Background on to see their effect.
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.233
 - **New music tile** (Arrange & resize > Every item > Top row > "Music tile", off until you switch it on). It shows what is playing (any music app with a media notification: YouTube Music, Spotify and others) with Previous, Play / Pause, Next and a Search icon. Tap the song line to open the player.
 - **Search icon**: tap it, type a song or an artist, confirm, and YouTube Music opens on those search results (in the browser if the app is not installed). The results show in YouTube Music, not in the widget: YouTube Music has no public search for other apps, so the tile cannot list results or start a song by itself.
@@ -11,6 +17,7 @@
 - **Music tile: background opacity (0-100 %) and its own background colour** (Arrange & resize > Music tile, shown while Background is on).
 - **Search goes to whatever app is playing** (or played last): YouTube and YouTube Music open on their search results, Spotify and Deezer open their search, and any other music app is asked to search through Android's standard music search (it may start the best match itself). The search box names the app. YouTube Music in the browser is the last fallback.
 - **The music tile hides itself when nothing is playing** (switch "Hide the tile when nothing is playing", on by default) and comes back when a music app starts. A paused song still counts as playing for this, so the tile stays. Move still shows it so you can place it.
+- **Music tile: song and buttons packed to the left** (switch in Arrange & resize > Music tile, on by default). Before, they were centred inside the tile, so even with the tile at the left edge the buttons sat far from it.
 - Includes the 1.1.231 Recorder changes (Recorder.kt, RecorderTapService.kt).
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.
 

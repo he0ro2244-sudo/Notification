@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -227,24 +228,75 @@ class ArrangeActivity : Activity() {
                     bgRow.addView(TextView(this).apply { text = "Background (off = no background)"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                     bgRow.addView(smallSwitch(Prefs.musicBg(this)) { Prefs.setMusicBg(this, it); redraw() })
                     box.addView(bgRow)
+                    val leftRow = LinearLayout(this)
+                    leftRow.orientation = LinearLayout.HORIZONTAL
+                    leftRow.gravity = Gravity.CENTER_VERTICAL
+                    leftRow.addView(TextView(this).apply { text = "Song and buttons to the left (off = centred)"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    leftRow.addView(smallSwitch(Prefs.musicLeft(this)) { Prefs.setMusicLeft(this, it); redraw() })
+                    box.addView(leftRow)
                     val idleRow = LinearLayout(this)
                     idleRow.orientation = LinearLayout.HORIZONTAL
                     idleRow.gravity = Gravity.CENTER_VERTICAL
                     idleRow.addView(TextView(this).apply { text = "Hide the tile when nothing is playing"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                     idleRow.addView(smallSwitch(Prefs.musicHideIdle(this)) { Prefs.setMusicHideIdle(this, it); redraw() })
                     box.addView(idleRow)
-                    if (Prefs.musicBg(this)) {
-                        box.addView(sizeBar(Prefs.musicBgAlpha(this), 0, 100, "Background opacity %", after) { Prefs.setMusicBgAlpha(this, it) })
-                        val bgc = Button(this)
-                        bgc.text = "Background colour"
-                        bgc.isAllCaps = false
-                        bgc.setOnClickListener {
-                            ColorPicker.show(this, "Music tile background", Prefs.musicBgColor(this), true) { v ->
-                                Prefs.setMusicBgColor(this, v); redraw(); rebuild()
+                    val appRow = LinearLayout(this)
+                    appRow.orientation = LinearLayout.HORIZONTAL
+                    appRow.gravity = Gravity.CENTER_VERTICAL
+                    appRow.addView(TextView(this).apply { text = "Small icon of the playing app before the song"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    appRow.addView(smallSwitch(Prefs.musicAppIcon(this)) { Prefs.setMusicAppIcon(this, it); redraw() })
+                    box.addView(appRow)
+                    // Button icons: a style for all, or your own text / emoji for each button
+                    val styleBtn = Button(this)
+                    styleBtn.text = "Button icons: " + Music.STYLE_NAMES[Prefs.musicIconStyle(this)]
+                    styleBtn.isAllCaps = false
+                    styleBtn.setOnClickListener {
+                        android.app.AlertDialog.Builder(this).setTitle("Button icons")
+                            .setSingleChoiceItems(Music.STYLE_NAMES.toTypedArray(), Prefs.musicIconStyle(this)) { d, which ->
+                                Prefs.setMusicIconStyle(this, which); d.dismiss(); redraw(); rebuild()
+                            }.show()
+                    }
+                    box.addView(styleBtn)
+                    val ownBtn = Button(this)
+                    ownBtn.text = "Your own button icons (emoji or a short text)"
+                    ownBtn.isAllCaps = false
+                    ownBtn.setOnClickListener {
+                        val names = listOf("prev" to "Previous", "play" to "Play", "pause" to "Pause", "next" to "Next", "search" to "Search")
+                        val form = LinearLayout(this)
+                        form.orientation = LinearLayout.VERTICAL
+                        form.setPadding(dp(20), dp(8), dp(20), 0)
+                        val fields = names.map { (k, label) ->
+                            EditText(this).also { e ->
+                                e.hint = "$label (empty = the style's icon)"
+                                e.setText(Prefs.musicIconOwn(this, k))
+                                e.isSingleLine = true
+                                form.addView(e)
                             }
                         }
-                        box.addView(bgc)
+                        android.app.AlertDialog.Builder(this).setTitle("Your own button icons").setView(form)
+                            .setPositiveButton("Save") { _, _ ->
+                                names.forEachIndexed { i, (k, _) -> Prefs.setMusicIconOwn(this, k, fields[i].text.toString()) }
+                                redraw(); rebuild()
+                            }
+                            .setNeutralButton("Clear all") { _, _ ->
+                                for ((k, _) in names) Prefs.setMusicIconOwn(this, k, "")
+                                redraw(); rebuild()
+                            }
+                            .setNegativeButton("Cancel", null).show()
                     }
+                    box.addView(ownBtn)
+                    // Opacity and colour are always here; they show when Background is on
+                    if (!Prefs.musicBg(this)) box.addView(hint("Background is off: switch it on above to see the opacity and the colour."))
+                    box.addView(sizeBar(Prefs.musicBgAlpha(this), 0, 100, "Background opacity %", after) { Prefs.setMusicBgAlpha(this, it) })
+                    val bgc = Button(this)
+                    bgc.text = "Background colour"
+                    bgc.isAllCaps = false
+                    bgc.setOnClickListener {
+                        ColorPicker.show(this, "Music tile background", Prefs.musicBgColor(this), true) { v ->
+                            Prefs.setMusicBgColor(this, v); redraw(); rebuild()
+                        }
+                    }
+                    box.addView(bgc)
                 }
                 if (sp.key == "w_where") box.addView(if (free) freeWhereWidthBar() else whereWidthBar())
                 if (isBox || sp.key == "w_where") box.addView(sizeBar(Prefs.itemH(this, sp.key), 50, 250, "Shape height only (text size stays)", after) { Prefs.setItemH(this, sp.key, it); spread(2, it) })

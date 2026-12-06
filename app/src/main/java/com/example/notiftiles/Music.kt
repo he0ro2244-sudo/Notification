@@ -4,6 +4,8 @@ import android.app.SearchManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -54,6 +56,43 @@ object Music {
         val st = mc.playbackState?.state
         val playing = st == PlaybackState.STATE_PLAYING || st == PlaybackState.STATE_BUFFERING
         return Now(title, artist, playing, mc.packageName)
+    }
+
+
+    // ---- Button icons: a style, or your own text / emoji for each button
+    val STYLE_NAMES = listOf("Emoji  ⏮ ▶ ⏭ 🔍", "Symbols  ◀◀ ▶ ▶▶ ⌕", "Round  ⏪ ▶ ⏩ 🔎", "Words  Prev Play Next Find")
+    private val STYLES = listOf(
+        mapOf("prev" to "⏮", "play" to "▶", "pause" to "⏸", "next" to "⏭", "search" to "🔍"),
+        mapOf("prev" to "◀◀", "play" to "▶", "pause" to "❚❚", "next" to "▶▶", "search" to "⌕"),
+        mapOf("prev" to "⏪", "play" to "▶️", "pause" to "⏸", "next" to "⏩", "search" to "🔎"),
+        mapOf("prev" to "Prev", "play" to "Play", "pause" to "Pause", "next" to "Next", "search" to "Find")
+    )
+
+    /** The text of one button: your own if you typed one, else the chosen style's. [name] = prev, play, pause, next, search. */
+    fun icon(c: Context, name: String): String {
+        val own = Prefs.musicIconOwn(c, name)
+        if (own.isNotEmpty()) return own
+        return STYLES[Prefs.musicIconStyle(c)].getValue(name)
+    }
+
+    // ---- The small icon of the music app that is playing
+    private val iconCache = HashMap<String, Bitmap?>()
+
+    /** The launcher icon of [pkg] as a small bitmap (null when the app has none). Kept in memory: it is drawn at every refresh. */
+    fun appIcon(c: Context, pkg: String): Bitmap? {
+        if (iconCache.containsKey(pkg)) return iconCache[pkg]
+        val bmp = try {
+            val d = c.packageManager.getApplicationIcon(pkg)
+            val b = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+            val cv = Canvas(b)
+            d.setBounds(0, 0, 64, 64)
+            d.draw(cv)
+            b
+        } catch (e: Throwable) {
+            null
+        }
+        iconCache[pkg] = bmp
+        return bmp
     }
 
     /** "prev", "play" (play or pause, whichever fits) or "next". Returns false when there is nothing to control. */
