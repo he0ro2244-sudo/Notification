@@ -27,7 +27,7 @@ object ItemCommand {
     private val WIDE = setOf("width", "wider", "narrower", "wide")
     private val TALL = setOf("height", "taller", "shorter", "tall")
     private val TRIGGER = setOf("width", "wider", "narrower", "height", "taller", "shorter", "wide", "tall", "bigger", "smaller")
-    private val SHAPED = setOf("clock", "weather", "date", "merged")
+    private val SHAPED = setOf("clock", "weather", "date", "merged", "music")
     const val STEP = 10
     const val MIN = 50
     const val MAX = 250

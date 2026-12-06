@@ -145,7 +145,7 @@ class ArrangeActivity : Activity() {
         specs.add("Top row" to listOf(
             top("w_clock", "clock", "Clock", "clock"), top("w_weather", "weather", "Weather", "weather"),
             top("w_date", "date", "Date", "date"), Spec("w_merge", "Merged shape", null, null, "merge"),
-            top("w_where", "maps", "Where to? box", "where")))
+            top("w_where", "maps", "Where to? box", "where"), hdr("w_music", "Music tile (song, play, search)", "music")))
         specs.add("Fast-dial circles" to (0 until Prefs.DIAL_SLOTS).map { Spec("d$it", "Circle ${it + 1}", null, null, null) })
         specs.add("Shortcuts row circles" to (0 until Prefs.QUICK_SLOTS).map { Spec("q$it", "Circle ${it + 1}", null, null, null) })
         specs.add("Inbox row" to listOf(
@@ -219,7 +219,7 @@ class ArrangeActivity : Activity() {
                 box.addView(rowTop)
                 box.addView(sizeBar(Prefs.itemScale(this, sp.key), 50, 250, "Size", after) { Prefs.setItemScale(this, sp.key, it); spread(0, it) })
                 val isBox = sp.key in setOf("w_clock", "w_weather", "w_date", "w_merge") || sp.key.startsWith("d") || sp.key.startsWith("q")
-                if (isBox) box.addView(sizeBar(Prefs.itemW(this, sp.key), 50, 250, "Shape width only (text size stays)", after) { Prefs.setItemW(this, sp.key, it); spread(1, it) })
+                if (isBox || sp.key == "w_music") box.addView(sizeBar(Prefs.itemW(this, sp.key), 50, 250, if (sp.key == "w_music") "Tile width" else "Shape width only (text size stays)", after) { Prefs.setItemW(this, sp.key, it); spread(1, it) })
                 if (sp.key == "w_where") box.addView(if (free) freeWhereWidthBar() else whereWidthBar())
                 if (isBox || sp.key == "w_where") box.addView(sizeBar(Prefs.itemH(this, sp.key), 50, 250, "Shape height only (text size stays)", after) { Prefs.setItemH(this, sp.key, it); spread(2, it) })
                 col.addView(box)
@@ -229,7 +229,7 @@ class ArrangeActivity : Activity() {
         // ---- 2. Items of the top row (any item can be moved to the other row with Move)
         val itemNames = mapOf("clock" to "Clock", "weather" to "Weather", "date" to "Date", "maps" to "Where to? box",
             "title" to "Title (Inbox)", "count" to "Count badge", "mic" to "Mic", "note" to "+ Note",
-            "clear" to "Clear all", "edit" to "Pencil ✎", "gear" to "Settings gear")
+            "clear" to "Clear all", "edit" to "Pencil ✎", "gear" to "Settings gear", "music" to "Music tile")
         if (!free) {
         col.addView(title("Top row items (left to right)", 16f, 20))
         col.addView(hint("Drag to change the order. To move an item into the Inbox row, or anywhere else, use Move (the button above, or the pencil ✎ on the widget)."))

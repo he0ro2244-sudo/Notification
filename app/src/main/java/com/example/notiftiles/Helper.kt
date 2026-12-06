@@ -181,7 +181,7 @@ object Helper {
         "before", "after", "left", "right", "up", "down", "undo", "redo", "change", "set", "make", "turn", "switch", "on", "off",
         "to", "into", "as", "with", "like", "same", "of", "transparent", "solid", "opaque", "text", "font", "size", "animation",
         "animations", "dark", "light", "random", "icon", "icons", "picture", "emoji", "normal", "default", "reset", "clock",
-        "weather", "date", "maps", "title", "count", "mic", "note", "clear", "edit", "gear", "setting", "settings", "colour",
+        "weather", "date", "maps", "title", "count", "mic", "music", "note", "clear", "edit", "gear", "setting", "settings", "colour",
         "color", "accent", "theme", "widget", "background", "fast", "dial", "shortcut", "shape", "opacity", "through", "night", "day"
     )
 
@@ -205,7 +205,7 @@ object Helper {
         "shortcut" to listOf("shortcut", "fast", "dial"), "dial" to listOf("dial", "fast"), "circle" to listOf("circle", "dial"),
         "shape" to listOf("shape", "square", "round"),
         "shadow" to listOf("shadow", "scrim"), "panel" to listOf("panel", "sheet"),
-        "notes" to listOf("note"), "note" to listOf("note"), "mic" to listOf("mic", "recorder"),
+        "notes" to listOf("note"), "note" to listOf("note"), "mic" to listOf("mic", "recorder"), "music" to listOf("music", "song", "player"),
         "weather" to listOf("weather"), "date" to listOf("date"), "title" to listOf("title")
     )
 

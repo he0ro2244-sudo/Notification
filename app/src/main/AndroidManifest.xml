@@ -35,6 +35,7 @@
             <data android:mimeType="text/plain" />
         </intent>
         <package android:name="com.google.android.keep" />
+        <package android:name="com.google.android.apps.youtube.music" />
         <package android:name="com.samsung.android.app.notes" />
         <package android:name="com.microsoft.office.onenote" />
         <package android:name="com.evernote" />
@@ -87,6 +88,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".MusicSearchActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/NtPanelTheme"
+            android:windowSoftInputMode="stateVisible|adjustResize" />
 
         <activity
             android:name=".DialActivity"

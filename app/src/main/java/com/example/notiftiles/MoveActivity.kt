@@ -775,7 +775,7 @@ class MoveActivity : Activity() {
         }
         val sz = sizes()
         val places = currentPlaces()
-        val topKeys = setOf("clock", "weather", "date", "merge", "maps", "d0", "d1", "d2", "d3", "d4")
+        val topKeys = setOf("clock", "weather", "date", "merge", "maps", "music", "d0", "d1", "d2", "d3", "d4")
         val group = places.keys.filter { it in sz && it !in topKeys && it != "refresh" && it != "updated" }
         if (group.isEmpty()) {
             closeIfAuto()
@@ -1094,7 +1094,8 @@ class MoveActivity : Activity() {
         places: Map<String, Prefs.FreePos>, sz: Map<String, Pair<Float, Float>>
     ): Snap {
         val on = Prefs.freeSnap(this)
-        val maxX = (widthDp - 24).toFloat().coerceAtLeast(0f)
+        // the wide music tile may reach the right edge of the widget; small items keep a little room
+        val maxX = (if (key == "music") widthDp - mw else (widthDp - 24).toFloat()).coerceAtLeast(0f)
         val maxY = (heightDp - 24).toFloat().coerceAtLeast(0f)
         val minX = minXFor(key)
         var x = snap(rawX).coerceIn(minX, maxX)

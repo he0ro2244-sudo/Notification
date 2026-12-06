@@ -482,7 +482,7 @@ object Prefs {
     val ITEMS = listOf("clock", "weather", "date")
 
     /** Items that can be moved. Each one sits in exactly one row: the top row ("top") or the Inbox row ("head"). */
-    val TOP_ITEMS = listOf("clock", "weather", "date", "maps")
+    val TOP_ITEMS = listOf("clock", "weather", "date", "maps", "music")
     val HEAD_ITEMS = listOf("title", "count", "mic", "note", "clear", "edit", "gear")
     val ALL_ITEMS = TOP_ITEMS + HEAD_ITEMS
 
@@ -852,13 +852,13 @@ object Prefs {
 
     /** Whether an item is shown: the switch for it in Arrange & resize. */
     fun itemOn(c: Context, key: String): Boolean = when (key) {
-        "title", "count", "mic", "note", "clear", "gear" -> showItem(c, "w_$key")
+        "title", "count", "mic", "note", "clear", "gear", "music" -> showItem(c, "w_$key")
         "edit" -> editBtn(c)
         else -> show(c, key)
     }
 
     fun setItemOn(c: Context, key: String, v: Boolean) = when (key) {
-        "title", "count", "mic", "note", "clear", "gear" -> setShowItem(c, "w_$key", v)
+        "title", "count", "mic", "note", "clear", "gear", "music" -> setShowItem(c, "w_$key", v)
         "edit" -> setEditBtn(c, v)
         else -> setShow(c, key, v)
     }
@@ -1182,6 +1182,7 @@ object Prefs {
     val WIDGET_PARTS = listOf(
         "title" to "Widget: Inbox title",
         "mic" to "Widget: mic icon",
+        "music" to "Widget: music tile",
         "note" to "Widget: + Note",
         "clear" to "Widget: Clear all",
         "gear" to "Widget: settings icon",
@@ -1581,7 +1582,7 @@ object Prefs {
         "p_text" to "Panel tiles: message text"
     )
     // Items added later start hidden, so nothing changes until they are switched on
-    private val OFF_BY_DEFAULT = setOf("p_mic", "p_edit", "p_refresh")
+    private val OFF_BY_DEFAULT = setOf("p_mic", "p_edit", "p_refresh", "w_music")
     /** Hide only the word of the Inbox title or Clear all (key "title" / "clear"): the button keeps its size and tap. */
     fun hideWord(c: Context, key: String): Boolean = sp(c).getBoolean("hide_word_$key", false)
     fun setHideWord(c: Context, key: String, v: Boolean) { sp(c).edit().putBoolean("hide_word_$key", v).apply() }

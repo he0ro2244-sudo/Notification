@@ -22,11 +22,13 @@ class NotifListener : NotificationListenerService() {
         }
         if (Prefs.locOwned(this)) watchLocation()
         Extras.tick(this)
+        Music.watch(this)
         changed()
     }
 
     override fun onListenerDisconnected() {
         instance = null
+        Music.unwatch()
         try {
             if (Access.enabled(this)) NotificationListenerService.requestRebind(ComponentName(this, NotifListener::class.java))
         } catch (e: Exception) {

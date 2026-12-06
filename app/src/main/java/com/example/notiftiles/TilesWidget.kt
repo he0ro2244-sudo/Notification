@@ -40,6 +40,12 @@ class TilesWidget : AppWidgetProvider() {
             Arrange.move(context, "w", total, if (intent.action == ACTION_PAGE_NEXT) 1 else -1)
             refresh(context)
         }
+        if (intent.action == Music.ACTION) {
+            val cmd = intent.getStringExtra("cmd") ?: ""
+            if (cmd == "open") Music.openPlayer(context) else Music.command(context, cmd)
+            // the player needs a moment to change its state; its own callback redraws too
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ refresh(context) }, 400)
+        }
         if (intent.action == ACTION_WEATHER) fetchWeatherAsync(context)
         if (intent.action == ACTION_REFRESH_ALL) {
             // Re-count messages, redraw everything and fetch fresh weather.
@@ -130,13 +136,13 @@ class TilesWidget : AppWidgetProvider() {
         val ITEM_VIEW = mapOf(
             "clock" to R.id.wclock, "weather" to R.id.wweather, "date" to R.id.wdate, "maps" to R.id.wloc,
             "merge" to R.id.wmerge, "merge2" to R.id.wmerge2, "title" to R.id.hdr_title, "count" to R.id.count, "mic" to R.id.wmic,
-            "note" to R.id.wnote, "clear" to R.id.wclear, "edit" to R.id.wedit, "gear" to R.id.wset
+            "note" to R.id.wnote, "clear" to R.id.wclear, "edit" to R.id.wedit, "gear" to R.id.wset, "music" to R.id.wmusic
         )
         private val ITEM_LAYOUT = mapOf(
             "clock" to R.layout.item_clock, "weather" to R.layout.item_weather, "date" to R.layout.item_date,
             "maps" to R.layout.item_where, "title" to R.layout.item_title, "count" to R.layout.item_count,
             "mic" to R.layout.item_mic, "note" to R.layout.item_note, "clear" to R.layout.item_clear,
-            "edit" to R.layout.item_edit, "gear" to R.layout.item_gear
+            "edit" to R.layout.item_edit, "gear" to R.layout.item_gear, "music" to R.layout.item_music
         )
 
         /** Free layout: every item that can be placed anywhere, and the view that stands for it. */
@@ -149,7 +155,7 @@ class TilesWidget : AppWidgetProvider() {
             "clock" to R.layout.item_clock, "weather" to R.layout.item_weather, "date" to R.layout.item_date,
             "maps" to R.layout.item_free_where, "merge" to R.layout.item_merge, "merge2" to R.layout.item_merge2, "title" to R.layout.item_free_title,
             "count" to R.layout.item_count, "mic" to R.layout.item_mic, "note" to R.layout.item_note,
-            "clear" to R.layout.item_clear, "edit" to R.layout.item_edit, "gear" to R.layout.item_gear,
+            "clear" to R.layout.item_clear, "edit" to R.layout.item_edit, "gear" to R.layout.item_gear, "music" to R.layout.item_music,
             "d0" to R.layout.item_dial0, "d1" to R.layout.item_dial1, "d2" to R.layout.item_dial2,
             "d3" to R.layout.item_dial3, "d4" to R.layout.item_dial4,
             "q0" to R.layout.item_quick0, "q1" to R.layout.item_quick1, "q2" to R.layout.item_quick2,
@@ -509,7 +515,7 @@ class TilesWidget : AppWidgetProvider() {
         private fun nudgeKey(key: String): String? = when {
             key == "clock" || key == "weather" || key == "date" -> key
             key == "maps" -> "w_where"
-            key in setOf("title", "count", "mic", "note", "clear", "edit", "gear") -> "w_$key"
+            key in setOf("title", "count", "mic", "note", "clear", "edit", "gear", "music") -> "w_$key"
             key.length == 2 && (key[0] == 'd' || key[0] == 'q') && key[1].isDigit() -> key
             else -> null
         }
@@ -544,7 +550,7 @@ class TilesWidget : AppWidgetProvider() {
                     if (pos.containsKey(fk) || fk.startsWith("merge")) continue
                     val ek = when {
                         fk == "maps" -> "w_where"
-                        fk in setOf("title", "count", "mic", "note", "clear", "edit", "gear") -> "w_$fk"
+                        fk in setOf("title", "count", "mic", "note", "clear", "edit", "gear", "music") -> "w_$fk"
                         else -> fk
                     }
                     val shownNow = when (fk) {
@@ -881,11 +887,46 @@ class TilesWidget : AppWidgetProvider() {
             }
         }
 
+        /** The music tile: the song, the four buttons, its colours and size. Hidden unless it is switched on (Arrange & resize > Every item). */
+        private fun renderMusic(rv: RemoteViews, ctx: Context) {
+            val on = Prefs.showItem(ctx, "w_music")
+            rv.setViewVisibility(R.id.wmusic, if (on) View.VISIBLE else View.GONE)
+            if (!on) return
+            val now = try { Music.now(ctx) } catch (e: Throwable) { null }
+            val circ = Prefs.circleColor(ctx)
+            val tint = if (circ != 0) circ else ctx.getColor(R.color.nt_circle)
+            val own = Prefs.partColor(ctx, "music")
+            val ink = if (own != 0) own else if (circ != 0) Look.contrast(circ) else ctx.getColor(R.color.nt_text)
+            rv.setColorStateList(R.id.wmusic, "setBackgroundTintList", ColorStateList.valueOf(tint))
+            val k = isc(ctx, "w_music") * psc(ctx, "music")
+            rv.setViewLayoutWidth(R.id.wmusic, 190f * isc(ctx, "w_music") * wst(ctx, "w_music"), TypedValue.COMPLEX_UNIT_DIP)
+            Look.setText(rv, ctx, R.id.wmusic_text, Music.line(ctx), 12f * k, false)
+            rv.setTextColor(R.id.wmusic_text, ink)
+            for ((id, label) in listOf(R.id.wmusic_prev to "⏮", R.id.wmusic_next to "⏭", R.id.wmusic_search to "🔍")) {
+                rv.setTextViewText(id, label)
+                rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, (if (id == R.id.wmusic_search) 16f else 18f) * k)
+                rv.setTextColor(id, ink)
+            }
+            rv.setTextViewText(R.id.wmusic_play, if (now?.playing == true) "⏸" else "▶")
+            rv.setTextViewTextSize(R.id.wmusic_play, TypedValue.COMPLEX_UNIT_SP, 18f * k)
+            rv.setTextColor(R.id.wmusic_play, ink)
+            val fl = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            fun send(code: Int, cmd: String) = PendingIntent.getBroadcast(ctx, 210 + code,
+                Intent(ctx, TilesWidget::class.java).setAction(Music.ACTION).putExtra("cmd", cmd), fl)
+            rv.setOnClickPendingIntent(R.id.wmusic_prev, send(0, "prev"))
+            rv.setOnClickPendingIntent(R.id.wmusic_play, send(1, "play"))
+            rv.setOnClickPendingIntent(R.id.wmusic_next, send(2, "next"))
+            rv.setOnClickPendingIntent(R.id.wmusic_text, send(3, "open"))
+            rv.setOnClickPendingIntent(R.id.wmusic_search,
+                PendingIntent.getActivity(ctx, 214, Intent(ctx, MusicSearchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), fl))
+        }
+
         private fun setDynamic(rv: RemoteViews, ctx: Context) {
             setCount(rv, ctx)
             if (Prefs.swipeThrough(ctx)) fixedTiles(rv, ctx)
             setWeather(rv, ctx)
             applyLayout(rv, ctx)
+            renderMusic(rv, ctx)
 
             // ---- Backgrounds: colour + opacity, then the optional pictures
             rv.setColorStateList(R.id.root, "setBackgroundTintList", ColorStateList.valueOf(Prefs.widgetBgArgb(ctx)))

@@ -364,3 +364,12 @@ In the panel's edit mode the banner has Tiles, **Widget** and Done. Widget lists
 
 ### Note reminders
 While writing a note, tap **⏰ Remind me** and pick a time (In 30 minutes, In 1 hour, Tomorrow 9:00 or a date and time). Save or send the note and its text comes back as a notification at that time. Allow notifications, and "Alarms & reminders" in the phone settings for the exact minute. The reminder rings like an alarm (alarm ringtone and volume, vibration) until you tap or swipe it away, or for one minute. To change the sound, open the phone settings > Apps > NotifTiles > Notifications > Note reminders (alarm sound). Turn on "Override Do Not Disturb" there to ring in silent modes.
+
+## Music tile
+A small tile with the song that is playing, Previous, Play / Pause, Next and a Search icon.
+
+- **Switch it on**: Arrange & resize > Every item > Top row > Music tile (it is off until you switch it on), or tell the Helper "show the music tile".
+- **Controls**: they work with the music app that is playing (YouTube Music, Spotify and others). Tap the song line to open that app.
+- **Search**: tap the search icon, type a song or an artist and confirm. YouTube Music opens on those search results. The tile does not list the results and does not start a song by itself (YouTube Music offers no way for other apps to do that).
+- **Look**: Size and Tile width sliders and a text colour in Arrange & resize; Move places it like any other item. It is coloured like the clock, weather and date circles.
+- **Needs** the notification access NotifTiles already uses. If it is off the tile says "Allow notification access".

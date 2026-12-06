@@ -15,6 +15,7 @@ object LayoutHelper {
         "title" to "title", "inbox" to "title",
         "count" to "count", "badge" to "count",
         "mic" to "mic", "microphone" to "mic", "recorder" to "mic",
+        "music" to "music", "song" to "music", "player" to "music",
         "note" to "note", "notes" to "note",
         "clear" to "clear",
         "edit" to "edit", "pencil" to "edit",
@@ -25,7 +26,7 @@ object LayoutHelper {
         ?: ITEM_WORDS.keys.firstOrNull { k -> k.length >= 4 && Helper.near(w, k) }?.let { ITEM_WORDS[it] }
 
     private val MERGEABLE = setOf("clock", "weather", "date")
-    private val TOP_ITEMS = setOf("clock", "weather", "date", "maps")
+    private val TOP_ITEMS = setOf("clock", "weather", "date", "maps", "music")
     private val UP = setOf("bigger", "larger", "more", "increase", "wider", "taller", "raise", "up")
     private val DOWN = setOf("smaller", "less", "decrease", "narrower", "shorter", "lower", "down")
 

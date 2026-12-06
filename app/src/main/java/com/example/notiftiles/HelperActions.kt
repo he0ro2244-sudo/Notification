@@ -393,7 +393,8 @@ object HelperActions {
     private val ITEM_NAMES = mapOf(
         "clock" to "w_clock", "weather" to "w_weather", "date" to "w_date", "merged" to "w_merge", "where" to "w_where",
         "title" to "w_title", "inbox" to "w_title", "count" to "w_count", "badge" to "w_count", "mic" to "w_mic",
-        "note" to "w_note", "notes" to "w_note", "clear" to "w_clear", "gear" to "w_gear", "pencil" to "w_edit", "refresh" to "w_refresh"
+        "note" to "w_note", "notes" to "w_note", "clear" to "w_clear", "gear" to "w_gear", "pencil" to "w_edit", "refresh" to "w_refresh",
+        "music" to "w_music", "song" to "w_music", "player" to "w_music"
     )
     private val ITEM_GROUPS = listOf(
         "Top_row" to listOf("w_clock", "w_weather", "w_date", "w_merge", "w_where"),
@@ -613,7 +614,7 @@ object HelperActions {
 
 
     private val ROW_LABEL = mapOf("clock" to "Clock", "weather" to "Weather", "date" to "Date", "maps" to "Where to?", "title" to "Inbox title",
-        "count" to "Count", "mic" to "Mic", "note" to "+ Note", "clear" to "Clear all", "edit" to "Pencil", "gear" to "Gear")
+        "count" to "Count", "mic" to "Mic", "note" to "+ Note", "clear" to "Clear all", "edit" to "Pencil", "gear" to "Gear", "music" to "Music tile")
     private val ROW_VERBS = setOf("move", "put", "send", "place", "bring", "shift", "add", "take", "keep")
 
     private fun rowText(c: Context): String {

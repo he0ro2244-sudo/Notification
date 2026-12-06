@@ -146,6 +146,7 @@ object HelperSettings {
         Entry("previewMini", BOOL, 0, 0, 0, "Hide the live preview while I scroll down the settings", listOf("preview while scrolling", "live preview scroll", "preview shrink", "live preview gets small when i scroll", "stop the preview covering settings"), listOf()),
         Entry("partSize.title", INT, 50, 300, 10, "Text size: Inbox title", listOf("inbox title text size", "inbox title size"), listOf()),
         Entry("partSize.note", INT, 50, 300, 10, "Text size: + Note", listOf("note text size", "note size"), listOf()),
+        Entry("partSize.music", INT, 50, 300, 10, "Text size: music tile", listOf("music tile text size", "music text size", "song text size"), listOf()),
         Entry("partSize.clear", INT, 50, 300, 10, "Text size: Clear all / Read all", listOf("clear all read all text size", "clear all read all size"), listOf()),
         Entry("partSize.clock", INT, 50, 300, 10, "Text size: Clock", listOf("clock text size", "clock size"), listOf()),
         Entry("partSize.weather", INT, 50, 300, 10, "Text size: Weather", listOf("weather text size", "weather size"), listOf()),
@@ -171,6 +172,7 @@ object HelperSettings {
         Entry("grpSize.buttons", INT, 60, 220, 10, "Panel text size: Buttons and reply box", listOf("panel reply buttons size", "reply buttons text size", "reply buttons size"), listOf()),
         Entry("partColor.title", COLOUR, 0, 0, 0, "Text colour: Widget: Inbox title", listOf("inbox title color", "colour of the widget: inbox title"), listOf()),
         Entry("partColor.mic", COLOUR, 0, 0, 0, "Text colour: Widget: mic icon", listOf("mic icon color", "colour of the widget: mic icon"), listOf()),
+        Entry("partColor.music", COLOUR, 0, 0, 0, "Text colour: Widget: music tile", listOf("music tile color", "music color", "colour of the music tile"), listOf()),
         Entry("partColor.note", COLOUR, 0, 0, 0, "Text colour: Widget: + Note", listOf("note color", "colour of the widget: note"), listOf()),
         Entry("partColor.clear", COLOUR, 0, 0, 0, "Text colour: Widget: Clear all", listOf("clear all color", "colour of the widget: clear all"), listOf()),
         Entry("partColor.gear", COLOUR, 0, 0, 0, "Text colour: Widget: settings icon", listOf("settings icon color", "colour of the widget: settings icon"), listOf()),
@@ -201,6 +203,7 @@ object HelperSettings {
         Entry("showItem.w_title", BOOL, 0, 0, 0, "Widget: Inbox title", listOf("show inbox title", "inbox title", "get rid of the inbox title", "stop showing the inbox title", "bring back the inbox title"), listOf()),
         Entry("showItem.w_count", BOOL, 0, 0, 0, "Widget: message count badge", listOf("show message count badge", "message count badge", "get rid of the message count badge", "stop showing the message count badge", "bring back the message count badge"), listOf()),
         Entry("showItem.w_mic", BOOL, 0, 0, 0, "Widget: mic icon", listOf("show mic icon", "mic icon", "get rid of the mic icon", "stop showing the mic icon", "bring back the mic icon"), listOf()),
+        Entry("showItem.w_music", BOOL, 0, 0, 0, "Widget: music tile (song, play, search)", listOf("show music tile", "music tile", "show the music player", "get rid of the music tile", "stop showing the music tile", "bring back the music tile", "hide the music tile"), listOf()),
         Entry("showItem.w_note", BOOL, 0, 0, 0, "Widget: + Note", listOf("show note", "get rid of the note", "stop showing the note", "bring back the note"), listOf()),
         Entry("showItem.w_clear", BOOL, 0, 0, 0, "Widget: Clear all / Read all", listOf("show clear all read all", "clear all read all", "get rid of the clear all read all", "stop showing the clear all read all", "bring back the clear all read all"), listOf()),
         Entry("showItem.w_gear", BOOL, 0, 0, 0, "Widget: settings icon", listOf("show settings icon", "settings icon", "get rid of the settings icon", "stop showing the settings icon", "bring back the settings icon"), listOf()),
@@ -327,6 +330,7 @@ object HelperSettings {
         "freeWhereWidth" -> (Prefs.freePos(c)["maps"]?.w?.takeIf { it > 0f } ?: 150f).toInt().coerceIn(80, 320)
         "partSize.title" -> Prefs.partSize(c, "title")
         "partSize.note" -> Prefs.partSize(c, "note")
+        "partSize.music" -> Prefs.partSize(c, "music")
         "partSize.clear" -> Prefs.partSize(c, "clear")
         "partSize.clock" -> Prefs.partSize(c, "clock")
         "partSize.weather" -> Prefs.partSize(c, "weather")
@@ -352,6 +356,7 @@ object HelperSettings {
         "grpSize.buttons" -> Prefs.grpSize(c, "buttons")
         "partColor.title" -> Prefs.partColor(c, "title")
         "partColor.mic" -> Prefs.partColor(c, "mic")
+        "partColor.music" -> Prefs.partColor(c, "music")
         "partColor.note" -> Prefs.partColor(c, "note")
         "partColor.clear" -> Prefs.partColor(c, "clear")
         "partColor.gear" -> Prefs.partColor(c, "gear")
@@ -471,6 +476,7 @@ object HelperSettings {
             "freeWhereWidth" -> { Prefs.setFreeWidth(c, "maps", v.toFloat()) }
             "partSize.title" -> { Prefs.setPartSize(c, "title", v) }
             "partSize.note" -> { Prefs.setPartSize(c, "note", v) }
+            "partSize.music" -> { Prefs.setPartSize(c, "music", v) }
             "partSize.clear" -> { Prefs.setPartSize(c, "clear", v) }
             "partSize.clock" -> { Prefs.setPartSize(c, "clock", v) }
             "partSize.weather" -> { Prefs.setPartSize(c, "weather", v) }
@@ -496,6 +502,7 @@ object HelperSettings {
             "grpSize.buttons" -> { Prefs.setGrpSize(c, "buttons", v) }
             "partColor.title" -> { Prefs.setPartColor(c, "title", v) }
             "partColor.mic" -> { Prefs.setPartColor(c, "mic", v) }
+            "partColor.music" -> { Prefs.setPartColor(c, "music", v) }
             "partColor.note" -> { Prefs.setPartColor(c, "note", v) }
             "partColor.clear" -> { Prefs.setPartColor(c, "clear", v) }
             "partColor.gear" -> { Prefs.setPartColor(c, "gear", v) }
@@ -619,6 +626,7 @@ object HelperSettings {
         "showItem.w_title" -> Prefs.showItem(c, "w_title")
         "showItem.w_count" -> Prefs.showItem(c, "w_count")
         "showItem.w_mic" -> Prefs.showItem(c, "w_mic")
+        "showItem.w_music" -> Prefs.showItem(c, "w_music")
         "showItem.w_note" -> Prefs.showItem(c, "w_note")
         "showItem.w_clear" -> Prefs.showItem(c, "w_clear")
         "showItem.w_gear" -> Prefs.showItem(c, "w_gear")
@@ -720,6 +728,7 @@ object HelperSettings {
             "showItem.w_title" -> { Prefs.setShowItem(c, "w_title", v) }
             "showItem.w_count" -> { Prefs.setShowItem(c, "w_count", v) }
             "showItem.w_mic" -> { Prefs.setShowItem(c, "w_mic", v) }
+            "showItem.w_music" -> { Prefs.setShowItem(c, "w_music", v) }
             "showItem.w_note" -> { Prefs.setShowItem(c, "w_note", v) }
             "showItem.w_clear" -> { Prefs.setShowItem(c, "w_clear", v) }
             "showItem.w_gear" -> { Prefs.setShowItem(c, "w_gear", v) }

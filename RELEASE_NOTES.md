@@ -1,5 +1,14 @@
 # Release notes
 
+## 1.1.232
+- **New music tile** (Arrange & resize > Every item > Top row > "Music tile", off until you switch it on). It shows what is playing (any music app with a media notification: YouTube Music, Spotify and others) with Previous, Play / Pause, Next and a Search icon. Tap the song line to open the player.
+- **Search icon**: tap it, type a song or an artist, confirm, and YouTube Music opens on those search results (in the browser if the app is not installed). The results show in YouTube Music, not in the widget: YouTube Music has no public search for other apps, so the tile cannot list results or start a song by itself.
+- The tile follows the same rules as every other item: Move (rows and free layout), Size and Tile width sliders, its own text colour, saved layouts and backups, and the Helper ("show the music tile", "make the music tile wider", "music tile text size 120", "music tile colour ..."). It uses the circle colour of the widget as its background.
+- It reads the music apps through the notification access NotifTiles already has: if that is off the tile says "Allow notification access".
+- **Move: the music tile can go anywhere**, all the way to the right edge (it was held back by the width of a small icon), and Tidy up no longer treats it as part of the Inbox row.
+- Includes the 1.1.231 Recorder changes (Recorder.kt, RecorderTapService.kt).
+- Not compiled (no Android SDK in the build environment) and not tried on a phone.
+
 ## 1.1.230
 - **The count inside a merged shape updates when messages come or go.** The quick refresh used when a notification changes redrew only the standalone count; the count, Clear all and the other parts inside the merged shapes kept the old number until the widget was rebuilt.
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.
