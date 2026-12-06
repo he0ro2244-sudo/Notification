@@ -47,6 +47,14 @@ object WallpaperTheme {
         )
     } catch (e: Exception) { null }
 
+    /** True when the wallpaper is dark, false when it is light, null when the phone does not tell. Used for text that sits straight on the wallpaper. */
+    fun isDark(c: Context): Boolean? {
+        val cs = colors(c) ?: return null
+        var l = 0.0
+        for (x in cs) l += Color.luminance(x)
+        return l / cs.size < 0.45
+    }
+
     private fun signature(cs: IntArray): String = cs.joinToString(",") { Integer.toHexString(it) }
 
     /** Builds the readable theme for these wallpaper colours. */

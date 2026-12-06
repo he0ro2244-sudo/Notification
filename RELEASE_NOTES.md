@@ -1,5 +1,14 @@
 # Release notes
 
+## 1.1.241
+- **The search icon uses the Search item of the playing app's own long-press menu** (the one you see when you hold the YouTube or YouTube Music icon). NotifTiles reads the app's shortcut list and starts that same item. If the app has no readable Search item there (an app can add menu items only while it runs, or keep the target closed to other apps), the earlier ways are tried, then the app itself opens.
+- Not compiled and not tried on a phone.
+
+## 1.1.240
+- **Music tile text and buttons are no longer black on a dark wallpaper.** With Background off and a see-through widget, the automatic text colour now follows the wallpaper (light on a dark one, dark on a light one) instead of the widget's own background colour. A colour you pick with Colour still wins.
+- **Search icon: more ways to reach the app's own search.** YouTube is asked for its Search shortcut first (the one behind its icon), then its search action; YouTube Music for its search page. The first one the app understands is used; if none, the app opens.
+- Not compiled and not tried on a phone.
+
 ## 1.1.239
 - **The search icon now opens the playing app's own search screen** (YouTube, YouTube Music, Spotify, Deezer, any music app that has a search action), where you type. No box of ours in between. If an app has no search address, the app itself opens.
 - **Switch to bring the old box back:** Arrange & resize > Music tile > "Search icon: type in a box here first" (off by default).

@@ -4,6 +4,7 @@ import android.app.SearchManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.media.MediaMetadata
@@ -181,6 +182,71 @@ object Music {
     }
 
     /**
+     * The "Search" item of the app's long-press menu (its static app shortcut), read from the app's own shortcuts file:
+     * the same intent the launcher starts. Null when the app has no such item there (a shortcut the app adds while it runs
+     * cannot be read), or when its target is not open to other apps.
+     */
+    fun shortcutIntent(c: Context, pkg: String, word: String = "search"): Intent? = try {
+        val pm = c.packageManager
+        val cn = pm.getLaunchIntentForPackage(pkg)?.component
+        val resId = if (cn == null) 0 else pm.getActivityInfo(cn, PackageManager.GET_META_DATA).metaData?.getInt("android.app.shortcuts") ?: 0
+        if (resId == 0) null else {
+            val res = pm.getResourcesForApplication(pkg)
+            val xml = res.getXml(resId)
+            val ns = "http://schemas.android.com/apk/res/android"
+            var found: Intent? = null
+            var matches = false
+            var last: Intent? = null
+            var ev = xml.eventType
+            while (ev != org.xmlpull.v1.XmlPullParser.END_DOCUMENT && found == null) {
+                if (ev == org.xmlpull.v1.XmlPullParser.START_TAG) {
+                    when (xml.name) {
+                        "shortcut" -> {
+                            val id = xml.getAttributeValue(ns, "shortcutId").orEmpty()
+                            val lr = xml.getAttributeResourceValue(ns, "shortcutShortLabel", 0)
+                            val label = if (lr != 0) try { res.getString(lr) } catch (e: Throwable) { "" } else xml.getAttributeValue(ns, "shortcutShortLabel").orEmpty()
+                            matches = id.contains(word, true) || label.contains(word, true)
+                            last = null
+                        }
+                        "intent" -> {
+                            val action = xml.getAttributeValue(ns, "action")
+                            val tp = xml.getAttributeValue(ns, "targetPackage") ?: pkg
+                            val tc = xml.getAttributeValue(ns, "targetClass")
+                            val data = xml.getAttributeValue(ns, "data")
+                            val i = Intent(action ?: Intent.ACTION_MAIN)
+                            if (tc != null) i.setClassName(tp, tc) else i.setPackage(tp)
+                            if (data != null) i.data = Uri.parse(data)
+                            last = i
+                        }
+                        "extra" -> {
+                            val n = xml.getAttributeValue(ns, "name")
+                            val v = xml.getAttributeValue(ns, "value")
+                            if (n != null && v != null) {
+                                when {
+                                    v == "true" || v == "false" -> last?.putExtra(n, v == "true")
+                                    v.toIntOrNull() != null -> last?.putExtra(n, v.toInt())
+                                    else -> last?.putExtra(n, v)
+                                }
+                            }
+                        }
+                    }
+                } else if (ev == org.xmlpull.v1.XmlPullParser.END_TAG && xml.name == "shortcut") {
+                    if (matches && last != null) found = last
+                    matches = false
+                }
+                ev = xml.next()
+            }
+            val f = found
+            if (f == null) null else {
+                val ri = pm.resolveActivity(f, 0)
+                if (ri != null && ri.activityInfo.exported) f.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) else null
+            }
+        }
+    } catch (e: Throwable) {
+        null
+    }
+
+    /**
      * What the search icon opens by default: the SEARCH SCREEN of the app that is playing (you type there), not a box of
      * ours. Each app gets the address it knows; if none resolves, the app itself is opened. Null when nothing can open.
      */
@@ -188,12 +254,20 @@ object Music {
         val pkg = searchPackage(c)
         val pm = c.packageManager
         val list = ArrayList<Intent>()
+        // First choice: the Search item of the app's own long-press menu (what the launcher starts)
+        shortcutIntent(c, pkg)?.let { return it }
         when (pkg) {
             YT -> {
+                // the action behind the Search shortcut of the YouTube icon, then the plain search action, then the results address
+                list.add(Intent("com.google.android.youtube.action.open.search").setPackage(pkg))
                 list.add(Intent(Intent.ACTION_SEARCH).setPackage(pkg))
                 list.add(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=")).setPackage(pkg))
             }
-            YTM -> list.add(Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/search")).setPackage(pkg))
+            YTM -> {
+                list.add(Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/search")).setPackage(pkg))
+                list.add(Intent("com.google.android.youtube.music.action.search").setPackage(pkg))
+                list.add(Intent(Intent.ACTION_SEARCH).setPackage(pkg))
+            }
             "com.spotify.music" -> list.add(Intent(Intent.ACTION_VIEW, Uri.parse("spotify:search")).setPackage(pkg))
             "deezer.android.app" -> list.add(Intent(Intent.ACTION_VIEW, Uri.parse("deezer://www.deezer.com/search")).setPackage(pkg))
             else -> list.add(Intent(Intent.ACTION_SEARCH).setPackage(pkg))

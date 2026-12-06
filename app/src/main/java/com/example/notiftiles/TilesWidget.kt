@@ -904,7 +904,10 @@ class TilesWidget : AppWidgetProvider() {
             val own = Prefs.partColor(ctx, "music")
             val bgOn = Prefs.musicBg(ctx)
             // With no background the text sits straight on the widget: it follows the widget's own text colour
-            val ink = if (own != 0) own else if (!bgOn) Look.contrast(Prefs.widgetBgArgb(ctx)) else if (circ != 0) Look.contrast(circ) else ctx.getColor(R.color.nt_text)
+            // With no background of its own and a see-through widget the text sits on the wallpaper: light text on a dark wallpaper, dark on a light one
+            val wallDark = if (!bgOn && Prefs.widgetAlpha(ctx) < 50) try { WallpaperTheme.isDark(ctx) } catch (e: Throwable) { null } else null
+            val onWall = if (wallDark == null) 0 else if (wallDark) 0xFFF2F2F5.toInt() else 0xFF1B1B1F.toInt()
+            val ink = if (own != 0) own else if (onWall != 0) onWall else if (!bgOn) Look.contrast(Prefs.widgetBgArgb(ctx)) else if (circ != 0) Look.contrast(circ) else ctx.getColor(R.color.nt_text)
             rv.setColorStateList(R.id.wmusic, "setBackgroundTintList", ColorStateList.valueOf(if (bgOn) tint else 0))
             val k = isc(ctx, "w_music") * psc(ctx, "music")
             rv.setViewLayoutWidth(R.id.wmusic, 190f * isc(ctx, "w_music") * wst(ctx, "w_music"), TypedValue.COMPLEX_UNIT_DIP)
