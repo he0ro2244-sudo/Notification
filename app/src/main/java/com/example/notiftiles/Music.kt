@@ -48,8 +48,20 @@ object Music {
             ?: list.firstOrNull { it.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty().isNotEmpty() }
             ?: list.firstOrNull()
 
-    /** What is playing now, or null when no music app has a session. */
+    private var nowAt = 0L
+    private var nowVal: Now? = null
+
+    /** What is playing now, or null when no music app has a session. Kept for a moment: one redraw asks several times. */
     fun now(c: Context): Now? {
+        val t = System.currentTimeMillis()
+        if (t - nowAt < 400) return nowVal
+        val v = readNow(c)
+        nowVal = v
+        nowAt = t
+        return v
+    }
+
+    private fun readNow(c: Context): Now? {
         val mc = pick(sessions(c)) ?: return null
         val md = mc.metadata
         val title = md?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
@@ -101,6 +113,7 @@ object Music {
     /** "prev", "play" (play or pause, whichever fits) or "next". Returns false when there is nothing to control. */
     fun command(c: Context, what: String): Boolean {
         val mc = pick(sessions(c)) ?: return false
+        nowAt = 0L
         val t = mc.transportControls
         try {
             when (what) {
@@ -250,11 +263,28 @@ object Music {
      * What the search icon opens by default: the SEARCH SCREEN of the app that is playing (you type there), not a box of
      * ours. Each app gets the address it knows; if none resolves, the app itself is opened. Null when nothing can open.
      */
+    private val searchCache = HashMap<String, Intent?>()
+
     fun searchIntent(c: Context): Intent? {
         val pkg = searchPackage(c)
+        if (searchCache.containsKey(pkg)) return searchCache[pkg]
+        val i = buildSearchIntent(c, pkg)
+        searchCache[pkg] = i
+        return i
+    }
+
+    private fun buildSearchIntent(c: Context, pkg: String): Intent? {
         val pm = c.packageManager
         val list = ArrayList<Intent>()
-        // First choice: the Search item of the app's own long-press menu (what the launcher starts)
+        // YouTube Music: no known way to open its search page by itself, so its search goes through our own box (the results address works there)
+        if (pkg == YTM) return null
+        // YouTube: the action behind the Search item of its long-press menu, sent straight to its main screen (opens the search bar with the keyboard)
+        if (pkg == YT) {
+            val yt = Intent("com.google.android.youtube.action.open.search").setClassName(pkg, "com.google.android.apps.youtube.app.WatchWhileActivity")
+            val ri = try { pm.resolveActivity(yt, 0) } catch (e: Throwable) { null }
+            if (ri != null && ri.activityInfo.exported) return yt.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        // Then the Search item of the app's own long-press menu, read from its shortcut list (what the launcher starts)
         shortcutIntent(c, pkg)?.let { return it }
         when (pkg) {
             YT -> {
@@ -334,8 +364,9 @@ object Music {
 
     /** One redraw for a burst of changes. */
     private fun later() {
+        nowAt = 0L
         handler.removeCallbacks(redraw)
-        handler.postDelayed(redraw, 250)
+        handler.postDelayed(redraw, 80)
     }
 
     /** What the tile says: the song, or why there is none. */

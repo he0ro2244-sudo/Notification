@@ -252,6 +252,12 @@ class ArrangeActivity : Activity() {
                     appRow.addView(TextView(this).apply { text = "Small icon of the playing app before the song"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                     appRow.addView(smallSwitch(Prefs.musicAppIcon(this)) { Prefs.setMusicAppIcon(this, it); redraw() })
                     box.addView(appRow)
+                    val siRow = LinearLayout(this)
+                    siRow.orientation = LinearLayout.HORIZONTAL
+                    siRow.gravity = Gravity.CENTER_VERTICAL
+                    siRow.addView(TextView(this).apply { text = "Show the search icon"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    siRow.addView(smallSwitch(Prefs.musicSearchIcon(this)) { Prefs.setMusicSearchIcon(this, it); redraw() })
+                    box.addView(siRow)
                     val sRow = LinearLayout(this)
                     sRow.orientation = LinearLayout.HORIZONTAL
                     sRow.gravity = Gravity.CENTER_VERTICAL

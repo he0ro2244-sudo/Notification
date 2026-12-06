@@ -1610,6 +1610,9 @@ object Prefs {
     /** The search icon: off = it opens the search of the playing app; on = our own box first (type there, then the app opens on the results). */
     fun musicSearchBox(c: Context): Boolean = sp(c).getBoolean("lay_music_sbox", false)
     fun setMusicSearchBox(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_music_sbox", v).apply()
+    /** Show the search icon on the music tile (on by default). */
+    fun musicSearchIcon(c: Context): Boolean = sp(c).getBoolean("lay_music_sicon", true)
+    fun setMusicSearchIcon(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_music_sicon", v).apply()
     /** Look of the four buttons and the search icon: 0 emoji, 1 symbols, 2 round, 3 words. */
     fun musicIconStyle(c: Context): Int = sp(c).getInt("lay_music_style", 0).coerceIn(0, 3)
     fun setMusicIconStyle(c: Context, v: Int) = sp(c).edit().putInt("lay_music_style", v.coerceIn(0, 3)).apply()

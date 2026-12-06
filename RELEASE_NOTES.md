@@ -1,5 +1,16 @@
 # Release notes
 
+## 1.1.243
+- **Search icon is back (on by default) and opens YouTube's search bar.** It sends YouTube the same action as the Search item of its long-press menu, straight to its main screen, so the search page opens with the keyboard.
+- **YouTube Music:** no way to open its search page directly was found, so the icon opens our small box; type there and YouTube Music opens on the results.
+- Other apps: Spotify and Deezer open their search tab; the rest as before.
+- Not compiled and not tried on a phone.
+
+## 1.1.242
+- **The search icon is hidden by default.** The apps (YouTube, YouTube Music) do not let another app open their search bar, so it only opened their main page. Switch: Arrange & resize > Music tile > "Show the search icon".
+- **The music tile reacts faster.** What is playing is asked once per redraw (it was asked three times), the search address is no longer worked out at every redraw, and the redraw after a button or a song change starts sooner (80 ms instead of 250 ms; 150 ms instead of 400 ms after a tap).
+- Not compiled and not tried on a phone.
+
 ## 1.1.241
 - **The search icon uses the Search item of the playing app's own long-press menu** (the one you see when you hold the YouTube or YouTube Music icon). NotifTiles reads the app's shortcut list and starts that same item. If the app has no readable Search item there (an app can add menu items only while it runs, or keep the target closed to other apps), the earlier ways are tried, then the app itself opens.
 - Not compiled and not tried on a phone.

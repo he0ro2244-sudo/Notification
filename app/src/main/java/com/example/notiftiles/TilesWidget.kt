@@ -44,7 +44,7 @@ class TilesWidget : AppWidgetProvider() {
             val cmd = intent.getStringExtra("cmd") ?: ""
             if (cmd == "open") Music.openPlayer(context) else Music.command(context, cmd)
             // the player needs a moment to change its state; its own callback redraws too
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ refresh(context) }, 400)
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ refresh(context) }, 150)
         }
         if (intent.action == ACTION_WEATHER) fetchWeatherAsync(context)
         if (intent.action == ACTION_REFRESH_ALL) {
@@ -940,10 +940,14 @@ class TilesWidget : AppWidgetProvider() {
             rv.setOnClickPendingIntent(R.id.wmusic_play, send(1, "play"))
             rv.setOnClickPendingIntent(R.id.wmusic_next, send(2, "next"))
             rv.setOnClickPendingIntent(R.id.wmusic_text, send(3, "open"))
-            // The search icon opens the search screen of the playing app (or, if switched on, our own box first)
-            val appSearch = if (Prefs.musicSearchBox(ctx)) null else try { Music.searchIntent(ctx) } catch (e: Throwable) { null }
-            rv.setOnClickPendingIntent(R.id.wmusic_search,
-                PendingIntent.getActivity(ctx, 214, appSearch ?: Intent(ctx, MusicSearchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), fl))
+            // The search icon is hidden unless switched on (Arrange & resize > Music tile)
+            val sIcon = Prefs.musicSearchIcon(ctx)
+            rv.setViewVisibility(R.id.wmusic_search, if (sIcon) View.VISIBLE else View.GONE)
+            if (sIcon) {
+                val appSearch = if (Prefs.musicSearchBox(ctx)) null else try { Music.searchIntent(ctx) } catch (e: Throwable) { null }
+                rv.setOnClickPendingIntent(R.id.wmusic_search,
+                    PendingIntent.getActivity(ctx, 214, appSearch ?: Intent(ctx, MusicSearchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), fl))
+            }
         }
 
         private fun setDynamic(rv: RemoteViews, ctx: Context) {
