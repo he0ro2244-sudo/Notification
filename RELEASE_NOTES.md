@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.1.237
+- **Fix: an item you drop never jumps.** After a move, Auto-fix no longer moves the item you just dropped (it used to nudge it up, down or sideways when its box touched another). It stays exactly where the guide showed it. Auto-fix still keeps the Messages line below the items, and Tidy up still separates overlaps when you ask.
+- **The music tile shows only while something is playing.** With "Hide the tile when nothing is playing" on, it disappears completely while paused or idle and comes back when a song plays. The switch "Hide it while the song is paused too" is now on by default (switch it off to keep a paused song on the tile). Move still shows the tile so it can be placed.
+- **Music button icons panel.** Arrange & resize > Music tile > Button icons opens one panel: tap a whole look (Emoji, Symbols, Round, Words) or pick an icon for each button (Previous, Play, Pause, Next, Search) from a row of choices, with ✎ to type your own and Reset.
+- Not compiled and not tried on a phone.
+
 ## 1.1.236
 - **Fix: the music tile no longer jumps back or shifts after you drop it.** Auto-fix used to move a dropped item sideways into the nearest free gap (never left of 0), so a music tile dropped at the left edge could land to the right or on the next line. Now the item you just dropped keeps its left / right place and only slides a few dp up or down if it touches something. The music tile may also use the widget's 8 dp edge in Auto-fix and Tidy up.
 - **Fix: the left snap.** When another item also sits at the left edge, dropping the music tile near the left now lines it up with the widget's left side (flush), not with that item's edge.

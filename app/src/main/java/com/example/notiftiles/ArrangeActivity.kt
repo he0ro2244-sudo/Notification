@@ -243,7 +243,7 @@ class ArrangeActivity : Activity() {
                     val pausedRow = LinearLayout(this)
                     pausedRow.orientation = LinearLayout.HORIZONTAL
                     pausedRow.gravity = Gravity.CENTER_VERTICAL
-                    pausedRow.addView(TextView(this).apply { text = "Also hide it while the song is paused"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    pausedRow.addView(TextView(this).apply { text = "Hide it while the song is paused too (shows only while playing)"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                     pausedRow.addView(smallSwitch(Prefs.musicHidePaused(this)) { Prefs.setMusicHidePaused(this, it); redraw() })
                     box.addView(pausedRow)
                     val appRow = LinearLayout(this)
@@ -252,45 +252,12 @@ class ArrangeActivity : Activity() {
                     appRow.addView(TextView(this).apply { text = "Small icon of the playing app before the song"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                     appRow.addView(smallSwitch(Prefs.musicAppIcon(this)) { Prefs.setMusicAppIcon(this, it); redraw() })
                     box.addView(appRow)
-                    // Button icons: a style for all, or your own text / emoji for each button
-                    val styleBtn = Button(this)
-                    styleBtn.text = "Button icons: " + Music.STYLE_NAMES[Prefs.musicIconStyle(this)]
-                    styleBtn.isAllCaps = false
-                    styleBtn.setOnClickListener {
-                        android.app.AlertDialog.Builder(this).setTitle("Button icons")
-                            .setSingleChoiceItems(Music.STYLE_NAMES.toTypedArray(), Prefs.musicIconStyle(this)) { d, which ->
-                                Prefs.setMusicIconStyle(this, which); d.dismiss(); redraw(); rebuild()
-                            }.show()
-                    }
-                    box.addView(styleBtn)
-                    val ownBtn = Button(this)
-                    ownBtn.text = "Your own button icons (emoji or a short text)"
-                    ownBtn.isAllCaps = false
-                    ownBtn.setOnClickListener {
-                        val names = listOf("prev" to "Previous", "play" to "Play", "pause" to "Pause", "next" to "Next", "search" to "Search")
-                        val form = LinearLayout(this)
-                        form.orientation = LinearLayout.VERTICAL
-                        form.setPadding(dp(20), dp(8), dp(20), 0)
-                        val fields = names.map { (k, label) ->
-                            EditText(this).also { e ->
-                                e.hint = "$label (empty = the style's icon)"
-                                e.setText(Prefs.musicIconOwn(this, k))
-                                e.isSingleLine = true
-                                form.addView(e)
-                            }
-                        }
-                        android.app.AlertDialog.Builder(this).setTitle("Your own button icons").setView(form)
-                            .setPositiveButton("Save") { _, _ ->
-                                names.forEachIndexed { i, (k, _) -> Prefs.setMusicIconOwn(this, k, fields[i].text.toString()) }
-                                redraw(); rebuild()
-                            }
-                            .setNeutralButton("Clear all") { _, _ ->
-                                for ((k, _) in names) Prefs.setMusicIconOwn(this, k, "")
-                                redraw(); rebuild()
-                            }
-                            .setNegativeButton("Cancel", null).show()
-                    }
-                    box.addView(ownBtn)
+                    // Button icons: one panel to pick the look of all buttons, or an icon for each button
+                    val iconBtn = Button(this)
+                    iconBtn.text = "Button icons: " + Music.STYLE_NAMES[Prefs.musicIconStyle(this)].substringBefore("  ") + "  ›  choose"
+                    iconBtn.isAllCaps = false
+                    iconBtn.setOnClickListener { musicIconPanel() }
+                    box.addView(iconBtn)
                     // Opacity and colour are always here; they show when Background is on
                     if (!Prefs.musicBg(this)) box.addView(hint("Background is off: switch it on above to see the opacity and the colour."))
                     box.addView(sizeBar(Prefs.musicBgAlpha(this), 0, 100, "Background opacity %", after) { Prefs.setMusicBgAlpha(this, it) })
@@ -547,6 +514,80 @@ class ArrangeActivity : Activity() {
         })
         box.addView(sb)
         return box
+    }
+
+    /** The panel to choose how the music tile's buttons look: a whole style, or one icon per button (tap to pick, ✎ to type your own). */
+    private fun musicIconPanel() {
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(dp(16), dp(8), dp(16), dp(8))
+        val sv = ScrollView(this)
+        sv.addView(col)
+        val dlg = AlertDialog.Builder(this).setTitle("Music button icons").setView(sv)
+            .setPositiveButton("Done") { _, _ -> rebuild() }
+            .setNeutralButton("Reset") { _, _ ->
+                Prefs.setMusicIconStyle(this, 0)
+                for (n in listOf("prev", "play", "pause", "next", "search")) Prefs.setMusicIconOwn(this, n, "")
+                redraw(); rebuild()
+            }.create()
+        fun chip(text: String, on: Boolean, big: Boolean, click: () -> Unit): TextView = TextView(this).apply {
+            this.text = text
+            textSize = if (big) 22f else 20f
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            val bg = GradientDrawable()
+            bg.cornerRadius = dp(10).toFloat()
+            bg.setStroke(dp(if (on) 2 else 1), if (on) 0xFF2962FF.toInt() else 0x66888888)
+            if (on) bg.setColor(0x222962FF)
+            background = bg
+            setOnClickListener { click() }
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            lp.setMargins(dp(3), dp(3), dp(3), dp(3))
+            layoutParams = lp
+        }
+        val options = listOf(
+            Triple("prev", "Previous", listOf("⏮", "◀◀", "⏪", "◀", "«", "⏴", "⬅")),
+            Triple("play", "Play", listOf("▶", "▶️", "⏵", "►", "➤", "▷")),
+            Triple("pause", "Pause", listOf("⏸", "❚❚", "‖", "⏹", "⏯")),
+            Triple("next", "Next", listOf("⏭", "▶▶", "⏩", "▶", "»", "⏵", "➡")),
+            Triple("search", "Search", listOf("🔍", "🔎", "⌕", "⚲", "🎵", "🎶", "＋"))
+        )
+        fun fill() {
+            col.removeAllViews()
+            col.addView(TextView(this).apply { text = "Look of all buttons"; textSize = 14f; alpha = 0.7f })
+            val cur = Prefs.musicIconStyle(this)
+            Music.STYLE_NAMES.forEachIndexed { i, name ->
+                col.addView(chip(name, i == cur && options.all { Prefs.musicIconOwn(this, it.first).isEmpty() }, false) {
+                    Prefs.setMusicIconStyle(this, i)
+                    for (o in options) Prefs.setMusicIconOwn(this, o.first, "")
+                    redraw(); fill()
+                })
+            }
+            col.addView(TextView(this).apply { text = "Or pick each button"; textSize = 14f; alpha = 0.7f; setPadding(0, dp(12), 0, 0) })
+            for ((key, label, list) in options) {
+                col.addView(TextView(this).apply { text = label; textSize = 13f; setPadding(0, dp(6), 0, 0) })
+                val row = LinearLayout(this)
+                row.orientation = LinearLayout.HORIZONTAL
+                val own = Prefs.musicIconOwn(this, key)
+                chip("Auto", own.isEmpty(), false) { Prefs.setMusicIconOwn(this, key, ""); redraw(); fill() }.also { row.addView(it) }
+                for (ic in list) row.addView(chip(ic, own == ic, true) { Prefs.setMusicIconOwn(this, key, ic); redraw(); fill() })
+                row.addView(chip(if (own.isNotEmpty() && own !in list) "✎ $own" else "✎", own.isNotEmpty() && own !in list, false) {
+                    val e = EditText(this)
+                    e.setText(own)
+                    e.hint = "emoji or short text"
+                    e.isSingleLine = true
+                    AlertDialog.Builder(this).setTitle("Your own icon for $label").setView(e)
+                        .setPositiveButton("OK") { _, _ -> Prefs.setMusicIconOwn(this, key, e.text.toString()); redraw(); fill() }
+                        .setNegativeButton("Cancel", null).show()
+                })
+                val hs = android.widget.HorizontalScrollView(this)
+                hs.isHorizontalScrollBarEnabled = false
+                hs.addView(row)
+                col.addView(hs)
+            }
+        }
+        fill()
+        dlg.show()
     }
 
     private fun sizeBar(value: Int, min: Int = 50, max: Int = 200, label: String = "Size", onDone: (() -> Unit)? = null, set: (Int) -> Unit): View {

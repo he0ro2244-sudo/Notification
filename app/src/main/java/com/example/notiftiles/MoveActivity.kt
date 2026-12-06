@@ -871,28 +871,16 @@ class MoveActivity : Activity() {
         for (k in keys) {
             val p = places.getValue(k)
             val (w, h) = sz.getValue(k)
+            // The item the finger just dropped stays exactly where it was dropped: it never jumps. (Overlaps are fixed by moving the others only when asked: Tidy up.)
+            if (k == movedKey) {
+                placed.add(Box(k, p.x, p.y, w, h))
+                continue
+            }
             if (placed.none { hits(p.x, p.y, w, h, it) }) {
                 placed.add(Box(k, p.x, p.y, w, h))
                 continue
             }
             val mnx = minXFor(k)
-            // 0. the item the finger just dropped keeps the left / right place it was dropped at: it only slides a little up or down
-            if (k == movedKey) {
-                var nyBest = Float.NaN
-                var dy = 4f
-                while (dy <= 48f && nyBest.isNaN()) {
-                    for (sgn in floatArrayOf(-1f, 1f)) {
-                        val ny = p.y + sgn * dy
-                        if (ny >= 0f && placed.none { hits(p.x, ny, w, h, it) }) { nyBest = ny; break }
-                    }
-                    dy += 4f
-                }
-                if (!nyBest.isNaN()) {
-                    placed.add(Box(k, p.x, nyBest, w, h))
-                    moved.add(k)
-                    continue
-                }
-            }
             // 1. a free gap on its own row
             val row = placed.filter { vOverlap(p.y, h, it) > 4f }.sortedBy { it.x }
             var bestX = Float.NaN

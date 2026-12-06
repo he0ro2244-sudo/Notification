@@ -1596,8 +1596,8 @@ object Prefs {
     /** Hide the whole tile while no music app has anything to play (on by default). It comes back when music starts. */
     fun musicHideIdle(c: Context): Boolean = sp(c).getBoolean("lay_music_idle", true)
     fun setMusicHideIdle(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_music_idle", v).apply()
-    /** Also hide the tile while the song is paused (off by default). */
-    fun musicHidePaused(c: Context): Boolean = sp(c).getBoolean("lay_music_paused", false)
+    /** Also hide the tile while the song is paused: it shows only while something plays (on by default). */
+    fun musicHidePaused(c: Context): Boolean = sp(c).getBoolean("lay_music_paused", true)
     fun setMusicHidePaused(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_music_paused", v).apply()
     /** Its own background colour (0 = the circle colour of the widget) and how solid it is (0 to 100 %). */
     fun musicBgColor(c: Context): Int = sp(c).getInt("lay_music_bgc", 0)
