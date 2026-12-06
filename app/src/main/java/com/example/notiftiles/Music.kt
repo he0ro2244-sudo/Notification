@@ -19,6 +19,7 @@ import android.os.Looper
  */
 object Music {
     const val YTM = "com.google.android.apps.youtube.music"
+    const val YT = "com.google.android.youtube"
     const val ACTION = "com.example.notiftiles.MUSIC"
 
     class Now(val title: String, val artist: String, val playing: Boolean, val pkg: String)
@@ -71,20 +72,68 @@ object Music {
         return true
     }
 
-    /** Opens YouTube Music on the search results for [query] (the web page of YouTube Music when the app is not installed). */
+    /** The app a search goes to: the one playing now, else the last one that played, else YouTube Music. */
+    fun searchPackage(c: Context): String {
+        val p = now(c)?.pkg
+        if (p != null) {
+            c.getSharedPreferences("nt", Context.MODE_PRIVATE).edit().putString("music_last_pkg", p).apply()
+            return p
+        }
+        return c.getSharedPreferences("nt", Context.MODE_PRIVATE).getString("music_last_pkg", null) ?: YTM
+    }
+
+    /** The name of that app, for the search box. */
+    fun searchName(c: Context): String {
+        val p = searchPackage(c)
+        return when (p) {
+            YTM -> "YouTube Music"
+            YT -> "YouTube"
+            "com.spotify.music" -> "Spotify"
+            else -> try {
+                c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(p, 0)).toString()
+            } catch (e: Throwable) {
+                "the music app"
+            }
+        }
+    }
+
+    /** A search address the app is known to open on its search results (null = no known one). */
+    private fun searchUri(pkg: String, q: String): Uri? = when (pkg) {
+        YT -> Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(q))
+        YTM -> Uri.parse("https://music.youtube.com/search?q=" + Uri.encode(q))
+        "com.spotify.music" -> Uri.parse("spotify:search:" + Uri.encode(q))
+        "deezer.android.app" -> Uri.parse("deezer://www.deezer.com/search/" + Uri.encode(q))
+        else -> null
+    }
+
+    /**
+     * Opens the search for [query] in whatever app is playing. YouTube, YouTube Music, Spotify and Deezer open on their
+     * search results. Any other music app is asked to search by the standard Android music search (it may start the best
+     * match by itself; that is the app's choice). The app's web page (YouTube Music) is the last fallback.
+     */
     fun search(c: Context, query: String): Boolean {
         val q = query.trim()
         if (q.isEmpty()) return false
-        val uri = Uri.parse("https://music.youtube.com/search?q=" + Uri.encode(q))
-        val app = Intent(Intent.ACTION_VIEW, uri).setPackage(YTM).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        try {
-            c.startActivity(app)
-            return true
-        } catch (e: Throwable) {
-            // YouTube Music is not installed: the same search in the browser
+        val pkg = searchPackage(c)
+        val flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        searchUri(pkg, q)?.let { uri ->
+            try {
+                c.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(pkg).addFlags(flags))
+                return true
+            } catch (e: Throwable) {
+                // not installed or it did not take the address: try the next way
+            }
+        }
+        if (searchUri(pkg, q) == null) {
+            try {
+                c.startActivity(Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).setPackage(pkg)
+                    .putExtra(SearchManager.QUERY, q).addFlags(flags))
+                return true
+            } catch (e: Throwable) {
+            }
         }
         return try {
-            c.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/search?q=" + Uri.encode(q))).addFlags(flags))
             true
         } catch (e: Throwable) {
             false

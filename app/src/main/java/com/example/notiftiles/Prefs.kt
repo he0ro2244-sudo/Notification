@@ -1587,6 +1587,18 @@ object Prefs {
     fun hideWord(c: Context, key: String): Boolean = sp(c).getBoolean("hide_word_$key", false)
     fun setHideWord(c: Context, key: String, v: Boolean) { sp(c).edit().putBoolean("hide_word_$key", v).apply() }
 
+    /** The music tile's own background: on (the circle colour) or off (no background, only the song and the buttons). */
+    fun musicBg(c: Context): Boolean = sp(c).getBoolean("lay_music_bg", true)
+    fun setMusicBg(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_music_bg", v).apply()
+    /** Hide the whole tile while no music app has anything to play (on by default). It comes back when music starts. */
+    fun musicHideIdle(c: Context): Boolean = sp(c).getBoolean("lay_music_idle", true)
+    fun setMusicHideIdle(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_music_idle", v).apply()
+    /** Its own background colour (0 = the circle colour of the widget) and how solid it is (0 to 100 %). */
+    fun musicBgColor(c: Context): Int = sp(c).getInt("lay_music_bgc", 0)
+    fun setMusicBgColor(c: Context, v: Int) = sp(c).edit().putInt("lay_music_bgc", v).apply()
+    fun musicBgAlpha(c: Context): Int = sp(c).getInt("lay_music_bga", 100).coerceIn(0, 100)
+    fun setMusicBgAlpha(c: Context, v: Int) = sp(c).edit().putInt("lay_music_bga", v.coerceIn(0, 100)).apply()
+
     fun showItem(c: Context, k: String): Boolean = sp(c).getBoolean("lay_item_$k", k !in OFF_BY_DEFAULT)
     fun setShowItem(c: Context, k: String, v: Boolean) { sp(c).edit().putBoolean("lay_item_$k", v).apply(); markTidy(c, v) }
 

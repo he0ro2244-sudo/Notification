@@ -204,6 +204,9 @@ object HelperSettings {
         Entry("showItem.w_count", BOOL, 0, 0, 0, "Widget: message count badge", listOf("show message count badge", "message count badge", "get rid of the message count badge", "stop showing the message count badge", "bring back the message count badge"), listOf()),
         Entry("showItem.w_mic", BOOL, 0, 0, 0, "Widget: mic icon", listOf("show mic icon", "mic icon", "get rid of the mic icon", "stop showing the mic icon", "bring back the mic icon"), listOf()),
         Entry("showItem.w_music", BOOL, 0, 0, 0, "Widget: music tile (song, play, search)", listOf("show music tile", "music tile", "show the music player", "get rid of the music tile", "stop showing the music tile", "bring back the music tile", "hide the music tile"), listOf()),
+        Entry("musicBg", BOOL, 0, 0, 0, "Music tile background", listOf("music tile background", "music background", "show music tile background", "get rid of the music tile background", "no background on the music tile"), listOf()),
+        Entry("musicHideIdle", BOOL, 0, 0, 0, "Hide the music tile when nothing is playing", listOf("hide the music tile when nothing is playing", "music tile only when playing", "hide music tile when not playing"), listOf()),
+        Entry("musicBgAlpha", INT, 0, 100, 10, "Music tile background opacity", listOf("music tile opacity", "music background opacity", "music tile transparency"), listOf()),
         Entry("showItem.w_note", BOOL, 0, 0, 0, "Widget: + Note", listOf("show note", "get rid of the note", "stop showing the note", "bring back the note"), listOf()),
         Entry("showItem.w_clear", BOOL, 0, 0, 0, "Widget: Clear all / Read all", listOf("show clear all read all", "clear all read all", "get rid of the clear all read all", "stop showing the clear all read all", "bring back the clear all read all"), listOf()),
         Entry("showItem.w_gear", BOOL, 0, 0, 0, "Widget: settings icon", listOf("show settings icon", "settings icon", "get rid of the settings icon", "stop showing the settings icon", "bring back the settings icon"), listOf()),
@@ -627,6 +630,9 @@ object HelperSettings {
         "showItem.w_count" -> Prefs.showItem(c, "w_count")
         "showItem.w_mic" -> Prefs.showItem(c, "w_mic")
         "showItem.w_music" -> Prefs.showItem(c, "w_music")
+        "musicBg" -> Prefs.musicBg(c)
+        "musicHideIdle" -> Prefs.musicHideIdle(c)
+        "musicBgAlpha" -> Prefs.musicBgAlpha(c)
         "showItem.w_note" -> Prefs.showItem(c, "w_note")
         "showItem.w_clear" -> Prefs.showItem(c, "w_clear")
         "showItem.w_gear" -> Prefs.showItem(c, "w_gear")
@@ -729,6 +735,9 @@ object HelperSettings {
             "showItem.w_count" -> { Prefs.setShowItem(c, "w_count", v) }
             "showItem.w_mic" -> { Prefs.setShowItem(c, "w_mic", v) }
             "showItem.w_music" -> { Prefs.setShowItem(c, "w_music", v) }
+            "musicBg" -> { Prefs.setMusicBg(c, v) }
+            "musicHideIdle" -> { Prefs.setMusicHideIdle(c, v) }
+            "musicBgAlpha" -> { Prefs.setMusicBgAlpha(c, v) }
             "showItem.w_note" -> { Prefs.setShowItem(c, "w_note", v) }
             "showItem.w_clear" -> { Prefs.setShowItem(c, "w_clear", v) }
             "showItem.w_gear" -> { Prefs.setShowItem(c, "w_gear", v) }

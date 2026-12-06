@@ -220,6 +220,32 @@ class ArrangeActivity : Activity() {
                 box.addView(sizeBar(Prefs.itemScale(this, sp.key), 50, 250, "Size", after) { Prefs.setItemScale(this, sp.key, it); spread(0, it) })
                 val isBox = sp.key in setOf("w_clock", "w_weather", "w_date", "w_merge") || sp.key.startsWith("d") || sp.key.startsWith("q")
                 if (isBox || sp.key == "w_music") box.addView(sizeBar(Prefs.itemW(this, sp.key), 50, 250, if (sp.key == "w_music") "Tile width" else "Shape width only (text size stays)", after) { Prefs.setItemW(this, sp.key, it); spread(1, it) })
+                if (sp.key == "w_music") {
+                    val bgRow = LinearLayout(this)
+                    bgRow.orientation = LinearLayout.HORIZONTAL
+                    bgRow.gravity = Gravity.CENTER_VERTICAL
+                    bgRow.addView(TextView(this).apply { text = "Background (off = no background)"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    bgRow.addView(smallSwitch(Prefs.musicBg(this)) { Prefs.setMusicBg(this, it); redraw() })
+                    box.addView(bgRow)
+                    val idleRow = LinearLayout(this)
+                    idleRow.orientation = LinearLayout.HORIZONTAL
+                    idleRow.gravity = Gravity.CENTER_VERTICAL
+                    idleRow.addView(TextView(this).apply { text = "Hide the tile when nothing is playing"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    idleRow.addView(smallSwitch(Prefs.musicHideIdle(this)) { Prefs.setMusicHideIdle(this, it); redraw() })
+                    box.addView(idleRow)
+                    if (Prefs.musicBg(this)) {
+                        box.addView(sizeBar(Prefs.musicBgAlpha(this), 0, 100, "Background opacity %", after) { Prefs.setMusicBgAlpha(this, it) })
+                        val bgc = Button(this)
+                        bgc.text = "Background colour"
+                        bgc.isAllCaps = false
+                        bgc.setOnClickListener {
+                            ColorPicker.show(this, "Music tile background", Prefs.musicBgColor(this), true) { v ->
+                                Prefs.setMusicBgColor(this, v); redraw(); rebuild()
+                            }
+                        }
+                        box.addView(bgc)
+                    }
+                }
                 if (sp.key == "w_where") box.addView(if (free) freeWhereWidthBar() else whereWidthBar())
                 if (isBox || sp.key == "w_where") box.addView(sizeBar(Prefs.itemH(this, sp.key), 50, 250, "Shape height only (text size stays)", after) { Prefs.setItemH(this, sp.key, it); spread(2, it) })
                 col.addView(box)

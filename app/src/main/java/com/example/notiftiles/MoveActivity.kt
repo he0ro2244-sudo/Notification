@@ -1077,6 +1077,8 @@ class MoveActivity : Activity() {
     /** A merged shape has an empty edge of 14 dp inside it, so its place may go a little left of 0: then its items reach the left edge of the widget. */
     private fun minXFor(key: String): Float {
         val n = when (key) { "merge" -> 1; "merge2" -> 2; "merge3" -> 3; "merge4" -> 4; else -> 0 }
+        // the widget has an 8 dp edge: the music tile may use it, so it can touch the left side
+        if (key == "music") return -8f
         if (n == 0) return 0f
         return -(if (Prefs.shapeAbs(this, n)) 4 else maxOf(14, Prefs.shapeRoom(this, n))).toFloat().coerceAtMost(30f)
     }
@@ -1138,7 +1140,7 @@ class MoveActivity : Activity() {
         val dw0 = 0f - rawX
         if (abs(dw0) < minOf(bestX, if (on) 4f else 1f)) {
             bestX = abs(dw0); gx = 0f; whatX = "left side of the widget"
-            if (on) x = 0f.coerceIn(minX, maxX)
+            if (on) x = (if (key == "music") minX else 0f).coerceIn(minX, maxX)
         }
         val dw1 = wd - (rawX + mw)
         if (abs(dw1) < minOf(bestX, if (on) 4f else 1f)) {

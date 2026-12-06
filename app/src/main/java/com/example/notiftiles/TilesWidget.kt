@@ -578,7 +578,7 @@ class TilesWidget : AppWidgetProvider() {
                 val nk = nudgeKey(key)
                 val nx = if (nk != null) Prefs.itemOffX(ctx, nk) else 0
                 val ny = if (nk != null) Prefs.itemOffY(ctx, nk) else 0
-                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx).coerceAtLeast(if (key.startsWith("merge")) -30f else 0f), TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx).coerceAtLeast(if (key.startsWith("merge")) -30f else if (key == "music") -8f else 0f), TypedValue.COMPLEX_UNIT_DIP)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (y + ny).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 if (key == "maps" && p != null && p.w > 0f) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
@@ -889,15 +889,20 @@ class TilesWidget : AppWidgetProvider() {
 
         /** The music tile: the song, the four buttons, its colours and size. Hidden unless it is switched on (Arrange & resize > Every item). */
         private fun renderMusic(rv: RemoteViews, ctx: Context) {
-            val on = Prefs.showItem(ctx, "w_music")
+            val now = try { Music.now(ctx) } catch (e: Throwable) { null }
+            // Nothing to play: the tile is gone until music starts (Move still shows it, so it can be placed; no notification access: it stays, to say so)
+            val idleGone = now == null && Prefs.musicHideIdle(ctx) && !ignoreHideEmpty && Access.enabled(ctx)
+            val on = Prefs.showItem(ctx, "w_music") && !idleGone
             rv.setViewVisibility(R.id.wmusic, if (on) View.VISIBLE else View.GONE)
             if (!on) return
-            val now = try { Music.now(ctx) } catch (e: Throwable) { null }
             val circ = Prefs.circleColor(ctx)
-            val tint = if (circ != 0) circ else ctx.getColor(R.color.nt_circle)
+            val baseTint = Prefs.musicBgColor(ctx).let { if (it != 0) it else if (circ != 0) circ else ctx.getColor(R.color.nt_circle) }
+            val tint = ((android.graphics.Color.alpha(baseTint) * Prefs.musicBgAlpha(ctx) / 100) shl 24) or (baseTint and 0xFFFFFF)
             val own = Prefs.partColor(ctx, "music")
-            val ink = if (own != 0) own else if (circ != 0) Look.contrast(circ) else ctx.getColor(R.color.nt_text)
-            rv.setColorStateList(R.id.wmusic, "setBackgroundTintList", ColorStateList.valueOf(tint))
+            val bgOn = Prefs.musicBg(ctx)
+            // With no background the text sits straight on the widget: it follows the widget's own text colour
+            val ink = if (own != 0) own else if (!bgOn) Look.contrast(Prefs.widgetBgArgb(ctx)) else if (circ != 0) Look.contrast(circ) else ctx.getColor(R.color.nt_text)
+            rv.setColorStateList(R.id.wmusic, "setBackgroundTintList", ColorStateList.valueOf(if (bgOn) tint else 0))
             val k = isc(ctx, "w_music") * psc(ctx, "music")
             rv.setViewLayoutWidth(R.id.wmusic, 190f * isc(ctx, "w_music") * wst(ctx, "w_music"), TypedValue.COMPLEX_UNIT_DIP)
             Look.setText(rv, ctx, R.id.wmusic_text, Music.line(ctx), 12f * k, false)

@@ -6,6 +6,11 @@
 - The tile follows the same rules as every other item: Move (rows and free layout), Size and Tile width sliders, its own text colour, saved layouts and backups, and the Helper ("show the music tile", "make the music tile wider", "music tile text size 120", "music tile colour ..."). It uses the circle colour of the widget as its background.
 - It reads the music apps through the notification access NotifTiles already has: if that is off the tile says "Allow notification access".
 - **Move: the music tile can go anywhere**, all the way to the right edge (it was held back by the width of a small icon), and Tidy up no longer treats it as part of the Inbox row.
+- **Music tile background on or off** (Arrange & resize > Music tile > Background; or "no background on the music tile"). Off = only the song and buttons, in the widget's text colour (or the tile's own text colour).
+- **Move: the music tile can reach the far left**: it may use the widget's 8 dp edge, and the left-side snap puts it flush.
+- **Music tile: background opacity (0-100 %) and its own background colour** (Arrange & resize > Music tile, shown while Background is on).
+- **Search goes to whatever app is playing** (or played last): YouTube and YouTube Music open on their search results, Spotify and Deezer open their search, and any other music app is asked to search through Android's standard music search (it may start the best match itself). The search box names the app. YouTube Music in the browser is the last fallback.
+- **The music tile hides itself when nothing is playing** (switch "Hide the tile when nothing is playing", on by default) and comes back when a music app starts. A paused song still counts as playing for this, so the tile stays. Move still shows it so you can place it.
 - Includes the 1.1.231 Recorder changes (Recorder.kt, RecorderTapService.kt).
 - Not compiled (no Android SDK in the build environment) and not tried on a phone.
 

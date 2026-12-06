@@ -40,7 +40,7 @@ class MusicSearchActivity : Activity() {
         card.isClickable = true
 
         val title = TextView(this)
-        title.text = "Search YouTube Music"
+        title.text = "Search " + Music.searchName(this)
         title.setTextColor(Color.WHITE)
         title.textSize = 17f
         card.addView(title)

@@ -36,6 +36,12 @@
         </intent>
         <package android:name="com.google.android.keep" />
         <package android:name="com.google.android.apps.youtube.music" />
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.spotify.music" />
+        <package android:name="deezer.android.app" />
+        <intent>
+            <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+        </intent>
         <package android:name="com.samsung.android.app.notes" />
         <package android:name="com.microsoft.office.onenote" />
         <package android:name="com.evernote" />
