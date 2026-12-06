@@ -65,6 +65,13 @@ class MusicSearchActivity : Activity() {
         ok.text = "Search"
         ok.setOnClickListener { go() }
         row.addView(cancel)
+        // The playing app is not YouTube Music: a second button searches there instead
+        if (Music.searchPackage(this) != Music.YTM) {
+            val ytm = Button(this)
+            ytm.text = "YouTube Music"
+            ytm.setOnClickListener { go(Music.YTM) }
+            row.addView(ytm)
+        }
         row.addView(ok)
         card.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(8) })
 
@@ -72,10 +79,10 @@ class MusicSearchActivity : Activity() {
         setContentView(root)
     }
 
-    private fun go() {
+    private fun go(pkg: String? = null) {
         val q = box.text.toString().trim()
         if (q.isEmpty()) return
-        if (Music.search(this, q)) finish()
-        else Toast.makeText(this, "Could not open YouTube Music or the browser.", Toast.LENGTH_LONG).show()
+        if (Music.search(this, q, pkg)) finish()
+        else Toast.makeText(this, "Could not open a music app or the browser.", Toast.LENGTH_LONG).show()
     }
 }

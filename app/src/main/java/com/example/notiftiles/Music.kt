@@ -148,37 +148,61 @@ object Music {
     }
 
     /**
-     * Opens the search for [query] in whatever app is playing. YouTube, YouTube Music, Spotify and Deezer open on their
-     * search results. Any other music app is asked to search by the standard Android music search (it may start the best
-     * match by itself; that is the app's choice). The app's web page (YouTube Music) is the last fallback.
+     * Opens the search for [query] in whatever app is playing (or in [forcePkg]). Several ways are tried in turn, the app
+     * that knows its own search comes first: YouTube by its search action, YouTube Music / Spotify / Deezer by their
+     * search address, any other music app by Android's standard music search (it may start the best match by itself).
+     * The web page of YouTube Music is the last fallback.
      */
-    fun search(c: Context, query: String): Boolean {
+    fun search(c: Context, query: String, forcePkg: String? = null): Boolean {
         val q = query.trim()
         if (q.isEmpty()) return false
-        val pkg = searchPackage(c)
+        val pkg = forcePkg ?: searchPackage(c)
         val flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        searchUri(pkg, q)?.let { uri ->
+        fun view(pkg: String): Intent? = searchUri(pkg, q)?.let { Intent(Intent.ACTION_VIEW, it).setPackage(pkg) }
+        fun playFromSearch() = Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).setPackage(pkg)
+            .putExtra(SearchManager.QUERY, q).putExtra(android.provider.MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
+        fun plainSearch() = Intent(Intent.ACTION_SEARCH).setPackage(pkg).putExtra(SearchManager.QUERY, q).putExtra("query", q)
+        val attempts = ArrayList<Intent>()
+        when (pkg) {
+            YT -> { attempts.add(plainSearch()); view(pkg)?.let { attempts.add(it) } }
+            YTM -> { view(pkg)?.let { attempts.add(it) }; attempts.add(playFromSearch()); attempts.add(plainSearch()) }
+            else -> { view(pkg)?.let { attempts.add(it) }; attempts.add(playFromSearch()); attempts.add(plainSearch()) }
+        }
+        attempts.add(Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/search?q=" + Uri.encode(q))))
+        for (i in attempts) {
             try {
-                c.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(pkg).addFlags(flags))
+                c.startActivity(i.addFlags(flags))
                 return true
             } catch (e: Throwable) {
-                // not installed or it did not take the address: try the next way
+                // this app does not take that one: try the next way
             }
         }
-        if (searchUri(pkg, q) == null) {
-            try {
-                c.startActivity(Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).setPackage(pkg)
-                    .putExtra(SearchManager.QUERY, q).addFlags(flags))
-                return true
-            } catch (e: Throwable) {
+        return false
+    }
+
+    /**
+     * What the search icon opens by default: the SEARCH SCREEN of the app that is playing (you type there), not a box of
+     * ours. Each app gets the address it knows; if none resolves, the app itself is opened. Null when nothing can open.
+     */
+    fun searchIntent(c: Context): Intent? {
+        val pkg = searchPackage(c)
+        val pm = c.packageManager
+        val list = ArrayList<Intent>()
+        when (pkg) {
+            YT -> {
+                list.add(Intent(Intent.ACTION_SEARCH).setPackage(pkg))
+                list.add(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=")).setPackage(pkg))
             }
+            YTM -> list.add(Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/search")).setPackage(pkg))
+            "com.spotify.music" -> list.add(Intent(Intent.ACTION_VIEW, Uri.parse("spotify:search")).setPackage(pkg))
+            "deezer.android.app" -> list.add(Intent(Intent.ACTION_VIEW, Uri.parse("deezer://www.deezer.com/search")).setPackage(pkg))
+            else -> list.add(Intent(Intent.ACTION_SEARCH).setPackage(pkg))
         }
-        return try {
-            c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/search?q=" + Uri.encode(q))).addFlags(flags))
-            true
-        } catch (e: Throwable) {
-            false
+        for (i in list) {
+            val ok = try { pm.resolveActivity(i, 0) != null } catch (e: Throwable) { false }
+            if (ok) return i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
+        return try { pm.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) } catch (e: Throwable) { null }
     }
 
     /** Opens the music app that is playing (or YouTube Music). */

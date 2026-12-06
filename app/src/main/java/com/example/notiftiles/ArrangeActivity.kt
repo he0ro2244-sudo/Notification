@@ -252,6 +252,12 @@ class ArrangeActivity : Activity() {
                     appRow.addView(TextView(this).apply { text = "Small icon of the playing app before the song"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                     appRow.addView(smallSwitch(Prefs.musicAppIcon(this)) { Prefs.setMusicAppIcon(this, it); redraw() })
                     box.addView(appRow)
+                    val sRow = LinearLayout(this)
+                    sRow.orientation = LinearLayout.HORIZONTAL
+                    sRow.gravity = Gravity.CENTER_VERTICAL
+                    sRow.addView(TextView(this).apply { text = "Search icon: type in a box here first (off = open the playing app's own search)"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    sRow.addView(smallSwitch(Prefs.musicSearchBox(this)) { Prefs.setMusicSearchBox(this, it); redraw() })
+                    box.addView(sRow)
                     // Button icons: one panel to pick the look of all buttons, or an icon for each button
                     val iconBtn = Button(this)
                     iconBtn.text = "Button icons: " + Music.STYLE_NAMES[Prefs.musicIconStyle(this)].substringBefore("  ") + "  ›  choose"

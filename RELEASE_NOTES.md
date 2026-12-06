@@ -1,5 +1,15 @@
 # Release notes
 
+## 1.1.239
+- **The search icon now opens the playing app's own search screen** (YouTube, YouTube Music, Spotify, Deezer, any music app that has a search action), where you type. No box of ours in between. If an app has no search address, the app itself opens.
+- **Switch to bring the old box back:** Arrange & resize > Music tile > "Search icon: type in a box here first" (off by default).
+- Not compiled and not tried on a phone.
+
+## 1.1.238
+- **Search: the playing app now really shows the results.** Before, one address was tried and counted as done even when the app only opened on its home page. Now each app gets the way it understands: YouTube by its own search action (then its results address), YouTube Music and others by their search address, then Android's standard music search; the web page of YouTube Music is the last fallback.
+- **New button "YouTube Music" in the search box** when the playing app is another one (for example YouTube), to search there instead.
+- Not compiled and not tried on a phone.
+
 ## 1.1.237
 - **Fix: an item you drop never jumps.** After a move, Auto-fix no longer moves the item you just dropped (it used to nudge it up, down or sideways when its box touched another). It stays exactly where the guide showed it. Auto-fix still keeps the Messages line below the items, and Tidy up still separates overlaps when you ask.
 - **The music tile shows only while something is playing.** With "Hide the tile when nothing is playing" on, it disappears completely while paused or idle and comes back when a song plays. The switch "Hide it while the song is paused too" is now on by default (switch it off to keep a paused song on the tile). Move still shows the tile so it can be placed.

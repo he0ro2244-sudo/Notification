@@ -937,8 +937,10 @@ class TilesWidget : AppWidgetProvider() {
             rv.setOnClickPendingIntent(R.id.wmusic_play, send(1, "play"))
             rv.setOnClickPendingIntent(R.id.wmusic_next, send(2, "next"))
             rv.setOnClickPendingIntent(R.id.wmusic_text, send(3, "open"))
+            // The search icon opens the search screen of the playing app (or, if switched on, our own box first)
+            val appSearch = if (Prefs.musicSearchBox(ctx)) null else try { Music.searchIntent(ctx) } catch (e: Throwable) { null }
             rv.setOnClickPendingIntent(R.id.wmusic_search,
-                PendingIntent.getActivity(ctx, 214, Intent(ctx, MusicSearchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), fl))
+                PendingIntent.getActivity(ctx, 214, appSearch ?: Intent(ctx, MusicSearchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), fl))
         }
 
         private fun setDynamic(rv: RemoteViews, ctx: Context) {
