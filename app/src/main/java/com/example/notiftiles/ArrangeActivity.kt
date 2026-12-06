@@ -240,6 +240,12 @@ class ArrangeActivity : Activity() {
                     idleRow.addView(TextView(this).apply { text = "Hide the tile when nothing is playing"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                     idleRow.addView(smallSwitch(Prefs.musicHideIdle(this)) { Prefs.setMusicHideIdle(this, it); redraw() })
                     box.addView(idleRow)
+                    val pausedRow = LinearLayout(this)
+                    pausedRow.orientation = LinearLayout.HORIZONTAL
+                    pausedRow.gravity = Gravity.CENTER_VERTICAL
+                    pausedRow.addView(TextView(this).apply { text = "Also hide it while the song is paused"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    pausedRow.addView(smallSwitch(Prefs.musicHidePaused(this)) { Prefs.setMusicHidePaused(this, it); redraw() })
+                    box.addView(pausedRow)
                     val appRow = LinearLayout(this)
                     appRow.orientation = LinearLayout.HORIZONTAL
                     appRow.gravity = Gravity.CENTER_VERTICAL

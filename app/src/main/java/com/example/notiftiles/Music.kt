@@ -55,6 +55,8 @@ object Music {
         val artist = (md?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)).orEmpty()
         val st = mc.playbackState?.state
         val playing = st == PlaybackState.STATE_PLAYING || st == PlaybackState.STATE_BUFFERING
+        // A leftover session with no song that is not playing (a player that was opened and closed) is not music: treat it as nothing playing
+        if (title.isEmpty() && !playing) return null
         return Now(title, artist, playing, mc.packageName)
     }
 

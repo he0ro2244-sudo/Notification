@@ -875,11 +875,29 @@ class MoveActivity : Activity() {
                 placed.add(Box(k, p.x, p.y, w, h))
                 continue
             }
+            val mnx = minXFor(k)
+            // 0. the item the finger just dropped keeps the left / right place it was dropped at: it only slides a little up or down
+            if (k == movedKey) {
+                var nyBest = Float.NaN
+                var dy = 4f
+                while (dy <= 48f && nyBest.isNaN()) {
+                    for (sgn in floatArrayOf(-1f, 1f)) {
+                        val ny = p.y + sgn * dy
+                        if (ny >= 0f && placed.none { hits(p.x, ny, w, h, it) }) { nyBest = ny; break }
+                    }
+                    dy += 4f
+                }
+                if (!nyBest.isNaN()) {
+                    placed.add(Box(k, p.x, nyBest, w, h))
+                    moved.add(k)
+                    continue
+                }
+            }
             // 1. a free gap on its own row
             val row = placed.filter { vOverlap(p.y, h, it) > 4f }.sortedBy { it.x }
             var bestX = Float.NaN
             var bestD = Float.MAX_VALUE
-            var edge = 0f
+            var edge = mnx
             val gaps = ArrayList<Pair<Float, Float>>()
             for (o in row) {
                 gaps.add(Pair(edge, o.x - m))
@@ -926,7 +944,7 @@ class MoveActivity : Activity() {
             while (guard++ < 40 && nx.isNaN()) {
                 val cy = y
                 val line = placed.filter { vOverlap(cy, h, it) > 4f }.sortedBy { it.x }
-                var edge = 0f
+                var edge = mnx
                 val free = ArrayList<Pair<Float, Float>>()
                 for (o in line) {
                     free.add(Pair(edge, o.x - m))
@@ -934,7 +952,7 @@ class MoveActivity : Activity() {
                 }
                 free.add(Pair(edge, full))
                 val spot = free.firstOrNull { it.second - it.first >= w }
-                if (spot != null) nx = spot.first else if (line.isEmpty()) nx = 0f else y = line.maxOf { it.y + it.h } + m
+                if (spot != null) nx = spot.first else if (line.isEmpty()) nx = mnx else y = line.maxOf { it.y + it.h } + m
             }
             if (nx.isNaN()) nx = p.x
             placed.add(Box(k, nx, y, w, h))
@@ -1138,7 +1156,7 @@ class MoveActivity : Activity() {
             if (on) x = (wd / 2f - mw / 2f).coerceIn(minX, maxX)
         }
         val dw0 = 0f - rawX
-        if (abs(dw0) < minOf(bestX, if (on) 4f else 1f)) {
+        if (if (key == "music") abs(dw0) <= minOf(bestX, if (on) 4f else 1f) else abs(dw0) < minOf(bestX, if (on) 4f else 1f)) {
             bestX = abs(dw0); gx = 0f; whatX = "left side of the widget"
             if (on) x = (if (key == "music") minX else 0f).coerceIn(minX, maxX)
         }

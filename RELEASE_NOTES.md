@@ -1,5 +1,15 @@
 # Release notes
 
+## 1.1.236
+- **Fix: the music tile no longer jumps back or shifts after you drop it.** Auto-fix used to move a dropped item sideways into the nearest free gap (never left of 0), so a music tile dropped at the left edge could land to the right or on the next line. Now the item you just dropped keeps its left / right place and only slides a few dp up or down if it touches something. The music tile may also use the widget's 8 dp edge in Auto-fix and Tidy up.
+- **Fix: the left snap.** When another item also sits at the left edge, dropping the music tile near the left now lines it up with the widget's left side (flush), not with that item's edge.
+- Not compiled and not tried on a phone.
+
+## 1.1.235
+- **Fix: the music tile stays hidden when nothing is playing.** A leftover player session with no song (for example YouTube opened and closed, which showed "Playing" with its icon) is no longer counted as music, so the tile hides. Move still shows the tile so it can be placed.
+- **New switch: "Also hide it while the song is paused"** (Arrange & resize > Music tile, off by default). The Helper knows "hide the music tile when paused".
+- Not compiled and not tried on a phone.
+
 ## 1.1.234
 - **Music tile: small icon of the app that is playing**, shown before the song name (YouTube Music, Spotify and others). It is the app's own launcher icon, read from the phone. Switch: Arrange & resize > Music tile > "Small icon of the playing app before the song" (on by default). It follows the tile's Size slider and is hidden while nothing plays.
 - **Music tile: change the controller icons.** Arrange & resize > Music tile > **Button icons**: Emoji (as before), Symbols, Round or Words. **Your own button icons** lets you type an emoji or a short text for Previous, Play, Pause, Next and Search; "Clear all" goes back to the style. The Helper knows "music button icons" and "music app icon".

@@ -208,6 +208,7 @@ object HelperSettings {
         Entry("musicLeft", BOOL, 0, 0, 0, "Music tile: song and buttons to the left", listOf("music tile to the left", "align the music tile to the left", "music tile left aligned"), listOf()),
         Entry("musicHideIdle", BOOL, 0, 0, 0, "Hide the music tile when nothing is playing", listOf("hide the music tile when nothing is playing", "music tile only when playing", "hide music tile when not playing"), listOf()),
         Entry("musicBgAlpha", INT, 0, 100, 10, "Music tile background opacity", listOf("music tile opacity", "music background opacity", "music tile transparency"), listOf()),
+        Entry("musicHidePaused", BOOL, 0, 0, 0, "Hide the music tile while paused", listOf("hide the music tile when paused", "hide music tile when music is paused"), listOf()),
         Entry("musicAppIcon", BOOL, 0, 0, 0, "Music tile: small icon of the playing app", listOf("music app icon", "show the music app icon", "app icon on the music tile", "icon of the playing app"), listOf()),
         Entry("musicIconStyle", INT, 0, 3, 1, "Music tile button icons (0 emoji, 1 symbols, 2 round, 3 words)", listOf("music button icons", "music tile button style", "music controller icons"), listOf()),
         Entry("showItem.w_note", BOOL, 0, 0, 0, "Widget: + Note", listOf("show note", "get rid of the note", "stop showing the note", "bring back the note"), listOf()),
@@ -638,6 +639,7 @@ object HelperSettings {
         "musicHideIdle" -> Prefs.musicHideIdle(c)
         "musicBgAlpha" -> Prefs.musicBgAlpha(c)
         "musicAppIcon" -> Prefs.musicAppIcon(c)
+        "musicHidePaused" -> Prefs.musicHidePaused(c)
         "musicIconStyle" -> Prefs.musicIconStyle(c)
         "showItem.w_note" -> Prefs.showItem(c, "w_note")
         "showItem.w_clear" -> Prefs.showItem(c, "w_clear")
@@ -746,6 +748,7 @@ object HelperSettings {
             "musicHideIdle" -> { Prefs.setMusicHideIdle(c, v) }
             "musicBgAlpha" -> { Prefs.setMusicBgAlpha(c, v) }
             "musicAppIcon" -> { Prefs.setMusicAppIcon(c, v) }
+            "musicHidePaused" -> { Prefs.setMusicHidePaused(c, v) }
             "musicIconStyle" -> { Prefs.setMusicIconStyle(c, v) }
             "showItem.w_note" -> { Prefs.setShowItem(c, "w_note", v) }
             "showItem.w_clear" -> { Prefs.setShowItem(c, "w_clear", v) }

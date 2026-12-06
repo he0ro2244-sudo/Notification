@@ -894,7 +894,7 @@ class TilesWidget : AppWidgetProvider() {
         private fun renderMusic(rv: RemoteViews, ctx: Context) {
             val now = try { Music.now(ctx) } catch (e: Throwable) { null }
             // Nothing to play: the tile is gone until music starts (Move still shows it, so it can be placed; no notification access: it stays, to say so)
-            val idleGone = now == null && Prefs.musicHideIdle(ctx) && !ignoreHideEmpty && Access.enabled(ctx)
+            val idleGone = (now == null || (Prefs.musicHidePaused(ctx) && !now.playing)) && Prefs.musicHideIdle(ctx) && !ignoreHideEmpty && Access.enabled(ctx)
             val on = Prefs.showItem(ctx, "w_music") && !idleGone
             rv.setViewVisibility(R.id.wmusic, if (on) View.VISIBLE else View.GONE)
             if (!on) return
