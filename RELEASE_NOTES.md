@@ -1,6 +1,6 @@
 # Release notes
 
-## 1.1.232
+## 1.1.233
 - **New music tile** (Arrange & resize > Every item > Top row > "Music tile", off until you switch it on). It shows what is playing (any music app with a media notification: YouTube Music, Spotify and others) with Previous, Play / Pause, Next and a Search icon. Tap the song line to open the player.
 - **Search icon**: tap it, type a song or an artist, confirm, and YouTube Music opens on those search results (in the browser if the app is not installed). The results show in YouTube Music, not in the widget: YouTube Music has no public search for other apps, so the tile cannot list results or start a song by itself.
 - The tile follows the same rules as every other item: Move (rows and free layout), Size and Tile width sliders, its own text colour, saved layouts and backups, and the Helper ("show the music tile", "make the music tile wider", "music tile text size 120", "music tile colour ..."). It uses the circle colour of the widget as its background.
