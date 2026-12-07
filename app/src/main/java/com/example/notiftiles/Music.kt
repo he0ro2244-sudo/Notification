@@ -331,7 +331,7 @@ object Music {
             val sp = c.getSharedPreferences("nt", Context.MODE_PRIVATE)
             val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
             val text = (sp.getString("music_search_log", "") ?: "") + time + " " + line + "\n"
-            sp.edit().putString("music_search_log", text.takeLast(20000)).apply()
+            sp.edit().putString("music_search_log", text.takeLast(60000)).apply()
         } catch (e: Throwable) {
         }
     }
@@ -342,6 +342,33 @@ object Music {
     fun clearLog(c: Context) {
         try { c.getSharedPreferences("nt", Context.MODE_PRIVATE).edit().remove("music_search_log").apply() } catch (e: Throwable) { }
         searchCache.clear()
+        listedScreens.clear()
+    }
+
+    private val listedScreens = HashSet<String>()
+
+    /**
+     * Writes every screen of [pkg] that is open to other apps into the search log, once per package until the log is
+     * cleared. Screens with "search" in the name are marked and also repeated in one line at the top.
+     */
+    @Suppress("DEPRECATION")
+    private fun logScreens(c: Context, pkg: String) {
+        if (!listedScreens.add(pkg)) return
+        try {
+            val all = c.packageManager.getPackageInfo(pkg, PackageManager.GET_ACTIVITIES).activities.orEmpty()
+            val open = all.filter { it.exported && it.enabled }
+            val hits = open.filter { it.name.contains("search", true) }
+            val privateHits = all.filter { !(it.exported && it.enabled) && it.name.contains("search", true) }
+            log(c, "SCREENS $pkg: ${all.size} screens, ${open.size} open to other apps, ${hits.size} open with search in the name")
+            log(c, "SEARCH-NAMED OPEN: " + (if (hits.isEmpty()) "none" else hits.joinToString { it.name.removePrefix("$pkg.") + (if (it.permission != null) " (needs permission)" else "") }))
+            log(c, "SEARCH-NAMED PRIVATE: " + (if (privateHits.isEmpty()) "none" else privateHits.joinToString { it.name.removePrefix("$pkg.") }))
+            for (a in open) {
+                val mark = if (a.name.contains("search", true)) "  <== SEARCH" else ""
+                log(c, "open " + a.name.removePrefix("$pkg.") + (if (a.permission != null) " [permission]" else "") + mark)
+            }
+        } catch (e: Throwable) {
+            log(c, "SCREENS $pkg: could not be read (" + e.javaClass.simpleName + ")")
+        }
     }
 
     /** Saves the log as Downloads/notiftiles_search_log.txt (replacing the previous save). */
@@ -369,6 +396,8 @@ object Music {
 
     fun searchIntent(c: Context): Intent? {
         val pkg = searchPackage(c)
+        logScreens(c, pkg)
+        if (pkg != YTM) logScreens(c, YTM)
         val key = if (isHome(c)) "$pkg|home" else pkg
         if (searchCache.containsKey(key)) return searchCache[key]
         val i = searchIntentFor(c, pkg)

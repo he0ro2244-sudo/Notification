@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.254
+- **Search log lists the app's open screens.** The first tap on the music search icon (after Clear search log) adds every YouTube Music screen that is open to other apps to the search log, marks the ones with "search" in the name (`<== SEARCH`), and repeats them in one line at the top. Save it with "Save search log to Downloads" and send it. The log keeps more text (60000 characters).
+- Not compiled and not tried on a phone.
+
 ## 1.1.251
 - **Search log.** Arrange & resize > Music tile has "Save search log to Downloads" (each step of the search lookup, for each app) and "Clear search log". Use it to find why a search opens the wrong screen.
 - Not compiled and not tried on a phone.
