@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.245
+- **The music tile's search button can open any app you choose.** Arrange & resize > Music tile > "Search button opens: ... › choose app". The app's icon takes the search button's place on the tile, and tapping it opens that app. Without a choice, the button works as before.
+- Not compiled and not tried on a phone.
+
 ## 1.1.244
 - **YouTube Music search icon opens the same Search item as a long press on the YouTube Music icon.** The icon no longer opens NotifTiles' own small box for YouTube Music; it starts the app's Search shortcut, read from the app's shortcut list (the same way the YouTube icon already works). If the app has no readable Search item, the earlier ways are tried.
 - **Music tile buttons answer at once.** A tap makes the button swell for a moment, and the play / pause button shows the state it is about to take straight away. The tile then redraws twice (at about 150 ms and 380 ms) so it shows what the player really did. Only the music tile is redrawn, not the whole widget.

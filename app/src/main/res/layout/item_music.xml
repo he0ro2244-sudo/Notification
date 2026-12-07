@@ -71,6 +71,15 @@
             android:text="⏭"
             android:textSize="18sp" />
 
+        <ImageView
+            android:id="@+id/wmusic_sicon"
+            android:layout_width="0dp"
+            android:layout_height="22dp"
+            android:layout_weight="1"
+            android:contentDescription="Open chosen app"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/wmusic_search"
             android:layout_width="0dp"

@@ -1011,8 +1011,17 @@ class TilesWidget : AppWidgetProvider() {
             rv.setOnClickPendingIntent(R.id.wmusic_text, send(3, "open"))
             // The search icon is hidden unless switched on (Arrange & resize > Music tile)
             val sIcon = Prefs.musicSearchIcon(ctx)
-            rv.setViewVisibility(R.id.wmusic_search, if (sIcon) View.VISIBLE else View.GONE)
-            if (sIcon) {
+            // A chosen app (Arrange & resize > Music tile): its icon takes the button's place and opens that app
+            val chosenPkg = Prefs.musicSearchPkg(ctx)
+            val chosen = if (chosenPkg.isEmpty()) null else Music.appIcon(ctx, chosenPkg)
+            rv.setViewVisibility(R.id.wmusic_search, if (sIcon && chosen == null) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.wmusic_sicon, if (sIcon && chosen != null) View.VISIBLE else View.GONE)
+            if (sIcon && chosen != null) {
+                rv.setImageViewBitmap(R.id.wmusic_sicon, chosen)
+                rv.setViewLayoutHeight(R.id.wmusic_sicon, 22f * k, TypedValue.COMPLEX_UNIT_DIP)
+                val open = try { ctx.packageManager.getLaunchIntentForPackage(chosenPkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) } catch (e: Throwable) { null }
+                if (open != null) rv.setOnClickPendingIntent(R.id.wmusic_sicon, PendingIntent.getActivity(ctx, 215, open, fl))
+            } else if (sIcon) {
                 val appSearch = if (Prefs.musicSearchBox(ctx)) null else try { Music.searchIntent(ctx) } catch (e: Throwable) { null }
                 rv.setOnClickPendingIntent(R.id.wmusic_search,
                     PendingIntent.getActivity(ctx, 214, appSearch ?: Intent(ctx, MusicSearchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), fl))
