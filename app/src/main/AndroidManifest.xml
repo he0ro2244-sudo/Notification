@@ -241,5 +241,12 @@
         android:name=".ModelDownloadService"
         android:exported="false"
         android:foregroundServiceType="dataSync" />
-</application>
+        <activity
+            android:name=".ShortcutLaunch"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+    </application>
 </manifest>

@@ -24,16 +24,6 @@ class QuickActivity : Activity() {
         super.onCreate(savedInstanceState)
         slot = intent.getIntExtra("slot", 0).coerceIn(0, Prefs.QUICK_SLOTS - 1)
         forPkg = intent.getStringExtra("for_pkg") ?: ""
-        // Music tile: choose the app its search button opens (the picker, then saved; the icon shows on the tile)
-        if (intent.getBooleanExtra("for_music", false)) {
-            pickApp { pkg ->
-                Prefs.setMusicSearchPkg(this, pkg)
-                TilesWidget.musicRedraw(this)
-                toast("Search button opens " + Feed.label(this, pkg))
-                finish()
-            }
-            return
-        }
         if (savedInstanceState != null) {
             creatorPkg = savedInstanceState.getString("creator", "") ?: ""
             forPkg = savedInstanceState.getString("for_pkg", forPkg) ?: forPkg

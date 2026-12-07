@@ -199,7 +199,7 @@ object Music {
      * the same intent the launcher starts. Null when the app has no such item there (a shortcut the app adds while it runs
      * cannot be read), or when its target is not open to other apps.
      */
-    fun shortcutIntent(c: Context, pkg: String, word: String = "search"): Intent? = try {
+    fun shortcutIntent(c: Context, pkg: String, word: String = "search", needExported: Boolean = true): Intent? = try {
         val pm = c.packageManager
         val cn = pm.getLaunchIntentForPackage(pkg)?.component
         val resId = if (cn == null) 0 else pm.getActivityInfo(cn, PackageManager.GET_META_DATA).metaData?.getInt("android.app.shortcuts") ?: 0
@@ -250,9 +250,27 @@ object Music {
                 ev = xml.next()
             }
             val f = found
-            if (f == null) null else {
+            if (f == null) {
+                why(c, "music_search_why_sc", pkg + ": no Search item in its shortcut list")
+                null
+            } else {
                 val ri = pm.resolveActivity(f, 0)
-                if (ri != null && ri.activityInfo.exported) f.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) else null
+                if (!needExported || (ri != null && ri.activityInfo.exported)) {
+                    why(c, "music_search_why_sc", pkg + ": Search shortcut opens " + (f.component?.className ?: f.action))
+                    f.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                } else {
+                    // The shortcut's own screen is private to the app (only the launcher may open it). Its action may still be open to other apps.
+                    val a = f.action
+                    val byAction = if (a == null) null else Intent(a).setPackage(pkg).also { b -> b.data = f.data; f.extras?.let { b.putExtras(it) } }
+                    val rb = byAction?.let { try { pm.resolveActivity(it, 0) } catch (e: Throwable) { null } }
+                    if (byAction != null && rb?.activityInfo?.exported == true) {
+                        why(c, "music_search_why_sc", pkg + ": its Search screen is private; used its action " + a)
+                        byAction.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    } else {
+                        why(c, "music_search_why_sc", pkg + ": its Search screen is private (" + (f.component?.className ?: a) + ") and has no public action")
+                        null
+                    }
+                }
             }
         }
     } catch (e: Throwable) {
@@ -265,12 +283,40 @@ object Music {
      */
     private val searchCache = HashMap<String, Intent?>()
 
+    /** An exported screen of the app whose class name contains "search" (opened to other apps), or null. */
+    @Suppress("DEPRECATION")
+    private fun searchScreen(c: Context, pkg: String): Intent? = try {
+        c.packageManager.getPackageInfo(pkg, PackageManager.GET_ACTIVITIES).activities
+            ?.firstOrNull { it.exported && it.enabled && it.permission == null && it.name.contains("search", true) }
+            ?.let { Intent().setClassName(pkg, it.name) }
+    } catch (e: Throwable) {
+        null
+    }
+
+    /** Notes why the search icon opens what it opens, so Arrange & resize can show it and a wrong pick can be read. */
+    private fun why(c: Context, key: String, text: String) {
+        try { c.getSharedPreferences("nt", Context.MODE_PRIVATE).edit().putString(key, text).apply() } catch (e: Throwable) { }
+    }
+
     fun searchIntent(c: Context): Intent? {
         val pkg = searchPackage(c)
         if (searchCache.containsKey(pkg)) return searchCache[pkg]
-        val i = buildSearchIntent(c, pkg)
+        val i = searchIntentFor(c, pkg)
         searchCache[pkg] = i
         return i
+    }
+
+    /**
+     * The app's own Search shortcut, started the way the panel starts a shortcut you add (even when the app does not
+     * export its screen; the launcher can start it). If that fails, the search address rules apply.
+     */
+    private fun searchIntentFor(c: Context, pkg: String): Intent? {
+        val fallback = buildSearchIntent(c, pkg)
+        val sc = shortcutIntent(c, pkg, "search", false) ?: return fallback
+        return Intent(c, ShortcutLaunch::class.java)
+            .putExtra("intent", sc.toUri(Intent.URI_INTENT_SCHEME))
+            .putExtra("fallback", fallback?.toUri(Intent.URI_INTENT_SCHEME))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
     private fun buildSearchIntent(c: Context, pkg: String): Intent? {
@@ -285,6 +331,11 @@ object Music {
         // Then the Search item of the app's own long-press menu, read from its shortcut list (what the launcher starts).
         // This is the same item for YouTube Music, so the icon opens exactly what a long press on its icon opens.
         shortcutIntent(c, pkg)?.let { return it }
+        // Then a screen of the app whose name says search, if the app opens it to other apps (the YouTube app's Search works this way)
+        searchScreen(c, pkg)?.let { s ->
+            why(c, "music_search_why", pkg + ": search screen " + s.component?.className)
+            return s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
         when (pkg) {
             YT -> {
                 // the action behind the Search shortcut of the YouTube icon, then the plain search action, then the results address
@@ -303,7 +354,10 @@ object Music {
         }
         for (i in list) {
             val ok = try { pm.resolveActivity(i, 0) != null } catch (e: Throwable) { false }
-            if (ok) return i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (ok) {
+                why(c, "music_search_why", pkg + ": fallback " + i.action + " " + i.data)
+                return i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
         }
         return try { pm.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) } catch (e: Throwable) { null }
     }

@@ -1,5 +1,25 @@
 # Release notes
 
+## 1.1.250
+- **Search button uses the app's own Search shortcut, opened the way the panel opens a shortcut you add.** No need to make NotifTiles the home app; the home-app button from 1.1.249 is removed. If the app will not open that shortcut, the search address opens, as before.
+- Not compiled and not tried on a phone.
+
+## 1.1.249
+- **Search uses each app's own Search shortcut, the one its long press shows, when NotifTiles is the home app.** Arrange & resize > Music tile > "Make NotifTiles the home app". Android only lets the home app start another app's shortcuts. Without it, the search button works as in 1.1.248.
+- Not compiled and not tried on a phone. Choosing NotifTiles as the home app replaces your current launcher as the home screen until you choose another.
+
+## 1.1.248
+- **Search for YouTube Music** tries an exported screen of the app whose name says "search" (what the YouTube app's Search does) before the web-address fallback. The Music settings line "Search now" says which one was used.
+- Not compiled and not tried on a phone.
+
+## 1.1.247
+- **Removed the "Search button opens" choice from 1.1.245.** The search icon again always follows the app that is playing.
+
+## 1.1.246
+- **Search icon follows the app that is playing.** When the Search Shortcut of an app points to a screen that only the launcher may open, the app's action is used instead, if it is open to other apps. Otherwise the search address is used, as before.
+- **Music settings show why** the search button opens what it opens ("Search now" / "Fallback").
+- Not compiled and not tried on a phone.
+
 ## 1.1.245
 - **The music tile's search button can open any app you choose.** Arrange & resize > Music tile > "Search button opens: ... › choose app". The app's icon takes the search button's place on the tile, and tapping it opens that app. Without a choice, the button works as before.
 - Not compiled and not tried on a phone.

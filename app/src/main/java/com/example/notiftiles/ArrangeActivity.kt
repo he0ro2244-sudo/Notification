@@ -264,12 +264,13 @@ class ArrangeActivity : Activity() {
                     sRow.addView(TextView(this).apply { text = "Search icon: type in a box here first (off = open the playing app's own search)"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                     sRow.addView(smallSwitch(Prefs.musicSearchBox(this)) { Prefs.setMusicSearchBox(this, it); redraw() })
                     box.addView(sRow)
-                    // The app the search button opens (its icon takes the button's place on the tile)
-                    val spkg = Prefs.musicSearchPkg(this)
-                    val spBtn = Button(this)
-                    spBtn.text = "Search button opens: " + (if (spkg.isEmpty()) "the playing app's search" else Feed.label(this, spkg)) + "  ›  choose app"
-                    spBtn.setOnClickListener { startActivity(Intent(this, QuickActivity::class.java).putExtra("for_music", true)) }
-                    box.addView(spBtn)
+                    // Why the search button opens what it opens (for the playing app; filled in once the tile has drawn)
+                    val sp = getSharedPreferences("nt", MODE_PRIVATE)
+                    box.addView(TextView(this).apply {
+                        text = "Search now: " + (sp.getString("music_search_why_sc", null) ?: "not checked yet") +
+                            "\nFallback: " + (sp.getString("music_search_why", null) ?: "not used yet")
+                        textSize = 12f
+                    })
                     // Button icons: one panel to pick the look of all buttons, or an icon for each button
                     val iconBtn = Button(this)
                     iconBtn.text = "Button icons: " + Music.STYLE_NAMES[Prefs.musicIconStyle(this)].substringBefore("  ") + "  ›  choose"
