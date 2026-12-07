@@ -271,6 +271,21 @@ class ArrangeActivity : Activity() {
                             "\nFallback: " + (sp.getString("music_search_why", null) ?: "not used yet")
                         textSize = 12f
                     })
+                    // The search log: each step for each app, kept until cleared; saved as a file you can open
+                    val saveLogBtn = Button(this)
+                    saveLogBtn.text = "Save search log to Downloads"
+                    saveLogBtn.setOnClickListener {
+                        val ok = Music.saveLog(this)
+                        android.widget.Toast.makeText(this, if (ok) "Saved: Downloads/notiftiles_search_log.txt" else "Could not save the log", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                    box.addView(saveLogBtn)
+                    val clearLogBtn = Button(this)
+                    clearLogBtn.text = "Clear search log, then tap the search icon again"
+                    clearLogBtn.setOnClickListener {
+                        Music.clearLog(this)
+                        android.widget.Toast.makeText(this, "Cleared. Tap the search icon, then save the log.", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                    box.addView(clearLogBtn)
                     // Button icons: one panel to pick the look of all buttons, or an icon for each button
                     val iconBtn = Button(this)
                     iconBtn.text = "Button icons: " + Music.STYLE_NAMES[Prefs.musicIconStyle(this)].substringBefore("  ") + "  ›  choose"

@@ -202,8 +202,12 @@ object Music {
     fun shortcutIntent(c: Context, pkg: String, word: String = "search", needExported: Boolean = true): Intent? = try {
         val pm = c.packageManager
         val cn = pm.getLaunchIntentForPackage(pkg)?.component
+        log(c, pkg + " launcher activity=" + (cn?.className ?: "NONE (not visible to NotifTiles)"))
         val resId = if (cn == null) 0 else pm.getActivityInfo(cn, PackageManager.GET_META_DATA).metaData?.getInt("android.app.shortcuts") ?: 0
-        if (resId == 0) null else {
+        if (resId == 0) {
+            log(c, pkg + " no android.app.shortcuts entry")
+            null
+        } else {
             val res = pm.getResourcesForApplication(pkg)
             val xml = res.getXml(resId)
             val ns = "http://schemas.android.com/apk/res/android"
@@ -219,6 +223,7 @@ object Music {
                             val lr = xml.getAttributeResourceValue(ns, "shortcutShortLabel", 0)
                             val label = if (lr != 0) try { res.getString(lr) } catch (e: Throwable) { "" } else xml.getAttributeValue(ns, "shortcutShortLabel").orEmpty()
                             matches = id.contains(word, true) || label.contains(word, true)
+                            log(c, pkg + " shortcut id=" + id + " label=" + label + (if (matches) " (matches)" else ""))
                             last = null
                         }
                         "intent" -> {
@@ -255,6 +260,7 @@ object Music {
                 null
             } else {
                 val ri = pm.resolveActivity(f, 0)
+                log(c, pkg + " search target " + (f.component?.className ?: f.action) + " exported=" + ri?.activityInfo?.exported)
                 if (!needExported || (ri != null && ri.activityInfo.exported)) {
                     why(c, "music_search_why_sc", pkg + ": Search shortcut opens " + (f.component?.className ?: f.action))
                     f.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -294,6 +300,44 @@ object Music {
     }
 
     /** Notes why the search icon opens what it opens, so Arrange & resize can show it and a wrong pick can be read. */
+    /** Adds one timed line to the search log (kept in preferences, saved to Downloads from Arrange & resize). */
+    fun log(c: Context, line: String) {
+        try {
+            val sp = c.getSharedPreferences("nt", Context.MODE_PRIVATE)
+            val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
+            val text = (sp.getString("music_search_log", "") ?: "") + time + " " + line + "\n"
+            sp.edit().putString("music_search_log", text.takeLast(20000)).apply()
+        } catch (e: Throwable) {
+        }
+    }
+
+    fun searchLog(c: Context): String = c.getSharedPreferences("nt", Context.MODE_PRIVATE).getString("music_search_log", "").orEmpty()
+
+    /** Empties the log and forgets the search choices, so the next tap on the tile is checked again. */
+    fun clearLog(c: Context) {
+        try { c.getSharedPreferences("nt", Context.MODE_PRIVATE).edit().remove("music_search_log").apply() } catch (e: Throwable) { }
+        searchCache.clear()
+    }
+
+    /** Saves the log as Downloads/notiftiles_search_log.txt (replacing the previous save). */
+    fun saveLog(c: Context): Boolean = try {
+        val resolver = c.contentResolver
+        val files = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI
+        resolver.delete(files, android.provider.MediaStore.Downloads.DISPLAY_NAME + " = ?", arrayOf("notiftiles_search_log.txt"))
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.Downloads.DISPLAY_NAME, "notiftiles_search_log.txt")
+            put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain")
+            put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(files, values) ?: return false
+        resolver.openOutputStream(uri)?.use { it.write(searchLog(c).toByteArray()) }
+        val done = android.content.ContentValues().apply { put(android.provider.MediaStore.Downloads.IS_PENDING, 0) }
+        resolver.update(uri, done, null, null)
+        true
+    } catch (e: Throwable) {
+        false
+    }
+
     private fun why(c: Context, key: String, text: String) {
         try { c.getSharedPreferences("nt", Context.MODE_PRIVATE).edit().putString(key, text).apply() } catch (e: Throwable) { }
     }
@@ -302,6 +346,7 @@ object Music {
         val pkg = searchPackage(c)
         if (searchCache.containsKey(pkg)) return searchCache[pkg]
         val i = searchIntentFor(c, pkg)
+        log(c, pkg + " FINAL " + (i?.getStringExtra("intent") ?: i?.component?.className ?: i?.action ?: "nothing") + " / fallback " + (i?.getStringExtra("fallback") ?: "-"))
         searchCache[pkg] = i
         return i
     }

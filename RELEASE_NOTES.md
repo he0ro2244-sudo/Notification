@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.251
+- **Search log.** Arrange & resize > Music tile has "Save search log to Downloads" (each step of the search lookup, for each app) and "Clear search log". Use it to find why a search opens the wrong screen.
+- Not compiled and not tried on a phone.
+
 ## 1.1.250
 - **Search button uses the app's own Search shortcut, opened the way the panel opens a shortcut you add.** No need to make NotifTiles the home app; the home-app button from 1.1.249 is removed. If the app will not open that shortcut, the search address opens, as before.
 - Not compiled and not tried on a phone.
