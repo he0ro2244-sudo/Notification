@@ -300,6 +300,31 @@ object Music {
     }
 
     /** Notes why the search icon opens what it opens, so Arrange & resize can show it and a wrong pick can be read. */
+    /** Whether NotifTiles is the home app. Only then can the launcher's own shortcut list and starter be used. */
+    fun isHome(c: Context): Boolean = try {
+        c.getSystemService(android.app.role.RoleManager::class.java).isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
+    } catch (e: Throwable) {
+        false
+    }
+
+    /** The id of the app's Search item from the launcher's list, dynamic items included (home app only), or null. */
+    private fun launcherSearchId(c: Context, pkg: String): String? = try {
+        val la = c.getSystemService(android.content.pm.LauncherApps::class.java)
+        val q = android.content.pm.LauncherApps.ShortcutQuery()
+            .setPackage(pkg)
+            .setQueryFlags(
+                android.content.pm.LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
+                    android.content.pm.LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
+                    android.content.pm.LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED
+            )
+        val all = la.getShortcuts(q, android.os.Process.myUserHandle()).orEmpty()
+        log(c, pkg + " launcher lists " + all.size + " shortcut(s): " + all.joinToString { it.id + "/" + it.shortLabel })
+        all.firstOrNull { s -> s.isEnabled && (s.id.contains("search", true) || s.shortLabel?.toString()?.contains("search", true) == true) }?.id
+    } catch (e: Throwable) {
+        log(c, pkg + " launcher query failed: " + e.javaClass.simpleName)
+        null
+    }
+
     /** Adds one timed line to the search log (kept in preferences, saved to Downloads from Arrange & resize). */
     fun log(c: Context, line: String) {
         try {
@@ -344,10 +369,11 @@ object Music {
 
     fun searchIntent(c: Context): Intent? {
         val pkg = searchPackage(c)
-        if (searchCache.containsKey(pkg)) return searchCache[pkg]
+        val key = if (isHome(c)) "$pkg|home" else pkg
+        if (searchCache.containsKey(key)) return searchCache[key]
         val i = searchIntentFor(c, pkg)
         log(c, pkg + " FINAL " + (i?.getStringExtra("intent") ?: i?.component?.className ?: i?.action ?: "nothing") + " / fallback " + (i?.getStringExtra("fallback") ?: "-"))
-        searchCache[pkg] = i
+        searchCache[key] = i
         return i
     }
 
@@ -357,6 +383,16 @@ object Music {
      */
     private fun searchIntentFor(c: Context, pkg: String): Intent? {
         val fallback = buildSearchIntent(c, pkg)
+        // As the home app the launcher starts the app's own Search item, dynamic ones too, the same as its long press
+        val id = if (isHome(c)) launcherSearchId(c, pkg) else null
+        if (id != null) {
+            log(c, pkg + " starting launcher Search item " + id)
+            return Intent(c, ShortcutLaunch::class.java)
+                .putExtra("pkg", pkg)
+                .putExtra("id", id)
+                .putExtra("fallback", fallback?.toUri(Intent.URI_INTENT_SCHEME))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
         val sc = shortcutIntent(c, pkg, "search", false) ?: return fallback
         return Intent(c, ShortcutLaunch::class.java)
             .putExtra("intent", sc.toUri(Intent.URI_INTENT_SCHEME))

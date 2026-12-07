@@ -286,6 +286,18 @@ class ArrangeActivity : Activity() {
                         android.widget.Toast.makeText(this, "Cleared. Tap the search icon, then save the log.", android.widget.Toast.LENGTH_LONG).show()
                     }
                     box.addView(clearLogBtn)
+                    // The launcher starts an app's Search item only for the home app, so NotifTiles is chosen as home here
+                    val homeBtn = Button(this)
+                    homeBtn.text = if (Music.isHome(this)) "NotifTiles is the home app (search uses each app's own Search)"
+                        else "Make NotifTiles the home app (search uses each app's own Search)"
+                    homeBtn.setOnClickListener {
+                        if (!Music.isHome(this)) try {
+                            startActivity(getSystemService(android.app.role.RoleManager::class.java)
+                                .createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME))
+                        } catch (e: Throwable) {
+                        }
+                    }
+                    box.addView(homeBtn)
                     // Button icons: one panel to pick the look of all buttons, or an icon for each button
                     val iconBtn = Button(this)
                     iconBtn.text = "Button icons: " + Music.STYLE_NAMES[Prefs.musicIconStyle(this)].substringBefore("  ") + "  ›  choose"
