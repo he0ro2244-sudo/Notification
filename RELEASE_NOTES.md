@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.255
+- **Patched YouTube Music copies are treated as YouTube Music.** Any app whose package ends in `.apps.youtube.music` (for example `app.morphe.android.apps.youtube.music`) now gets the music.youtube.com search address first, then the music search action. Before, only the stock package got it, so a patched copy fell back to the plain search action.
+- Not compiled and not tried on a phone.
+
 ## 1.1.254
 - **Search log lists the app's open screens.** The first tap on the music search icon (after Clear search log) adds every YouTube Music screen that is open to other apps to the search log, marks the ones with "search" in the name (`<== SEARCH`), and repeats them in one line at the top. Save it with "Save search log to Downloads" and send it. The log keeps more text (60000 characters).
 - Not compiled and not tried on a phone.

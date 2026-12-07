@@ -23,6 +23,9 @@ import android.os.Looper
 object Music {
     const val YTM = "com.google.android.apps.youtube.music"
     const val YT = "com.google.android.youtube"
+
+    /** YouTube Music or a patched copy of it under another package name (e.g. app.morphe.android.apps.youtube.music). */
+    fun isYtm(pkg: String): Boolean = pkg == YTM || pkg.endsWith(".apps.youtube.music")
     const val ACTION = "com.example.notiftiles.MUSIC"
 
     class Now(val title: String, val artist: String, val playing: Boolean, val pkg: String)
@@ -140,10 +143,10 @@ object Music {
     /** The name of that app, for the search box. */
     fun searchName(c: Context): String {
         val p = searchPackage(c)
-        return when (p) {
-            YTM -> "YouTube Music"
-            YT -> "YouTube"
-            "com.spotify.music" -> "Spotify"
+        return when {
+            p == YTM -> "YouTube Music"
+            p == YT -> "YouTube"
+            p == "com.spotify.music" -> "Spotify"
             else -> try {
                 c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(p, 0)).toString()
             } catch (e: Throwable) {
@@ -153,9 +156,13 @@ object Music {
     }
 
     /** A search address the app is known to open on its search results (null = no known one). */
-    private fun searchUri(pkg: String, q: String): Uri? = when (pkg) {
+    private fun searchUri(pkg: String, q: String): Uri? = when {
+        isYtm(pkg) -> Uri.parse("https://music.youtube.com/search?q=" + Uri.encode(q))
+        else -> searchUriOther(pkg, q)
+    }
+
+    private fun searchUriOther(pkg: String, q: String): Uri? = when (pkg) {
         YT -> Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(q))
-        YTM -> Uri.parse("https://music.youtube.com/search?q=" + Uri.encode(q))
         "com.spotify.music" -> Uri.parse("spotify:search:" + Uri.encode(q))
         "deezer.android.app" -> Uri.parse("deezer://www.deezer.com/search/" + Uri.encode(q))
         else -> null
@@ -177,9 +184,9 @@ object Music {
             .putExtra(SearchManager.QUERY, q).putExtra(android.provider.MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
         fun plainSearch() = Intent(Intent.ACTION_SEARCH).setPackage(pkg).putExtra(SearchManager.QUERY, q).putExtra("query", q)
         val attempts = ArrayList<Intent>()
-        when (pkg) {
-            YT -> { attempts.add(plainSearch()); view(pkg)?.let { attempts.add(it) } }
-            YTM -> { view(pkg)?.let { attempts.add(it) }; attempts.add(playFromSearch()); attempts.add(plainSearch()) }
+        when {
+            pkg == YT -> { attempts.add(plainSearch()); view(pkg)?.let { attempts.add(it) } }
+            isYtm(pkg) -> { view(pkg)?.let { attempts.add(it) }; attempts.add(playFromSearch()); attempts.add(plainSearch()) }
             else -> { view(pkg)?.let { attempts.add(it) }; attempts.add(playFromSearch()); attempts.add(plainSearch()) }
         }
         attempts.add(Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/search?q=" + Uri.encode(q))))
@@ -397,7 +404,7 @@ object Music {
     fun searchIntent(c: Context): Intent? {
         val pkg = searchPackage(c)
         logScreens(c, pkg)
-        if (pkg != YTM) logScreens(c, YTM)
+        if (!isYtm(pkg)) logScreens(c, YTM)
         val key = if (isHome(c)) "$pkg|home" else pkg
         if (searchCache.containsKey(key)) return searchCache[key]
         val i = searchIntentFor(c, pkg)
@@ -446,20 +453,20 @@ object Music {
             why(c, "music_search_why", pkg + ": search screen " + s.component?.className)
             return s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        when (pkg) {
-            YT -> {
+        when {
+            pkg == YT -> {
                 // the action behind the Search shortcut of the YouTube icon, then the plain search action, then the results address
                 list.add(Intent("com.google.android.youtube.action.open.search").setPackage(pkg))
                 list.add(Intent(Intent.ACTION_SEARCH).setPackage(pkg))
                 list.add(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=")).setPackage(pkg))
             }
-            YTM -> {
+            isYtm(pkg) -> {
                 list.add(Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/search")).setPackage(pkg))
                 list.add(Intent("com.google.android.youtube.music.action.search").setPackage(pkg))
                 list.add(Intent(Intent.ACTION_SEARCH).setPackage(pkg))
             }
-            "com.spotify.music" -> list.add(Intent(Intent.ACTION_VIEW, Uri.parse("spotify:search")).setPackage(pkg))
-            "deezer.android.app" -> list.add(Intent(Intent.ACTION_VIEW, Uri.parse("deezer://www.deezer.com/search")).setPackage(pkg))
+            pkg == "com.spotify.music" -> list.add(Intent(Intent.ACTION_VIEW, Uri.parse("spotify:search")).setPackage(pkg))
+            pkg == "deezer.android.app" -> list.add(Intent(Intent.ACTION_VIEW, Uri.parse("deezer://www.deezer.com/search")).setPackage(pkg))
             else -> list.add(Intent(Intent.ACTION_SEARCH).setPackage(pkg))
         }
         for (i in list) {

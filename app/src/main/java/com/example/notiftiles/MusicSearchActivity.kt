@@ -66,7 +66,7 @@ class MusicSearchActivity : Activity() {
         ok.setOnClickListener { go() }
         row.addView(cancel)
         // The playing app is not YouTube Music: a second button searches there instead
-        if (Music.searchPackage(this) != Music.YTM) {
+        if (!Music.isYtm(Music.searchPackage(this))) {
             val ytm = Button(this)
             ytm.text = "YouTube Music"
             ytm.setOnClickListener { go(Music.YTM) }
