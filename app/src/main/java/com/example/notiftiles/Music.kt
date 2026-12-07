@@ -329,7 +329,7 @@ object Music {
             put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain")
             put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
         }
-        val uri = resolver.insert(files, values) ?: return false
+        val uri = resolver.insert(files, values) ?: throw IllegalStateException("no Downloads entry")
         resolver.openOutputStream(uri)?.use { it.write(searchLog(c).toByteArray()) }
         val done = android.content.ContentValues().apply { put(android.provider.MediaStore.Downloads.IS_PENDING, 0) }
         resolver.update(uri, done, null, null)
