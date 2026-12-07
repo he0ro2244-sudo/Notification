@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.256
+- **Music tile search icon works through the accessibility helper.** YouTube Music (and patched copies such as Morphe) does not open its search screen to other apps, so the icon now opens the app, taps its Search tab, then the search field so the keyboard comes up. Needs the accessibility helper ON (the one used for the Recorder and Maps). With it off, the old search address is used.
+- Every step is written to the search log (what it tapped, or what was on screen when nothing matched).
+- Not compiled and not tried on a phone.
+
 ## 1.1.255
 - **Patched YouTube Music copies are treated as YouTube Music.** Any app whose package ends in `.apps.youtube.music` (for example `app.morphe.android.apps.youtube.music`) now gets the music.youtube.com search address first, then the music search action. Before, only the stock package got it, so a patched copy fell back to the plain search action.
 - Not compiled and not tried on a phone.

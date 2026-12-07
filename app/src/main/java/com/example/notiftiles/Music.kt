@@ -405,7 +405,8 @@ object Music {
         val pkg = searchPackage(c)
         logScreens(c, pkg)
         if (!isYtm(pkg)) logScreens(c, YTM)
-        val key = if (isHome(c)) "$pkg|home" else pkg
+        val viaHelper = isYtm(pkg) && RecorderTapService.enabled(c)
+        val key = (if (isHome(c)) "$pkg|home" else pkg) + (if (viaHelper) "|helper" else "")
         if (searchCache.containsKey(key)) return searchCache[key]
         val i = searchIntentFor(c, pkg)
         log(c, pkg + " FINAL " + (i?.getStringExtra("intent") ?: i?.component?.className ?: i?.action ?: "nothing") + " / fallback " + (i?.getStringExtra("fallback") ?: "-"))
@@ -418,6 +419,12 @@ object Music {
      * export its screen; the launcher can start it). If that fails, the search address rules apply.
      */
     private fun searchIntentFor(c: Context, pkg: String): Intent? {
+        // YouTube Music does not open its search screen to other apps: open it and let the accessibility helper tap Search
+        if (isYtm(pkg) && RecorderTapService.enabled(c)) {
+            log(c, pkg + " search by accessibility helper (opens the app, taps Search)")
+            return Intent(c, YtmSearchLaunch::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (isYtm(pkg)) log(c, pkg + " accessibility helper is OFF, so the search address is used instead")
         val fallback = buildSearchIntent(c, pkg)
         // As the home app the launcher starts the app's own Search item, dynamic ones too, the same as its long press
         val id = if (isHome(c)) launcherSearchId(c, pkg) else null

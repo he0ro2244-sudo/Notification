@@ -27,6 +27,10 @@ class RecorderTapService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
         val pkgName = event.packageName?.toString() ?: ""
+        if (Music.isYtm(pkgName)) {
+            maybeYtmSearch()
+            return
+        }
         if (pkgName == LocationAuto.MAPS) {
             watchMapsPopup()
             maybeOpenMapsSearch()
@@ -202,6 +206,119 @@ class RecorderTapService : AccessibilityService() {
             mapsQueued = false
             if (System.currentTimeMillis() <= mapsSearchUntil && clickMapsSearch()) mapsSearchUntil = 0L
         }, 600)
+    }
+
+    // ---- The music tile's search icon: open YouTube Music, tap its Search, then the search field (keyboard) ----
+    private var ytmRunning = false
+    private var ytmTries = 0
+    private var ytmTabClicked = false
+
+    private fun maybeYtmSearch() {
+        if (System.currentTimeMillis() > ytmSearchUntil || ytmRunning) return
+        ytmRunning = true
+        ytmTries = 0
+        ytmTabClicked = false
+        handler.postDelayed({ ytmStep() }, 700)
+    }
+
+    private fun ytmNodes(root: AccessibilityNodeInfo): List<AccessibilityNodeInfo> {
+        val out = ArrayList<AccessibilityNodeInfo>()
+        fun walk(n: AccessibilityNodeInfo?, d: Int) {
+            if (n == null || d > 40 || out.size > 400) return
+            if (n.isVisibleToUser) out.add(n)
+            for (i in 0 until n.childCount) walk(n.getChild(i), d + 1)
+        }
+        walk(root, 0)
+        return out
+    }
+
+    private fun ytmLabel(n: AccessibilityNodeInfo): String =
+        listOfNotNull(n.text?.toString(), n.contentDescription?.toString(), n.hintText?.toString()).joinToString(" | ")
+
+    private fun ytmClickUp(n: AccessibilityNodeInfo): Boolean {
+        var t: AccessibilityNodeInfo? = n
+        var depth = 0
+        while (t != null && !t.isClickable && depth < 6) {
+            t = t.parent
+            depth++
+        }
+        return t != null && t.isClickable && t.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+    }
+
+    private fun ytmDump(nodes: List<AccessibilityNodeInfo>, why: String) {
+        val r = Rect()
+        val s = nodes.take(40).joinToString("; ") { n ->
+            n.getBoundsInScreen(r)
+            (n.className?.toString()?.substringAfterLast('.') ?: "?") + " y" + r.top + (if (n.isClickable) " click" else "") + " [" + ytmLabel(n).take(40) + "]"
+        }
+        Music.log(this, "helper: $why. On screen: " + s.take(1500))
+    }
+
+    private fun ytmStep() {
+        if (System.currentTimeMillis() > ytmSearchUntil) {
+            ytmRunning = false
+            return
+        }
+        ytmTries++
+        val root = rootInActiveWindow
+        if (root == null || !Music.isYtm(root.packageName?.toString() ?: "")) {
+            if (ytmTries >= 14) {
+                Music.log(this, "helper: gave up, the music app was not in front")
+                ytmSearchUntil = 0L
+                ytmRunning = false
+            } else handler.postDelayed({ ytmStep() }, 700)
+            return
+        }
+        val h = getSystemService(WindowManager::class.java).currentWindowMetrics.bounds.height()
+        val nodes = ytmNodes(root)
+        val r = Rect()
+        fun top(n: AccessibilityNodeInfo): Int { n.getBoundsInScreen(r); return r.top }
+        var done = false
+        var did = false
+        // 1. the typing field itself: focus it so the keyboard comes up
+        val edit = nodes.firstOrNull { it.className?.toString()?.contains("EditText") == true }
+        if (edit != null) {
+            edit.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+            if (!edit.performAction(AccessibilityNodeInfo.ACTION_CLICK)) ytmClickUp(edit)
+            Music.log(this, "helper: search field found and tapped (try $ytmTries)")
+            done = true
+        }
+        // 2. the Search tab at the bottom of the app (once)
+        if (!done && !ytmTabClicked) {
+            val tab = nodes.firstOrNull { n ->
+                val l = ytmLabel(n).trim()
+                (l.equals("Search", true) || l == "بحث") && top(n) > h * 0.6
+            }
+            if (tab != null && ytmClickUp(tab)) {
+                ytmTabClicked = true
+                did = true
+                Music.log(this, "helper: bottom Search tab tapped (try $ytmTries)")
+            }
+        }
+        // 3. a search bar or icon near the top of the screen
+        if (!done && !did) {
+            val bar = nodes.firstOrNull { n ->
+                val l = ytmLabel(n)
+                l.contains("search", true) && !l.contains("recent", true) && top(n) < h * 0.3
+            }
+            if (bar != null && ytmClickUp(bar)) {
+                did = true
+                Music.log(this, "helper: top search bar tapped [" + ytmLabel(bar).take(40) + "] (try $ytmTries)")
+            }
+        }
+        if (done) {
+            ytmSearchUntil = 0L
+            ytmRunning = false
+            return
+        }
+        if (!did && (ytmTries == 4 || ytmTries == 9)) ytmDump(nodes, "nothing to tap yet (try $ytmTries)")
+        if (ytmTries >= 14) {
+            ytmDump(nodes, "gave up after $ytmTries tries")
+            ytmSearchUntil = 0L
+            ytmRunning = false
+            return
+        }
+        handler.postDelayed({ ytmStep() }, 700)
     }
 
     // ---- Exit navigation from inside Maps (used only when the notification has no Exit button to press) ----
@@ -439,6 +556,8 @@ class RecorderTapService : AccessibilityService() {
         /** Set by "Where to?" (Maps search option): until then, tap the search bar of the next Google Maps window. */
         @Volatile var mapsSearchUntil = 0L
         @Volatile var mapsExitUntil = 0L
+        /** Set by the music tile's search icon: until then, tap Search inside the YouTube Music window that opens. */
+        @Volatile var ytmSearchUntil = 0L
         /** Set by the widget's refresh button: read the weather app, then close it again. */
         @Volatile var autoCloseUntil = 0L
 
