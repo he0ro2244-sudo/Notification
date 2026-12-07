@@ -40,12 +40,7 @@ class TilesWidget : AppWidgetProvider() {
             Arrange.move(context, "w", total, if (intent.action == ACTION_PAGE_NEXT) 1 else -1)
             refresh(context)
         }
-        if (intent.action == Music.ACTION) {
-            val cmd = intent.getStringExtra("cmd") ?: ""
-            if (cmd == "open") Music.openPlayer(context) else Music.command(context, cmd)
-            // the player needs a moment to change its state; its own callback redraws too
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ refresh(context) }, 150)
-        }
+        if (intent.action == Music.ACTION) musicTap(context, intent.getStringExtra("cmd") ?: "")
         if (intent.action == ACTION_WEATHER) fetchWeatherAsync(context)
         if (intent.action == ACTION_REFRESH_ALL) {
             // Re-count messages, redraw everything and fetch fresh weather.
@@ -180,6 +175,82 @@ class TilesWidget : AppWidgetProvider() {
         private fun psc(ctx: Context, key: String): Float = Prefs.partSize(ctx, key) / 100f
         private fun wst(ctx: Context, key: String): Float = Prefs.itemW(ctx, key) / 100f
         private fun hst(ctx: Context, key: String): Float = Prefs.itemH(ctx, key) / 100f
+
+        // ---- Music tile taps: answered at once, then the tile alone is redrawn
+        private val musicUi = android.os.Handler(android.os.Looper.getMainLooper())
+
+        /** The text size of one button of the music tile. Words are smaller than symbols so four of them still fit. */
+        private fun buttonSp(ctx: Context, id: Int, label: String): Float {
+            val base = if (label.length > 2) 11f else if (id == R.id.wmusic_search) 16f else 18f
+            return base * isc(ctx, "w_music") * psc(ctx, "music")
+        }
+
+        /**
+         * A tap on the music tile. The button answers before the player does: it swells and the play button already shows
+         * the state it is about to take. The player is then asked, and the tile redrawn twice (it changes a moment later).
+         * Only the music tile is sent to the launcher, so each step is cheap.
+         */
+        fun musicTap(ctx: Context, cmd: String) {
+            val app = ctx.applicationContext
+            // a quick second tap replaces the steps still pending from the first
+            musicUi.removeCallbacksAndMessages(null)
+            if (cmd == "open") Music.openPlayer(app) else {
+                musicPress(app, cmd)
+                Music.command(app, cmd)
+            }
+            musicUi.postDelayed({ musicRedraw(app) }, 150)
+            musicUi.postDelayed({ musicRedraw(app) }, 380)
+        }
+
+        /** The press: the tapped button grows at once, then settles a moment later. */
+        private fun musicPress(app: Context, cmd: String) {
+            val id = when (cmd) { "prev" -> R.id.wmusic_prev; "next" -> R.id.wmusic_next; "play" -> R.id.wmusic_play; else -> return }
+            try {
+                val now = try { Music.now(app) } catch (e: Throwable) { null }
+                // after a play / pause tap the button shows the other state at once; with nothing playing it keeps its look
+                val label = when (id) {
+                    R.id.wmusic_prev -> Music.icon(app, "prev")
+                    R.id.wmusic_next -> Music.icon(app, "next")
+                    else -> Music.icon(app, if (now == null) "play" else if (now.playing) "play" else "pause")
+                }
+                val mgr = AppWidgetManager.getInstance(app)
+                val ids = mgr.getAppWidgetIds(ComponentName(app, TilesWidget::class.java))
+                if (ids.isEmpty()) return
+                val rv = RemoteViews(app.packageName, R.layout.widget_tiles)
+                rv.setTextViewText(id, label)
+                rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, buttonSp(app, id, label) * 1.3f)
+                for (w in ids) mgr.partiallyUpdateAppWidget(w, rv)
+                // the second step: a little smaller, on its way back to normal
+                musicUi.postDelayed({ musicStep(app, id, label, 1.12f) }, 70)
+            } catch (e: Throwable) {
+                // the tile redraws on its own a moment later
+            }
+        }
+
+        private fun musicStep(app: Context, id: Int, label: String, scale: Float) {
+            try {
+                val mgr = AppWidgetManager.getInstance(app)
+                val ids = mgr.getAppWidgetIds(ComponentName(app, TilesWidget::class.java))
+                val rv = RemoteViews(app.packageName, R.layout.widget_tiles)
+                rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, buttonSp(app, id, label) * scale)
+                for (w in ids) mgr.partiallyUpdateAppWidget(w, rv)
+            } catch (e: Throwable) {
+            }
+        }
+
+        /** Redraws only the music tile, with what the player says now. Cheaper than the whole widget. */
+        fun musicRedraw(ctx: Context) {
+            try {
+                val app = ctx.applicationContext
+                val mgr = AppWidgetManager.getInstance(app)
+                val ids = mgr.getAppWidgetIds(ComponentName(app, TilesWidget::class.java))
+                if (ids.isEmpty()) return
+                val rv = RemoteViews(app.packageName, R.layout.widget_tiles)
+                renderMusic(rv, app)
+                for (w in ids) mgr.partiallyUpdateAppWidget(w, rv)
+            } catch (e: Throwable) {
+            }
+        }
 
         private fun clickAll(rv: RemoteViews, ids: IntArray, pi: PendingIntent) {
             for (id in ids) rv.setOnClickPendingIntent(id, pi)
@@ -924,14 +995,12 @@ class TilesWidget : AppWidgetProvider() {
             for ((id, name) in listOf(R.id.wmusic_prev to "prev", R.id.wmusic_next to "next", R.id.wmusic_search to "search")) {
                 val label = Music.icon(ctx, name)
                 rv.setTextViewText(id, label)
-                // words are smaller than symbols so four of them still fit the tile
-                val base = if (label.length > 2) 11f else if (id == R.id.wmusic_search) 16f else 18f
-                rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, base * k)
+                rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, buttonSp(ctx, id, label))
                 rv.setTextColor(id, ink)
             }
             val playLabel = Music.icon(ctx, if (now?.playing == true) "pause" else "play")
             rv.setTextViewText(R.id.wmusic_play, playLabel)
-            rv.setTextViewTextSize(R.id.wmusic_play, TypedValue.COMPLEX_UNIT_SP, (if (playLabel.length > 2) 11f else 18f) * k)
+            rv.setTextViewTextSize(R.id.wmusic_play, TypedValue.COMPLEX_UNIT_SP, buttonSp(ctx, R.id.wmusic_play, playLabel))
             rv.setTextColor(R.id.wmusic_play, ink)
             val fl = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             fun send(code: Int, cmd: String) = PendingIntent.getBroadcast(ctx, 210 + code,

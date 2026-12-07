@@ -276,15 +276,14 @@ object Music {
     private fun buildSearchIntent(c: Context, pkg: String): Intent? {
         val pm = c.packageManager
         val list = ArrayList<Intent>()
-        // YouTube Music: no known way to open its search page by itself, so its search goes through our own box (the results address works there)
-        if (pkg == YTM) return null
         // YouTube: the action behind the Search item of its long-press menu, sent straight to its main screen (opens the search bar with the keyboard)
         if (pkg == YT) {
             val yt = Intent("com.google.android.youtube.action.open.search").setClassName(pkg, "com.google.android.apps.youtube.app.WatchWhileActivity")
             val ri = try { pm.resolveActivity(yt, 0) } catch (e: Throwable) { null }
             if (ri != null && ri.activityInfo.exported) return yt.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        // Then the Search item of the app's own long-press menu, read from its shortcut list (what the launcher starts)
+        // Then the Search item of the app's own long-press menu, read from its shortcut list (what the launcher starts).
+        // This is the same item for YouTube Music, so the icon opens exactly what a long press on its icon opens.
         shortcutIntent(c, pkg)?.let { return it }
         when (pkg) {
             YT -> {

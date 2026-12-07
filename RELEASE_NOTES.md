@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.244
+- **YouTube Music search icon opens the same Search item as a long press on the YouTube Music icon.** The icon no longer opens NotifTiles' own small box for YouTube Music; it starts the app's Search shortcut, read from the app's shortcut list (the same way the YouTube icon already works). If the app has no readable Search item, the earlier ways are tried.
+- **Music tile buttons answer at once.** A tap makes the button swell for a moment, and the play / pause button shows the state it is about to take straight away. The tile then redraws twice (at about 150 ms and 380 ms) so it shows what the player really did. Only the music tile is redrawn, not the whole widget.
+- Not compiled and not tried on a phone. The swell is a short size change; the launcher draws widgets itself, so it may look slightly different there.
+
 ## 1.1.243
 - **Search icon is back (on by default) and opens YouTube's search bar.** It sends YouTube the same action as the Search item of its long-press menu, straight to its main screen, so the search page opens with the keyboard.
 - **YouTube Music:** no way to open its search page directly was found, so the icon opens our small box; type there and YouTube Music opens on the results.
