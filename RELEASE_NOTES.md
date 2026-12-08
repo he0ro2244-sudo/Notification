@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.257
+- **Note reminders now ring even when the phone silences the notification.** At the set time the app plays the alarm sound itself (alarm volume, with vibration) for up to a minute, with a Stop button, and it stops when you tap or swipe the reminder. The notification is still shown as before.
+- When "Alarms & reminders" is off for the app, setting a reminder now opens that phone page directly.
+- Not compiled and not tried on a phone.
+
 ## 1.1.256
 - **Music tile search icon works through the accessibility helper.** YouTube Music (and patched copies such as Morphe) does not open its search screen to other apps, so the icon now opens the app, taps its Search tab, then the search field so the keyboard comes up. Needs the accessibility helper ON (the one used for the Recorder and Maps). With it off, the old search address is used.
 - Every step is written to the search log (what it tapped, or what was on screen when nothing matched).

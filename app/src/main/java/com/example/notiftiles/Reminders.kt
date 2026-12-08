@@ -120,6 +120,103 @@ object Reminders {
             nm.notify(8000 + id, n)
         } catch (e: Exception) {
         }
+        // v1.1.257: do not trust the notification channel for sound (ColorOS often silences it): ring ourselves too
+        try {
+            val svc = Intent(c, ReminderRingService::class.java).putExtra("id", id).putExtra("text", r.text)
+            c.startForegroundService(svc)
+        } catch (e: Exception) {
+        }
+    }
+
+    /** Opens the phone's "Alarms & reminders" page for this app (needed to ring at the exact minute). */
+    fun askExact(c: Context) {
+        try {
+            c.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                android.net.Uri.parse("package:" + c.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+        }
+    }
+}
+
+/** Rings the alarm sound itself (alarm volume) for up to a minute, until the reminder notification is tapped or swiped away. */
+class ReminderRingService : android.app.Service() {
+    private var player: android.media.MediaPlayer? = null
+    private var vib: android.os.Vibrator? = null
+    private val h = android.os.Handler(android.os.Looper.getMainLooper())
+    private var nid = -1
+
+    override fun onBind(i: Intent?): android.os.IBinder? = null
+
+    override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
+        val id = i?.getIntExtra("id", -1) ?: -1
+        nid = 8000 + id
+        val text = i?.getStringExtra("text") ?: ""
+        try {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val ch = NotificationChannel("reminders_ring", "Reminder ringing", NotificationManager.IMPORTANCE_LOW)
+            ch.setSound(null, null)
+            nm.createNotificationChannel(ch)
+            val stop = PendingIntent.getService(this, 9000 + id,
+                Intent(this, ReminderRingService::class.java).setAction("STOP"),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val n = android.app.Notification.Builder(this, "reminders_ring")
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle("Reminder ringing")
+                .setContentText(text)
+                .addAction(android.app.Notification.Action.Builder(null, "Stop", stop).build())
+                .build()
+            startForeground(8500, n)
+        } catch (e: Exception) {
+        }
+        if (i?.action == "STOP") { stopAll(); return START_NOT_STICKY }
+        try {
+            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            player = android.media.MediaPlayer().apply {
+                setAudioAttributes(AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                setDataSource(this@ReminderRingService, uri)
+                isLooping = true
+                prepare()
+                start()
+            }
+        } catch (e: Exception) {
+        }
+        try {
+            vib = getSystemService(android.os.Vibrator::class.java)
+            vib?.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 700, 300, 700, 300, 700), 0),
+                android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_ALARM))
+        } catch (e: Exception) {
+        }
+        h.removeCallbacksAndMessages(null)
+        h.postDelayed({ stopAll() }, 60_000L)
+        // stop as soon as the reminder notification is gone (tapped or swiped)
+        h.postDelayed(object : Runnable {
+            override fun run() {
+                val gone = try {
+                    (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                        .activeNotifications.none { it.id == nid }
+                } catch (e: Exception) { false }
+                if (gone) stopAll() else h.postDelayed(this, 1000L)
+            }
+        }, 2000L)
+        return START_NOT_STICKY
+    }
+
+    private fun stopAll() {
+        try { player?.stop(); player?.release() } catch (e: Exception) {}
+        player = null
+        try { vib?.cancel() } catch (e: Exception) {}
+        h.removeCallbacksAndMessages(null)
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        try { player?.release() } catch (e: Exception) {}
+        h.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 }
 

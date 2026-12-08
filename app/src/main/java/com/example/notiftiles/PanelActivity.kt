@@ -867,7 +867,7 @@ class PanelActivity : Activity() {
                 if (Build.VERSION.SDK_INT >= 33 &&
                     checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
                 ) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 78)
-                else if (!Reminders.exactAllowed(this)) toast("Allow Alarms & reminders for NotifTiles in the phone settings to ring at the exact minute")
+                else if (!Reminders.exactAllowed(this)) { toast("Turn ON Alarms & reminders for Notif Tiles so it rings at the exact minute"); Reminders.askExact(this) }
             }
         }
         val pickDateTime = {
