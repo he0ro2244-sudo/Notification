@@ -1,5 +1,15 @@
 # Release notes
 
+## 1.1.270
+- **Found why the count could not be moved: it was a part of merged shape ② (the icon row), after the bin.** Parts of a shape move with the shape, and the loose count was switched off while it was inside. From now on, once only, the count is taken out of the shape and is a loose item with its own place, so Move can drag it anywhere. The bin and the other icons stay in the shape.
+- To put the count back in a shape: Customize on that shape, add it there.
+- Not compiled and not tried on a phone.
+
+## 1.1.269
+- **The count is drawn on top of every other item**, so it cannot hide behind another item in Move or on the widget.
+- **A count with no saved place starts just right of the bin.** This is only its first place: it never follows the bin, and once you drag it, it stays where you put it.
+- Not compiled and not tried on a phone.
+
 ## 1.1.268
 - **The count is separate from the bin (Clear all) icon again.** The count no longer sits next to the bin or follows it. It has its own place: drag it anywhere in Move and it stays there, and moving the bin does not move it. Its Shift slider still nudges it. This undoes the 1.1.267 change.
 - Not compiled and not tried on a phone.

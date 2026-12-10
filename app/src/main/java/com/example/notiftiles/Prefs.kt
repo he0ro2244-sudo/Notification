@@ -668,6 +668,13 @@ object Prefs {
         }
     }
 
+    /** v1.1.270: once only, takes the count out of any merged shape so it is a loose item that Move can drag on its own. */
+    fun countLooseOnce(c: Context) {
+        if (sp(c).getBoolean("mig_count_loose_270", false)) return
+        sp(c).edit().putBoolean("mig_count_loose_270", true).apply()
+        if (shapeParts(c, 1).contains("w_count") || (1..4).any { "w_count" in shapeParts(c, it) }) putInShape(c, "w_count", 0)
+    }
+
     private fun insertAt(list: List<String>, k: String, before: String?): List<String> {
         val i = if (before != null) list.indexOf(before) else -1
         return if (i >= 0) list.toMutableList().apply { add(i, k) } else list + k
