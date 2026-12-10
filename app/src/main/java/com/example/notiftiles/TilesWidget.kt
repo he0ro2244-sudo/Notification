@@ -621,8 +621,10 @@ class TilesWidget : AppWidgetProvider() {
             if (hs.isEmpty()) return null
             var bottom = -1f
             for ((k, v) in pos) {
-                val h = hs[k] ?: continue
+                var h = hs[k] ?: continue
                 if (k == "music" && !musicOn) continue
+                // v1.1.264: the count is one line high. Older measurements (taken while it was squeezed and wrapped) were much taller and held the messages down.
+                if (k == "count") { if (!ignoreHideEmpty && !messagesPresent(ctx)) continue; h = minOf(h, 26f) }
                 if (k == "refresh" || k == "updated") continue // they live in the message area
                 bottom = maxOf(bottom, v.y + h)
             }
@@ -697,7 +699,9 @@ class TilesWidget : AppWidgetProvider() {
                 // An extra shape has no place yet: start it under the lowest saved item, at the left edge (Move can separate overlaps)
                 val sn = extraShapeNo(key)
                 val below = if (sn >= 2 && p == null) pos.filterKeys { it != key }.values.maxOfOrNull { it.y } else null
-                val x = if (p != null) p.x * scale else if (fl != null) fl.first else if (below != null) 8f else (8f + (n % 8) * 34f)
+                val x0 = if (p != null) p.x * scale else if (fl != null) fl.first else if (below != null) 8f else (8f + (n % 8) * 34f)
+                // v1.1.264: the count never sits closer than 48dp to the right edge, so it always has room and can be seen and moved
+                val x = if (key == "count") x0.coerceAtMost((if (curW > 0f) curW else 320f) - 48f).coerceAtLeast(0f) else x0
                 val y = p?.y ?: if (fl != null) fl.second else if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
                 // "Shift" slider of the item's sheet: a few dp left / right and up / down of its saved place
                 val nk = nudgeKey(key)
@@ -707,6 +711,9 @@ class TilesWidget : AppWidgetProvider() {
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (y + ny).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 if (key == "maps" && p != null && p.w > 0f) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
+                // v1.1.263: the count sits near the right edge, so its room (widget width minus its place) was too small and "18" wrapped
+                // into "1" over "8" (and was squeezed to nothing in Move). A negative end margin gives it room to stay on one line.
+                if (key == "count") rv.setViewLayoutMargin(id, RemoteViews.MARGIN_END, -80f, TypedValue.COMPLEX_UNIT_DIP)
             }
             // The content area has an 8dp padding of its own
             rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_TOP, (gridTop - 8f).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)

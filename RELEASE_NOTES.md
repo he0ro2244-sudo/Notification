@@ -1,5 +1,15 @@
 # Release notes
 
+## 1.1.264
+- **The count can be seen and moved in Move.** It sat too close to the right edge to have any room (the widget cut it to nothing). It is now kept at least 48dp from the right edge, so it shows in Move and can be dragged.
+- **The messages no longer start low.** The count's old height (measured while it was squeezed and wrapped over many lines) held the message tiles down. The count now counts as one line high straight away, and not at all while there are no messages. No need to open Move first, though opening it once still refreshes every height.
+- Not compiled and not tried on a phone.
+
+## 1.1.263
+- **The count no longer breaks into two lines ("1" over "8").** It sits near the right edge, so its room was too small and the number wrapped; in Move it was squeezed to nothing, which is why it did not show there. It now stays on one line and shows in Move, at its saved place.
+- The tall wrapped count was also counted as a tall item, which pushed the message tiles lower than the last item. With the count one line high, the tiles start closer under the items (10dp). Open Move once (then Done or Cancel) after updating so the heights are measured again.
+- Not compiled and not tried on a phone.
+
 ## 1.1.262
 - **You decide where the messages start again.** The "Messages start here" bar now sets the space between the last item on show and the first message tile (the bar's old position was being overridden by the automatic start, so dragging it did nothing). The messages keep that space when the music tile goes and comes back. Default space: 10dp. In Move the bar sits where the messages really start.
 - **Move report.** Opening Move saves Downloads/notiftiles_move_report.txt: every item, whether it is visible in the preview, its size and place, and the merged shapes' parts. Send it to find why an item (the count) does not show in Move.
