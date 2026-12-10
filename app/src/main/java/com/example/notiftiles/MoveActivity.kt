@@ -494,10 +494,17 @@ class MoveActivity : Activity() {
         }
         try {
             val cv = view.findViewById<View>(R.id.count)
+            val inShape = (1..4).filter { "w_count" in Prefs.shapeParts(this, it) }
+            val vis = if (cv == null) "missing" else when (cv.visibility) { View.VISIBLE -> "VISIBLE"; View.INVISIBLE -> "INVISIBLE"; else -> "GONE" }
             val cd = cv == null || cv.visibility != View.VISIBLE || cv.width <= 0 || cv.x + cv.width > holder.width + 1
-            if (cd) {
-                val txt = if (cv == null) "not in the widget" else "visibility=" + cv.visibility + " size=" + Math.round(cv.width / density) + "x" + Math.round(cv.height / density) + " x=" + Math.round(cv.x / density) + " previewWidth=" + Math.round(holder.width / density)
-                showNote("Count icon problem (send this line): $txt")
+            if (cd || inShape.isNotEmpty()) {
+                val msg = "COUNT CHECK (send a screenshot of this)\n" +
+                    "loose count view: " + vis + (if (cv != null) " size=" + Math.round(cv.width / density) + "x" + Math.round(cv.height / density) + " x=" + Math.round(cv.x / density) else "") + "\n" +
+                    "count inside merged shape: " + (if (inShape.isEmpty()) "no" else inShape.joinToString(",")) + "\n" +
+                    "shown in settings: " + Prefs.showItem(this, "w_count") + "   saved place: " + (Prefs.freePos(this)["count"]?.let { "x" + Math.round(it.x) + " y" + Math.round(it.y) } ?: "none") + "\n" +
+                    "preview width " + Math.round(holder.width / density) + "dp"
+                showNote(msg)
+                android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show()
             }
         } catch (e: Throwable) { }
         guide = GuideLayer(this).also { holder.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }

@@ -1,5 +1,17 @@
 # Release notes
 
+## 1.1.268
+- **The count is separate from the bin (Clear all) icon again.** The count no longer sits next to the bin or follows it. It has its own place: drag it anywhere in Move and it stays there, and moving the bin does not move it. Its Shift slider still nudges it. This undoes the 1.1.267 change.
+- Not compiled and not tried on a phone.
+
+## 1.1.267
+- **The count follows the bin (Clear all) icon.** The count now sits just right of the bin and moves with it: move the bin in Move and the number comes along. Use the count's Shift slider to nudge it nearer or further. If the bin is inside a merged shape, the count keeps its own place as before.
+- Not compiled and not tried on a phone.
+
+## 1.1.266
+- **Count check in Move.** When the count cannot be drawn or sits inside a merged shape, Move now writes a clear "COUNT CHECK" note (and a message) saying whether the loose count is on show, its size, whether it is inside a merged shape, whether it is switched on, and its saved place. Nothing else changed.
+- Not compiled and not tried on a phone.
+
 ## 1.1.265
 - **The count is kept inside the Move preview.** The preview can be narrower than the widget, so a count near the right edge was cut off in Move and could not be grabbed. It is now kept 64dp inside the narrower of the two.
 - If the count still cannot be drawn in Move, a line at the top of Move says why (its visibility, size and place). Send that line.
