@@ -336,14 +336,21 @@ class MoveActivity : Activity() {
         val view: View
         TilesWidget.ignoreHideEmpty = true // draw every part, even those set to "only when there are messages"
         try {
+            val o0 = mgr.getAppWidgetOptions(ids[0]).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+            val sw = (resources.displayMetrics.widthPixels / density).toInt() - 32
+            TilesWidget.moveWidthDp = (if (o0 > 0) o0 else 320).coerceIn(120, sw.coerceAtLeast(120)).toFloat()
+        } catch (e: Throwable) { TilesWidget.moveWidthDp = 0f }
+        try {
             view = TilesWidget.build(applicationContext, ids[0]).apply(this, holder)
         } catch (e: Throwable) {
             TilesWidget.ignoreHideEmpty = false
+            TilesWidget.moveWidthDp = 0f
             android.util.Log.e("NotifTilesMove", "Could not draw the widget preview", e)
             showNote("The widget could not be drawn here: $e")
             return
         }
         TilesWidget.ignoreHideEmpty = false
+        TilesWidget.moveWidthDp = 0f
         val opt = mgr.getAppWidgetOptions(ids[0])
         val screenW = (resources.displayMetrics.widthPixels / density).toInt() - 32
         val wOpt = opt.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
@@ -485,6 +492,14 @@ class MoveActivity : Activity() {
         } catch (e: Throwable) {
             android.util.Log.e("NotifTilesMove", "Could not make the Updated line draggable", e)
         }
+        try {
+            val cv = view.findViewById<View>(R.id.count)
+            val cd = cv == null || cv.visibility != View.VISIBLE || cv.width <= 0 || cv.x + cv.width > holder.width + 1
+            if (cd) {
+                val txt = if (cv == null) "not in the widget" else "visibility=" + cv.visibility + " size=" + Math.round(cv.width / density) + "x" + Math.round(cv.height / density) + " x=" + Math.round(cv.x / density) + " previewWidth=" + Math.round(holder.width / density)
+                showNote("Count icon problem (send this line): $txt")
+            }
+        } catch (e: Throwable) { }
         guide = GuideLayer(this).also { holder.addView(it, FrameLayout.LayoutParams(MATCH, MATCH)) }
         addTouchLayer()
         addGridBar()

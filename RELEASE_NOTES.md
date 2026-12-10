@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.265
+- **The count is kept inside the Move preview.** The preview can be narrower than the widget, so a count near the right edge was cut off in Move and could not be grabbed. It is now kept 64dp inside the narrower of the two.
+- If the count still cannot be drawn in Move, a line at the top of Move says why (its visibility, size and place). Send that line.
+- Not compiled and not tried on a phone.
+
 ## 1.1.264
 - **The count can be seen and moved in Move.** It sat too close to the right edge to have any room (the widget cut it to nothing). It is now kept at least 48dp from the right edge, so it shows in Move and can be dragged.
 - **The messages no longer start low.** The count's old height (measured while it was squeezed and wrapped over many lines) held the message tiles down. The count now counts as one line high straight away, and not at all while there are no messages. No need to open Move first, though opening it once still refreshes every height.

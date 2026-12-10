@@ -127,6 +127,9 @@ class TilesWidget : AppWidgetProvider() {
         /** True only while Move draws its preview: every part is drawn then, so it can be dragged even when the inbox is empty. */
         @Volatile var ignoreHideEmpty = false
 
+        /** Width (dp) of the Move preview while Move draws it (0 otherwise): the count is kept inside it, as the preview can be narrower than the widget. */
+        @Volatile var moveWidthDp = 0f
+
         // One view per item. Each item is added into the row it sits in (top row or Inbox row), see addItems.
         val ITEM_VIEW = mapOf(
             "clock" to R.id.wclock, "weather" to R.id.wweather, "date" to R.id.wdate, "maps" to R.id.wloc,
@@ -700,8 +703,8 @@ class TilesWidget : AppWidgetProvider() {
                 val sn = extraShapeNo(key)
                 val below = if (sn >= 2 && p == null) pos.filterKeys { it != key }.values.maxOfOrNull { it.y } else null
                 val x0 = if (p != null) p.x * scale else if (fl != null) fl.first else if (below != null) 8f else (8f + (n % 8) * 34f)
-                // v1.1.264: the count never sits closer than 48dp to the right edge, so it always has room and can be seen and moved
-                val x = if (key == "count") x0.coerceAtMost((if (curW > 0f) curW else 320f) - 48f).coerceAtLeast(0f) else x0
+                // v1.1.264: the count never sits closer than 64dp to the right edge, so it always has room and can be seen and moved
+                val x = if (key == "count") x0.coerceAtMost(((if (moveWidthDp > 0f) minOf(moveWidthDp, if (curW > 0f) curW else moveWidthDp) else if (curW > 0f) curW else 320f)) - 64f).coerceAtLeast(0f) else x0
                 val y = p?.y ?: if (fl != null) fl.second else if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
                 // "Shift" slider of the item's sheet: a few dp left / right and up / down of its saved place
                 val nk = nudgeKey(key)
