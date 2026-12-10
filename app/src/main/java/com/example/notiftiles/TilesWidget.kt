@@ -615,28 +615,38 @@ class TilesWidget : AppWidgetProvider() {
             return now == null || (Prefs.musicHidePaused(ctx) && !now.playing)
         }
 
-        /**
-         * Free layout, automatic start of the messages: right under the lowest item that is on show (heights are measured
-         * by Move). The music tile counts only while it is on show, so the messages move up when it goes and down when it
-         * comes back. Never lower than the saved "Messages start here" line. Null = not known (no measured heights yet) or switched off.
-         */
-        private fun autoGridTop(ctx: Context, pos: Map<String, Prefs.FreePos>): Float? {
-            if (!Prefs.messagesAuto(ctx) || ignoreHideEmpty) return null
+        /** Bottom (dp from the top of the widget) of the lowest item that is on show, from the heights Move measured. Null = not known yet. */
+        private fun itemsBottom(ctx: Context, pos: Map<String, Prefs.FreePos>, musicOn: Boolean): Float? {
             val hs = Prefs.freeHeights(ctx)
             if (hs.isEmpty()) return null
-            val saved = Prefs.freeGridTop(ctx)
-            val musicOn = Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)
             var bottom = -1f
             for ((k, v) in pos) {
                 val h = hs[k] ?: continue
                 if (k == "music" && !musicOn) continue
                 if (k == "refresh" || k == "updated") continue // they live in the message area
-                if (v.y >= saved - 2f) continue // already at or under the line
                 bottom = maxOf(bottom, v.y + h)
             }
-            if (bottom < 0f) return null
-            return minOf(saved, bottom + 10f)
+            return if (bottom < 0f) null else bottom
         }
+
+        /**
+         * Free layout: the messages start at the lowest item on show plus the space you chose (drag the "Messages start here"
+         * bar in Move to choose it). The music tile counts only while it is on show, so the tiles move up when it goes and
+         * down when it comes back. Null = switched off or not known yet: the saved line is used.
+         */
+        private fun autoGridTop(ctx: Context, pos: Map<String, Prefs.FreePos>): Float? {
+            if (!Prefs.messagesAuto(ctx)) return null
+            val musicOn = Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)
+            return itemsBottom(ctx, pos, musicOn)?.plus(Prefs.freeGridGap(ctx))
+        }
+
+        /** For Move: where the messages start with the music tile on show (Move always shows it). */
+        fun moveGridTop(ctx: Context): Float? =
+            if (!Prefs.messagesAuto(ctx)) null
+            else itemsBottom(ctx, Prefs.freePos(ctx), Prefs.showItem(ctx, "w_music"))?.plus(Prefs.freeGridGap(ctx))
+
+        /** For Move: the lowest item on show now (music tile counted), to turn a dragged bar into a space. */
+        fun moveItemsBottom(ctx: Context): Float? = itemsBottom(ctx, Prefs.freePos(ctx), Prefs.showItem(ctx, "w_music"))
 
         /** Free layout: puts each item at its own place (dp from the top-left corner) and the message tiles under the chosen line. */
         private fun applyFree(rv: RemoteViews, ctx: Context, widgetId: Int) {
@@ -679,7 +689,7 @@ class TilesWidget : AppWidgetProvider() {
             // Messages start right under the last item on show (follows the music tile)
             val auto = if (flow.isEmpty()) autoGridTop(ctx, pos) else null
             lastAutoTop = auto ?: -1f
-            if (auto != null) gridTop = minOf(gridTop, auto)
+            if (auto != null) gridTop = auto
             for ((n, key) in Prefs.FREE_KEYS.withIndex()) {
                 val id = FREE_VIEW.getValue(key)
                 val p = pos[key]

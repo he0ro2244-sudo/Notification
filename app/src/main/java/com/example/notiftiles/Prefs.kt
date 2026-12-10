@@ -985,6 +985,9 @@ object Prefs {
         val s = m.entries.joinToString(";") { it.key + ":" + Math.round(it.value * 10f) / 10f }
         if (s != (sp(c).getString("free_heights", "") ?: "")) sp(c).edit().putString("free_heights", s).apply()
     }
+    /** The space (dp) you chose between the last item on show and the first message tile: set by dragging the "Messages start here" bar. Default 10. */
+    fun freeGridGap(c: Context): Float = sp(c).getFloat("free_grid_gap", 10f).coerceIn(0f, 300f)
+    fun setFreeGridGap(c: Context, v: Float) = sp(c).edit().putFloat("free_grid_gap", v.coerceIn(0f, 300f)).apply()
     /** The message tiles start right under the last item that is on show (on by default), instead of at the saved "Messages start here" line when that is lower. */
     fun messagesAuto(c: Context): Boolean = sp(c).getBoolean("free_messages_auto", true)
     fun setMessagesAuto(c: Context, v: Boolean) = sp(c).edit().putBoolean("free_messages_auto", v).apply()

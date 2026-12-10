@@ -371,9 +371,16 @@ class MoveActivity : Activity() {
             }
             // The real height of every item: the widget starts the messages right under the last one that is on show
             try {
+                // Only items that can really be seen: an invisible one (the Inbox title when it is switched off) keeps its room
+                // but is not something the messages must stay below
                 val hs = HashMap<String, Float>()
-                for ((k, sz) in sizes()) hs[k] = sz.second
+                for ((k, sz) in sizes()) {
+                    val id = TilesWidget.FREE_VIEW[k] ?: continue
+                    val v = view.findViewById<View>(id) ?: continue
+                    if (v.visibility == View.VISIBLE && v.alpha > 0.05f) hs[k] = sz.second
+                }
                 if (hs.isNotEmpty()) Prefs.setFreeHeights(this, hs)
+                if (!reportSaved) { reportSaved = true; saveReport(view) }
             } catch (e: Throwable) {
                 android.util.Log.e("NotifTilesMove", "Could not save the item heights", e)
             }
@@ -406,6 +413,44 @@ class MoveActivity : Activity() {
             } else {
                 closeIfAuto()
             }
+        }
+    }
+
+    private var reportSaved = false
+
+    /** Writes Downloads/notiftiles_move_report.txt: every item, whether it is visible, its size and place. For finding why an item is missing in Move. */
+    private fun saveReport(view: View) {
+        try {
+            val sb = StringBuilder()
+            sb.append("NotifTiles Move report\n")
+            sb.append("messagesAuto=").append(Prefs.messagesAuto(this)).append(" gridTop=").append(Prefs.freeGridTop(this))
+                .append(" gap=").append(Prefs.freeGridGap(this)).append(" moveGridTop=").append(TilesWidget.moveGridTop(this)).append("\n")
+            sb.append("feedItems=").append(try { Feed.items(this).size } catch (e: Throwable) { -1 }).append("\n")
+            for (n in 1..4) sb.append("shape").append(n).append(" on=").append(Prefs.shapeOn(this, n)).append(" parts=").append(Prefs.shapeParts(this, n)).append("\n")
+            val pos = Prefs.freePos(this)
+            val hs = Prefs.freeHeights(this)
+            for ((k, id) in TilesWidget.FREE_VIEW) {
+                val v = view.findViewById<View>(id)
+                val vis = if (v == null) "missing" else when (v.visibility) { View.VISIBLE -> "VISIBLE"; View.INVISIBLE -> "INVISIBLE"; else -> "GONE" }
+                val p = pos[k]
+                sb.append(k).append(": ").append(vis)
+                if (v != null) sb.append(" size=").append(Math.round(v.width / density)).append("x").append(Math.round(v.height / density))
+                sb.append(" saved=").append(if (p == null) "none" else "x" + Math.round(p.x) + " y" + Math.round(p.y))
+                sb.append(" savedH=").append(hs[k]).append("\n")
+            }
+            val resolver = contentResolver
+            val files = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI
+            resolver.delete(files, android.provider.MediaStore.Downloads.DISPLAY_NAME + " = ?", arrayOf("notiftiles_move_report.txt"))
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Downloads.DISPLAY_NAME, "notiftiles_move_report.txt")
+                put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain")
+                put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(files, values) ?: return
+            resolver.openOutputStream(uri)?.use { it.write(sb.toString().toByteArray()) }
+            resolver.update(uri, android.content.ContentValues().apply { put(android.provider.MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+        } catch (e: Throwable) {
+            android.util.Log.e("NotifTilesMove", "Could not save the Move report", e)
         }
     }
 
@@ -1268,7 +1313,7 @@ class MoveActivity : Activity() {
         bar.gravity = Gravity.CENTER
         bar.setTextColor(0xFFFFFFFF.toInt())
         bar.setBackgroundColor(0xB0000000.toInt() or (Prefs.accent(this) and 0xFFFFFF))
-        val top = if (Prefs.freeOn(this)) Prefs.freeGridTop(this) else measureGridTop()
+        val top = if (Prefs.freeOn(this)) (TilesWidget.moveGridTop(this) ?: Prefs.freeGridTop(this)) else measureGridTop()
         val lp = FrameLayout.LayoutParams(MATCH, dp(22))
         lp.topMargin = dpf(top.coerceIn(0f, (heightDp - 22).toFloat().coerceAtLeast(0f)))
         holder.addView(bar, lp)
@@ -1304,6 +1349,8 @@ class MoveActivity : Activity() {
                         Prefs.setFreePos(this, places)
         Prefs.setFreeRefW(this, optW)
                         Prefs.setFreeGridTop(this, newTop)
+                        // Your choice: this much space under the last item on show (the messages keep it when the music tile comes and goes)
+                        TilesWidget.moveItemsBottom(this)?.let { Prefs.setFreeGridGap(this, newTop - it) }
                         Prefs.setFreeOn(this, true)
                         TilesWidget.rebuildAll(applicationContext)
                         holder.post { render() }

@@ -1,5 +1,14 @@
 # Release notes
 
+## 1.1.262
+- **You decide where the messages start again.** The "Messages start here" bar now sets the space between the last item on show and the first message tile (the bar's old position was being overridden by the automatic start, so dragging it did nothing). The messages keep that space when the music tile goes and comes back. Default space: 10dp. In Move the bar sits where the messages really start.
+- **Move report.** Opening Move saves Downloads/notiftiles_move_report.txt: every item, whether it is visible in the preview, its size and place, and the merged shapes' parts. Send it to find why an item (the count) does not show in Move.
+- Not compiled and not tried on a phone.
+
+## 1.1.261
+- **The automatic message start ignores invisible items.** An item that keeps its room but cannot be seen (for example the Inbox title when it is switched off) no longer holds the message tiles down. Only items that are really visible count. Open Move once (then Done or Cancel) after updating so the heights are measured again.
+- Not compiled and not tried on a phone.
+
 ## 1.1.260
 - **The messages start right under the last item on show, by themselves.** Move now measures the real height of every item and the widget starts the message tiles 10dp under the lowest one. No empty gap, and no need to drag the "Messages start here" bar up. The music tile counts only while it is on show: when nothing is playing the tiles move up into its place, when music starts they move down. The saved bar is only a limit now (the tiles are never lower than it). Switch: Arrange & resize > Music tile > "Messages start right under the last item on show" (on by default).
 - The heights are saved each time Move opens, so open Move once (then Done or Cancel) after updating.
