@@ -245,6 +245,12 @@ class TilesWidget : AppWidgetProvider() {
                 val mgr = AppWidgetManager.getInstance(app)
                 val ids = mgr.getAppWidgetIds(ComponentName(app, TilesWidget::class.java))
                 if (ids.isEmpty()) return
+                // The music tile appeared or went away: the message tiles must move too, so draw the whole widget
+                if (Prefs.freeOn(app)) {
+                    val pos = Prefs.freePos(app)
+                    val want = musicPull(app, pos, Prefs.freeGridTop(app))
+                    if (want != lastMusicPull) { rebuildAll(app); return }
+                }
                 val rv = RemoteViews(app.packageName, R.layout.widget_tiles)
                 renderMusic(rv, app)
                 for (w in ids) mgr.partiallyUpdateAppWidget(w, rv)
@@ -599,6 +605,29 @@ class TilesWidget : AppWidgetProvider() {
             false
         }
 
+        /** The pull applied to the message start by the last full draw (dp), to see when a partial music redraw is not enough. */
+        @Volatile private var lastMusicPull = 0f
+
+        /** True while the music tile is hidden by "Hide the music tile when nothing is playing / while paused". Move never hides it. */
+        private fun musicAutoHidden(ctx: Context): Boolean {
+            if (ignoreHideEmpty || !Prefs.musicHideIdle(ctx) || !Access.enabled(ctx)) return false
+            val now = try { Music.now(ctx) } catch (e: Throwable) { null }
+            return now == null || (Prefs.musicHidePaused(ctx) && !now.playing)
+        }
+
+        /**
+         * Free layout: when the music tile is hidden because nothing is playing, the message tiles move up into its
+         * place (and come back down when music starts). Only when the music tile is the lowest item, so nothing else is overlapped.
+         * Returns how many dp to move up (0 = no change).
+         */
+        private fun musicPull(ctx: Context, pos: Map<String, Prefs.FreePos>, gridTop: Float): Float {
+            val m = pos["music"] ?: return 0f
+            if (!Prefs.showItem(ctx, "w_music") || !musicAutoHidden(ctx)) return 0f
+            // every other placed item must sit clearly above the music tile
+            if (pos.any { (k, v) -> k != "music" && !k.startsWith("merge") && v.y + 20f > m.y }) return 0f
+            return (gridTop - m.y).coerceAtLeast(0f)
+        }
+
         /** Free layout: puts each item at its own place (dp from the top-left corner) and the message tiles under the chosen line. */
         private fun applyFree(rv: RemoteViews, ctx: Context, widgetId: Int) {
             val pos = Prefs.freePos(ctx)
@@ -655,6 +684,10 @@ class TilesWidget : AppWidgetProvider() {
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 if (key == "maps" && p != null && p.w > 0f) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
             }
+            // Music tile hidden (nothing playing): the messages start where it would have been
+            val pull = if (flow.isEmpty()) musicPull(ctx, pos, gridTop) else 0f
+            lastMusicPull = pull
+            gridTop -= pull
             // The content area has an 8dp padding of its own
             rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_TOP, (gridTop - 8f).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
         }

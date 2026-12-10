@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.1.258
+- **Message tiles move up when the music tile is hidden.** In the free (Move) layout, when the music tile is hidden because nothing is playing (or it is paused, if that option is on), the message tiles now start where the music tile was, so there is no empty gap. When music starts they move back down. Works only when the music tile is the lowest item; Move still shows the music tile and the original Messages line.
+- Not compiled and not tried on a phone.
+
 ## 1.1.257
 - **Note reminders now ring even when the phone silences the notification.** At the set time the app plays the alarm sound itself (alarm volume, with vibration) for up to a minute, with a Stop button, and it stops when you tap or swipe the reminder. The notification is still shown as before.
 - When "Alarms & reminders" is off for the app, setting a reminder now opens that phone page directly.
