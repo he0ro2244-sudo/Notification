@@ -369,6 +369,14 @@ class MoveActivity : Activity() {
             } catch (e: Throwable) {
                 android.util.Log.e("NotifTilesMove", "Could not make the items draggable", e)
             }
+            // The real height of every item: the widget starts the messages right under the last one that is on show
+            try {
+                val hs = HashMap<String, Float>()
+                for ((k, sz) in sizes()) hs[k] = sz.second
+                if (hs.isNotEmpty()) Prefs.setFreeHeights(this, hs)
+            } catch (e: Throwable) {
+                android.util.Log.e("NotifTilesMove", "Could not save the item heights", e)
+            }
             if (intent.getIntExtra("tidy_mode", -1) >= 0 && !fixAllDone) {
                 // Asked by the helper: the same as the Tidy up buttons (0 align, 1 align and space evenly, 2 pack closer)
                 fixAllDone = true

@@ -246,6 +246,12 @@ class ArrangeActivity : Activity() {
                     pausedRow.addView(TextView(this).apply { text = "Hide it while the song is paused too (shows only while playing)"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                     pausedRow.addView(smallSwitch(Prefs.musicHidePaused(this)) { Prefs.setMusicHidePaused(this, it); redraw() })
                     box.addView(pausedRow)
+                    val autoRow = LinearLayout(this)
+                    autoRow.orientation = LinearLayout.HORIZONTAL
+                    autoRow.gravity = Gravity.CENTER_VERTICAL
+                    autoRow.addView(TextView(this).apply { text = "Messages start right under the last item on show (no empty gap; moves with the music tile)"; textSize = 13f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    autoRow.addView(smallSwitch(Prefs.messagesAuto(this)) { Prefs.setMessagesAuto(this, it); redraw() })
+                    box.addView(autoRow)
                     val appRow = LinearLayout(this)
                     appRow.orientation = LinearLayout.HORIZONTAL
                     appRow.gravity = Gravity.CENTER_VERTICAL

@@ -248,8 +248,8 @@ class TilesWidget : AppWidgetProvider() {
                 // The music tile appeared or went away: the message tiles must move too, so draw the whole widget
                 if (Prefs.freeOn(app)) {
                     val pos = Prefs.freePos(app)
-                    val want = musicPull(app, pos, Prefs.freeGridTop(app))
-                    if (want != lastMusicPull) { rebuildAll(app); return }
+                    val want = autoGridTop(app, pos) ?: -1f
+                    if (want != lastAutoTop) { rebuildAll(app); return }
                 }
                 val rv = RemoteViews(app.packageName, R.layout.widget_tiles)
                 renderMusic(rv, app)
@@ -545,7 +545,7 @@ class TilesWidget : AppWidgetProvider() {
                 // A dial circle inside a merged shape stays on when "Hide dial row" is on (that switch hides only the loose circles);
                 // an empty slot (the + circle) follows the "hide + circles" setting
                 k.startsWith("d") -> { val i = k.drop(1).toIntOrNull() ?: 0; Prefs.dialNumber(ctx, i).isNotEmpty() || Prefs.dialAdd(ctx) }
-                k == "w_count" -> Feed.items(ctx).isNotEmpty() && Prefs.showItem(ctx, k)
+                k == "w_count" -> (Feed.items(ctx).isNotEmpty() || ignoreHideEmpty) && Prefs.showItem(ctx, k)
                 k == "w_edit" -> Prefs.editBtn(ctx)
                 k == "w_where" -> Prefs.show(ctx, "maps")
                 k == "clock" || k == "weather" || k == "date" -> Prefs.show(ctx, k)
@@ -605,8 +605,8 @@ class TilesWidget : AppWidgetProvider() {
             false
         }
 
-        /** The pull applied to the message start by the last full draw (dp), to see when a partial music redraw is not enough. */
-        @Volatile private var lastMusicPull = 0f
+        /** The automatic message start used by the last full draw (dp, -1 = none), to see when a partial music redraw is not enough. */
+        @Volatile private var lastAutoTop = -1f
 
         /** True while the music tile is hidden by "Hide the music tile when nothing is playing / while paused". Move never hides it. */
         private fun musicAutoHidden(ctx: Context): Boolean {
@@ -616,19 +616,26 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         /**
-         * Free layout: when the music tile is hidden because nothing is playing, its row closes: everything placed
-         * below it (the Inbox line, the count, the message tiles) moves up by the height of that row, and comes back
-         * down when music starts. Does nothing when another item shares the music tile's row (it would be overlapped).
-         * Returns how many dp to move up (0 = no change).
+         * Free layout, automatic start of the messages: right under the lowest item that is on show (heights are measured
+         * by Move). The music tile counts only while it is on show, so the messages move up when it goes and down when it
+         * comes back. Never lower than the saved "Messages start here" line. Null = not known (no measured heights yet) or switched off.
          */
-        private fun musicPull(ctx: Context, pos: Map<String, Prefs.FreePos>, gridTop: Float): Float {
-            val m = pos["music"] ?: return 0f
-            if (!Prefs.showItem(ctx, "w_music") || !musicAutoHidden(ctx)) return 0f
-            val others = pos.filterKeys { it != "music" && !it.startsWith("merge") }
-            // an item on the music tile's own row: leave everything as it is
-            if (others.any { (_, v) -> kotlin.math.abs(v.y - m.y) <= 20f }) return 0f
-            val nextY = others.values.map { it.y }.filter { it > m.y + 20f }.minOrNull() ?: gridTop
-            return (minOf(nextY, gridTop) - m.y).coerceAtLeast(0f)
+        private fun autoGridTop(ctx: Context, pos: Map<String, Prefs.FreePos>): Float? {
+            if (!Prefs.messagesAuto(ctx) || ignoreHideEmpty) return null
+            val hs = Prefs.freeHeights(ctx)
+            if (hs.isEmpty()) return null
+            val saved = Prefs.freeGridTop(ctx)
+            val musicOn = Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)
+            var bottom = -1f
+            for ((k, v) in pos) {
+                val h = hs[k] ?: continue
+                if (k == "music" && !musicOn) continue
+                if (k == "refresh" || k == "updated") continue // they live in the message area
+                if (v.y >= saved - 2f) continue // already at or under the line
+                bottom = maxOf(bottom, v.y + h)
+            }
+            if (bottom < 0f) return null
+            return minOf(saved, bottom + 10f)
         }
 
         /** Free layout: puts each item at its own place (dp from the top-left corner) and the message tiles under the chosen line. */
@@ -669,10 +676,10 @@ class TilesWidget : AppWidgetProvider() {
                 }
                 if (flow.isNotEmpty()) gridTop = maxOf(gridTop, flow.values.maxOf { it.second } + 56f)
             }
-            // Music tile hidden (nothing playing): its row closes and what is below it moves up
-            val pull = if (flow.isEmpty()) musicPull(ctx, pos, Prefs.freeGridTop(ctx)) else 0f
-            val musicY = pos["music"]?.y ?: 0f
-            lastMusicPull = pull
+            // Messages start right under the last item on show (follows the music tile)
+            val auto = if (flow.isEmpty()) autoGridTop(ctx, pos) else null
+            lastAutoTop = auto ?: -1f
+            if (auto != null) gridTop = minOf(gridTop, auto)
             for ((n, key) in Prefs.FREE_KEYS.withIndex()) {
                 val id = FREE_VIEW.getValue(key)
                 val p = pos[key]
@@ -681,7 +688,7 @@ class TilesWidget : AppWidgetProvider() {
                 val sn = extraShapeNo(key)
                 val below = if (sn >= 2 && p == null) pos.filterKeys { it != key }.values.maxOfOrNull { it.y } else null
                 val x = if (p != null) p.x * scale else if (fl != null) fl.first else if (below != null) 8f else (8f + (n % 8) * 34f)
-                val y = (if (p != null && pull > 0f && key != "music" && p.y > musicY + 20f) p.y - pull else p?.y) ?: if (fl != null) fl.second else if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
+                val y = p?.y ?: if (fl != null) fl.second else if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
                 // "Shift" slider of the item's sheet: a few dp left / right and up / down of its saved place
                 val nk = nudgeKey(key)
                 val nx = if (nk != null) Prefs.itemOffX(ctx, nk) else 0
@@ -691,7 +698,6 @@ class TilesWidget : AppWidgetProvider() {
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 if (key == "maps" && p != null && p.w > 0f) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
             }
-            gridTop -= pull
             // The content area has an 8dp padding of its own
             rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_TOP, (gridTop - 8f).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
         }

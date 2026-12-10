@@ -969,6 +969,26 @@ object Prefs {
     fun freeGridTop(c: Context): Float = sp(c).getFloat("free_grid_top", 120f).coerceAtLeast(0f)
     fun setFreeGridTop(c: Context, v: Float) = sp(c).edit().putFloat("free_grid_top", v.coerceAtLeast(0f)).apply()
 
+    /** Real height (dp) of every item, as Move measures it: "key:h;key:h". The widget uses it to start the messages right under the last visible item. */
+    fun freeHeights(c: Context): Map<String, Float> {
+        val raw = sp(c).getString("free_heights", "") ?: ""
+        val out = HashMap<String, Float>()
+        for (part in raw.split(';')) {
+            val i = part.indexOf(':')
+            if (i <= 0) continue
+            val h = part.substring(i + 1).toFloatOrNull() ?: continue
+            out[part.substring(0, i)] = h
+        }
+        return out
+    }
+    fun setFreeHeights(c: Context, m: Map<String, Float>) {
+        val s = m.entries.joinToString(";") { it.key + ":" + Math.round(it.value * 10f) / 10f }
+        if (s != (sp(c).getString("free_heights", "") ?: "")) sp(c).edit().putString("free_heights", s).apply()
+    }
+    /** The message tiles start right under the last item that is on show (on by default), instead of at the saved "Messages start here" line when that is lower. */
+    fun messagesAuto(c: Context): Boolean = sp(c).getBoolean("free_messages_auto", true)
+    fun setMessagesAuto(c: Context, v: Boolean) = sp(c).edit().putBoolean("free_messages_auto", v).apply()
+
     /** While moving, items snap to a 4dp grid (on by default: lines things up). */
     /** Gap (dp) used by "Tidy up: pack items closer", and whether a packed row is centred in the widget. */
     fun freeGap(c: Context): Int = sp(c).getInt("free_gap", 12).coerceIn(0, 40)

@@ -1,5 +1,12 @@
 # Release notes
 
+## 1.1.260
+- **The messages start right under the last item on show, by themselves.** Move now measures the real height of every item and the widget starts the message tiles 10dp under the lowest one. No empty gap, and no need to drag the "Messages start here" bar up. The music tile counts only while it is on show: when nothing is playing the tiles move up into its place, when music starts they move down. The saved bar is only a limit now (the tiles are never lower than it). Switch: Arrange & resize > Music tile > "Messages start right under the last item on show" (on by default).
+- The heights are saved each time Move opens, so open Move once (then Done or Cancel) after updating.
+- **The count is drawn in Move even with no messages**, in the merged shape too, so it can be seen and moved.
+- Replaces the 1.1.259 row-closing logic.
+- Not compiled and not tried on a phone.
+
 ## 1.1.259
 - **Message tiles now really move up when the music tile is hidden.** 1.1.258 only moved them when the music tile was the lowest item, which it never is (the Inbox line and count sit under it). Now the music row closes: everything placed below it (Inbox line, count, message tiles) moves up by that row's height, and comes back when music starts. Does nothing if another item shares the music tile's row.
 - **The count can be moved in Move even with no messages.** It was hidden while the inbox was empty, so it could not be grabbed; Move now shows it (as 0).
