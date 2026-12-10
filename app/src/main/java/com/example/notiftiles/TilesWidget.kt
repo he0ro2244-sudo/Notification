@@ -616,16 +616,19 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         /**
-         * Free layout: when the music tile is hidden because nothing is playing, the message tiles move up into its
-         * place (and come back down when music starts). Only when the music tile is the lowest item, so nothing else is overlapped.
+         * Free layout: when the music tile is hidden because nothing is playing, its row closes: everything placed
+         * below it (the Inbox line, the count, the message tiles) moves up by the height of that row, and comes back
+         * down when music starts. Does nothing when another item shares the music tile's row (it would be overlapped).
          * Returns how many dp to move up (0 = no change).
          */
         private fun musicPull(ctx: Context, pos: Map<String, Prefs.FreePos>, gridTop: Float): Float {
             val m = pos["music"] ?: return 0f
             if (!Prefs.showItem(ctx, "w_music") || !musicAutoHidden(ctx)) return 0f
-            // every other placed item must sit clearly above the music tile
-            if (pos.any { (k, v) -> k != "music" && !k.startsWith("merge") && v.y + 20f > m.y }) return 0f
-            return (gridTop - m.y).coerceAtLeast(0f)
+            val others = pos.filterKeys { it != "music" && !it.startsWith("merge") }
+            // an item on the music tile's own row: leave everything as it is
+            if (others.any { (_, v) -> kotlin.math.abs(v.y - m.y) <= 20f }) return 0f
+            val nextY = others.values.map { it.y }.filter { it > m.y + 20f }.minOrNull() ?: gridTop
+            return (minOf(nextY, gridTop) - m.y).coerceAtLeast(0f)
         }
 
         /** Free layout: puts each item at its own place (dp from the top-left corner) and the message tiles under the chosen line. */
@@ -666,6 +669,10 @@ class TilesWidget : AppWidgetProvider() {
                 }
                 if (flow.isNotEmpty()) gridTop = maxOf(gridTop, flow.values.maxOf { it.second } + 56f)
             }
+            // Music tile hidden (nothing playing): its row closes and what is below it moves up
+            val pull = if (flow.isEmpty()) musicPull(ctx, pos, Prefs.freeGridTop(ctx)) else 0f
+            val musicY = pos["music"]?.y ?: 0f
+            lastMusicPull = pull
             for ((n, key) in Prefs.FREE_KEYS.withIndex()) {
                 val id = FREE_VIEW.getValue(key)
                 val p = pos[key]
@@ -674,7 +681,7 @@ class TilesWidget : AppWidgetProvider() {
                 val sn = extraShapeNo(key)
                 val below = if (sn >= 2 && p == null) pos.filterKeys { it != key }.values.maxOfOrNull { it.y } else null
                 val x = if (p != null) p.x * scale else if (fl != null) fl.first else if (below != null) 8f else (8f + (n % 8) * 34f)
-                val y = p?.y ?: if (fl != null) fl.second else if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
+                val y = (if (p != null && pull > 0f && key != "music" && p.y > musicY + 20f) p.y - pull else p?.y) ?: if (fl != null) fl.second else if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
                 // "Shift" slider of the item's sheet: a few dp left / right and up / down of its saved place
                 val nk = nudgeKey(key)
                 val nx = if (nk != null) Prefs.itemOffX(ctx, nk) else 0
@@ -684,9 +691,6 @@ class TilesWidget : AppWidgetProvider() {
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 if (key == "maps" && p != null && p.w > 0f) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
             }
-            // Music tile hidden (nothing playing): the messages start where it would have been
-            val pull = if (flow.isEmpty()) musicPull(ctx, pos, gridTop) else 0f
-            lastMusicPull = pull
             gridTop -= pull
             // The content area has an 8dp padding of its own
             rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_TOP, (gridTop - 8f).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
@@ -1818,7 +1822,7 @@ class TilesWidget : AppWidgetProvider() {
             val n = Feed.items(ctx).size
             txt(rv, ctx, R.id.count, n.toString(), 12f * isc(ctx, "w_count"), true)
             rv.setTextColor(R.id.count, Prefs.partColor(ctx, "count").let { if (it != 0) it else 0xFFFFFFFF.toInt() })
-            rv.setViewVisibility(R.id.count, if (n > 0 && Prefs.showItem(ctx, "w_count") && "w_count" !in mergedExtras(ctx)) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.count, if ((n > 0 || ignoreHideEmpty) && Prefs.showItem(ctx, "w_count") && "w_count" !in mergedExtras(ctx)) View.VISIBLE else View.GONE)
         }
 
         fun refresh(ctx: Context) {

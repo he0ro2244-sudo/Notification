@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.259
+- **Message tiles now really move up when the music tile is hidden.** 1.1.258 only moved them when the music tile was the lowest item, which it never is (the Inbox line and count sit under it). Now the music row closes: everything placed below it (Inbox line, count, message tiles) moves up by that row's height, and comes back when music starts. Does nothing if another item shares the music tile's row.
+- **The count can be moved in Move even with no messages.** It was hidden while the inbox was empty, so it could not be grabbed; Move now shows it (as 0).
+- Not compiled and not tried on a phone.
+
 ## 1.1.258
 - **Message tiles move up when the music tile is hidden.** In the free (Move) layout, when the music tile is hidden because nothing is playing (or it is paused, if that option is on), the message tiles now start where the music tile was, so there is no empty gap. When music starts they move back down. Works only when the music tile is the lowest item; Move still shows the music tile and the original Messages line.
 - Not compiled and not tried on a phone.
