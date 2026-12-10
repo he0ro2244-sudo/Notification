@@ -1178,7 +1178,7 @@ class MoveActivity : Activity() {
     ): Snap {
         val on = Prefs.freeSnap(this)
         // the wide music tile may reach the right edge of the widget; small items keep a little room
-        val maxX = (if (key == "music") widthDp - mw else (widthDp - 24).toFloat()).coerceAtLeast(0f)
+        val maxX = (if (key == "music" || key == "count") widthDp - mw else (widthDp - 24).toFloat()).coerceAtLeast(0f)
         val maxY = (heightDp - 24).toFloat().coerceAtLeast(0f)
         val minX = minXFor(key)
         var x = snap(rawX).coerceIn(minX, maxX)
@@ -1306,6 +1306,7 @@ class MoveActivity : Activity() {
         guide?.clear()
         val w = old?.w ?: (if (key == "maps") dragged.width / density else 0f)
         places[key] = Prefs.FreePos(x, y, w)
+        TilesWidget.clearNudge(this, key) // v1.1.271: the place saved here is where the item shows now (shift included)
         Prefs.setFreePos(this, places)
         Prefs.setFreeRefW(this, optW)
         Prefs.setFreeOn(this, true)

@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.1.272
+- **The count can go to the far right.** Two limits held it back: the widget kept it 64dp from the right edge (a fix from 1.1.264, no longer needed since 1.1.263 keeps it on one line), and Move stopped the drag 24dp short. Now the count can reach the right edge, like the music tile.
+- Not compiled and not tried on a phone.
+
+## 1.1.271
+- **An item with a Shift (nudge) could not be dragged to the left edge.** Dragging saved the place where the item is shown (shift included), and every redraw added the shift again, so the item always showed up to 40dp to the right of where you dropped it (the count could never reach the far left). Dragging an item in Move now sets its Shift sliders back to 0, so it lands exactly where you drop it.
+- Not compiled and not tried on a phone.
+
 ## 1.1.270
 - **Found why the count could not be moved: it was a part of merged shape ② (the icon row), after the bin.** Parts of a shape move with the shape, and the loose count was switched off while it was inside. From now on, once only, the count is taken out of the shape and is a loose item with its own place, so Move can drag it anywhere. The bin and the other icons stay in the shape.
 - To put the count back in a shape: Customize on that shape, add it there.

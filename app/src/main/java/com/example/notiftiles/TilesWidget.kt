@@ -603,6 +603,12 @@ class TilesWidget : AppWidgetProvider() {
             else -> null
         }
 
+        /** v1.1.271: the item's Shift slider is set back to 0 when it is dragged in Move: the dropped place already includes the shift, and it was added a second time on every redraw. */
+        fun clearNudge(ctx: Context, key: String) {
+            val nk = nudgeKey(key) ?: return
+            if (Prefs.itemOffX(ctx, nk) != 0 || Prefs.itemOffY(ctx, nk) != 0) Prefs.setItemOff(ctx, nk, 0, 0)
+        }
+
         /** True while there are messages to show: the refresh icon and the Updated line are hidden then, and shown when there are none. */
         private fun messagesPresent(ctx: Context): Boolean = try {
             Feed.items(ctx).isNotEmpty()
@@ -707,8 +713,8 @@ class TilesWidget : AppWidgetProvider() {
                 // v1.1.269: a count with no saved place starts just right of the bin (first place only; it never follows the bin)
                 val binP = if (key == "count" && p == null) pos["clear"] else null
                 val x0 = if (binP != null) binP.x * scale + 36f else if (p != null) p.x * scale else if (fl != null) fl.first else if (below != null) 8f else (8f + (n % 8) * 34f)
-                // v1.1.264: the count never sits closer than 64dp to the right edge, so it always has room and can be seen and moved
-                val x = if (key == "count") x0.coerceAtMost(((if (moveWidthDp > 0f) minOf(moveWidthDp, if (curW > 0f) curW else moveWidthDp) else if (curW > 0f) curW else 320f)) - 64f).coerceAtLeast(0f) else x0
+                // v1.1.272: the count may sit 36dp from the right edge (about its own width); it was 64dp (v1.1.264), which kept it from the far right
+                val x = if (key == "count") x0.coerceAtMost(((if (moveWidthDp > 0f) minOf(moveWidthDp, if (curW > 0f) curW else moveWidthDp) else if (curW > 0f) curW else 320f)) - 36f).coerceAtLeast(0f) else x0
                 val y = binP?.let { it.y + 2f } ?: p?.y ?: if (fl != null) fl.second else if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
                 // "Shift" slider of the item's sheet: a few dp left / right and up / down of its saved place
                 val nk = nudgeKey(key)
