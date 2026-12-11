@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.273
+- **Every chat on a one-tile-per-app card has its own actions.** With several chats of one app (for example WhatsApp) on one tile, the Reply box, reply templates and buttons (Mark as read, Open, Snooze, Mute chat, the app's own buttons) used to appear once at the very end and act on the first chat only. Now each chat has its own set right under its message, and each acts on that chat only. "Clear N" stays once, under the first chat. The "Reply goes to ..." hint is gone because it is no longer needed. With one chat nothing changes.
+- **No gap between the icons and the messages when the music tile is hidden.** The count (or any item) you dragged under the music row kept its saved place while the music was hidden, so it and the messages under it stayed low. Now, while the music tile is hidden, items that sit below it move up into its place, and go back when it shows again. Move still shows everything at the saved places. Open Move once (then Done or Cancel) after updating so the heights are measured.
+- Not compiled and not tried on a phone.
+
 ## 1.1.272
 - **The count can go to the far right.** Two limits held it back: the widget kept it 64dp from the right edge (a fix from 1.1.264, no longer needed since 1.1.263 keeps it on one line), and Move stopped the drag 24dp short. Now the count can reach the right edge, like the music tile.
 - Not compiled and not tried on a phone.

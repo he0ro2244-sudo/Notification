@@ -1133,21 +1133,128 @@ class PanelActivity : Activity() {
             }
         }.start()
 
-        val actions = n.actions?.toList() ?: emptyList()
-        val snap = sbn.packageName == "com.snapchat.android"
-        ActionLog.add(
-            this,
-            "card " + Feed.label(this, sbn.packageName) + ": tap on card = " + ActionLog.kind(n.contentIntent) + "; buttons: " +
-                (if (actions.isEmpty()) "none" else actions.joinToString(", ") {
-                    "'" + it.title + "' (" + ActionLog.kind(it.actionIntent) +
-                        (if (it.remoteInputs?.isNotEmpty() == true) ", typing box" + (if (it.remoteInputs?.any { r -> r.allowFreeFormInput } == true) "" else " choices-only") else "") + ")"
-                })
-        )
-        val reply = actions.firstOrNull { a ->
-            a.actionIntent != null && a.remoteInputs?.any { it.allowFreeFormInput } == true
-        } ?: (if (snap) actions.firstOrNull { a ->
-            a.actionIntent != null && a.remoteInputs?.isNotEmpty() == true
-        } else null)
+        // One set of buttons per chat: its own Reply box, reply templates and buttons sit right under its message,
+        // so with several chats of one app on a tile each chat has its own actions and they act on that chat only.
+        fun chatActions(s: StatusBarNotification, first: Boolean) {
+            val actions = s.notification.actions?.toList() ?: emptyList()
+            val snap = s.packageName == "com.snapchat.android"
+            ActionLog.add(
+                this,
+                "card " + Feed.label(this, s.packageName) + ": tap on card = " + ActionLog.kind(s.notification.contentIntent) + "; buttons: " +
+                    (if (actions.isEmpty()) "none" else actions.joinToString(", ") {
+                        "'" + it.title + "' (" + ActionLog.kind(it.actionIntent) +
+                            (if (it.remoteInputs?.isNotEmpty() == true) ", typing box" + (if (it.remoteInputs?.any { r -> r.allowFreeFormInput } == true) "" else " choices-only") else "") + ")"
+                    })
+            )
+            val reply = actions.firstOrNull { a ->
+                a.actionIntent != null && a.remoteInputs?.any { it.allowFreeFormInput } == true
+            } ?: (if (snap) actions.firstOrNull { a ->
+                a.actionIntent != null && a.remoteInputs?.isNotEmpty() == true
+            } else null)
+
+            if (reply != null) {
+                val row = LinearLayout(this)
+                row.orientation = LinearLayout.HORIZONTAL
+                row.gravity = Gravity.CENTER_VERTICAL
+                row.setPadding(0, dp(10), 0, 0)
+                val et = EditText(this)
+                et.hint = "Reply…"
+                et.setHintTextColor(Feed.alpha(fg, 0x99))
+                et.setTextColor(fg)
+                et.textSize = 14f
+                et.setTag(R.id.nt_grp, "buttons")
+                et.maxLines = 3
+                et.background = rounded(if (dark) 0x33FFFFFF else 0xAAFFFFFF.toInt(), 12)
+                et.setPadding(dp(12), dp(10), dp(12), dp(10))
+                row.addView(et, LinearLayout.LayoutParams(0, WRAP, 1f))
+                val send = pill("Send", fg, bg, true) { sendReply(reply, et, s) }
+                val slp = LinearLayout.LayoutParams(WRAP, WRAP)
+                slp.marginStart = dp(8)
+                row.addView(send, slp)
+                // Reply templates: tap one to put it in the box (nothing is sent until you tap Send).
+                val tpls = Prefs.replyTemplates(this)
+                if (tpls.isNotEmpty()) {
+                    val tplBar = LinearLayout(this)
+                    tplBar.orientation = LinearLayout.HORIZONTAL
+                    tplBar.setPadding(0, dp(10), 0, 0)
+                    for (t in tpls) {
+                        val lp = LinearLayout.LayoutParams(WRAP, WRAP)
+                        lp.marginEnd = dp(6)
+                        tplBar.addView(pill(t, fg, bg, false) {
+                            et.setText(t)
+                            et.setSelection(et.text.length)
+                            et.requestFocus()
+                        }, lp)
+                    }
+                    val tplScroll = android.widget.HorizontalScrollView(this)
+                    tplScroll.isHorizontalScrollBarEnabled = false
+                    tplScroll.addView(tplBar)
+                    card.addView(tplScroll)
+                }
+                card.addView(row)
+            }
+
+            val others = actions.filter {
+                it !== reply && it.actionIntent != null &&
+                    (it.remoteInputs == null || it.remoteInputs.isEmpty())
+            }.take(3)
+
+            val bar = LinearLayout(this)
+            bar.orientation = LinearLayout.HORIZONTAL
+            bar.setPadding(0, dp(10), 0, 0)
+            val blp = { LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(6) } }
+            // The buttons under a message. Their order and which are shown is chosen in Settings > Message buttons
+            // (or they sort themselves by how often each is used).
+            val hasRead = actions.any { a -> a.title.toString().lowercase().let { it.contains("read") && !it.contains("unread") } }
+            val adders = HashMap<String, () -> Unit>()
+            // Snapchat: View / Reply / Open all only open Snapchat, so one honest button.
+            adders["app"] = {
+                if (!snap) {
+                    for (a in others) {
+                        bar.addView(pill(a.title.toString(), fg, bg, false) { Prefs.countBtnUse(this, "app"); runAction(s, a) }, blp())
+                    }
+                }
+            }
+            // Apps like Teams give no "Mark as read" button of their own: offer one here (hides this chat, like the app's own button would).
+            adders["read"] = {
+                if (!snap && !hasRead) {
+                    bar.addView(pill("Mark as read", fg, bg, false) {
+                        Prefs.countBtnUse(this, "read")
+                        ActionLog.add(this, "Mark as read (own button) on " + Feed.label(this, s.packageName) + ": chat marked done and hidden")
+                        Feed.markDone(this, s, maxOf(Feed.handledStamp(s), System.currentTimeMillis()) + 4000)
+                        Feed.markReadSticky(this, s)
+                        dismissFromShade(s, 800L)
+                        if (viewing?.key == s.key) viewing = null
+                        expanded = null
+                        TilesWidget.refresh(applicationContext)
+                        finish()
+                    }, blp())
+                }
+            }
+            adders["snooze"] = { bar.addView(pill("Snooze", fg, bg, false) { Prefs.countBtnUse(this, "snooze"); snoozeDialog(s) }, blp()) }
+            adders["mute"] = {
+                if (Feed.chatKey(s) != null) {
+                    bar.addView(pill("Mute chat", fg, bg, false) { Prefs.countBtnUse(this, "mute"); muteChatDialog(s) }, blp())
+                }
+            }
+            adders["open"] = { bar.addView(pill(if (snap) "Open Snapchat" else "Open", fg, bg, false) { Prefs.countBtnUse(this, "open"); open(s) }, blp()) }
+            adders["clear"] = {
+                if (first && count > 1) {
+                    bar.addView(pill("Clear $count", fg, bg, false) { Prefs.countBtnUse(this, "clear"); clearApp(s.packageName) }, blp())
+                }
+            }
+            val hiddenBtns = Prefs.cardBtnHidden(this)
+            for (k in Prefs.cardBtnOrder(this)) {
+                if (k !in hiddenBtns) adders[k]?.invoke()
+            }
+
+            // In a sideways scroll like the shortcuts row: a long row of buttons never squeezes one into "Mar / k as / read"
+            val barScroll = android.widget.HorizontalScrollView(this)
+            barScroll.isHorizontalScrollBarEnabled = false
+            barScroll.addView(bar)
+            card.addView(barScroll)
+        }
+        chatActions(sbn, true)
 
         // One tile per app: also show the other chats of this app here, newest first (tap a name to open that chat).
         if (Prefs.groupMode(this) == 1) {
@@ -1181,119 +1288,9 @@ class PanelActivity : Activity() {
                     om.setPadding(0, dp(2), 0, 0)
                     card.addView(om)
                 }
-            }
-            if (siblings.isNotEmpty() && reply != null) {
-                val hintTv = TextView(this)
-                hintTv.text = "Reply goes to " + Feed.title(sbn).ifEmpty { Feed.label(this, sbn.packageName) } + " (tap another name to reply to it)"
-                hintTv.textSize = 12f
-                hintTv.setTag(R.id.nt_grp, "small")
-                hintTv.setTextColor(Feed.alpha(fg, 0xAA))
-                hintTv.setPadding(0, dp(12), 0, 0)
-                card.addView(hintTv)
+                chatActions(o, false)
             }
         }
-
-        if (reply != null) {
-            val row = LinearLayout(this)
-            row.orientation = LinearLayout.HORIZONTAL
-            row.gravity = Gravity.CENTER_VERTICAL
-            row.setPadding(0, dp(10), 0, 0)
-            val et = EditText(this)
-            et.hint = "Reply…"
-            et.setHintTextColor(Feed.alpha(fg, 0x99))
-            et.setTextColor(fg)
-            et.textSize = 14f
-            et.setTag(R.id.nt_grp, "buttons")
-            et.maxLines = 3
-            et.background = rounded(if (dark) 0x33FFFFFF else 0xAAFFFFFF.toInt(), 12)
-            et.setPadding(dp(12), dp(10), dp(12), dp(10))
-            row.addView(et, LinearLayout.LayoutParams(0, WRAP, 1f))
-            val send = pill("Send", fg, bg, true) { sendReply(reply, et) }
-            val slp = LinearLayout.LayoutParams(WRAP, WRAP)
-            slp.marginStart = dp(8)
-            row.addView(send, slp)
-            // Reply templates: tap one to put it in the box (nothing is sent until you tap Send).
-            val tpls = Prefs.replyTemplates(this)
-            if (tpls.isNotEmpty()) {
-                val tplBar = LinearLayout(this)
-                tplBar.orientation = LinearLayout.HORIZONTAL
-                tplBar.setPadding(0, dp(10), 0, 0)
-                for (t in tpls) {
-                    val lp = LinearLayout.LayoutParams(WRAP, WRAP)
-                    lp.marginEnd = dp(6)
-                    tplBar.addView(pill(t, fg, bg, false) {
-                        et.setText(t)
-                        et.setSelection(et.text.length)
-                        et.requestFocus()
-                    }, lp)
-                }
-                val tplScroll = android.widget.HorizontalScrollView(this)
-                tplScroll.isHorizontalScrollBarEnabled = false
-                tplScroll.addView(tplBar)
-                card.addView(tplScroll)
-            }
-            card.addView(row)
-        }
-
-        val others = actions.filter {
-            it !== reply && it.actionIntent != null &&
-                (it.remoteInputs == null || it.remoteInputs.isEmpty())
-        }.take(3)
-
-        val bar = LinearLayout(this)
-        bar.orientation = LinearLayout.HORIZONTAL
-        bar.setPadding(0, dp(10), 0, 0)
-        val blp = { LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(6) } }
-        // The buttons under a message. Their order and which are shown is chosen in Settings > Message buttons
-        // (or they sort themselves by how often each is used).
-        val hasRead = actions.any { a -> a.title.toString().lowercase().let { it.contains("read") && !it.contains("unread") } }
-        val adders = HashMap<String, () -> Unit>()
-        // Snapchat: View / Reply / Open all only open Snapchat, so one honest button.
-        adders["app"] = {
-            if (!snap) {
-                for (a in others) {
-                    bar.addView(pill(a.title.toString(), fg, bg, false) { Prefs.countBtnUse(this, "app"); runAction(sbn, a) }, blp())
-                }
-            }
-        }
-        // Apps like Teams give no "Mark as read" button of their own: offer one here (hides this chat, like the app's own button would).
-        adders["read"] = {
-            if (!snap && !hasRead) {
-                bar.addView(pill("Mark as read", fg, bg, false) {
-                    Prefs.countBtnUse(this, "read")
-                    ActionLog.add(this, "Mark as read (own button) on " + Feed.label(this, sbn.packageName) + ": chat marked done and hidden")
-                    Feed.markDone(this, sbn, maxOf(Feed.handledStamp(sbn), System.currentTimeMillis()) + 4000)
-                    Feed.markReadSticky(this, sbn)
-                    dismissFromShade(sbn, 800L)
-                    if (viewing?.key == sbn.key) viewing = null
-                    expanded = null
-                    TilesWidget.refresh(applicationContext)
-                    finish()
-                }, blp())
-            }
-        }
-        adders["snooze"] = { bar.addView(pill("Snooze", fg, bg, false) { Prefs.countBtnUse(this, "snooze"); snoozeDialog(sbn) }, blp()) }
-        adders["mute"] = {
-            if (Feed.chatKey(sbn) != null) {
-                bar.addView(pill("Mute chat", fg, bg, false) { Prefs.countBtnUse(this, "mute"); muteChatDialog(sbn) }, blp())
-            }
-        }
-        adders["open"] = { bar.addView(pill(if (snap) "Open Snapchat" else "Open", fg, bg, false) { Prefs.countBtnUse(this, "open"); open(sbn) }, blp()) }
-        adders["clear"] = {
-            if (count > 1) {
-                bar.addView(pill("Clear $count", fg, bg, false) { Prefs.countBtnUse(this, "clear"); clearApp(sbn.packageName) }, blp())
-            }
-        }
-        val hiddenBtns = Prefs.cardBtnHidden(this)
-        for (k in Prefs.cardBtnOrder(this)) {
-            if (k !in hiddenBtns) adders[k]?.invoke()
-        }
-
-        // In a sideways scroll like the shortcuts row: a long row of buttons never squeezes one into "Mar / k as / read"
-        val barScroll = android.widget.HorizontalScrollView(this)
-        barScroll.isHorizontalScrollBarEnabled = false
-        barScroll.addView(bar)
-        card.addView(barScroll)
         // Shortcuts that belong to this app (add them in Settings > Apps, or with the + here). Long-press one to remove it.
         val scBar = LinearLayout(this)
         scBar.orientation = LinearLayout.HORIZONTAL
@@ -1307,11 +1304,11 @@ class PanelActivity : Activity() {
                     .setNegativeButton("Cancel", null).show()
                 true
             }
-            scBar.addView(b, blp())
+            scBar.addView(b, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(6) })
         }
         scBar.addView(pill("＋ Shortcut", fg, bg, false) {
             startActivity(Intent(this, QuickActivity::class.java).putExtra("for_pkg", pkgNow).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }, blp())
+        }, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(6) })
         val scScroll = android.widget.HorizontalScrollView(this)
         scScroll.isHorizontalScrollBarEnabled = false
         scScroll.addView(scBar)
@@ -1370,7 +1367,7 @@ class PanelActivity : Activity() {
             .setPositiveButton("Close", null).show()
     }
 
-    private fun sendReply(a: Notification.Action, et: EditText) {
+    private fun sendReply(a: Notification.Action, et: EditText, target: StatusBarNotification? = null) {
         val msg = et.text.toString().trim()
         if (msg.isEmpty()) {
             toast("Type a reply first")
@@ -1390,7 +1387,7 @@ class PanelActivity : Activity() {
             val oldHint = et.hint
             et.hint = "Sent ✓"
             et.postDelayed({ et.hint = oldHint }, 1200)
-            val v = viewing
+            val v = target ?: viewing
             if (v != null) Feed.rememberSent(v, msg)
             if (v != null && Prefs.countReply(this)) {
                 // Everything in this chat up to now counts as answered: the app's "you replied" re-post carries only

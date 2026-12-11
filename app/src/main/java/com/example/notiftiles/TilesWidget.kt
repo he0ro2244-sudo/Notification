@@ -250,7 +250,7 @@ class TilesWidget : AppWidgetProvider() {
                 if (ids.isEmpty()) return
                 // The music tile appeared or went away: the message tiles must move too, so draw the whole widget
                 if (Prefs.freeOn(app)) {
-                    val pos = Prefs.freePos(app)
+                    val pos = closeMusicGap(app, Prefs.freePos(app))
                     val want = autoGridTop(app, pos) ?: -1f
                     if (want != lastAutoTop) { rebuildAll(app); return }
                 }
@@ -661,9 +661,39 @@ class TilesWidget : AppWidgetProvider() {
         /** For Move: the lowest item on show now (music tile counted), to turn a dragged bar into a space. */
         fun moveItemsBottom(ctx: Context): Float? = itemsBottom(ctx, Prefs.freePos(ctx), Prefs.showItem(ctx, "w_music"))
 
+        /**
+         * v1.1.273: while the music tile is hidden, every item that sits below it (for example the count dragged under the
+         * music row) moves up into its place, so no empty band is left between the icons and the messages. When the music
+         * tile shows again they go back to their saved places. Move never hides the music tile, so it never moves them.
+         */
+        private fun closeMusicGap(ctx: Context, pos: Map<String, Prefs.FreePos>): Map<String, Prefs.FreePos> {
+            if (!Prefs.messagesAuto(ctx)) return pos
+            val musicOn = Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)
+            if (musicOn) return pos
+            val mp = pos["music"] ?: return pos
+            val hs = Prefs.freeHeights(ctx)
+            val mh = hs["music"] ?: return pos
+            val musicBottom = mp.y + mh
+            // bottom of the lowest item that sits fully above the music tile
+            var above = -1f
+            for ((k, v) in pos) {
+                if (k == "music" || k == "refresh" || k == "updated") continue
+                val h = hs[k] ?: continue
+                if (v.y + h <= mp.y + 4f) above = maxOf(above, v.y + h)
+            }
+            if (above < 0f) return pos
+            val shift = musicBottom - above - 8f
+            if (shift <= 0f) return pos
+            val out = HashMap<String, Prefs.FreePos>()
+            for ((k, v) in pos) {
+                out[k] = if (k != "music" && v.y >= musicBottom - 6f) Prefs.FreePos(v.x, maxOf(above + 8f, v.y - shift), v.w) else v
+            }
+            return out
+        }
+
         /** Free layout: puts each item at its own place (dp from the top-left corner) and the message tiles under the chosen line. */
         private fun applyFree(rv: RemoteViews, ctx: Context, widgetId: Int) {
-            val pos = Prefs.freePos(ctx)
+            val pos = closeMusicGap(ctx, Prefs.freePos(ctx))
             // The places were made for one widget width: when the widget is resized they are stretched to fit
             val curW = try {
                 AppWidgetManager.getInstance(ctx).getAppWidgetOptions(widgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).toFloat()
