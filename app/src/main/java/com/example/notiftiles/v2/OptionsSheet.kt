@@ -30,6 +30,29 @@ object OptionsSheet {
         "head" to "Inbox row (title, mic, + Note, Clear all, gear)",
     )
 
+    /** Reset goes back to one of your saved layouts (Save layout), or to the default. */
+    private fun pickResetTarget(act: Activity, changed: () -> Unit) {
+        val names = Prefs.presetNames(act)
+        val labels = names.map { "Saved: $it" } + listOf("Default (how it was at first)")
+        AlertDialog.Builder(act).setTitle("Reset to")
+            .setItems(labels.toTypedArray<CharSequence>()) { _, which ->
+                if (which < names.size) {
+                    if (Prefs.loadPreset(act, names[which], Prefs.SCOPE_PENCIL)) {
+                        LayoutStore.clear(act)
+                        Toast.makeText(act, "Back to: ${names[which]}", Toast.LENGTH_SHORT).show()
+                        changed()
+                    } else {
+                        Toast.makeText(act, "Could not load that layout", Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    Prefs.resetArrange(act)
+                    changed()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     fun show(act: Activity, afterChange: () -> Unit) {
         val d = act.resources.displayMetrics.density
         fun dp(n: Int) = (n * d).toInt()
@@ -196,12 +219,7 @@ object OptionsSheet {
                 changed()
             }
         }
-        button("Reset widget arrangement") {
-            confirm("Put the sections, the top row and all sizes back to how they were?") {
-                Prefs.resetArrange(act)
-                changed()
-            }
-        }
+        button("Reset widget arrangement...") { pickResetTarget(act, changed) }
         button("Message tiles (what shows, text size)...") {
             act.startActivity(Intent(act, SettingsActivity::class.java))
         }

@@ -51,7 +51,7 @@ class EditorActivity : Activity() {
             draw()
         })
         bar.addView(button("Fix all") { fixAll(); draw() })
-        bar.addView(button("Options") { OptionsSheet.show(this) { draw() } })
+        bar.addView(button("Options") { OptionsSheet.show(this) { reloadFromPrefs() } })
         bar.addView(button("Neat all") { neatAll() })
         bar.addView(button(Names.of("save", arabic)) { save(false) })
         bar.addView(button(Names.of("use", arabic)) { save(true) })
@@ -157,6 +157,12 @@ class EditorActivity : Activity() {
             TilesWidget.refresh(this)
             draw()
         }
+    }
+
+    /** Reload the layout the widget is now using (after a saved layout is loaded or the layout is reset). */
+    private fun reloadFromPrefs() {
+        history = History(PrefsBridge.load(this))
+        draw()
     }
 
     /** Separate overlaps, then pack every row from one shared left edge. */
