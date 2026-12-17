@@ -120,11 +120,11 @@ class EditorActivity : Activity() {
     private fun save(activate: Boolean) {
         val current = history?.current ?: return
         LayoutStore.save(this, current)
-        if (activate && !Prefs.freeOn(this)) Prefs.setFreeOn(this, true)
+        // Test build: Use no longer turns on free layout, so the home screen is not changed.
         TilesWidget.refresh(this)
         Toast.makeText(
             this,
-            if (activate) "Saved and activated" else "Saved as 2.0 layout",
+            "Saved as 2.0 layout (home screen not changed)",
             Toast.LENGTH_SHORT,
         ).show()
     }
