@@ -314,6 +314,12 @@ class TilesWidget : AppWidgetProvider() {
             } catch (_: Throwable) { }
         }
 
+        /** The shift of an item on the widget (dp), so the editor puts its box exactly where the widget draws it. */
+        fun editorOffset(ctx: Context, key: String): Pair<Float, Float> {
+            val nk = nudgeKey(key) ?: return Pair(0f, 0f)
+            return Pair(Prefs.itemOffX(ctx, nk).toFloat(), Prefs.itemOffY(ctx, nk).toFloat())
+        }
+
         fun build(ctx: Context, id: Int): RemoteViews = try {
             buildNow(ctx, id).also {
                 saveDiag(ctx, "Last widget build: OK\n" +

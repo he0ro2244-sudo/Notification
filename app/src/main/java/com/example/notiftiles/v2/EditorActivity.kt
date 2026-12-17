@@ -26,6 +26,11 @@ class EditorActivity : Activity() {
     private var d = 1f
     private val arabic = java.util.Locale.getDefault().language == "ar"
     private var selected: String? = null
+    private var widgetId = 0
+    private var fitScale = 1f
+    private var stageW = 320f
+    private val offsets = HashMap<String, Pair<Float, Float>>()
+    private val sizedKeys = setOf("maps", "music", "title", "count", "merge", "merge2", "merge3", "merge4")
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -115,17 +120,20 @@ class EditorActivity : Activity() {
         draw()
     }
 
-    /**
-     * Shows the real widget (the same RemoteViews the home screen gets) as the background of the board, so the editor looks
-     * exactly like the panel. Returns false when it cannot be built here; the plain boxes are then shown instead.
-     */
-    private fun addPreview(): Boolean = try {
+    /** Widget width in dp as the widget reads it (0 when unknown); also finds the widget id. */
+    private fun widgetWidthRaw(): Float = try {
         val mgr = android.appwidget.AppWidgetManager.getInstance(this)
-        val ids = mgr.getAppWidgetIds(android.content.ComponentName(this, com.example.notiftiles.TilesWidget::class.java))
-        val rv = com.example.notiftiles.TilesWidget.build(this, ids.firstOrNull() ?: 0)
-        val view = rv.apply(this, board)
+        widgetId = mgr.getAppWidgetIds(android.content.ComponentName(this, com.example.notiftiles.TilesWidget::class.java)).firstOrNull() ?: 0
+        if (widgetId == 0) 0f else mgr.getAppWidgetOptions(widgetId).getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).toFloat()
+    } catch (e: Throwable) {
+        0f
+    }
+
+    /** The real widget drawn under the boxes (the same RemoteViews the home screen gets). False when it cannot be drawn here. */
+    private fun addPreview(stage: FrameLayout): Boolean = try {
+        val view = com.example.notiftiles.TilesWidget.build(this, widgetId).apply(this, stage)
         view.isClickable = false
-        board.addView(view, FrameLayout.LayoutParams(-1, -1))
+        stage.addView(view, FrameLayout.LayoutParams(-1, -1))
         true
     } catch (e: Throwable) {
         false
@@ -135,8 +143,14 @@ class EditorActivity : Activity() {
         val current = history?.current ?: return
         layout = current
         board.removeAllViews()
-        val preview = addPreview()
-        board.addView(GridView(), FrameLayout.LayoutParams(-1, -1))
+        // The widget is laid out at its own width and scale, so the stage is that size and the boxes use the same numbers
+        val curW = widgetWidthRaw()
+        stageW = if (curW > 0f) curW else 320f
+        fitScale = com.example.notiftiles.Prefs.freeScaleFor(this, curW)
+        val stage = FrameLayout(this)
+        board.addView(stage, FrameLayout.LayoutParams((stageW * d).toInt(), -1))
+        val preview = addPreview(stage)
+        stage.addView(GridView(), FrameLayout.LayoutParams(-1, -1))
         if (current.visibleItems.isEmpty()) {
             val empty = TextView(this)
             empty.text = "Nothing to edit yet. Open Options and choose Reset widget arrangement to pick a layout."
@@ -144,27 +158,24 @@ class EditorActivity : Activity() {
             empty.setPadding((16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt(), 0)
             board.addView(empty)
         }
-        // Keep every item on screen, even if its saved place is off the edge (the place is only moved back for display)
-        val screenW = resources.displayMetrics.widthPixels / d
+        offsets.clear()
         for (item in current.items) {
-            val shown = item.copy(
-                x = item.x.coerceIn(0f, maxOf(0f, screenW - item.w)),
-                y = item.y.coerceAtLeast(0f),
-            )
+            val off = com.example.notiftiles.TilesWidget.editorOffset(this, item.key)
+            offsets[item.key] = off
+            val sw = if (item.key in sizedKeys) item.w * fitScale else item.w
             val box = TextView(this)
-            // With the real widget shown underneath, the boxes only catch touches; the name is shown only when there is no preview
+            // The real widget is underneath, so the box only catches touches; the name shows only without the preview
             box.text = if (preview) "" else Names.of(item.key, arabic)
             box.gravity = Gravity.CENTER
             box.setTextColor(itemText())
-            // Like the widget: text sits on the background with no box. Only the selected item gets an outline.
             box.background = if (item.key == selected) android.graphics.drawable.GradientDrawable().apply {
                 setColor(Prefs.accent(this@EditorActivity) and 0x00FFFFFF or 0x40000000)
                 setStroke((2 * d).toInt().coerceAtLeast(1), Prefs.accent(this@EditorActivity))
                 cornerRadius = 8 * d
             } else null
-            board.addView(box, FrameLayout.LayoutParams((item.w * d).toInt().coerceAtLeast(1), (item.h * d).toInt().coerceAtLeast(1)))
-            box.x = shown.x * d
-            box.y = shown.y * d
+            stage.addView(box, FrameLayout.LayoutParams((sw * d).toInt().coerceAtLeast(1), (item.h * d).toInt().coerceAtLeast(1)))
+            box.x = (item.x.coerceAtLeast(0f) * fitScale + off.first) * d
+            box.y = (item.y.coerceAtLeast(0f) + off.second) * d
             box.alpha = if (item.visible) 1f else 0.35f
             drag(box, item.key)
         }
@@ -213,6 +224,10 @@ class EditorActivity : Activity() {
     }
 
     /** Drag to move an item. A tap (no real drag) opens the item's look, colour, size and show/hide dialog. */
+    /** Box position (screen px relative to the stage) back to the layout's own numbers (dp, before the widget's scale and shift). */
+    private fun layoutX(key: String, v: View): Float = (v.x / d - (offsets[key]?.first ?: 0f)) / fitScale
+    private fun layoutY(key: String, v: View): Float = v.y / d - (offsets[key]?.second ?: 0f)
+
     private fun drag(box: View, key: String) {
         var dx = 0f
         var dy = 0f
@@ -231,7 +246,7 @@ class EditorActivity : Activity() {
                 MotionEvent.ACTION_MOVE -> {
                     v.x = e.rawX + dx
                     v.y = e.rawY + dy
-                    showPos(key, v.x / d, v.y / d)
+                    showPos(key, layoutX(key, v), layoutY(key, v))
                 }
                 MotionEvent.ACTION_UP -> {
                     val moved = kotlin.math.hypot((e.rawX - startX).toDouble(), (e.rawY - startY).toDouble())
@@ -239,7 +254,8 @@ class EditorActivity : Activity() {
                         draw()
                         openLook(key)
                     } else {
-                        history?.let { it.apply(it.current.snappedMove(key, v.x / d, v.y / d)) }
+                        history?.let { it.apply(it.current.snappedMove(key, layoutX(key, v), layoutY(key, v))) }
+                        // A drop is saved at once, so the home screen shows it
                         history?.current?.let { LayoutStore.save(this, it); TilesWidget.refresh(this) }
                         draw()
                     }

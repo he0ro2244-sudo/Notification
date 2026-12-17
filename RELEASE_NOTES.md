@@ -1,3 +1,8 @@
+# 2.0.0-alpha11
+
+## Fixed
+- The editor places its boxes where the widget draws each item: the same width, scale and shift. Dragging now grabs the item you see, and the drop is saved to the home screen.
+
 # 2.0.0-alpha10
 
 ## Changed
