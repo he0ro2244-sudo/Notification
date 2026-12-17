@@ -219,7 +219,7 @@ object OptionsSheet {
                 changed()
             }
         }
-        button("Reset widget arrangement...") { pickResetTarget(act, changed) }
+        button("Reset widget arrangement...") { pickResetTarget(act) { changed() } }
         button("Message tiles (what shows, text size)...") {
             act.startActivity(Intent(act, SettingsActivity::class.java))
         }
