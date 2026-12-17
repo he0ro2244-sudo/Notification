@@ -50,3 +50,14 @@ Photo for a pinned circle, notes and recorder app choice, a shortcut on a page, 
 - Keep existing logic untouched; keep Arabic/English labels.
 - Every release: bump versionName/versionCode in app/build.gradle.kts, line 2 of USER_MANUAL.md, add a RELEASE_NOTES.md entry at the top, run the two checks, deliver NotifTiles-vX.Y.Z.zip with the push command.
 - Everything is untested on a phone; say so.
+## 2026-12-17 — 2.0.0-alpha2 next leap
+
+Implemented the first usable 2.0 layout path:
+- Added `v2/LayoutCodec` and `v2/LayoutStore` for a separate, non-destructive 2.0 layout.
+- `PrefsBridge` now loads 2.0 store → legacy free → legacy rows.
+- Editor test screen edits rows/free layouts and supports undo/redo, align rows, resize, save, and explicit activation.
+- Widget free-layout drawing reads saved positions and main widths through the 2.0 bridge.
+- Message-top calculation now uses visible 2.0 items and excludes refresh/updated.
+- Version bumped to `2.0.0-alpha2` (`versionCode` 401).
+
+Verification available here: no local Android SDK/Gradle is installed, so compile verification is delegated to the existing GitHub `v2-check.yml` workflow.

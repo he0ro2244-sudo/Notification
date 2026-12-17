@@ -14,42 +14,61 @@ import android.widget.Toast
 import com.example.notiftiles.Prefs
 import com.example.notiftiles.TilesWidget
 
-/** First version of the 2.0 editor: drag boxes, undo, align rows, save positions. */
+/** 2.0 editor: edits the real current layout without rewriting old 1.x settings. */
 class EditorActivity : Activity() {
     private lateinit var board: FrameLayout
     private var history: History? = null
+    private var layout: Layout? = null
     private var d = 1f
     private val arabic = java.util.Locale.getDefault().language == "ar"
     private var selected: String? = null
-    private var start: Map<String, Item> = emptyMap()
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         d = resources.displayMetrics.density
-        val layout = PrefsBridge.load(this)
-        if (layout == null || layout.items.isEmpty()) {
-            Toast.makeText(this, "Move an item once with the pencil first", Toast.LENGTH_LONG).show()
+        val current = PrefsBridge.load(this)
+        if (current.items.isEmpty()) {
+            Toast.makeText(this, "No widget items to edit", Toast.LENGTH_LONG).show()
             finish()
             return
         }
-        history = History(layout)
-        start = layout.items.associateBy { it.key }
+        layout = current
+        history = History(current)
         board = FrameLayout(this)
         board.layoutDirection = View.LAYOUT_DIRECTION_LTR // saved places are measured from the left
+
         val bar = LinearLayout(this)
         bar.addView(button(Names.of("undo", arabic)) { history?.undo(); draw() })
+        bar.addView(button(Names.of("redo", arabic)) { history?.redo(); draw() })
         bar.addView(button(Names.of("align", arabic)) { history?.let { it.apply(it.current.alignRows()) }; draw() })
-        bar.addView(button(Names.of("save", arabic)) { save() })
+        bar.addView(button(Names.of("save", arabic)) { save(false) })
+        bar.addView(button(Names.of("use", arabic)) { save(true) })
         bar.addView(button("-") { grow(90) })
         bar.addView(button("+") { grow(110) })
+
+        val status = TextView(this)
+        status.setTextColor(Color.rgb(190, 200, 220))
+        status.text = statusText()
+        status.tag = "status"
+
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
         root.fitsSystemWindows = true
         root.setBackgroundColor(Color.rgb(18, 18, 22))
         root.addView(bar)
+        root.addView(status, LinearLayout.LayoutParams(-1, -2))
         root.addView(board, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         draw()
+    }
+
+    private fun statusText(): String {
+        val source = when {
+            LayoutStore.load(this) != null -> "2.0 layout"
+            Prefs.freeOn(this) -> "legacy free layout"
+            else -> "legacy rows layout"
+        }
+        return "Editing: $source. Save keeps the old settings; Use also turns on free layout."
     }
 
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
@@ -64,19 +83,21 @@ class EditorActivity : Activity() {
     }
 
     private fun draw() {
-        val layout = history?.current ?: return
+        val current = history?.current ?: return
+        layout = current
         board.removeAllViews()
-        for (item in layout.items.filter { it.visible }) {
+        for (item in current.visibleItems) {
             val box = TextView(this)
             box.text = Names.of(item.key, arabic)
             box.gravity = Gravity.CENTER
             box.setTextColor(Color.WHITE)
             box.setBackgroundColor(if (item.key == selected) Color.rgb(110, 90, 200) else Color.rgb(60, 70, 110))
-            board.addView(box, FrameLayout.LayoutParams((item.w * d).toInt(), (item.h * d).toInt()))
+            board.addView(box, FrameLayout.LayoutParams((item.w * d).toInt().coerceAtLeast(1), (item.h * d).toInt().coerceAtLeast(1)))
             box.x = item.x * d
             box.y = item.y * d
             drag(box, item.key)
         }
+        findViewById<View>(android.R.id.content)?.rootView?.findViewWithTag<TextView>("status")?.text = statusText()
     }
 
     private fun drag(box: View, key: String) {
@@ -84,7 +105,7 @@ class EditorActivity : Activity() {
         var dy = 0f
         box.setOnTouchListener { v, e ->
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { selected = key; dx = v.x - e.rawX; dy = v.y - e.rawY }
+                MotionEvent.ACTION_DOWN -> { selected = key; dx = v.x - e.rawX; dy = v.y - e.rawY; draw() }
                 MotionEvent.ACTION_MOVE -> { v.x = e.rawX + dx; v.y = e.rawY + dy }
                 MotionEvent.ACTION_UP -> {
                     history?.let { it.apply(it.current.snappedMove(key, v.x / d, v.y / d)) }
@@ -96,22 +117,15 @@ class EditorActivity : Activity() {
         }
     }
 
-    private fun save() {
-        val layout = history?.current ?: return
-        val places = LinkedHashMap(Prefs.freePos(this))
-        for (item in layout.items) {
-            val old = places[item.key] ?: continue
-            places[item.key] = Prefs.FreePos(item.x, item.y, old.w)
-        }
-        Prefs.setFreePos(this, places)
-        for (item in layout.items) {
-            val before = start[item.key] ?: continue
-            if (before.w <= 0f || item.h == before.h) continue
-            val scale = Prefs.itemScale(this, item.key) * item.h / before.h
-            Prefs.setItemScale(this, item.key, scale.toInt())
-        }
-        start = layout.items.associateBy { it.key }
+    private fun save(activate: Boolean) {
+        val current = history?.current ?: return
+        LayoutStore.save(this, current)
+        if (activate && !Prefs.freeOn(this)) Prefs.setFreeOn(this, true)
         TilesWidget.refresh(this)
-        Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show()
+        Toast.makeText(
+            this,
+            if (activate) "Saved and activated" else "Saved as 2.0 layout",
+            Toast.LENGTH_SHORT,
+        ).show()
     }
 }

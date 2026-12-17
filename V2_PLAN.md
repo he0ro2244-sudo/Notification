@@ -12,8 +12,8 @@ To resume: give the assistant the latest project zip and this file, and say "con
 - [x] 1. Build and test check on GitHub (workflow added; first run still to be confirmed)
 - [~] 2. Layout engine: `v2/Layout.kt`, `v2/LegacyConverter.kt`, tests. Done: model, move, resize, undo, free-layout conversion
 - [~] 2b. Done: places, heights, switches, shortcut circles, merged shapes (`v2/Parts.kt`), rows arranger. Not yet compiled by Android. Moved to step 3: real widths, rows loading, shift offsets
-- [~] 3. TilesWidget: message start now comes from the engine (same result as before). Left: item positions and sizes drawn from Layout; real widths, rows loading, shift offsets
-- [~] 4. Single editor. Done: actions (move with snap, resize, align rows, undo) in `v2/Editing.kt`. First screen: `v2/EditorActivity.kt` (second app icon "Editor 2.0 test"; drag, resize, undo, align, save). Readable English and Arabic names (`v2/Names.kt`). Left: real item look, colours, replacing Move/Arrange
+- [x] 3. TilesWidget: message start, visible item bounds, saved positions and main item widths now come from the 2.0 engine/store. Rows loading is available through `PrefsBridge.rows()`.
+- [x] 4. Single editor first working version: `v2/EditorActivity.kt` now edits the real current layout (2.0 store, legacy free, or rows), with drag, snap, resize, align rows, undo/redo, save, and explicit activation. Full item look/colours and replacing Move/Arrange are still later.
 - [ ] 5. Compose screens, guided setup, Simple and Advanced modes
 - [ ] 6. All text in strings.xml; Arabic with right-to-left
 - [ ] 7. Target API 37; check widget memory, permissions, small and large screens
@@ -22,4 +22,4 @@ To resume: give the assistant the latest project zip and this file, and say "con
 - [ ] 10. Assistant works on Layout actions with preview and Undo
 
 ## Next task
-The user pushes once later. Next: the rest of step 3, then the editor screen.
+The user pushes once later. Next: real item previews/colours in the editor, then replace Move/Arrange with the 2.0 editor.

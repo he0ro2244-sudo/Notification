@@ -2,32 +2,51 @@ package com.example.notiftiles.v2
 
 /** One thing on the widget. All sizes are in dp. */
 data class Item(val key: String, val x: Float, val y: Float, val w: Float, val h: Float, val visible: Boolean = true) {
+    val right: Float get() = x + w
+    val bottom: Float get() = y + h
     fun overlaps(o: Item) = x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h
 }
 
 /** The single source of truth for where everything is. Plain Kotlin, no Android, so it can be tested. */
 data class Layout(val width: Float, val items: List<Item>, val messageGap: Float = 10f) {
+    val visibleItems: List<Item> get() = items.filter { it.visible }
+
     /** Messages always start under the lowest visible item. */
     val messagesTop: Float
-        get() = items.filter { it.visible }.maxOfOrNull { it.y + it.h }?.plus(messageGap) ?: 0f
+        get() = visibleItems.maxOfOrNull { it.bottom }?.plus(messageGap) ?: 0f
 
     private fun inside(i: Item) = i.copy(x = i.x.coerceIn(0f, maxOf(0f, width - i.w)), y = maxOf(0f, i.y))
 
+    fun item(key: String): Item? = items.firstOrNull { it.key == key }
+
+    fun without(keys: Collection<String>): Layout = copy(items = items.filter { it.key !in keys })
+
+    fun replacing(key: String, item: Item): Layout =
+        copy(items = items.map { if (it.key == key) item else it })
+
     /** The dropped item stays where it was put; anything under it moves down. */
     fun move(key: String, x: Float, y: Float): Layout {
-        val target = items.firstOrNull { it.key == key } ?: return this
+        val target = item(key) ?: return this
         val dropped = inside(target.copy(x = x, y = y))
         val placed = mutableListOf(dropped)
         for (item in items.filter { it.key != key && it.visible }.sortedBy { it.y }) {
             var next = item
             while (true) {
                 val hit = placed.firstOrNull { it.overlaps(next) } ?: break
-                next = next.copy(y = hit.y + hit.h)
+                next = next.copy(y = hit.bottom)
             }
             placed += next
         }
         val byKey = placed.associateBy { it.key }
         return copy(items = items.map { byKey[it.key] ?: it })
+    }
+
+    /** Move everything at or below [top] up/down, leaving [except] in place. Used when the music tile appears or disappears. */
+    fun shiftBelow(top: Float, delta: Float, except: String? = null): Layout {
+        if (delta == 0f) return this
+        return copy(items = items.map {
+            if (it.key != except && it.visible && it.y >= top) it.copy(y = maxOf(0f, it.y + delta)) else it
+        })
     }
 
     /** Stretch positions sideways when the widget is resized. */
@@ -39,16 +58,32 @@ data class Layout(val width: Float, val items: List<Item>, val messageGap: Float
     }
 }
 
-/** Step-by-step undo for the editor. */
+/** Step-by-step undo/redo for the editor. */
 class History(first: Layout, private val limit: Int = 30) {
     private val past = ArrayDeque<Layout>()
+    private val future = ArrayDeque<Layout>()
     var current = first
         private set
+    val canUndo: Boolean get() = past.isNotEmpty()
+    val canRedo: Boolean get() = future.isNotEmpty()
+
     fun apply(next: Layout) {
         if (next == current) return
         past.addLast(current)
         if (past.size > limit) past.removeFirst()
+        future.clear()
         current = next
     }
-    fun undo() { past.removeLastOrNull()?.let { current = it } }
+
+    fun undo() {
+        val previous = past.removeLastOrNull() ?: return
+        future.addLast(current)
+        current = previous
+    }
+
+    fun redo() {
+        val next = future.removeLastOrNull() ?: return
+        past.addLast(current)
+        current = next
+    }
 }

@@ -1,6 +1,8 @@
 package com.example.notiftiles.v2
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LayoutTest {
@@ -22,11 +24,29 @@ class LayoutTest {
         assertEquals(320f, base.move("count", 999f, 60f).items[1].x, 0.01f)
     }
 
-    @Test fun undoRestores() {
+    @Test fun resizeKeepsItemsInsideWidth() {
+        val wide = base.copy(items = listOf(Item("a", 0f, 0f, 400f, 40f)))
+        assertEquals(0f, wide.move("a", 999f, 0f).items[0].x, 0.01f)
+    }
+
+    @Test fun shiftBelowMovesOnlyLowerItems() {
+        val l = Layout(300f, listOf(Item("top", 0f, 0f, 40f, 20f), Item("music", 0f, 30f, 40f, 20f), Item("below", 0f, 60f, 40f, 20f)))
+        val moved = l.shiftBelow(50f, -20f, except = "music")
+        assertEquals(0f, moved.item("top")!!.y, 0.01f)
+        assertEquals(30f, moved.item("music")!!.y, 0.01f)
+        assertEquals(40f, moved.item("below")!!.y, 0.01f)
+    }
+
+    @Test fun undoRedoRestoresBothDirections() {
         val history = History(base)
-        history.apply(base.move("count", 200f, 100f))
+        val moved = base.move("count", 200f, 100f)
+        history.apply(moved)
+        assertTrue(history.canUndo)
         history.undo()
         assertEquals(base, history.current)
+        assertTrue(history.canRedo)
+        history.redo()
+        assertEquals(moved, history.current)
     }
 
     @Test fun convertsOldPlaces() {

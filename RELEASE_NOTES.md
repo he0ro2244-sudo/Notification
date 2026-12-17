@@ -1,3 +1,19 @@
+# 2.0.0-alpha2 — 2026-12-17
+
+The next V2 leap: the 2.0 layout engine is now the source of truth for the editor and the widget's free-layout drawing path.
+
+## New
+- Added `v2/LayoutCodec` and `v2/LayoutStore`: a separate 2.0 layout store that does not rewrite old 1.x settings.
+- `PrefsBridge` now loads the best available layout: 2.0 store, legacy free layout, or legacy rows layout.
+- Editor 2.0 test now opens on rows/free layouts, supports undo/redo, align rows, resize, save, and explicit "use on widget" activation.
+- Widget free-layout drawing now reads saved item positions and main item widths from the 2.0 layout path.
+- Automatic message-top calculation now uses visible 2.0 items and keeps refresh/updated out of the item stack.
+
+## Still later
+- Real item look/colours inside the editor.
+- Replace the old Move/Arrange screens with the 2.0 editor.
+- Target API and release hardening remain planned for the release step.
+
 # Release notes
 
 ## 1.1.273

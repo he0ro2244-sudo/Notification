@@ -626,18 +626,18 @@ class TilesWidget : AppWidgetProvider() {
             return now == null || (Prefs.musicHidePaused(ctx) && !now.playing)
         }
 
-        /** Bottom (dp from the top of the widget) of the lowest item that is on show, from the heights Move measured. Null = not known yet. */
-        private fun itemsBottom(ctx: Context, pos: Map<String, Prefs.FreePos>, musicOn: Boolean): Float? {
-            val hs = Prefs.freeHeights(ctx)
-            if (hs.isEmpty()) return null
-            val items = mutableListOf<com.example.notiftiles.v2.Item>()
-            for ((k, v) in pos) {
-                var h = hs[k] ?: continue
-                if (k == "music" && !musicOn) continue
-                // v1.1.264: the count is one line high. Older measurements (taken while it was squeezed and wrapped) were much taller and held the messages down.
-                if (k == "count") { if (!ignoreHideEmpty && !messagesPresent(ctx)) continue; h = minOf(h, 26f) }
-                if (k == "refresh" || k == "updated") continue // they live in the message area
-                items += com.example.notiftiles.v2.Item(k, v.x, v.y, v.w, h)
+        /** Bottom (dp from the top of the widget) of the lowest visible item, from the 2.0 layout engine. Null = no measurable items yet. */
+        private fun itemsBottom(ctx: Context, @Suppress("UNUSED_PARAMETER") pos: Map<String, Prefs.FreePos>, musicOn: Boolean): Float? {
+            val layout = com.example.notiftiles.v2.PrefsBridge.load(ctx)
+            val items = layout.visibleItems.mapNotNull { item ->
+                when (item.key) {
+                    "music" -> if (musicOn) item else null
+                    // v1.1.264: the count is one line high. Older measurements (taken while it was squeezed and wrapped) were much taller and held the messages down.
+                    "count" -> if (ignoreHideEmpty || messagesPresent(ctx)) item.copy(h = minOf(item.h, 26f)) else null
+                    // They live in the message area, so they never push the message area down.
+                    "refresh", "updated" -> null
+                    else -> item
+                }
             }
             if (items.isEmpty()) return null
             return com.example.notiftiles.v2.Layout(0f, items, messageGap = 0f).messagesTop
@@ -694,7 +694,9 @@ class TilesWidget : AppWidgetProvider() {
 
         /** Free layout: puts each item at its own place (dp from the top-left corner) and the message tiles under the chosen line. */
         private fun applyFree(rv: RemoteViews, ctx: Context, widgetId: Int) {
-            val pos = closeMusicGap(ctx, Prefs.freePos(ctx))
+            val savedLayout = com.example.notiftiles.v2.PrefsBridge.load(ctx)
+            val savedPos = savedLayout.items.associate { it.key to Prefs.FreePos(it.x, it.y, it.w) }
+            val pos = closeMusicGap(ctx, if (savedPos.isNotEmpty()) savedPos else Prefs.freePos(ctx))
             // The places were made for one widget width: when the widget is resized they are stretched to fit
             val curW = try {
                 AppWidgetManager.getInstance(ctx).getAppWidgetOptions(widgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).toFloat()
@@ -754,7 +756,8 @@ class TilesWidget : AppWidgetProvider() {
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx).coerceAtLeast(if (key.startsWith("merge")) -30f else if (key == "music") -8f else 0f), TypedValue.COMPLEX_UNIT_DIP)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (y + ny).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
-                if (key == "maps" && p != null && p.w > 0f) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
+                val sizedItems = setOf("maps", "music", "title", "count", "merge", "merge2", "merge3", "merge4")
+                if (p != null && p.w > 0f && key in sizedItems) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
                 // v1.1.263: the count sits near the right edge, so its room (widget width minus its place) was too small and "18" wrapped
                 // into "1" over "8" (and was squeezed to nothing in Move). A negative end margin gives it room to stay on one line.
                 if (key == "count") rv.setViewLayoutMargin(id, RemoteViews.MARGIN_END, -80f, TypedValue.COMPLEX_UNIT_DIP)

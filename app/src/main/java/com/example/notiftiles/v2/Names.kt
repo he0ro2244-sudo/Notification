@@ -9,7 +9,7 @@ object Names {
         "clear" to ("Clear all" to "مسح الكل"), "edit" to ("Pencil" to "القلم"), "gear" to ("Settings" to "الإعدادات"),
         "refresh" to ("Refresh" to "تحديث"), "updated" to ("Updated" to "آخر تحديث"),
         "dial" to ("Contact" to "جهة اتصال"), "quick" to ("Shortcut" to "اختصار"), "merge" to ("Group" to "مجموعة"),
-        "undo" to ("Undo" to "تراجع"), "align" to ("Align rows" to "محاذاة الصفوف"), "save" to ("Save" to "حفظ"),
+        "undo" to ("Undo" to "تراجع"), "redo" to ("Redo" to "إعادة"), "align" to ("Align rows" to "محاذاة الصفوف"), "save" to ("Save" to "حفظ"), "use" to ("Use" to "استخدام"),
     )
 
     fun of(key: String, arabic: Boolean): String {
