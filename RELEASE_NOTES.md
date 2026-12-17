@@ -1,3 +1,18 @@
+# 2.0.0-alpha4
+
+## Fixed
+- The 2.0 editor shows every item again: all sections (top row, fast-dial circles, shortcuts, Inbox) in your saved order, fitted to the screen, with long rows wrapping.
+- Items saved off the edge of the screen are brought back on screen for editing, so they can be dragged.
+- An empty layout shows a message instead of a blank black screen.
+- Build error in Reset widget arrangement (options sheet) fixed.
+
+## Changed
+- Editor: Space, Pack, Fix all, Fix layout, Neat all, and an Options sheet with the controls of the old Move and Arrange screens.
+- Reset widget arrangement lets you pick a saved layout, or the default.
+- Old Move and Arrange screens removed; their menu entries open the editor.
+- Settings: headings group the sections (full view).
+- New free RSS news page ("Notif Tiles news" launcher icon), with editable sources.
+
 # 2.0.0-alpha2 — 2026-12-17
 
 The next V2 leap: the 2.0 layout engine is now the source of truth for the editor and the widget's free-layout drawing path.

@@ -30,7 +30,8 @@ object PrefsBridge {
     /** The old rows layout as a first editable 2.0 layout. This is a view of the settings, not a migration. */
     fun rows(c: Context): Layout {
         val rows = Prefs.rows(c)
-        val width = 360f
+        // The width of this screen (minus a margin), so the rows fit and can be reached by dragging
+        val width = (c.resources.displayMetrics.widthPixels / c.resources.displayMetrics.density) - 24f
         val parts = (1..4).filter { Prefs.shapeOn(c, it) }.flatMap { Prefs.shapeParts(c, it) }
         fun item(key: String): Item {
             val (w, h) = defaultSize(c, key)
@@ -39,11 +40,9 @@ object PrefsBridge {
                 Visibility.isVisible(key, { Prefs.show(c, it) }, { Prefs.showItem(c, it) }, Prefs.quickOn(c)),
             )
         }
+        // Every section, in the order the widget uses (Sections order in Options)
         val arranged = Rows.arrange(
-            listOf(
-                (rows["top"] ?: emptyList()).map(::item),
-                (rows["head"] ?: emptyList()).map(::item),
-            ),
+            Prefs.blockOrder(c).map { key -> (rows[key] ?: emptyList()).map(::item) },
             width,
         )
         return arranged.copy(items = Parts.withoutMerged(arranged.items, parts))

@@ -103,15 +103,28 @@ class EditorActivity : Activity() {
         val current = history?.current ?: return
         layout = current
         board.removeAllViews()
+        if (current.visibleItems.isEmpty()) {
+            val empty = TextView(this)
+            empty.text = "Nothing to edit yet. Open Options and choose Reset widget arrangement to pick a layout."
+            empty.setTextColor(Color.rgb(190, 200, 220))
+            empty.setPadding((16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt(), 0)
+            board.addView(empty)
+        }
+        // Keep every item on screen, even if its saved place is off the edge (the place is only moved back for display)
+        val screenW = resources.displayMetrics.widthPixels / d
         for (item in current.visibleItems) {
+            val shown = item.copy(
+                x = item.x.coerceIn(0f, maxOf(0f, screenW - item.w)),
+                y = item.y.coerceAtLeast(0f),
+            )
             val box = TextView(this)
             box.text = Names.of(item.key, arabic)
             box.gravity = Gravity.CENTER
             box.setTextColor(Color.WHITE)
             box.setBackgroundColor(if (item.key == selected) Color.rgb(110, 90, 200) else Color.rgb(60, 70, 110))
             board.addView(box, FrameLayout.LayoutParams((item.w * d).toInt().coerceAtLeast(1), (item.h * d).toInt().coerceAtLeast(1)))
-            box.x = item.x * d
-            box.y = item.y * d
+            box.x = shown.x * d
+            box.y = shown.y * d
             drag(box, item.key)
         }
         addMessagesBar()
