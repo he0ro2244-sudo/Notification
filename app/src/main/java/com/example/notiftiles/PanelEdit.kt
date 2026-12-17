@@ -362,7 +362,7 @@ object PanelEdit {
             slider({ "Space between the widget rows $it dp" }, 0, 30, Prefs.rowGap(act)) { Prefs.setRowGap(act, it) }
             action("Align all (same left edge, equal gaps)…") {
                 dlg?.dismiss()
-                act.startActivity(android.content.Intent(act, MoveActivity::class.java).putExtra("auto_tidy", true).putExtra("fix_all", true))
+                act.startActivity(android.content.Intent(act, com.example.notiftiles.v2.EditorActivity::class.java).putExtra("auto_tidy", true).putExtra("fix_all", true))
             }
         } else {
             // Any other part: its own width and height, and, inside a merged shape, its space and background
@@ -677,7 +677,7 @@ object PanelEdit {
         more.isAllCaps = false
         more.setOnClickListener {
             dlg?.dismiss()
-            act.startActivity(android.content.Intent(act, ArrangeActivity::class.java))
+            act.startActivity(android.content.Intent(act, com.example.notiftiles.v2.EditorActivity::class.java))
         }
         box.addView(more, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
         val sv = android.widget.ScrollView(act)
@@ -785,7 +785,7 @@ object PanelEdit {
             .setMessage("Every row starts at the same left edge and the gaps between rows become equal. Your own shifts and left space are reset first (sizes, colours and what is in each shape stay).")
             .setPositiveButton("Align") { _, _ ->
                 if (Prefs.freeOn(act)) {
-                    act.startActivity(android.content.Intent(act, MoveActivity::class.java).putExtra("auto_tidy", true).putExtra("neat_all", true))
+                    act.startActivity(android.content.Intent(act, com.example.notiftiles.v2.EditorActivity::class.java).putExtra("auto_tidy", true).putExtra("neat_all", true))
                 } else {
                     val keys = Prefs.MERGE_EXTRA_KEYS
                     for (k in keys) Prefs.setItemOff(act, k, 0, 0)

@@ -43,19 +43,16 @@ class EditorActivity : Activity() {
         bar.addView(button(Names.of("redo", arabic)) { history?.redo(); draw() })
         bar.addView(button(Names.of("align", arabic)) { history?.let { it.apply(it.current.alignRows()) }; draw() })
         bar.addView(button("Space") { history?.let { it.apply(it.current.tidyRows(spaceEvenly = true)) }; draw() })
-        bar.addView(button("Pack") { history?.let { it.apply(it.current.tidyRows(spaceEvenly = false)) }; draw() })
+        // Pack and Fix layout use the gap from Settings, as the old Move screen did (Fix layout never less than 6)
+        bar.addView(button("Pack") { history?.let { it.apply(it.current.tidyRows(spaceEvenly = false, gap = Prefs.freeGap(this).toFloat())) }; draw() })
         // Fix all: separate overlaps, then pack every row from one shared left edge (like the old Fix all, without the shape tidy)
         bar.addView(button("Fix layout") {
-            history?.let { h -> h.apply(h.current.reflowBelow()) }
+            history?.let { h -> h.apply(h.current.reflowBelow(gap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f))) }
             draw()
         })
-        bar.addView(button("Fix all") {
-            history?.let { h ->
-                val fixed = h.current.separated()
-                h.apply(fixed.tidyRows(spaceEvenly = false, startX = fixed.commonLeft()))
-            }
-            draw()
-        })
+        bar.addView(button("Fix all") { fixAll(); draw() })
+        bar.addView(button("Options") { OptionsSheet.show(this) { draw() } })
+        bar.addView(button("Neat all") { neatAll() })
         bar.addView(button(Names.of("save", arabic)) { save(false) })
         bar.addView(button(Names.of("use", arabic)) { save(true) })
         bar.addView(button("-") { grow(90) })
@@ -66,15 +63,20 @@ class EditorActivity : Activity() {
         status.text = statusText()
         status.tag = "status"
 
+        // The buttons scroll sideways, so none is cut off on a narrow screen
+        val barScroll = android.widget.HorizontalScrollView(this)
+        barScroll.addView(bar)
+
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
         root.fitsSystemWindows = true
         root.setBackgroundColor(Color.rgb(18, 18, 22))
-        root.addView(bar)
+        root.addView(barScroll)
         root.addView(status, LinearLayout.LayoutParams(-1, -2))
         root.addView(board, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         draw()
+        runRequested()
     }
 
     private fun statusText(): String {
@@ -112,6 +114,7 @@ class EditorActivity : Activity() {
             box.y = item.y * d
             drag(box, item.key)
         }
+        addMessagesBar()
         findViewById<View>(android.R.id.content)?.rootView?.findViewWithTag<TextView>("status")?.text = statusText()
     }
 
@@ -154,6 +157,95 @@ class EditorActivity : Activity() {
             TilesWidget.refresh(this)
             draw()
         }
+    }
+
+    /** Separate overlaps, then pack every row from one shared left edge. */
+    private fun fixAll() {
+        val h = history ?: return
+        val fixed = h.current.separated()
+        h.apply(fixed.tidyRows(spaceEvenly = false, gap = Prefs.freeGap(this).toFloat(), startX = fixed.commonLeft()))
+    }
+
+    /** Actions asked for by other screens and the voice helper, with the extras the old Move screen took. */
+    private fun runRequested() {
+        val i = intent ?: return
+        val h = history ?: return
+        when {
+            i.getIntExtra("tidy_mode", -1) >= 0 -> {
+                h.apply(when (i.getIntExtra("tidy_mode", 0)) {
+                    0 -> h.current.alignRows()
+                    1 -> h.current.tidyRows(spaceEvenly = true)
+                    2 -> h.current.tidyRows(spaceEvenly = false, gap = Prefs.freeGap(this).toFloat())
+                    else -> h.current.separated().tidyRows(spaceEvenly = true)
+                })
+            }
+            i.getBooleanExtra("neat_all", false) -> neatAll()
+            i.getBooleanExtra("fix_all", false) -> fixAll()
+        }
+        draw()
+        if (i.getBooleanExtra("auto_tidy", false)) {
+            save(false)
+            board.postDelayed({ if (!isFinishing) finish() }, 900)
+        }
+    }
+
+    /** The "Messages start here" line: drag it to choose where the message tiles begin. Saved like the old Move screen. */
+    private fun addMessagesBar() {
+        val bar = TextView(this)
+        bar.text = "\u25BC  Messages start here  (drag)"
+        bar.textSize = 11f
+        bar.setTextColor(Color.WHITE)
+        bar.setBackgroundColor(Color.argb(176, 40, 90, 160))
+        board.addView(bar, FrameLayout.LayoutParams(-1, (16 * d).toInt()))
+        bar.y = Prefs.freeGridTop(this) * d
+        var dy = 0f
+        bar.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> dy = v.y - e.rawY
+                MotionEvent.ACTION_MOVE -> v.y = (e.rawY + dy).coerceAtLeast(0f)
+                MotionEvent.ACTION_UP -> {
+                    Prefs.setFreeGridTop(this, v.y / d)
+                    TilesWidget.refresh(this)
+                }
+            }
+            true
+        }
+    }
+
+    /**
+     * Neat all, as the old Move screen did it: merged shapes go back to their standard size and spacing (6 dp gaps,
+     * no margins, side by side on one line), then every row is lined up from one left edge. The shape settings are
+     * saved first as the preset "Before neat". The layout itself is saved with Save or Use.
+     */
+    private fun neatAll() {
+        Prefs.savePreset(this, "Before neat")
+        Prefs.saveFreePrev(this)
+        for (n in 1..4) {
+            if (!Prefs.shapeOn(this, n)) continue
+            val wasAbs = Prefs.shapeAbs(this, n)
+            for (k in Prefs.shapeParts(this, n)) {
+                Prefs.setItemOff(this, k, 0, 0)
+                Prefs.clearItemPos(this, k)
+                PanelEdit.scaleKeyOf(k)?.let { sc ->
+                    Prefs.setItemScale(this, sc, 100)
+                    Prefs.setItemW(this, sc, 100)
+                    Prefs.setItemH(this, sc, 100)
+                }
+            }
+            Prefs.setShapeTidyGap(this, n, 6)
+            for (side in listOf("t", "b", "l", "r")) Prefs.setShapeMargin(this, n, side, 0)
+            if (wasAbs) {
+                Prefs.setShapeAbs(this, n, false)
+                Prefs.setShapeHoriz(this, n, true)
+            }
+            if (n >= 2) {
+                Prefs.setShapeCentre(this, n, false)
+                Prefs.setShapeRight(this, n, false)
+            }
+        }
+        TilesWidget.rebuildAll(applicationContext)
+        history?.let { it.apply(it.current.reflowBelow(gap = 6f)) }
+        draw()
     }
 
     private fun save(activate: Boolean) {

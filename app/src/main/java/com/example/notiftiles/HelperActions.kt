@@ -579,7 +579,7 @@ object HelperActions {
     /** Free layout: opens Move for a moment to fix overlaps, put the rows of these items on one line and space them evenly. */
     private fun alignRows(c: Context, keys: List<String>): Boolean = try {
         // mode 3: fix overlaps, line up, space evenly; only the rows that hold these items
-        val i = Intent(c, MoveActivity::class.java).putExtra("auto_tidy", true).putExtra("tidy_mode", 3)
+        val i = Intent(c, com.example.notiftiles.v2.EditorActivity::class.java).putExtra("auto_tidy", true).putExtra("tidy_mode", 3)
             .putExtra("tidy_keys", keys.toTypedArray())
         if (c !is Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         c.startActivity(i)
@@ -1252,7 +1252,7 @@ object HelperActions {
             redraw(c)
             return Helper.Result("The rows now share one equal gap (6, as designed). To tidy items you placed by hand, use Move first.", true, "")
         }
-        val i = Intent(c, MoveActivity::class.java).putExtra("auto_tidy", true)
+        val i = Intent(c, com.example.notiftiles.v2.EditorActivity::class.java).putExtra("auto_tidy", true)
         if (pack) i.putExtra("tidy_mode", 2) else if (even && !w.contains("fix")) i.putExtra("tidy_mode", 1) else i.putExtra("fix_all", true)
         if (c !is Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {

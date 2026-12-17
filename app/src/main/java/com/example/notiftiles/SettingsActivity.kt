@@ -441,6 +441,18 @@ class SettingsActivity : Activity() {
         "Pages, shortcuts & grouping", "Message buttons", "Counts & clearing", "Filters & limits", "Where to? (maps & location)"
     )
 
+    /** A heading that groups the sections below it. Shown in the full view only (Simple view is already short). */
+    private fun groupTitle(t: String) {
+        if (Prefs.simpleSettings(this)) return
+        col.addView(TextView(this).apply {
+            text = t.uppercase()
+            textSize = 12f
+            setTextColor(0xFF9AA3B5.toInt())
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(dp(4), dp(18), 0, 0)
+        })
+    }
+
     private fun section(name: String, sub: String = "", body: () -> Unit) {
         if (Prefs.simpleSettings(this) && query.isBlank() && name in ADVANCED) return
         allSections.add(name)
@@ -553,6 +565,7 @@ class SettingsActivity : Activity() {
         for (i in topStart until col.childCount) topViews.add(col.getChildAt(i))
 
         category("✨  HELPER", "Type what you want to change. Works offline.")
+        groupTitle("Helper & setup")
         section("Ask the helper", "Type a change or a setting name in plain words") {
             col.addView(hint("Works without internet. It makes the changes it knows, and for any other setting it opens the one with the closest name."))
             val box = EditText(this)
@@ -697,6 +710,7 @@ class SettingsActivity : Activity() {
         }
 
         category("🎨  LOOK", "Colours, fonts, text sizes, shapes and borders")
+        groupTitle("Look")
         section("Themes & accent colour", "Ready-made looks, accent colour, auto day / night") {
         // ---- Themes
         col.addView(title("Themes", 16f, 12))
@@ -960,7 +974,7 @@ class SettingsActivity : Activity() {
         // ---- Arrange the widget
         val dragBtn = Button(this)
         dragBtn.text = "Arrange & resize by dragging…"
-        dragBtn.setOnClickListener { startActivity(Intent(this, ArrangeActivity::class.java).putExtra("scope", Prefs.SCOPE_SETTINGS)) }
+        dragBtn.setOnClickListener { startActivity(Intent(this, com.example.notiftiles.v2.EditorActivity::class.java).putExtra("scope", Prefs.SCOPE_SETTINGS)) }
         col.addView(dragBtn)
         col.addView(seekRange("Space between the widget rows", Prefs.rowGap(this), 0, 30, " dp") { Prefs.setRowGap(this, it); applyLook() })
         col.addView(hint("Top row, fast dial, shortcuts row and Inbox row. 6 dp = as designed. When items are placed freely, use Move > Tidy up: pack items closer instead."))
@@ -986,6 +1000,7 @@ class SettingsActivity : Activity() {
 
         }
 
+        groupTitle("Home items")
         section("Clock & date", "12 / 24 hour and the date style") {
         col.addView(hint("Clock"))
         col.addView(choiceRow(listOf("0" to "Phone setting", "1" to "12-hour", "2" to "24-hour"), Prefs.clockFmt(this).toString(), false) {
@@ -1309,6 +1324,7 @@ class SettingsActivity : Activity() {
 
         }
 
+        groupTitle("Messages")
         section("Message buttons", "Order of the buttons under a message, hide the ones you do not use") {
         col.addView(hint("These are the buttons under each message in the panel. Tick = shown. Use the arrows to move a button up or down, or let them sort themselves with the most used first."))
         col.addView(toggleRaw("Sort by how often I use them (most used first)", Prefs.cardBtnAuto(this)) { Prefs.setCardBtnAuto(this, it); rebuild() })
@@ -1438,6 +1454,7 @@ class SettingsActivity : Activity() {
         }
 
         category("🛠  TOOLS", "Notes, voice recorder and Where to?")
+        groupTitle("Notes, voice & maps")
         section("Notes", "The + Note button and your notes app") {
         // ---- Notes app
         col.addView(title("Notes", 16f, 20))
@@ -1603,6 +1620,7 @@ class SettingsActivity : Activity() {
         }
 
         category("💾  SYSTEM", "Backup, restore and reset")
+        groupTitle("Backup & help")
         section("Backup & restore", "Save or load all your settings") {
             col.addView(hint("Saves all your Look & colors choices, fast-dial contacts, notes and background pictures into one file, so a reinstall does not lose them."))
             val ex = Button(this)
@@ -1657,6 +1675,9 @@ class SettingsActivity : Activity() {
         col.addView(hint("Does the same as Pencil > Reset: back to the standard widget (top row, fast dial, shortcuts row, Inbox row). It removes themes, colours, fonts, sizes, shapes and moved places. Your apps, contacts, shortcuts, notes and message filters are kept. Custom background pictures are removed and are not brought back by Undo. Settings has its own Undo (button under the preview): it takes back every change made here, one step at a time, including a Reset. The pencil has a separate one."))
 
         category("📖  HELP", "The full user manual")
+        section("News feed (free RSS)", "Your news from free web feeds, on its own page") {
+            col.addView(smallBtn("Open news page") { startActivity(Intent(this, NewsActivity::class.java)) })
+        }
         section("User manual (read me)", "How to use everything in Notif Tiles") { Manual.addTo(this, col) }
 
         updatePreviews()

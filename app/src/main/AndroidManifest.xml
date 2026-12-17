@@ -131,17 +131,7 @@
             android:label="Pencil"
             android:theme="@style/NtTheme" />
 
-        <activity
-            android:name=".MoveActivity"
-            android:exported="false"
-            android:label="Move items"
-            android:theme="@style/NtTheme" />
 
-        <activity
-            android:name=".ArrangeActivity"
-            android:exported="false"
-            android:label="Arrange &amp; resize"
-            android:theme="@style/NtTheme" />
 
         <activity
             android:name=".SettingsActivity"
@@ -267,5 +257,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+    
+        <activity
+            android:name=".NewsActivity"
+            android:exported="true"
+            android:label="Notif Tiles news">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
     </application>
 </manifest>
