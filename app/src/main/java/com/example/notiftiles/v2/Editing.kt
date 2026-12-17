@@ -31,3 +31,104 @@ fun Layout.alignRows(reach: Float = 12f): Layout {
     }
     return copy(items = items.map { i -> tops[i.key]?.let { i.copy(y = it) } ?: i })
 }
+
+/**
+ * The old "Tidy up" rules on the 2.0 layout: items whose middles are about on one line form a row, and the row is
+ * lined up on the average middle. [spaceEvenly] spreads a row of three or more across its own width; otherwise the
+ * items are packed with [gap] between them, starting from the leftmost item.
+ */
+fun Layout.tidyRows(spaceEvenly: Boolean, gap: Float = 8f, reach: Float = 14f, startX: Float? = null): Layout {
+    fun mid(i: Item) = i.y + i.h / 2f
+    val rows = ArrayList<MutableList<Item>>()
+    for (i in items.filter { it.visible }.sortedBy { mid(it) }) {
+        val row = rows.lastOrNull()
+        if (row != null && abs(mid(i) - row.map { mid(it) }.average().toFloat()) <= reach) row.add(i)
+        else rows.add(mutableListOf(i))
+    }
+    val placed = HashMap<String, Item>()
+    for (row in rows) {
+        if (row.size < 2) continue
+        val line = row.map { mid(it) }.average().toFloat()
+        val byX = row.sortedBy { it.x }
+        val first = byX.first().x
+        val total = byX.sumOf { it.w.toDouble() }.toFloat()
+        val sep = if (spaceEvenly) {
+            if (byX.size >= 3) (byX.last().right - first - total) / (byX.size - 1) else -1f
+        } else gap
+        var x = startX ?: first
+        for (i in byX) {
+            val nx = if (sep >= 0f) x else i.x
+            placed[i.key] = i.copy(x = nx, y = maxOf(0f, line - i.h / 2f))
+            x += i.w + sep
+        }
+    }
+    return copy(items = items.map { placed[it.key] ?: it })
+}
+
+/** Push items down so that no two visible items overlap: the higher item keeps its place. */
+fun Layout.separated(): Layout {
+    val placed = ArrayList<Item>()
+    val out = HashMap<String, Item>()
+    for (i in items.filter { it.visible }.sortedBy { it.y }) {
+        var next = i
+        while (true) {
+            val hit = placed.firstOrNull { it.overlaps(next) } ?: break
+            next = next.copy(y = hit.bottom)
+        }
+        placed += next
+        out[i.key] = next
+    }
+    return copy(items = items.map { out[it.key] ?: it })
+}
+
+/** The left edge the rows share: the leftmost visible item, but never more than 16 dp in. */
+fun Layout.commonLeft(): Float = visibleItems.minOfOrNull { it.x }?.coerceIn(0f, 16f) ?: 0f
+
+/** The items that stay at the top when the layout is fixed (clock, weather, date, map box, dial circles, music). */
+val FIX_TOP_KEYS: Set<String> = setOf("clock", "weather", "date", "merge", "maps", "music", "d0", "d1", "d2", "d3", "d4")
+
+/**
+ * Fix layout on the 2.0 layout: everything that is not a top item is laid out again in reading order, rows of [gap]
+ * with one shared left edge; shortcut circles first, then + Note, mic, pencil, gear; Inbox title, Clear all and the
+ * count go last, just above the messages. Items are lined up on their middle (labels under circles are not measured).
+ */
+fun Layout.reflowBelow(topKeys: Set<String> = FIX_TOP_KEYS, gap: Float = 8f): Layout {
+    val vgap = 4f
+    val group = visibleItems.filter { it.key !in topKeys && it.key != "refresh" && it.key != "updated" }
+    if (group.isEmpty()) return this
+    val topBottom = visibleItems.filter { it.key in topKeys }.maxOfOrNull { it.bottom } ?: 0f
+    var y = maxOf(group.minOf { it.y }, topBottom + 4f)
+    val left = group.minOf { it.x }.coerceIn(0f, 16f)
+    val bottomKeys = listOf("title", "clear", "count")
+    val buttonKeys = listOf("note", "mic", "edit", "gear")
+    val bottom = bottomKeys.mapNotNull { k -> group.firstOrNull { it.key == k } }
+    val buttons = buttonKeys.mapNotNull { k -> group.firstOrNull { it.key == k } }
+    val circles = group.filter { it.key.startsWith("q") }.sortedBy { it.x }
+    val rest = group.filter { g -> bottom.none { it.key == g.key } && buttons.none { it.key == g.key } && circles.none { it.key == g.key } }
+    val main = circles + buttons + rest
+
+    val out = HashMap<String, Item>()
+    fun flow(order: List<Item>) {
+        var i = 0
+        while (i < order.size) {
+            val line = ArrayList<Item>()
+            var x = left
+            while (i < order.size) {
+                if (line.isNotEmpty() && x + order[i].w > width) break
+                line.add(order[i])
+                x += order[i].w + gap
+                i++
+            }
+            val half = line.maxOf { it.h / 2f }
+            var px = left
+            for (item in line) {
+                out[item.key] = item.copy(x = px, y = y + half - item.h / 2f)
+                px += item.w + gap
+            }
+            y += half * 2f + vgap
+        }
+    }
+    flow(main)
+    flow(bottom)
+    return copy(items = items.map { out[it.key] ?: it })
+}

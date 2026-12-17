@@ -23,3 +23,16 @@ To resume: give the assistant the latest project zip and this file, and say "con
 
 ## Next task
 The user pushes once later. Next: real item previews/colours in the editor, then replace Move/Arrange with the 2.0 editor.
+
+## Plan from the 2026-12-17 review (do in this order, one zip per step)
+Each step ends with a GitHub "v2 check" run. The assistant cannot compile here, so the user pastes any red build log back.
+
+- [ ] A. Green build. User runs "v2 check"; paste the first `e:` errors or FAILED tests. Fix only those, then re-run. (Owner: assistant fixes, user runs.)
+- [~] B. One layout system. B1 done (editor tap opens item look dialog). B2 partly done: editor has Space, Pack (gap 8) and Fix all (separate overlaps, then pack rows from one left edge). Fix layout is in (reflowBelow; labels under circles are not measured yet). Still to port: neat all (needs merged shapes in the 2.0 model) and the pack-gap setting. B3 and B4 wait for B2. All untested until the build runs. Make the 2.0 editor replace Move and Arrange; delete the old free/rows/merged/dial layout code; keep all features and all settings. Convert old layouts through LegacyConverter.
+- [ ] C. Settings, no features removed. Group by task (Notifications, Look, Home items, Helper and permissions, Advanced). Themes replace per-item colour grids. Merge duplicates (text size, icon toggles). Search box. Simple and Advanced levels.
+- [ ] D. Ask for permissions when a feature first needs them (Accessibility helper for recorder and "Where to?").
+- [ ] E. Feed page (BlinkFeed-style, RSS, no accounts). Lives in PanelActivity as a swipe page. Fetch in background, cache to disk, XML parser from the platform, unit-tested. Opened from widget header and from a pinned shortcut (works with Nova). User picks the feeds.
+- [ ] F. Release basics (user's accounts needed): move the signing key and password into GitHub Secrets (remove the "android" fallback); privacy policy; crash reporting; text into strings.xml; Arabic RTL later.
+- [ ] G. Target API 37 (needs the user to test on a newer phone).
+
+Open bugs from HANDOFF.md are from older versions; re-check each before fixing.
