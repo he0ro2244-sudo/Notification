@@ -1,3 +1,15 @@
+# 2.0.0-alpha6
+
+## Changed
+- The editor looks like the panel: the same dim layer over your wallpaper, the same rounded sheet and colours.
+
+# 2.0.0-alpha5
+
+## Fixed
+- The 2.0 editor shows every item of the widget: the fast-dial and shortcut circles are included, and hidden items are drawn faded.
+- A faint grid every 40 dp shows where things sit.
+- While you drag an item, the status line shows its name, x, y, width and height.
+
 # 2.0.0-alpha4
 
 ## Fixed

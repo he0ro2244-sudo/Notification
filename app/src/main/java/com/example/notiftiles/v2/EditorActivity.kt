@@ -11,8 +11,11 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.example.notiftiles.Feed
+import com.example.notiftiles.Look
 import com.example.notiftiles.PanelEdit
 import com.example.notiftiles.Prefs
+import com.example.notiftiles.R
 import com.example.notiftiles.TilesWidget
 
 /** 2.0 editor: edits the real current layout without rewriting old 1.x settings. */
@@ -59,7 +62,7 @@ class EditorActivity : Activity() {
         bar.addView(button("+") { grow(110) })
 
         val status = TextView(this)
-        status.setTextColor(Color.rgb(190, 200, 220))
+        status.setTextColor(itemText())
         status.text = statusText()
         status.tag = "status"
 
@@ -67,14 +70,22 @@ class EditorActivity : Activity() {
         val barScroll = android.widget.HorizontalScrollView(this)
         barScroll.addView(bar)
 
-        val root = LinearLayout(this)
-        root.orientation = LinearLayout.VERTICAL
-        root.fitsSystemWindows = true
-        root.setBackgroundColor(Color.rgb(18, 18, 22))
-        root.addView(barScroll)
-        root.addView(status, LinearLayout.LayoutParams(-1, -2))
-        root.addView(board, LinearLayout.LayoutParams(-1, 0, 1f))
-        setContentView(root)
+        // The same look as the panel: a dim layer over the wallpaper, and a rounded sheet with the panel colour
+        val outer = FrameLayout(this)
+        outer.fitsSystemWindows = true
+        outer.setBackgroundColor(Prefs.scrimArgb(this))
+        val sheet = LinearLayout(this)
+        sheet.orientation = LinearLayout.VERTICAL
+        sheet.background = Look.panelBackground(this, Prefs.panelBgColor(this), (24 * d).toInt())
+        (12 * d).toInt().let { sheet.setPadding(it, it, it, it) }
+        sheet.addView(barScroll)
+        sheet.addView(status, LinearLayout.LayoutParams(-1, -2))
+        sheet.addView(board, LinearLayout.LayoutParams(-1, 0, 1f))
+        val lp = FrameLayout.LayoutParams(-1, -1)
+        val m = (8 * d).toInt()
+        lp.setMargins(m, m, m, m)
+        outer.addView(sheet, lp)
+        setContentView(outer)
         draw()
         runRequested()
     }
@@ -103,16 +114,17 @@ class EditorActivity : Activity() {
         val current = history?.current ?: return
         layout = current
         board.removeAllViews()
+        board.addView(GridView(), FrameLayout.LayoutParams(-1, -1))
         if (current.visibleItems.isEmpty()) {
             val empty = TextView(this)
             empty.text = "Nothing to edit yet. Open Options and choose Reset widget arrangement to pick a layout."
-            empty.setTextColor(Color.rgb(190, 200, 220))
+            empty.setTextColor(itemText())
             empty.setPadding((16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt(), 0)
             board.addView(empty)
         }
         // Keep every item on screen, even if its saved place is off the edge (the place is only moved back for display)
         val screenW = resources.displayMetrics.widthPixels / d
-        for (item in current.visibleItems) {
+        for (item in current.items) {
             val shown = item.copy(
                 x = item.x.coerceIn(0f, maxOf(0f, screenW - item.w)),
                 y = item.y.coerceAtLeast(0f),
@@ -120,15 +132,56 @@ class EditorActivity : Activity() {
             val box = TextView(this)
             box.text = Names.of(item.key, arabic)
             box.gravity = Gravity.CENTER
-            box.setTextColor(Color.WHITE)
-            box.setBackgroundColor(if (item.key == selected) Color.rgb(110, 90, 200) else Color.rgb(60, 70, 110))
+            box.setTextColor(itemText())
+            box.setBackgroundColor(if (item.key == selected) Prefs.accent(this) else itemBg())
             board.addView(box, FrameLayout.LayoutParams((item.w * d).toInt().coerceAtLeast(1), (item.h * d).toInt().coerceAtLeast(1)))
             box.x = shown.x * d
             box.y = shown.y * d
+            box.alpha = if (item.visible) 1f else 0.35f
             drag(box, item.key)
         }
         addMessagesBar()
         findViewById<View>(android.R.id.content)?.rootView?.findViewWithTag<TextView>("status")?.text = statusText()
+    }
+
+    /** The widget's own background and text colours, so the editor looks like the widget and panel. */
+    private fun itemBg(): Int {
+        val v = Prefs.widgetBg(this)
+        val base = if (v != 0) v else getColor(R.color.nt_bg)
+        return 0xFF000000.toInt() or (base and 0xFFFFFF)
+    }
+
+    private fun itemText(): Int {
+        val v = Prefs.textColor(this)
+        return if (v != 0) v else if (Feed.isDark(this)) Color.WHITE else Color.rgb(30, 30, 35)
+    }
+
+    /** Faint grid every 40 dp, so you can see where things sit. */
+    private inner class GridView : View(this@EditorActivity) {
+        private val paint = android.graphics.Paint().apply {
+            color = Color.argb(50, 128, 128, 128)
+            strokeWidth = 1f
+        }
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            val step = 40f * d
+            var x = 0f
+            while (x <= width) {
+                canvas.drawLine(x, 0f, x, height.toFloat(), paint)
+                x += step
+            }
+            var y = 0f
+            while (y <= height) {
+                canvas.drawLine(0f, y, width.toFloat(), y, paint)
+                y += step
+            }
+        }
+    }
+
+    /** Shows the item's name and its place and size in the status line while it is dragged. */
+    private fun showPos(key: String, x: Float, y: Float) {
+        val item = history?.current?.item(key) ?: return
+        findViewById<View>(android.R.id.content)?.rootView?.findViewWithTag<TextView>("status")?.text =
+            "${Names.of(key, arabic)}: x=${x.toInt()} y=${y.toInt()} w=${item.w.toInt()} h=${item.h.toInt()}"
     }
 
     /** Drag to move an item. A tap (no real drag) opens the item's look, colour, size and show/hide dialog. */
@@ -147,7 +200,11 @@ class EditorActivity : Activity() {
                     startX = e.rawX
                     startY = e.rawY
                 }
-                MotionEvent.ACTION_MOVE -> { v.x = e.rawX + dx; v.y = e.rawY + dy }
+                MotionEvent.ACTION_MOVE -> {
+                    v.x = e.rawX + dx
+                    v.y = e.rawY + dy
+                    showPos(key, v.x / d, v.y / d)
+                }
                 MotionEvent.ACTION_UP -> {
                     val moved = kotlin.math.hypot((e.rawX - startX).toDouble(), (e.rawY - startY).toDouble())
                     if (moved < 10.0 * d) {
@@ -214,7 +271,7 @@ class EditorActivity : Activity() {
         bar.text = "\u25BC  Messages start here  (drag)"
         bar.textSize = 11f
         bar.setTextColor(Color.WHITE)
-        bar.setBackgroundColor(Color.argb(176, 40, 90, 160))
+        bar.setBackgroundColor(Prefs.accent(this))
         board.addView(bar, FrameLayout.LayoutParams(-1, (16 * d).toInt()))
         bar.y = Prefs.freeGridTop(this) * d
         var dy = 0f

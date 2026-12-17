@@ -45,7 +45,25 @@ object PrefsBridge {
             Prefs.blockOrder(c).map { key -> (rows[key] ?: emptyList()).map(::item) },
             width,
         )
-        return arranged.copy(items = Parts.withoutMerged(arranged.items, parts))
+        val base = arranged.copy(items = Parts.withoutMerged(arranged.items, parts))
+        val present = base.items.map { it.key }.toSet()
+        return placeAll(base.copy(items = base.items + missing(c, present)), present)
+    }
+
+    /** Items the rows do not hold (the fast-dial and shortcut circles). Merged shapes are not shown yet. */
+    private fun missing(c: Context, present: Set<String>): List<Item> =
+        Prefs.FREE_KEYS
+            .filter { it !in present && it != "refresh" && it != "updated" && !it.startsWith("merge") }
+            .map { key ->
+                val (w, h) = defaultSize(c, key)
+                Item(key, 0f, 0f, w, h, Visibility.isVisible(key, { Prefs.show(c, it) }, { Prefs.showItem(c, it) }, Prefs.quickOn(c)))
+            }
+
+    /** Places the items without a place below the rows, in reading order. Hidden items get a place too (drawn faded). */
+    private fun placeAll(layout: Layout, present: Set<String>): Layout {
+        val forced = layout.copy(items = layout.items.map { it.copy(visible = true) })
+        val placed = forced.reflowBelow(topKeys = present)
+        return placed.copy(items = placed.items.map { p -> p.copy(visible = layout.item(p.key)?.visible ?: true) })
     }
 
     /** Approximate natural item size, scaled by the user's item-size setting. Used until real view measurements exist. */
