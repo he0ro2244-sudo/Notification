@@ -1,0 +1,54 @@
+package com.example.notiftiles.v2
+
+/** One thing on the widget. All sizes are in dp. */
+data class Item(val key: String, val x: Float, val y: Float, val w: Float, val h: Float, val visible: Boolean = true) {
+    fun overlaps(o: Item) = x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h
+}
+
+/** The single source of truth for where everything is. Plain Kotlin, no Android, so it can be tested. */
+data class Layout(val width: Float, val items: List<Item>, val messageGap: Float = 10f) {
+    /** Messages always start under the lowest visible item. */
+    val messagesTop: Float
+        get() = items.filter { it.visible }.maxOfOrNull { it.y + it.h }?.plus(messageGap) ?: 0f
+
+    private fun inside(i: Item) = i.copy(x = i.x.coerceIn(0f, maxOf(0f, width - i.w)), y = maxOf(0f, i.y))
+
+    /** The dropped item stays where it was put; anything under it moves down. */
+    fun move(key: String, x: Float, y: Float): Layout {
+        val target = items.firstOrNull { it.key == key } ?: return this
+        val dropped = inside(target.copy(x = x, y = y))
+        val placed = mutableListOf(dropped)
+        for (item in items.filter { it.key != key && it.visible }.sortedBy { it.y }) {
+            var next = item
+            while (true) {
+                val hit = placed.firstOrNull { it.overlaps(next) } ?: break
+                next = next.copy(y = hit.y + hit.h)
+            }
+            placed += next
+        }
+        val byKey = placed.associateBy { it.key }
+        return copy(items = items.map { byKey[it.key] ?: it })
+    }
+
+    /** Stretch positions sideways when the widget is resized. */
+    fun resized(newWidth: Float): Layout {
+        if (width <= 0f || newWidth <= 0f) return this
+        val s = newWidth / width
+        val next = copy(width = newWidth)
+        return next.copy(items = items.map { next.inside(it.copy(x = it.x * s)) })
+    }
+}
+
+/** Step-by-step undo for the editor. */
+class History(first: Layout, private val limit: Int = 30) {
+    private val past = ArrayDeque<Layout>()
+    var current = first
+        private set
+    fun apply(next: Layout) {
+        if (next == current) return
+        past.addLast(current)
+        if (past.size > limit) past.removeFirst()
+        current = next
+    }
+    fun undo() { past.removeLastOrNull()?.let { current = it } }
+}

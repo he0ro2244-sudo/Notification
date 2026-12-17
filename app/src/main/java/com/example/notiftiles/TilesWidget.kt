@@ -630,16 +630,17 @@ class TilesWidget : AppWidgetProvider() {
         private fun itemsBottom(ctx: Context, pos: Map<String, Prefs.FreePos>, musicOn: Boolean): Float? {
             val hs = Prefs.freeHeights(ctx)
             if (hs.isEmpty()) return null
-            var bottom = -1f
+            val items = mutableListOf<com.example.notiftiles.v2.Item>()
             for ((k, v) in pos) {
                 var h = hs[k] ?: continue
                 if (k == "music" && !musicOn) continue
                 // v1.1.264: the count is one line high. Older measurements (taken while it was squeezed and wrapped) were much taller and held the messages down.
                 if (k == "count") { if (!ignoreHideEmpty && !messagesPresent(ctx)) continue; h = minOf(h, 26f) }
                 if (k == "refresh" || k == "updated") continue // they live in the message area
-                bottom = maxOf(bottom, v.y + h)
+                items += com.example.notiftiles.v2.Item(k, v.x, v.y, v.w, h)
             }
-            return if (bottom < 0f) null else bottom
+            if (items.isEmpty()) return null
+            return com.example.notiftiles.v2.Layout(0f, items, messageGap = 0f).messagesTop
         }
 
         /**
