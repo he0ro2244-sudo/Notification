@@ -276,6 +276,8 @@ object HelperSettings {
     )
 
     fun getInt(c: Context, id: String): Int = when (id) {
+        "musicBgAlpha" -> Prefs.musicBgAlpha(c)
+        "musicIconStyle" -> Prefs.musicIconStyle(c)
         "scrimAlpha" -> Prefs.scrimAlpha(c)
         "widgetAlpha" -> Prefs.widgetAlpha(c)
         "dialBgAlpha" -> Prefs.dialBgAlpha(c)
@@ -422,6 +424,8 @@ object HelperSettings {
 
     fun setInt(c: Context, id: String, v: Int) {
         when (id) {
+            "musicBgAlpha" -> { Prefs.setMusicBgAlpha(c, v) }
+            "musicIconStyle" -> { Prefs.setMusicIconStyle(c, v) }
             "scrimAlpha" -> { Prefs.setScrimAlpha(c, v) }
             "widgetAlpha" -> { Prefs.setWidgetAlpha(c, v) }
             "dialBgAlpha" -> { Prefs.setDialBgAlpha(c, v) }
@@ -637,10 +641,8 @@ object HelperSettings {
         "musicBg" -> Prefs.musicBg(c)
         "musicLeft" -> Prefs.musicLeft(c)
         "musicHideIdle" -> Prefs.musicHideIdle(c)
-        "musicBgAlpha" -> Prefs.musicBgAlpha(c)
         "musicAppIcon" -> Prefs.musicAppIcon(c)
         "musicHidePaused" -> Prefs.musicHidePaused(c)
-        "musicIconStyle" -> Prefs.musicIconStyle(c)
         "showItem.w_note" -> Prefs.showItem(c, "w_note")
         "showItem.w_clear" -> Prefs.showItem(c, "w_clear")
         "showItem.w_gear" -> Prefs.showItem(c, "w_gear")
@@ -746,10 +748,8 @@ object HelperSettings {
             "musicBg" -> { Prefs.setMusicBg(c, v) }
             "musicLeft" -> { Prefs.setMusicLeft(c, v) }
             "musicHideIdle" -> { Prefs.setMusicHideIdle(c, v) }
-            "musicBgAlpha" -> { Prefs.setMusicBgAlpha(c, v) }
             "musicAppIcon" -> { Prefs.setMusicAppIcon(c, v) }
             "musicHidePaused" -> { Prefs.setMusicHidePaused(c, v) }
-            "musicIconStyle" -> { Prefs.setMusicIconStyle(c, v) }
             "showItem.w_note" -> { Prefs.setShowItem(c, "w_note", v) }
             "showItem.w_clear" -> { Prefs.setShowItem(c, "w_clear", v) }
             "showItem.w_gear" -> { Prefs.setShowItem(c, "w_gear", v) }
