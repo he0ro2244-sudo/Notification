@@ -2163,7 +2163,7 @@ class SettingsActivity : Activity() {
     private fun runAgent(said: String) {
         Toast.makeText(this, "Thinking...", Toast.LENGTH_SHORT).show()
         val menu = HelperControl.candidates(said).map { ModelAgent.Line(it.id, it.label, HelperControl.kindNote(it) + ", " + HelperControl.currentText(this, it)) }
-        val prompt = ModelAgent.build(said, menu, ModelLearn.similar(this, said, 3))
+        val prompt = ModelAgent.build(said, menu, ModelLearn.similar(this, said, 3), ModelLearn.mistakes(this, said, 2))
         LocalModel.complete(this, prompt) { raw ->
             if (isFinishing || isDestroyed) return@complete
             val actions = ModelAgent.parse(raw) { t -> HelperSettings.ENTRIES.firstOrNull { it.id.equals(t, ignoreCase = true) }?.id }

@@ -77,6 +77,41 @@ object ModelLearn {
         }
     }
 
+    /** The helper step that Undo would take back right now (its sentence and what it did), or null when there is none. */
+    fun undoableStep(): Pair<String, String>? {
+        val p = pending ?: return null
+        return if (System.currentTimeMillis() - p.at < WINDOW_MS) p.sentence to p.action else null
+    }
+
+    private fun wrongList(c: Context): List<Triple<String, String, String>> = try {
+        val a = JSONArray(sp(c).getString("wrong", "[]") ?: "[]")
+        (0 until a.length()).map { a.getJSONObject(it).let { o -> Triple(o.getString("s"), o.getString("a"), o.getString("n")) } }
+    } catch (_: Throwable) { emptyList() }
+
+    /** The person said what was wrong after an Undo of a helper step. Kept for the next prompts (20 at most). */
+    fun wrong(c: Context, sentence: String, action: String, note: String) {
+        val n = note.trim()
+        if (sentence.isBlank() || n.isEmpty()) return
+        val list = wrongList(c) + Triple(sentence.trim(), action, n)
+        val a = JSONArray()
+        for ((s, act, txt) in list.takeLast(20)) a.put(JSONObject().put("s", s).put("a", act).put("n", txt))
+        try { sp(c).edit().putString("wrong", a.toString()).apply() } catch (_: Throwable) { }
+    }
+
+    /** Earlier reported mistakes that look like [sentence], as short lines for the prompt (what was asked, what was done, what was wrong). */
+    fun mistakes(c: Context, sentence: String, n: Int = 2): List<String> {
+        val w = words(sentence)
+        if (w.isEmpty()) return emptyList()
+        return wrongList(c).map { t ->
+            val o = words(t.first)
+            val inter = w.intersect(o).size.toDouble()
+            val union = w.union(o).size.toDouble().coerceAtLeast(1.0)
+            t to inter / union
+        }.filter { it.second >= 0.34 }.sortedByDescending { it.second }.take(n).map { (t, _) ->
+            "\"" + t.first.take(120) + "\" was done as \"" + t.second.take(60) + "\", and the person said it was wrong: " + t.third.take(160)
+        }
+    }
+
     /** The model asked "which one?" for this sentence: the button the person taps is the answer. */
     fun asked(sentence: String) { askSentence = sentence }
 

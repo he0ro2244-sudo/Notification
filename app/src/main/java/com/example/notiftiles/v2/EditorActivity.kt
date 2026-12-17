@@ -76,7 +76,10 @@ class EditorActivity : Activity() {
         outer.setBackgroundColor(Prefs.scrimArgb(this))
         val sheet = LinearLayout(this)
         sheet.orientation = LinearLayout.VERTICAL
-        sheet.background = Look.panelBackground(this, Prefs.panelBgColor(this), (24 * d).toInt())
+        // The widget sits straight on the wallpaper, so the editor uses the dark panel colour unless a panel colour was picked
+        val picked = Prefs.panelBgColor(this)
+        val sheetColor = if (picked == 0xFFF2F2F5.toInt()) 0xFF15151C.toInt() else picked
+        sheet.background = Look.panelBackground(this, sheetColor, (24 * d).toInt())
         (12 * d).toInt().let { sheet.setPadding(it, it, it, it) }
         sheet.addView(barScroll)
         sheet.addView(status, LinearLayout.LayoutParams(-1, -2))
@@ -133,7 +136,12 @@ class EditorActivity : Activity() {
             box.text = Names.of(item.key, arabic)
             box.gravity = Gravity.CENTER
             box.setTextColor(itemText())
-            box.setBackgroundColor(if (item.key == selected) Prefs.accent(this) else itemBg())
+            // Like the widget: text sits on the background with no box. Only the selected item gets an outline.
+            box.background = if (item.key == selected) android.graphics.drawable.GradientDrawable().apply {
+                setColor(Prefs.accent(this@EditorActivity) and 0x00FFFFFF or 0x40000000)
+                setStroke((2 * d).toInt().coerceAtLeast(1), Prefs.accent(this@EditorActivity))
+                cornerRadius = 8 * d
+            } else null
             board.addView(box, FrameLayout.LayoutParams((item.w * d).toInt().coerceAtLeast(1), (item.h * d).toInt().coerceAtLeast(1)))
             box.x = shown.x * d
             box.y = shown.y * d

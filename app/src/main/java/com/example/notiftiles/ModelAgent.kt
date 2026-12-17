@@ -70,9 +70,13 @@ object ModelAgent {
         s.replace("<|", " ").replace("|>", " ").replace(Regex("[\\r\\n]+"), " ").replace(Regex("\\s+"), " ").trim().take(MAX_INPUT)
 
     /** The full prompt in Qwen's chat format: the menu, the fixed examples, the corrections learned from this person, then the request. */
-    fun build(sentence: String, menu: List<Line>, learned: List<Pair<String, String>>): String {
+    fun build(sentence: String, menu: List<Line>, learned: List<Pair<String, String>>, mistakes: List<String> = emptyList()): String {
         val sb = StringBuilder()
         sb.append("<|im_start|>system\n").append(SYSTEM)
+        if (mistakes.isNotEmpty()) {
+            sb.append("\nMistakes the person already reported (do not repeat them):")
+            for (m in mistakes.take(2)) sb.append("\n- ").append(safe(m))
+        }
         if (menu.isNotEmpty()) {
             sb.append("\nListed settings:")
             for (l in menu.take(8)) sb.append("\n").append(safe(l.id)).append(": ").append(safe(l.label)).append(" (").append(safe(l.note)).append(")")

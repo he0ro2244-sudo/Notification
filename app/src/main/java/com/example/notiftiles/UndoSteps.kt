@@ -132,7 +132,12 @@ class UndoBar(private val c: android.app.Activity, private val scope: String, pr
             view.addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
         histB.text = "☰ History"
-        undoB.setOnClickListener { done(tracker.undo(1), "Undone") }
+        undoB.setOnClickListener {
+            val step = ModelLearn.undoableStep() // the helper change Undo is about to take back, if it was one
+            val ok = tracker.undo(1)
+            done(ok, "Undone")
+            if (ok && step != null) askWhatWasWrong(step.first, step.second)
+        }
         redoB.setOnClickListener { done(tracker.redo(1), "Redone") }
         histB.setOnClickListener { showHistory() }
         refresh()
@@ -187,6 +192,22 @@ class UndoBar(private val c: android.app.Activity, private val scope: String, pr
             }
             .setNeutralButton("Clear history") { _, _ -> confirmClear() }
             .setNegativeButton("Close", null)
+            .show()
+    }
+
+    /** After Undo of a helper change: asks what was wrong, so the helper remembers it for the next request. Skipping is fine. */
+    private fun askWhatWasWrong(sentence: String, action: String) {
+        val box = android.widget.EditText(c).apply { hint = "e.g. it made the clock too small"; minLines = 2 }
+        android.app.AlertDialog.Builder(c)
+            .setTitle("What was wrong?")
+            .setMessage("You asked: \"$sentence\". Tell the helper what went wrong, so it does better next time (optional).")
+            .setView(box)
+            .setPositiveButton("Tell the helper") { _, _ ->
+                val note = box.text.toString()
+                ModelLearn.wrong(c, sentence, action, note)
+                if (note.isNotBlank()) android.widget.Toast.makeText(c, "Thanks, the helper will remember", android.widget.Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Skip", null)
             .show()
     }
 

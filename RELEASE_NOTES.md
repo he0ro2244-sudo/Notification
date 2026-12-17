@@ -1,3 +1,13 @@
+# 2.0.0-alpha8
+
+## Changed
+- The editor looks more like the widget: items are text on the background with no boxes, the selected item has an outline, and the sheet uses the dark panel colour unless you picked one.
+
+# 2.0.0-alpha7
+
+## Added
+- After you press Undo on a change the helper made, it asks what was wrong. Your words are kept and the helper uses them the next time you ask something similar. Skipping is fine.
+
 # 2.0.0-alpha6
 
 ## Changed
