@@ -76,10 +76,7 @@ class EditorActivity : Activity() {
         outer.setBackgroundColor(Prefs.scrimArgb(this))
         val sheet = LinearLayout(this)
         sheet.orientation = LinearLayout.VERTICAL
-        // The widget sits straight on the wallpaper, so the editor uses the dark panel colour unless a panel colour was picked
-        val picked = Prefs.panelBgColor(this)
-        val sheetColor = if (picked == 0xFFF2F2F5.toInt()) 0xFF15151C.toInt() else picked
-        sheet.background = Look.panelBackground(this, sheetColor, (24 * d).toInt())
+        sheet.background = Look.panelBackground(this, Prefs.panelBgColor(this), (24 * d).toInt())
         (12 * d).toInt().let { sheet.setPadding(it, it, it, it) }
         sheet.addView(barScroll)
         sheet.addView(status, LinearLayout.LayoutParams(-1, -2))
@@ -89,6 +86,11 @@ class EditorActivity : Activity() {
         lp.setMargins(m, m, m, m)
         outer.addView(sheet, lp)
         setContentView(outer)
+        // Drags that start near the left or right edge would be taken as the system Back gesture and close the editor
+        board.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val e = (40 * d).toInt()
+            v.systemGestureExclusionRects = listOf(android.graphics.Rect(0, 0, e, v.height), android.graphics.Rect(v.width - e, 0, v.width, v.height))
+        }
         draw()
         runRequested()
     }
@@ -113,10 +115,27 @@ class EditorActivity : Activity() {
         draw()
     }
 
+    /**
+     * Shows the real widget (the same RemoteViews the home screen gets) as the background of the board, so the editor looks
+     * exactly like the panel. Returns false when it cannot be built here; the plain boxes are then shown instead.
+     */
+    private fun addPreview(): Boolean = try {
+        val mgr = android.appwidget.AppWidgetManager.getInstance(this)
+        val ids = mgr.getAppWidgetIds(android.content.ComponentName(this, com.example.notiftiles.TilesWidget::class.java))
+        val rv = com.example.notiftiles.TilesWidget.build(this, ids.firstOrNull() ?: 0)
+        val view = rv.apply(this, board)
+        view.isClickable = false
+        board.addView(view, FrameLayout.LayoutParams(-1, -1))
+        true
+    } catch (e: Throwable) {
+        false
+    }
+
     private fun draw() {
         val current = history?.current ?: return
         layout = current
         board.removeAllViews()
+        val preview = addPreview()
         board.addView(GridView(), FrameLayout.LayoutParams(-1, -1))
         if (current.visibleItems.isEmpty()) {
             val empty = TextView(this)
@@ -133,7 +152,8 @@ class EditorActivity : Activity() {
                 y = item.y.coerceAtLeast(0f),
             )
             val box = TextView(this)
-            box.text = Names.of(item.key, arabic)
+            // With the real widget shown underneath, the boxes only catch touches; the name is shown only when there is no preview
+            box.text = if (preview) "" else Names.of(item.key, arabic)
             box.gravity = Gravity.CENTER
             box.setTextColor(itemText())
             // Like the widget: text sits on the background with no box. Only the selected item gets an outline.
@@ -220,6 +240,7 @@ class EditorActivity : Activity() {
                         openLook(key)
                     } else {
                         history?.let { it.apply(it.current.snappedMove(key, v.x / d, v.y / d)) }
+                        history?.current?.let { LayoutStore.save(this, it); TilesWidget.refresh(this) }
                         draw()
                     }
                 }
@@ -339,7 +360,7 @@ class EditorActivity : Activity() {
         TilesWidget.refresh(this)
         Toast.makeText(
             this,
-            "Saved as 2.0 layout (home screen not changed)",
+            "Saved to the home screen",
             Toast.LENGTH_SHORT,
         ).show()
     }

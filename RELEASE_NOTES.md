@@ -1,3 +1,15 @@
+# 2.0.0-alpha10
+
+## Changed
+- The editor shows the real widget underneath (the same drawing the home screen gets), so it looks like the panel. The drag boxes sit on top to move things. If the widget cannot be drawn in the editor, the plain boxes are shown as before.
+
+# 2.0.0-alpha9
+
+## Fixed
+- Dragging an item in the editor saves it straight away, so the home screen shows the move. The message now says "Saved to the home screen".
+- Dragging from the left or right edge no longer closes the editor (the system Back gesture is turned off there).
+- The editor sheet uses the panel colour again, not black.
+
 # 2.0.0-alpha8
 
 ## Changed
