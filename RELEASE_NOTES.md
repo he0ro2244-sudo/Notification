@@ -1,3 +1,8 @@
+# 2.0.0-alpha14
+
+## Fixed
+- The GitHub build waits and retries when Maven Central rate-limits it (HTTP 429), instead of failing straight away. Real compile errors still stop at once.
+
 # 2.0.0-alpha13
 
 ## Fixed

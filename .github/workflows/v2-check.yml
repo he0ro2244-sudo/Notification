@@ -11,6 +11,16 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.7" }
-      - run: gradle testDebugUnitTest assembleDebug
+      - name: Build and test (retry when Maven rate-limits)
+        run: |
+          set -o pipefail
+          for i in 1 2 3 4; do
+            if gradle testDebugUnitTest assembleDebug 2>&1 | tee build.log; then exit 0; fi
+            # Only a Maven "429 Too Many Requests" is retried; a real compile or test failure stops at once
+            grep -q "429\|Too Many Requests" build.log || exit 1
+            echo "Maven rate limit (429). Waiting before attempt $((i + 1))..."
+            sleep $((i * 90))
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: app/build/outputs/apk/debug/*.apk }
