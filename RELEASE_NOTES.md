@@ -1,8 +1,13 @@
 # 2.0.0-alpha16
 
+## Added
+- The editor shows the real widget under the boxes, drawn from the layout you are editing. A drag changes the preview at once, so you see the result before you save.
+- Merged shapes are items of their own in the editor: drag a whole shape to move it, in the rows layout too.
+- The widget under the boxes follows the drag about ten times a second, so you see the move as you make it.
+- Preview switch: "Preview: edit" shows the layout you are editing; "Preview: home" shows the home screen exactly as it is now (no boxes).
+
 ## Changed
-- Dragging in the 2.0 editor only moves the item in the preview. Nothing reaches the home screen until you tap Save or Use.
-- The dragged item shows its name and an accent outline while it travels with your finger.
+- A drop no longer saves to the home screen by itself. Save stores the layout; Use stores it and turns on free layout so the home screen shows it. Nothing unsaved reaches the home screen.
 
 # 2.0.0-alpha15
 

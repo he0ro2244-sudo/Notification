@@ -341,7 +341,8 @@ class TilesWidget : AppWidgetProvider() {
             // Clear first: the widget host re-applies these steps on every refresh and would otherwise stack a second copy.
             rv.removeAllViews(R.id.blocks)
             rv.removeAllViews(R.id.canvas)
-            val free = Prefs.freeOn(ctx)
+            // The editor's preview is always drawn in free layout, so it shows the layout it is editing
+            val free = Prefs.freeOn(ctx) || com.example.notiftiles.v2.PrefsBridge.preview != null
             if (free) {
                 // Free layout: no rows and no sections, every item is added on its own and placed by applyFree
                 addFree(rv, ctx)
@@ -634,7 +635,7 @@ class TilesWidget : AppWidgetProvider() {
 
         /** Bottom (dp from the top of the widget) of the lowest visible item, from the 2.0 layout engine. Null = no measurable items yet. */
         private fun itemsBottom(ctx: Context, @Suppress("UNUSED_PARAMETER") pos: Map<String, Prefs.FreePos>, musicOn: Boolean): Float? {
-            val layout = com.example.notiftiles.v2.PrefsBridge.load(ctx)
+            val layout = com.example.notiftiles.v2.PrefsBridge.forWidget(ctx)
             val items = layout.visibleItems.mapNotNull { item ->
                 when (item.key) {
                     "music" -> if (musicOn) item else null
@@ -700,7 +701,7 @@ class TilesWidget : AppWidgetProvider() {
 
         /** Free layout: puts each item at its own place (dp from the top-left corner) and the message tiles under the chosen line. */
         private fun applyFree(rv: RemoteViews, ctx: Context, widgetId: Int) {
-            val savedLayout = com.example.notiftiles.v2.PrefsBridge.load(ctx)
+            val savedLayout = com.example.notiftiles.v2.PrefsBridge.forWidget(ctx)
             val savedPos = savedLayout.items.associate { it.key to Prefs.FreePos(it.x, it.y, it.w) }
             val pos = closeMusicGap(ctx, if (savedPos.isNotEmpty()) savedPos else Prefs.freePos(ctx))
             // The places were made for one widget width: when the widget is resized they are stretched to fit

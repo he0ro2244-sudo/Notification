@@ -5,8 +5,26 @@ import com.example.notiftiles.Prefs
 
 /** Reads current settings into a 2.0 Layout. Old 1.x settings stay read-only; a v2 layout wins if present. */
 object PrefsBridge {
+    /**
+     * Set only while the editor builds its widget preview: the widget then draws this unsaved layout. It is cleared
+     * straight after, so the home screen never shows an edit that has not been saved.
+     */
+    @Volatile var preview: Layout? = null
+
     fun load(c: Context): Layout =
         LayoutStore.load(c) ?: legacyFree(c) ?: rows(c)
+
+    /** What the widget draws: the editor's unsaved layout while the editor builds its preview, otherwise the saved one. */
+    fun forWidget(c: Context): Layout = preview ?: load(c)
+
+    /** Each merged shape that is on and holds items is an item of its own ("merge" = shape 1, then "merge2" to "merge4"). */
+    private fun shapeItems(c: Context): List<Item> = (1..4)
+        .filter { Prefs.shapeOn(c, it) && Prefs.shapeParts(c, it).isNotEmpty() }
+        .map { n ->
+            val key = if (n == 1) "merge" else "merge$n"
+            val (w, h) = defaultSize(c, key)
+            Item(key, 0f, 0f, w, h, true)
+        }
 
     fun legacyFree(c: Context): Layout? {
         if (!Prefs.freeOn(c)) return null
@@ -24,7 +42,10 @@ object PrefsBridge {
             )
         }
         val parts = (1..4).filter { Prefs.shapeOn(c, it) }.flatMap { Prefs.shapeParts(c, it) }
-        return Layout(width, Parts.withoutMerged(items, parts))
+        // A shape with no saved place yet goes under the saved items (the saved places never change)
+        val present = items.map { it.key }.toSet()
+        val layout = Layout(width, items + shapeItems(c).filter { it.key !in present })
+        return placeAll(layout.copy(items = Parts.withoutMerged(layout.items, parts)), present)
     }
 
     /** The old rows layout as a first editable 2.0 layout. This is a view of the settings, not a migration. */
@@ -50,14 +71,14 @@ object PrefsBridge {
         return placeAll(base.copy(items = base.items + missing(c, present)), present)
     }
 
-    /** Items the rows do not hold (the fast-dial and shortcut circles). Merged shapes are not shown yet. */
+    /** Items the rows do not hold (the fast-dial and shortcut circles, and the merged shapes that are on). */
     private fun missing(c: Context, present: Set<String>): List<Item> =
         Prefs.FREE_KEYS
             .filter { it !in present && it != "refresh" && it != "updated" && !it.startsWith("merge") }
             .map { key ->
                 val (w, h) = defaultSize(c, key)
                 Item(key, 0f, 0f, w, h, Visibility.isVisible(key, { Prefs.show(c, it) }, { Prefs.showItem(c, it) }, Prefs.quickOn(c)))
-            }
+            } + shapeItems(c).filter { it.key !in present }
 
     /** Places the items without a place below the rows, in reading order. Hidden items get a place too (drawn faded). */
     private fun placeAll(layout: Layout, present: Set<String>): Layout {

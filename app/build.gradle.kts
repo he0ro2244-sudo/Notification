@@ -11,7 +11,7 @@ android {
         applicationId = "com.example.notiftiles"
         minSdk = 31
         targetSdk = 34
-        versionCode = 414
+        versionCode = 415
         versionName = "2.0.0-alpha16"
         // The language model's native libraries come for 64-bit phones only (every phone from the last years); this keeps the APK smaller
         ndk { abiFilters += "arm64-v8a" }

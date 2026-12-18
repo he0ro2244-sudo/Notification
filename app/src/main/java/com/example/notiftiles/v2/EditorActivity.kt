@@ -31,6 +31,11 @@ class EditorActivity : Activity() {
     private var stageW = 320f
     private val offsets = HashMap<String, Pair<Float, Float>>()
     private val sizedKeys = setOf("maps", "music", "title", "count", "merge", "merge2", "merge3", "merge4")
+    private var stageView: FrameLayout? = null
+    private var previewView: View? = null
+    /** true: the boxes are on and the preview is the layout being edited. false: the preview is exactly what the home screen shows now. */
+    private var editing = true
+    private var lastLivePreview = 0L
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -47,6 +52,10 @@ class EditorActivity : Activity() {
         board.layoutDirection = View.LAYOUT_DIRECTION_LTR // saved places are measured from the left
 
         val bar = LinearLayout(this)
+        // Switches the preview between the layout being edited and the home screen exactly as it is now
+        val modeBtn = button(modeLabel()) {}
+        modeBtn.setOnClickListener { editing = !editing; modeBtn.text = modeLabel(); draw() }
+        bar.addView(modeBtn)
         bar.addView(button(Names.of("undo", arabic)) { history?.undo(); draw() })
         bar.addView(button(Names.of("redo", arabic)) { history?.redo(); draw() })
         bar.addView(button(Names.of("align", arabic)) { history?.let { it.apply(it.current.alignRows()) }; draw() })
@@ -101,6 +110,7 @@ class EditorActivity : Activity() {
     }
 
     private fun statusText(): String {
+        if (!editing) return "Showing the home screen exactly as it is now (saved). Press Preview: edit to move things."
         val source = when {
             LayoutStore.load(this) != null -> "2.0 layout"
             Prefs.freeOn(this) -> "legacy free layout"
@@ -129,15 +139,39 @@ class EditorActivity : Activity() {
         0f
     }
 
-    /** The real widget drawn under the boxes (the same RemoteViews the home screen gets). False when it cannot be drawn here. */
-    private fun addPreview(stage: FrameLayout): Boolean = try {
+    /**
+     * The real widget (the same RemoteViews the home screen gets), built from [layout], or from the saved home screen
+     * when [layout] is null. The preview is set only while it is built, so nothing unsaved reaches the home screen.
+     */
+    private fun buildPreview(stage: FrameLayout, layout: Layout?): View? = try {
+        PrefsBridge.preview = layout
         val view = com.example.notiftiles.TilesWidget.build(this, widgetId).apply(this, stage)
         view.isClickable = false
-        stage.addView(view, FrameLayout.LayoutParams(-1, -1))
-        true
+        view
     } catch (e: Throwable) {
-        false
+        null
+    } finally {
+        PrefsBridge.preview = null
     }
+
+    private fun addPreview(stage: FrameLayout, layout: Layout?): Boolean {
+        val view = buildPreview(stage, layout) ?: return false
+        stage.addView(view, 0, FrameLayout.LayoutParams(-1, -1)) // under the grid and the boxes
+        previewView = view
+        return true
+    }
+
+    /** Redraws only the widget, while a box is dragged: the dragged box itself is not rebuilt. */
+    private fun refreshPreview(layout: Layout) {
+        val stage = stageView ?: return
+        val old = previewView
+        val view = buildPreview(stage, layout) ?: return
+        stage.addView(view, 0, FrameLayout.LayoutParams(-1, -1))
+        if (old != null) stage.removeView(old)
+        previewView = view
+    }
+
+    private fun modeLabel(): String = if (editing) "Preview: edit" else "Preview: home"
 
     private fun draw() {
         val current = history?.current ?: return
@@ -148,8 +182,9 @@ class EditorActivity : Activity() {
         stageW = if (curW > 0f) curW else 320f
         fitScale = com.example.notiftiles.Prefs.freeScaleFor(this, curW)
         val stage = FrameLayout(this)
+        stageView = stage
         board.addView(stage, FrameLayout.LayoutParams((stageW * d).toInt(), -1))
-        val preview = addPreview(stage)
+        val preview = addPreview(stage, if (editing) current else null)
         stage.addView(GridView(), FrameLayout.LayoutParams(-1, -1))
         if (current.visibleItems.isEmpty()) {
             val empty = TextView(this)
@@ -159,7 +194,8 @@ class EditorActivity : Activity() {
             board.addView(empty)
         }
         offsets.clear()
-        for (item in current.items) {
+        // In the home preview there are no boxes: nothing can be dragged until the edit preview is back
+        for (item in if (editing) current.items else emptyList()) {
             val off = com.example.notiftiles.TilesWidget.editorOffset(this, item.key)
             offsets[item.key] = off
             val sw = if (item.key in sizedKeys) item.w * fitScale else item.w
@@ -265,21 +301,19 @@ class EditorActivity : Activity() {
                             moving = true
                             v.elevation = 6 * d
                             v.alpha = 0.85f
-                            // The preview under the box does not move with the finger, so show the
-                            // dragged box itself: its name and an accent outline, so you can see it travel.
-                            (v as? TextView)?.let {
-                                it.text = Names.of(key, arabic)
-                                it.background = android.graphics.drawable.GradientDrawable().apply {
-                                    setColor(Prefs.accent(this@EditorActivity) and 0x00FFFFFF or 0x66000000)
-                                    setStroke((2 * d).toInt().coerceAtLeast(1), Prefs.accent(this@EditorActivity))
-                                    cornerRadius = 8 * d
-                                }
-                            }
                         }
                         if (moving) {
                             v.translationX = dx
                             v.translationY = dy
-                            showPos(key, startLx + dx / d / fitScale, startLy + dy / d)
+                            val nx = startLx + dx / d / fitScale
+                            val ny = startLy + dy / d
+                            showPos(key, nx, ny)
+                            // The widget under the boxes follows the drag, about ten times a second
+                            val now = System.currentTimeMillis()
+                            if (now - lastLivePreview >= 100) {
+                                lastLivePreview = now
+                                history?.current?.let { refreshPreview(it.snappedMove(key, nx, ny)) }
+                            }
                         }
                     }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -293,7 +327,7 @@ class EditorActivity : Activity() {
                             val nx = startLx + dx / d / fitScale
                             val ny = startLy + dy / d
                             history?.let { it.apply(it.current.snappedMove(key, nx, ny)) }
-                            // A drop only moves the item in the editor (preview). Nothing is saved until Save or Use.
+                            // The drop shows at once in the boxes and in the widget preview. The home screen changes only on Save or Use.
                             draw()
                         } else if (!moving && e.actionMasked == MotionEvent.ACTION_UP) {
                             draw()
