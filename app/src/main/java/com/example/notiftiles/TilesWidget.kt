@@ -320,6 +320,9 @@ class TilesWidget : AppWidgetProvider() {
             return Pair(Prefs.itemOffX(ctx, nk).toFloat(), Prefs.itemOffY(ctx, nk).toFloat())
         }
 
+        /** Free layout is on, or the editor is building its preview (the preview is always drawn as free layout). */
+        private fun freeNow(ctx: Context): Boolean = Prefs.freeOn(ctx) || com.example.notiftiles.v2.PrefsBridge.preview != null
+
         fun build(ctx: Context, id: Int): RemoteViews = try {
             buildNow(ctx, id).also {
                 saveDiag(ctx, "Last widget build: OK\n" +
@@ -342,7 +345,7 @@ class TilesWidget : AppWidgetProvider() {
             rv.removeAllViews(R.id.blocks)
             rv.removeAllViews(R.id.canvas)
             // The editor's preview is always drawn in free layout, so it shows the layout it is editing
-            val free = Prefs.freeOn(ctx) || com.example.notiftiles.v2.PrefsBridge.preview != null
+            val free = freeNow(ctx)
             if (free) {
                 // Free layout: no rows and no sections, every item is added on its own and placed by applyFree
                 addFree(rv, ctx)
@@ -911,7 +914,7 @@ class TilesWidget : AppWidgetProvider() {
             mergedFormats(rv, ctx)
             if ("weather" in Prefs.mergeExtra(ctx)) rv.setTextViewText(R.id.wmx_weather, Look.span(ctx, Weather.text(ctx), true))
             val upd = Weather.updatedText(ctx)
-            val updMoved = Prefs.freeOn(ctx) && Prefs.freePos(ctx).isNotEmpty()
+            val updMoved = freeNow(ctx) && Prefs.freePos(ctx).isNotEmpty()
             val updOn = Weather.showUpdated(ctx) && upd.isNotEmpty()
             for (uid in UPDATED_IDS) {
                 val mine = (uid == R.id.wupdatedf) == updMoved
@@ -1196,7 +1199,7 @@ class TilesWidget : AppWidgetProvider() {
             )
             rv.setTextColor(R.id.empty_txt, Prefs.partColor(ctx, "empty").let { if (it != 0) it else sub })
             // Once the icon has been moved with Move it is drawn at its own place (the free copy) and not in the message area
-            val refreshMoved = Prefs.freeOn(ctx) && Prefs.freePos(ctx).isNotEmpty()
+            val refreshMoved = freeNow(ctx) && Prefs.freePos(ctx).isNotEmpty()
             rv.setViewVisibility(R.id.wrefresh, if (Prefs.refreshShow(ctx) && !refreshMoved) android.view.View.VISIBLE else android.view.View.GONE)
             rv.setViewVisibility(R.id.wrefreshf, if (Prefs.refreshShow(ctx) && refreshMoved && !messagesPresent(ctx)) android.view.View.VISIBLE else android.view.View.GONE)
             rv.setInt(R.id.empty, "setGravity", if (Prefs.refreshTop(ctx)) (android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL) else android.view.Gravity.CENTER)
@@ -1250,7 +1253,7 @@ class TilesWidget : AppWidgetProvider() {
                 if (Prefs.shapeNoBg(ctx, 1)) rv.setInt(mid, "setBackgroundColor", 0)
                 else if (Prefs.shapeAlpha(ctx, 1) < 100) rv.setColorStateList(mid, "setBackgroundTintList", ColorStateList.valueOf(tintOf(if (ownCol != 0) ownCol else circleTint.defaultColor, Prefs.shapeAlpha(ctx, 1))))
                 // Space around the merged shape in the rows layout (the free layout places it with Move)
-                if (!Prefs.freeOn(ctx)) setShapeMargins(rv, mid, ctx, 1, 6f)
+                if (!freeNow(ctx)) setShapeMargins(rv, mid, ctx, 1, 6f)
                 val minH = Math.round(topSize * isc(ctx, "w_merge") * hst(ctx, "w_merge") * ctx.resources.displayMetrics.density)
                 val perPart = if (Prefs.mergeHoriz(ctx)) minH else minH / mergedItems(ctx).size.coerceAtLeast(1)
                 val gapPx = Math.round((Prefs.mergeGap(ctx) + (Prefs.shapeTidyGap(ctx, 1) - 6) / 2f).coerceAtLeast(0f) * ctx.resources.displayMetrics.density)
@@ -1316,7 +1319,7 @@ class TilesWidget : AppWidgetProvider() {
                 }
             }
             for (i in W_LOC.indices) {
-                if (!Prefs.freeOn(ctx) && Prefs.whereWidth(ctx) > 0)
+                if (!freeNow(ctx) && Prefs.whereWidth(ctx) > 0)
                     rv.setViewLayoutWidth(W_LOC[i], Prefs.whereWidth(ctx).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
                 rv.setColorStateList(W_LOC[i], "setBackgroundTintList", circleTint)
                 if (Prefs.whereNoBg(ctx)) rv.setInt(W_LOC[i], "setBackgroundColor", 0)
@@ -1335,7 +1338,7 @@ class TilesWidget : AppWidgetProvider() {
             val filled = Feed.style("com.whatsapp")
             val empty = Feed.style("")
             val dc = Prefs.dialCircle(ctx)
-            val free = Prefs.freeOn(ctx)
+            val free = freeNow(ctx)
             val dsize = Prefs.dialSize(ctx).toFloat() * bs(ctx, "dial")
             val qsize = Prefs.dialSize(ctx).toFloat() * bs(ctx, "quick")
             val showNames = Prefs.dialNames(ctx)
@@ -1863,7 +1866,7 @@ class TilesWidget : AppWidgetProvider() {
                 }
             }
             // Space around the shape in the rows layout (the free layout places it with Move instead)
-            if (!Prefs.freeOn(ctx)) setShapeMargins(rv, mid, ctx, n, 6f)
+            if (!freeNow(ctx)) setShapeMargins(rv, mid, ctx, n, 6f)
         }
 
         /** Items merged into one shape: the clock, weather and date that are on, when the shape is on. */
@@ -1883,7 +1886,7 @@ class TilesWidget : AppWidgetProvider() {
             rv.setViewVisibility(R.id.wmerge, if (mergeShapeOn(ctx)) View.VISIBLE else View.GONE)
             rv.setViewVisibility(R.id.wloc, if (Prefs.show(ctx, "maps")) View.VISIBLE else View.GONE)
             // Free placement: each fast-dial circle is placed on its own (the moved ones), so the original row is not drawn too
-            rv.setViewVisibility(R.id.dialwrap, if (Prefs.show(ctx, "dial") && !Prefs.freeOn(ctx)) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.dialwrap, if (Prefs.show(ctx, "dial") && !freeNow(ctx)) View.VISIBLE else View.GONE)
             val accent = Prefs.accent(ctx)
             rv.setTextColor(R.id.wnote, Prefs.partColor(ctx, "note").let { if (it != 0) it else accent })
             val recNow = Recorder.recording(ctx)

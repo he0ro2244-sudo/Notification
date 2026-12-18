@@ -38,18 +38,17 @@ class EditorActivity : Activity() {
     private val targets = ArrayList<Pair<String, View>>()
     /** true: the preview is the layout being edited and can be dragged. false: the preview is exactly what the home screen shows now. */
     private var editing = true
+    private var widgetW = 0f
+    /** Actions asked for by other screens wait until the places have been read from the home screen. */
+    private var requestedPending = false
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         d = resources.displayMetrics.density
-        val current = PrefsBridge.load(this)
-        if (current.items.isEmpty()) {
-            Toast.makeText(this, "No widget items to edit", Toast.LENGTH_LONG).show()
-            finish()
-            return
-        }
-        layout = current
-        history = History(current)
+        // With free layout on, the saved places are the start. Otherwise the home screen is drawn from rows, and the
+        // places are read from that drawing first (history stays empty until then), as the old Move screen did.
+        history = startHistory()
+        layout = history?.current
         board = FrameLayout(this)
         board.layoutDirection = View.LAYOUT_DIRECTION_LTR // saved places are measured from the left
 
@@ -108,7 +107,7 @@ class EditorActivity : Activity() {
             v.systemGestureExclusionRects = listOf(android.graphics.Rect(0, 0, e, v.height), android.graphics.Rect(v.width - e, 0, v.width, v.height))
         }
         draw()
-        runRequested()
+        if (history != null) runRequested() else requestedPending = true
     }
 
     private fun statusText(): String {
@@ -147,6 +146,9 @@ class EditorActivity : Activity() {
      */
     private fun buildPreview(stage: FrameLayout, layout: Layout?): View? = try {
         PrefsBridge.preview = layout
+        // Draw every part, even those set to "only when there are messages", so each one can be placed (as the old Move did)
+        TilesWidget.ignoreHideEmpty = true
+        TilesWidget.moveWidthDp = if (widgetW > 0f) widgetW else 0f
         val view = TilesWidget.build(this, widgetId).apply(this, stage)
         view.isClickable = false
         view
@@ -154,6 +156,8 @@ class EditorActivity : Activity() {
         null
     } finally {
         PrefsBridge.preview = null
+        TilesWidget.ignoreHideEmpty = false
+        TilesWidget.moveWidthDp = 0f
     }
 
     private fun addPreview(stage: FrameLayout, layout: Layout?): Boolean {
@@ -199,16 +203,85 @@ class EditorActivity : Activity() {
         return best
     }
 
+    /** Waits until the drawn home screen has been laid out, then reads the places from it. */
+    private fun measureWhenLaid(root: View) {
+        if (root.isLaidOut && root.width > 0 && root.height > 0) {
+            startFromHome(root)
+            return
+        }
+        root.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
+            override fun onGlobalLayout() {
+                if (root.width <= 0 || root.height <= 0) return
+                root.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                startFromHome(root)
+            }
+        })
+    }
+
+    private fun startFromHome(root: View) {
+        val measured = try { measureHome(root) } catch (t: Throwable) { reportError(t); null }
+        startFrom(measured ?: PrefsBridge.rows(this), measured != null)
+    }
+
+    private fun startFrom(start: Layout, fromHome: Boolean) {
+        if (start.items.isEmpty()) {
+            Toast.makeText(this, "No widget items to edit", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        // The places read from the home screen are real dp at this widget width, so they are not stretched
+        if (fromHome) Prefs.setFreeRefW(this, if (widgetW > 0f) widgetW else 0f)
+        history = History(start)
+        draw()
+        if (requestedPending) {
+            requestedPending = false
+            runRequested()
+        }
+    }
+
+    /** The place and size of every item on show, in dp from the top-left of the drawn widget (the old Move's measureAll). */
+    private fun measureHome(root: View): Layout? {
+        val rl = IntArray(2)
+        root.getLocationOnScreen(rl)
+        val loc = IntArray(2)
+        val items = ArrayList<Item>()
+        for (key in Prefs.FREE_KEYS) {
+            val id = viewIdOf(key) ?: continue
+            val v = root.findViewById<View>(id) ?: continue
+            if (v.visibility == View.GONE || v.width <= 0 || v.height <= 0) continue
+            v.getLocationOnScreen(loc)
+            items.add(Item(key, (loc[0] - rl[0]) / d, (loc[1] - rl[1]) / d, v.width / d, v.height / d, true))
+        }
+        // Where the message tiles start now
+        root.findViewById<View>(R.id.gridwrap)?.let { g ->
+            g.getLocationOnScreen(loc)
+            Prefs.setFreeGridTop(this, ((loc[1] - rl[1]) / d).coerceAtLeast(0f))
+        }
+        return if (items.isEmpty()) null else Layout(stageW, items)
+    }
+
     private fun draw() {
-        val current = history?.current ?: return
+        val current = history?.current
         layout = current
         board.removeAllViews()
         // The widget is laid out at its own width and scale, so the stage is that size and the touch layer uses the same numbers
         val curW = widgetWidthRaw()
+        widgetW = curW
         stageW = if (curW > 0f) curW else 320f
         fitScale = Prefs.freeScaleFor(this, curW)
         val stage = FrameLayout(this)
         board.addView(stage, FrameLayout.LayoutParams((stageW * d).toInt(), -1))
+        if (current == null) {
+            // First open on the rows layout: draw the home screen as it is, then read where each item sits
+            targets.clear()
+            if (addPreview(stage, null)) {
+                stage.addView(GridView(), FrameLayout.LayoutParams(-1, -1))
+                previewView?.let { measureWhenLaid(it) }
+            } else {
+                startFrom(PrefsBridge.rows(this), false)
+            }
+            return
+        }
         addPreview(stage, if (editing) current else null)
         stage.addView(GridView(), FrameLayout.LayoutParams(-1, -1))
         if (current.visibleItems.isEmpty()) {
@@ -367,9 +440,13 @@ class EditorActivity : Activity() {
 
     /** Reload the layout the widget is now using (after a saved layout is loaded or the layout is reset). */
     private fun reloadFromPrefs() {
-        history = History(PrefsBridge.load(this))
+        history = startHistory()
         draw()
     }
+
+    /** The layout to start from when free layout is on; null means "read the places from the home screen first". */
+    private fun startHistory(): History? =
+        if (Prefs.freeOn(this)) PrefsBridge.load(this).takeIf { it.items.isNotEmpty() }?.let { History(it) } else null
 
     /** Separate overlaps, then pack every row from one shared left edge. */
     private fun fixAll() {
@@ -463,13 +540,13 @@ class EditorActivity : Activity() {
     private fun save(activate: Boolean) {
         val current = history?.current ?: return
         LayoutStore.save(this, current)
-        // Use also turns on free layout: the widget draws the 2.0 store only when it is on,
-        // so without this the home screen would keep the old rows layout and the drag looks lost.
-        if (activate) Prefs.setFreeOn(this, true)
+        // Saving turns on free layout: the widget draws the 2.0 store only when it is on,
+        // so without this the home screen would keep the old rows layout and the saved places would not show.
+        Prefs.setFreeOn(this, true)
         TilesWidget.refresh(this)
         Toast.makeText(
             this,
-            if (activate) "Saved and set on the home screen" else "Saved to the home screen",
+            "Saved. The home screen now shows this layout",
             Toast.LENGTH_SHORT,
         ).show()
     }

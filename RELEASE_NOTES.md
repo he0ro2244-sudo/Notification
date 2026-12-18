@@ -1,4 +1,4 @@
-# 2.0.0-alpha16
+# 2.0.0-alpha17
 
 ## Added
 - The editor shows the real widget under the boxes, drawn from the layout you are editing. A drag changes the preview at once, so you see the result before you save.
@@ -7,11 +7,14 @@
 - Preview switch: "Preview: edit" shows the layout you are editing; "Preview: home" shows the home screen exactly as it is now (no boxes).
 
 ## Fixed
+- The editor starts from the home screen as it is drawn, like the old Move screen: when free layout is off, the places of all items are read from the home screen, so the editor and the home screen match. (Before, it opened an old saved layout that did not match the home screen.)
+- A drop now stays where you put it. The preview was drawn half in free layout, so merged shapes 2 to 4 were put back at the left edge by the rows code. The preview is now drawn fully as free layout.
+- The editor draws every part (count, music tile ...) even when set to "only when there are messages", so each one can be placed.
 - A saved layout opens without overlaps. Items saved with no size get their default size, so every item can be grabbed (before, some could not be dragged).
 - Merged shapes that are on always have a place in the editor, so merged shape 4 shows.
 
 ## Changed
-- A drop no longer saves to the home screen by itself. Save stores the layout; Use stores it and turns on free layout so the home screen shows it. Nothing unsaved reaches the home screen.
+- A drop no longer saves to the home screen by itself. Save and Use both store the layout and turn on free layout, so the home screen shows it. Nothing unsaved reaches the home screen.
 
 # 2.0.0-alpha15
 
