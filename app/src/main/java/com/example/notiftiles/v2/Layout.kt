@@ -24,6 +24,12 @@ data class Layout(val width: Float, val items: List<Item>, val messageGap: Float
     fun replacing(key: String, item: Item): Layout =
         copy(items = items.map { if (it.key == key) item else it })
 
+    /** Puts one item at a place (kept inside the widget) and moves nothing else. */
+    fun place(key: String, x: Float, y: Float): Layout {
+        val target = item(key) ?: return this
+        return replacing(key, inside(target.copy(x = x, y = y)))
+    }
+
     /** The dropped item stays where it was put; anything under it moves down. */
     fun move(key: String, x: Float, y: Float): Layout {
         val target = item(key) ?: return this

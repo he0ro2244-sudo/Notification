@@ -10,7 +10,8 @@ fun Layout.snappedMove(key: String, x: Float, y: Float, reach: Float = 8f): Layo
         lines.filter { abs(it - v) <= reach }.minByOrNull { abs(it - v) } ?: v
     val sx = snap(x, others.map { it.x } + 0f + (width - me.w) + (width - me.w) / 2f)
     val sy = snap(y, others.map { it.y } + 0f)
-    return move(key, sx, sy)
+    // Free placement: the item stays exactly where it is dropped and nothing else is pushed away (boxes can touch or overlap)
+    return place(key, sx, sy)
 }
 
 /** Make one item bigger or smaller; neighbours give way. */

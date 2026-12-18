@@ -1,3 +1,9 @@
+# 2.0.0-alpha20
+
+## Fixed
+- A drop in the editor now stays exactly where you put it and pushes nothing. Before, dropping a shape next to another one pushed the other one down when their (invisible) boxes touched, so shapes could not be put side by side.
+- The editor always draws Clear all / Inbox title even when "hide the word" is on (it is see-through on the home screen by design), so it can be found and placed.
+
 # 2.0.0-alpha19
 
 ## Fixed

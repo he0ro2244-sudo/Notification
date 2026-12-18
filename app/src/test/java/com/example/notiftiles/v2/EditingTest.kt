@@ -31,4 +31,10 @@ class EditingTest {
         val l = Layout(300f, listOf(Item("a", 0f, 0f, 300f, 40f), Item("title", 0f, 500f, 300f, 40f, false), Item("merge4", 0f, 0f, 100f, 40f)))
         assertEquals(40f, l.withFreeSpot("merge4").item("merge4")!!.y, 0.01f)
     }
+
+    @Test fun dropBesideAnotherItemPushesNothing() {
+        val l = Layout(300f, listOf(Item("a", 0f, 0f, 150f, 40f), Item("b", 200f, 0f, 60f, 40f)))
+        val moved = l.snappedMove("b", 140f, 10f)
+        assertEquals(0f, moved.item("a")!!.y, 0.01f)
+    }
 }

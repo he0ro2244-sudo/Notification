@@ -859,7 +859,7 @@ class TilesWidget : AppWidgetProvider() {
             // With an emoji icon only the word goes (see clearText / titleText); with no icon the whole view turns see-through
             val emojiKey = if (key == "title") "inbox" else key
             val iconStays = Prefs.emojiFor(ctx, emojiKey, Feed.items(ctx).isEmpty()).isNotEmpty()
-            rv.setFloat(id, "setAlpha", if (Prefs.hideWord(ctx, key) && !iconStays) 0f else 1f)
+            rv.setFloat(id, "setAlpha", if (Prefs.hideWord(ctx, key) && !iconStays && !ignoreHideEmpty) 0f else 1f) // the editor always shows it, so it can be placed
         }
 
         /** The Clear all / Read all text: its icon and word, or the icon alone when the word is hidden and an icon is chosen. */
