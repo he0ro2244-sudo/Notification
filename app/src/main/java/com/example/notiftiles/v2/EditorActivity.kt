@@ -265,6 +265,16 @@ class EditorActivity : Activity() {
                             moving = true
                             v.elevation = 6 * d
                             v.alpha = 0.85f
+                            // The preview under the box does not move with the finger, so show the
+                            // dragged box itself: its name and an accent outline, so you can see it travel.
+                            (v as? TextView)?.let {
+                                it.text = Names.of(key, arabic)
+                                it.background = android.graphics.drawable.GradientDrawable().apply {
+                                    setColor(Prefs.accent(this@EditorActivity) and 0x00FFFFFF or 0x66000000)
+                                    setStroke((2 * d).toInt().coerceAtLeast(1), Prefs.accent(this@EditorActivity))
+                                    cornerRadius = 8 * d
+                                }
+                            }
                         }
                         if (moving) {
                             v.translationX = dx
@@ -283,8 +293,7 @@ class EditorActivity : Activity() {
                             val nx = startLx + dx / d / fitScale
                             val ny = startLy + dy / d
                             history?.let { it.apply(it.current.snappedMove(key, nx, ny)) }
-                            // A drop is saved at once, so the home screen shows it
-                            history?.current?.let { LayoutStore.save(this, it); TilesWidget.refresh(this) }
+                            // A drop only moves the item in the editor (preview). Nothing is saved until Save or Use.
                             draw()
                         } else if (!moving && e.actionMasked == MotionEvent.ACTION_UP) {
                             draw()

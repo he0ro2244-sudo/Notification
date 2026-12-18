@@ -1,3 +1,9 @@
+# 2.0.0-alpha16
+
+## Changed
+- Dragging in the 2.0 editor only moves the item in the preview. Nothing reaches the home screen until you tap Save or Use.
+- The dragged item shows its name and an accent outline while it travels with your finger.
+
 # 2.0.0-alpha15
 
 ## Fixed
