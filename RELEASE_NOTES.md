@@ -1,3 +1,8 @@
+# 2.0.0-alpha15
+
+## Fixed
+- Use in the 2.0 editor turns on free layout again, so the home screen shows the dragged layout (the test-build change that left it off made every drag look lost). The status line now says what Save and Use really do.
+
 # 2.0.0-alpha14
 
 ## Fixed

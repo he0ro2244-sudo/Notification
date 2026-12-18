@@ -106,7 +106,7 @@ class EditorActivity : Activity() {
             Prefs.freeOn(this) -> "legacy free layout"
             else -> "legacy rows layout"
         }
-        return "Editing: $source. Save keeps the old settings; Use also turns on free layout."
+        return "Editing: $source. Save stores the layout; Use also turns on free layout, so the home screen shows it."
     }
 
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
@@ -407,11 +407,13 @@ class EditorActivity : Activity() {
     private fun save(activate: Boolean) {
         val current = history?.current ?: return
         LayoutStore.save(this, current)
-        // Test build: Use no longer turns on free layout, so the home screen is not changed.
+        // Use also turns on free layout: the widget draws the 2.0 store only when it is on,
+        // so without this the home screen would keep the old rows layout and the drag looks lost.
+        if (activate) Prefs.setFreeOn(this, true)
         TilesWidget.refresh(this)
         Toast.makeText(
             this,
-            "Saved to the home screen",
+            if (activate) "Saved and set on the home screen" else "Saved to the home screen",
             Toast.LENGTH_SHORT,
         ).show()
     }
