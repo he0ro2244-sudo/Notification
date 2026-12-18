@@ -67,6 +67,9 @@ class History(first: Layout, private val limit: Int = 30) {
     val canUndo: Boolean get() = past.isNotEmpty()
     val canRedo: Boolean get() = future.isNotEmpty()
 
+    /** Replaces the current layout without an undo step (sizes read back from the drawn preview). */
+    fun replaceCurrent(next: Layout) { current = next }
+
     fun apply(next: Layout) {
         if (next == current) return
         past.addLast(current)

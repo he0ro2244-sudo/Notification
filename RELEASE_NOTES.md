@@ -1,3 +1,9 @@
+# 2.0.0-alpha19
+
+## Fixed
+- A merged shape is no longer given a fixed width. It was set to a saved width that was only an estimate (112 dp for shapes 3 and 4), which cut off the parts that did not fit (Note, Gear, Clear all, Count in shape 3) and made the shape's invisible box block the space around it.
+- In the editor, each shape's box in the layout is read back from its real drawn size, so a shape can be dropped right beside other items (for example shortcuts next to the fast-dial circles) without pushing them.
+
 # 2.0.0-alpha18
 
 ## Fixed

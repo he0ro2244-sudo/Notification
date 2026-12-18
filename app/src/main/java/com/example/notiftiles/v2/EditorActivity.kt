@@ -36,6 +36,8 @@ class EditorActivity : Activity() {
     private var previewView: View? = null
     /** The real rendered item views of the preview, one per item key on show. */
     private val targets = ArrayList<Pair<String, View>>()
+    /** How many more times the shape sizes may be read back and the preview redrawn (a stop against a redraw loop). */
+    private var syncLeft = 2
     /** true: the preview is the layout being edited and can be dragged. false: the preview is exactly what the home screen shows now. */
     private var editing = true
     private var widgetW = 0f
@@ -300,6 +302,34 @@ class EditorActivity : Activity() {
         }
         addMessagesBar()
         findViewById<View>(android.R.id.content)?.rootView?.findViewWithTag<TextView>("status")?.text = statusText()
+        if (editing) previewView?.post { syncShapeSizes() }
+    }
+
+    /**
+     * A merged shape's box in the layout must be its real drawn size: an estimate (112 x 48) made a shape block the
+     * space around it (so it could not be put beside other items) and cut off the parts that did not fit. The real size
+     * is read back from the preview and stored without an undo step; the preview is drawn again once if it changed.
+     */
+    private fun syncShapeSizes() {
+        val h = history ?: return
+        if (syncLeft <= 0) return
+        syncLeft--
+        var changed = false
+        var next = h.current
+        for ((key, view) in targets) {
+            if (!key.startsWith("merge") || !view.isShown || view.width <= 0 || view.height <= 0) continue
+            val item = next.item(key) ?: continue
+            val w = view.width / d
+            val ht = view.height / d
+            if (kotlin.math.abs(item.w - w) > 2f || kotlin.math.abs(item.h - ht) > 2f) {
+                next = next.replacing(key, item.copy(w = w, h = ht))
+                changed = true
+            }
+        }
+        if (changed) {
+            h.replaceCurrent(next)
+            draw()
+        }
     }
 
     /**
@@ -369,6 +399,7 @@ class EditorActivity : Activity() {
                         val dy = e.rawY - downY
                         if (moving && e.actionMasked == MotionEvent.ACTION_UP) {
                             // The drop changes the layout; the home screen changes only on Save or Use
+                            syncLeft = 2
                             history?.let { it.apply(it.current.snappedMove(k, startLx + dx / d / fitScale, startLy + dy / d)) }
                             draw()
                         } else if (!moving && e.actionMasked == MotionEvent.ACTION_UP) {
