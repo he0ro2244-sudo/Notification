@@ -236,40 +236,63 @@ class EditorActivity : Activity() {
         Toast.makeText(this, text, Toast.LENGTH_LONG).show()
     }
 
+    /**
+     * The drag of the old Move screen: while the finger is down the box moves by a visual offset (translation), and the new
+     * place is saved when it is let go. A touch that does not move opens the item's look.
+     */
     private fun drag(box: View, key: String) {
-        var dx = 0f
-        var dy = 0f
-        var startX = 0f
-        var startY = 0f
+        var downX = 0f
+        var downY = 0f
+        var startLx = 0f
+        var startLy = 0f
+        var moving = false
         box.setOnTouchListener { v, e ->
             try {
                 when (e.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
-                        // No redraw here: rebuilding the board mid-gesture would cancel the tap.
                         selected = key
-                        dx = v.x - e.rawX
-                        dy = v.y - e.rawY
-                        startX = e.rawX
-                        startY = e.rawY
+                        downX = e.rawX
+                        downY = e.rawY
+                        moving = false
+                        startLx = layoutX(key, v)
+                        startLy = layoutY(key, v)
+                        v.parent?.requestDisallowInterceptTouchEvent(true)
                     }
                     MotionEvent.ACTION_MOVE -> {
-                        v.x = e.rawX + dx
-                        v.y = e.rawY + dy
-                        showPos(key, layoutX(key, v), layoutY(key, v))
+                        val dx = e.rawX - downX
+                        val dy = e.rawY - downY
+                        if (!moving && (kotlin.math.abs(dx) > 8 * d || kotlin.math.abs(dy) > 8 * d)) {
+                            moving = true
+                            v.elevation = 6 * d
+                            v.alpha = 0.85f
+                        }
+                        if (moving) {
+                            v.translationX = dx
+                            v.translationY = dy
+                            showPos(key, startLx + dx / d / fitScale, startLy + dy / d)
+                        }
                     }
-                    MotionEvent.ACTION_UP -> {
-                        val moved = kotlin.math.hypot((e.rawX - startX).toDouble(), (e.rawY - startY).toDouble())
-                        if (moved < 10.0 * d) {
-                            draw()
-                            openLook(key)
-                        } else {
-                            history?.let { it.apply(it.current.snappedMove(key, layoutX(key, v), layoutY(key, v))) }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        val dx = e.rawX - downX
+                        val dy = e.rawY - downY
+                        v.elevation = 0f
+                        v.alpha = 1f
+                        v.translationX = 0f
+                        v.translationY = 0f
+                        if (moving && e.actionMasked == MotionEvent.ACTION_UP) {
+                            val nx = startLx + dx / d / fitScale
+                            val ny = startLy + dy / d
+                            history?.let { it.apply(it.current.snappedMove(key, nx, ny)) }
                             // A drop is saved at once, so the home screen shows it
                             history?.current?.let { LayoutStore.save(this, it); TilesWidget.refresh(this) }
                             draw()
+                        } else if (!moving && e.actionMasked == MotionEvent.ACTION_UP) {
+                            draw()
+                            openLook(key)
+                        } else {
+                            draw()
                         }
                     }
-                    MotionEvent.ACTION_CANCEL -> draw()
                 }
             } catch (t: Throwable) {
                 reportError(t)

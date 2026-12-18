@@ -1,3 +1,8 @@
+# 2.0.0-alpha13
+
+## Fixed
+- Dragging in the editor uses the same method as the old Move screen: the item follows your finger, and the new place is saved when you let go. A tap still opens the item's look.
+
 # 2.0.0-alpha12
 
 ## Changed
