@@ -1,3 +1,8 @@
+# 2.0.0-alpha12
+
+## Changed
+- If something goes wrong while you drag in the editor, the editor stays open and shows the error (what and where) in the status line and as a message.
+
 # 2.0.0-alpha11
 
 ## Fixed

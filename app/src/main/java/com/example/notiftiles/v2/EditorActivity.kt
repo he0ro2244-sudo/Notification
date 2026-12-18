@@ -228,39 +228,51 @@ class EditorActivity : Activity() {
     private fun layoutX(key: String, v: View): Float = (v.x / d - (offsets[key]?.first ?: 0f)) / fitScale
     private fun layoutY(key: String, v: View): Float = v.y / d - (offsets[key]?.second ?: 0f)
 
+    /** Shows what went wrong on screen instead of closing the editor, so the cause can be read and reported. */
+    private fun reportError(t: Throwable) {
+        val where = t.stackTrace.take(3).joinToString(" < ") { (it.fileName ?: "?") + ":" + it.lineNumber }
+        val text = "Error: " + t.javaClass.simpleName + ": " + (t.message ?: "") + " at " + where
+        findViewById<View>(android.R.id.content)?.rootView?.findViewWithTag<TextView>("status")?.text = text
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+    }
+
     private fun drag(box: View, key: String) {
         var dx = 0f
         var dy = 0f
         var startX = 0f
         var startY = 0f
         box.setOnTouchListener { v, e ->
-            when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    // No redraw here: rebuilding the board mid-gesture would cancel the tap.
-                    selected = key
-                    dx = v.x - e.rawX
-                    dy = v.y - e.rawY
-                    startX = e.rawX
-                    startY = e.rawY
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    v.x = e.rawX + dx
-                    v.y = e.rawY + dy
-                    showPos(key, layoutX(key, v), layoutY(key, v))
-                }
-                MotionEvent.ACTION_UP -> {
-                    val moved = kotlin.math.hypot((e.rawX - startX).toDouble(), (e.rawY - startY).toDouble())
-                    if (moved < 10.0 * d) {
-                        draw()
-                        openLook(key)
-                    } else {
-                        history?.let { it.apply(it.current.snappedMove(key, layoutX(key, v), layoutY(key, v))) }
-                        // A drop is saved at once, so the home screen shows it
-                        history?.current?.let { LayoutStore.save(this, it); TilesWidget.refresh(this) }
-                        draw()
+            try {
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        // No redraw here: rebuilding the board mid-gesture would cancel the tap.
+                        selected = key
+                        dx = v.x - e.rawX
+                        dy = v.y - e.rawY
+                        startX = e.rawX
+                        startY = e.rawY
                     }
+                    MotionEvent.ACTION_MOVE -> {
+                        v.x = e.rawX + dx
+                        v.y = e.rawY + dy
+                        showPos(key, layoutX(key, v), layoutY(key, v))
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        val moved = kotlin.math.hypot((e.rawX - startX).toDouble(), (e.rawY - startY).toDouble())
+                        if (moved < 10.0 * d) {
+                            draw()
+                            openLook(key)
+                        } else {
+                            history?.let { it.apply(it.current.snappedMove(key, layoutX(key, v), layoutY(key, v))) }
+                            // A drop is saved at once, so the home screen shows it
+                            history?.current?.let { LayoutStore.save(this, it); TilesWidget.refresh(this) }
+                            draw()
+                        }
+                    }
+                    MotionEvent.ACTION_CANCEL -> draw()
                 }
-                MotionEvent.ACTION_CANCEL -> draw()
+            } catch (t: Throwable) {
+                reportError(t)
             }
             true
         }
