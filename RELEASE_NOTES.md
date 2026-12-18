@@ -1,3 +1,12 @@
+# 2.0.0-alpha18
+
+## Fixed
+- Merged shape ④ (and any shape with no saved place) no longer lands at the very bottom, under the "Messages start here" bar. It goes to the first free spot near the top. Hidden items no longer count when a spot is chosen.
+- A saved layout is no longer pushed around every time it loads. Before, a shape you dragged to the top was pushed back down on the next open, because it overlapped another item by its stored size.
+
+## Added
+- In the Merged widgets board, a part that sits in a shape but is switched off (Note, gear, Clear all, Count ...) is dimmed and marked "⊘ off", and the shape has a "Turn on the ⊘ off parts" button. A shape draws only the parts whose Show switch is on; this makes the missing ones visible.
+
 # 2.0.0-alpha17
 
 ## Added

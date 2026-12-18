@@ -132,3 +132,26 @@ fun Layout.reflowBelow(topKeys: Set<String> = FIX_TOP_KEYS, gap: Float = 8f): La
     flow(bottom)
     return copy(items = items.map { out[it.key] ?: it })
 }
+
+/**
+ * A new item (a merged shape with no saved place) goes to the first free spot near the top: the first place, scanning
+ * down in steps and then across, where it touches no visible item. Hidden items are ignored, so one far down the
+ * widget can no longer send a new item to the bottom. Items that already have a place never move.
+ */
+fun Layout.withFreeSpot(key: String, step: Float = 4f): Layout {
+    val me = item(key) ?: return this
+    val others = items.filter { it.key != key && it.visible }
+    val maxX = maxOf(0f, width - me.w)
+    var y = 0f
+    val lowest = (others.maxOfOrNull { it.bottom } ?: 0f) + 4f
+    while (y <= lowest) {
+        var x = 0f
+        while (x <= maxX) {
+            val spot = me.copy(x = x, y = y)
+            if (others.none { it.overlaps(spot) }) return replacing(key, spot)
+            x += step * 2f
+        }
+        y += step
+    }
+    return replacing(key, me.copy(x = 0f, y = lowest))
+}

@@ -19,4 +19,16 @@ class EditingTest {
     @Test fun rowsShareOneTop() {
         assertEquals(0f, base.alignRows().items[1].y, 0.01f)
     }
+
+    @Test fun newShapeGoesToFirstFreeSpotAtTheTop() {
+        val l = Layout(300f, listOf(Item("a", 0f, 0f, 150f, 40f), Item("merge4", 0f, 600f, 100f, 40f)))
+        val placed = l.withFreeSpot("merge4").item("merge4")!!
+        assertEquals(0f, placed.y, 0.01f)
+        assertEquals(152f, placed.x, 0.01f)
+    }
+
+    @Test fun hiddenItemsDoNotCountForANewShape() {
+        val l = Layout(300f, listOf(Item("a", 0f, 0f, 300f, 40f), Item("title", 0f, 500f, 300f, 40f, false), Item("merge4", 0f, 0f, 100f, 40f)))
+        assertEquals(40f, l.withFreeSpot("merge4").item("merge4")!!.y, 0.01f)
+    }
 }

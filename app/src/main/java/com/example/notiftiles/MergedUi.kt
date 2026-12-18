@@ -282,6 +282,26 @@ object MergedUi {
             }
         }
 
+        /** True when a part that sits in a shape is switched off (its Show switch), so the shape does not draw it. */
+        fun partOff(k: String): Boolean = when {
+            k.startsWith("q") || k.startsWith("d") -> false
+            k == "w_edit" -> !Prefs.editBtn(a)
+            k == "w_where" -> !Prefs.show(a, "maps")
+            k == "clock" || k == "weather" || k == "date" -> !Prefs.show(a, k)
+            else -> !Prefs.showItem(a, k)
+        }
+
+        /** Switches the part on again (the same switch as Settings > show / hide). */
+        fun turnOn(k: String) {
+            when {
+                k.startsWith("q") || k.startsWith("d") -> {}
+                k == "w_edit" -> Prefs.setEditBtn(a, true)
+                k == "w_where" -> Prefs.setShow(a, "maps", true)
+                k == "clock" || k == "weather" || k == "date" -> Prefs.setShow(a, k, true)
+                else -> Prefs.setShowItem(a, k, true)
+            }
+        }
+
         /** One item: tap = send in or out, hold and drag = put it where you want. [shape] 0 loose, 1 to 4 = the shape it sits in. */
         fun itemChip(k: String, shape: Int): View {
             val t = TextView(a)
@@ -298,7 +318,9 @@ object MergedUi {
                 t.setTextColor(normalText)
             }
             t.background = bg
-            t.text = labelOf(k)
+            val off = shape != 0 && partOff(k)
+            t.text = if (off) labelOf(k) + "  ⊘ off" else labelOf(k)
+            if (off) t.alpha = 0.5f
             t.textSize = 12f
             t.maxLines = 1
             t.setPadding(dp(10), dp(6), dp(10), dp(6))
@@ -876,6 +898,12 @@ object MergedUi {
                 }
             }
             for (k in m1) f1.addView(itemChip(k, 1))
+            if (m1.any { partOff(it) }) f1.addView(chip("Turn on the ⊘ off parts", false) {
+                for (k in m1) if (partOff(k)) turnOn(k)
+                TilesWidget.refresh(a)
+                refreshBoard()
+                rebuild()
+            })
             if (m1.isEmpty()) f1.addView(hint("Drag anything here (icons, shortcuts, clock, weather, date), or tap them below."))
             board.addView(c1)
             board.addView(gap())
@@ -885,6 +913,12 @@ object MergedUi {
                 "② Anything · icons · dial · shortcuts", "", 2, { customizeShape(2) }
             ) { shapePreview(2) }
             for (k in m2) f2.addView(itemChip(k, 2))
+            if (m2.any { partOff(it) }) f2.addView(chip("Turn on the ⊘ off parts", false) {
+                for (k in m2) if (partOff(k)) turnOn(k)
+                TilesWidget.refresh(a)
+                refreshBoard()
+                rebuild()
+            })
             if (m2.isEmpty()) f2.addView(hint("Drag anything here (icons, dial circles, shortcuts, clock, weather, date), or tap them below."))
             board.addView(c2)
             board.addView(gap())
@@ -896,6 +930,12 @@ object MergedUi {
                     "${shapeNumber(n)} Anything · extra shape", "", n, { customizeShape(n) }
                 ) { shapePreview(n) }
                 for (k in parts) fx.addView(itemChip(k, n))
+                if (parts.any { partOff(it) }) fx.addView(chip("Turn on the ⊘ off parts", false) {
+                    for (k in parts) if (partOff(k)) turnOn(k)
+                    TilesWidget.refresh(a)
+                    refreshBoard()
+                    rebuild()
+                })
                 if (parts.isEmpty()) fx.addView(hint("Drag anything here, or tap an item below."))
                 board.addView(cx)
                 board.addView(gap())

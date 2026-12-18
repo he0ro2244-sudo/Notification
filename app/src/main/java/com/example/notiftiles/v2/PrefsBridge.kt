@@ -25,9 +25,19 @@ object PrefsBridge {
                 i.copy(w = if (i.w > 0f) i.w else w, h = if (i.h > 0f) i.h else h)
             }
         })
-        val present = sized.items.map { it.key }.toSet()
-        val withShapes = sized.copy(items = sized.items + shapeItems(c).filter { it.key !in present })
-        return placeAll(withShapes, present).separated()
+        // A saved layout is never rearranged: the places the user chose stay (a push-down on every load put merged
+        // shapes back under the other items). Only a shape with no place yet is added, in the first free spot at the top.
+        return addShapes(c, sized)
+    }
+
+    /** Adds each merged shape that is on but has no place yet, one by one, in the first free spot near the top. */
+    private fun addShapes(c: Context, base: Layout): Layout {
+        var out = base
+        val present = base.items.map { it.key }.toSet()
+        for (shape in shapeItems(c).filter { it.key !in present }) {
+            out = out.copy(items = out.items + shape).withFreeSpot(shape.key)
+        }
+        return out
     }
 
     /** What the widget draws: the editor's unsaved layout while the editor builds its preview, otherwise the saved one. */
@@ -59,9 +69,8 @@ object PrefsBridge {
         }
         val parts = (1..4).filter { Prefs.shapeOn(c, it) }.flatMap { Prefs.shapeParts(c, it) }
         // A shape with no saved place yet goes under the saved items (the saved places never change)
-        val present = items.map { it.key }.toSet()
-        val layout = Layout(width, items + shapeItems(c).filter { it.key !in present })
-        return placeAll(layout.copy(items = Parts.withoutMerged(layout.items, parts)), present)
+        val layout = Layout(width, items)
+        return addShapes(c, layout.copy(items = Parts.withoutMerged(layout.items, parts)))
     }
 
     /** The old rows layout as a first editable 2.0 layout. This is a view of the settings, not a migration. */
