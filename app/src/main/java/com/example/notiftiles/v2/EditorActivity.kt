@@ -3,7 +3,6 @@ package com.example.notiftiles.v2
 import android.app.Activity
 import android.graphics.Color
 import android.os.Bundle
-import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
@@ -18,7 +17,12 @@ import com.example.notiftiles.Prefs
 import com.example.notiftiles.R
 import com.example.notiftiles.TilesWidget
 
-/** 2.0 editor: edits the real current layout without rewriting old 1.x settings. */
+/**
+ * 2.0 editor: edits the real current layout without rewriting old 1.x settings.
+ *
+ * Like the old Move screen, the items you drag are the real views of the widget drawn in the preview, so what you
+ * grab and move is what the home screen draws. The layout is only changed when you let go.
+ */
 class EditorActivity : Activity() {
     private lateinit var board: FrameLayout
     private var history: History? = null
@@ -29,13 +33,11 @@ class EditorActivity : Activity() {
     private var widgetId = 0
     private var fitScale = 1f
     private var stageW = 320f
-    private val offsets = HashMap<String, Pair<Float, Float>>()
-    private val sizedKeys = setOf("maps", "music", "title", "count", "merge", "merge2", "merge3", "merge4")
-    private var stageView: FrameLayout? = null
     private var previewView: View? = null
-    /** true: the boxes are on and the preview is the layout being edited. false: the preview is exactly what the home screen shows now. */
+    /** The real rendered item views of the preview, one per item key on show. */
+    private val targets = ArrayList<Pair<String, View>>()
+    /** true: the preview is the layout being edited and can be dragged. false: the preview is exactly what the home screen shows now. */
     private var editing = true
-    private var lastLivePreview = 0L
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -116,7 +118,7 @@ class EditorActivity : Activity() {
             Prefs.freeOn(this) -> "legacy free layout"
             else -> "legacy rows layout"
         }
-        return "Editing: $source. Save stores the layout; Use also turns on free layout, so the home screen shows it."
+        return "Editing: $source. Drag an item to move it; tap one to change its look. Save stores the layout; Use also turns on free layout, so the home screen shows it."
     }
 
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
@@ -133,7 +135,7 @@ class EditorActivity : Activity() {
     /** Widget width in dp as the widget reads it (0 when unknown); also finds the widget id. */
     private fun widgetWidthRaw(): Float = try {
         val mgr = android.appwidget.AppWidgetManager.getInstance(this)
-        widgetId = mgr.getAppWidgetIds(android.content.ComponentName(this, com.example.notiftiles.TilesWidget::class.java)).firstOrNull() ?: 0
+        widgetId = mgr.getAppWidgetIds(android.content.ComponentName(this, TilesWidget::class.java)).firstOrNull() ?: 0
         if (widgetId == 0) 0f else mgr.getAppWidgetOptions(widgetId).getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).toFloat()
     } catch (e: Throwable) {
         0f
@@ -145,7 +147,7 @@ class EditorActivity : Activity() {
      */
     private fun buildPreview(stage: FrameLayout, layout: Layout?): View? = try {
         PrefsBridge.preview = layout
-        val view = com.example.notiftiles.TilesWidget.build(this, widgetId).apply(this, stage)
+        val view = TilesWidget.build(this, widgetId).apply(this, stage)
         view.isClickable = false
         view
     } catch (e: Throwable) {
@@ -156,35 +158,58 @@ class EditorActivity : Activity() {
 
     private fun addPreview(stage: FrameLayout, layout: Layout?): Boolean {
         val view = buildPreview(stage, layout) ?: return false
-        stage.addView(view, 0, FrameLayout.LayoutParams(-1, -1)) // under the grid and the boxes
+        stage.addView(view, 0, FrameLayout.LayoutParams(-1, -1)) // under the grid and the touch layer
         previewView = view
         return true
     }
 
-    /** Redraws only the widget, while a box is dragged: the dragged box itself is not rebuilt. */
-    private fun refreshPreview(layout: Layout) {
-        val stage = stageView ?: return
-        val old = previewView
-        val view = buildPreview(stage, layout) ?: return
-        stage.addView(view, 0, FrameLayout.LayoutParams(-1, -1))
-        if (old != null) stage.removeView(old)
-        previewView = view
+    private fun modeLabel(): String = if (editing) "Preview: edit" else "Preview: home"
+
+    /** The widget view id of an item, as the widget draws it (merged shapes are the shape's own view). */
+    private fun viewIdOf(key: String): Int? = when {
+        key == "merge" -> TilesWidget.shapeViewId(1)
+        key.startsWith("merge") -> key.removePrefix("merge").toIntOrNull()?.let { TilesWidget.shapeViewId(it) }
+        else -> TilesWidget.FREE_VIEW[key]
     }
 
-    private fun modeLabel(): String = if (editing) "Preview: edit" else "Preview: home"
+    /** Finds the rendered view of every item on show in the preview. */
+    private fun collectTargets(current: Layout) {
+        targets.clear()
+        val root = previewView ?: return
+        for (item in current.items) {
+            val id = viewIdOf(item.key) ?: continue
+            root.findViewById<View>(id)?.let { targets.add(item.key to it) }
+        }
+    }
+
+    /** The smallest rendered item under the finger (so an icon inside a shape is found before the shape). */
+    private fun targetAt(rawX: Float, rawY: Float): Pair<String, View>? {
+        var best: Pair<String, View>? = null
+        var bestArea = Long.MAX_VALUE
+        val loc = IntArray(2)
+        for (t in targets) {
+            val v = t.second
+            if (!v.isShown || v.width <= 0 || v.height <= 0) continue
+            v.getLocationOnScreen(loc)
+            if (rawX >= loc[0] && rawX <= loc[0] + v.width && rawY >= loc[1] && rawY <= loc[1] + v.height) {
+                val area = v.width.toLong() * v.height
+                if (area < bestArea) { bestArea = area; best = t }
+            }
+        }
+        return best
+    }
 
     private fun draw() {
         val current = history?.current ?: return
         layout = current
         board.removeAllViews()
-        // The widget is laid out at its own width and scale, so the stage is that size and the boxes use the same numbers
+        // The widget is laid out at its own width and scale, so the stage is that size and the touch layer uses the same numbers
         val curW = widgetWidthRaw()
         stageW = if (curW > 0f) curW else 320f
-        fitScale = com.example.notiftiles.Prefs.freeScaleFor(this, curW)
+        fitScale = Prefs.freeScaleFor(this, curW)
         val stage = FrameLayout(this)
-        stageView = stage
         board.addView(stage, FrameLayout.LayoutParams((stageW * d).toInt(), -1))
-        val preview = addPreview(stage, if (editing) current else null)
+        addPreview(stage, if (editing) current else null)
         stage.addView(GridView(), FrameLayout.LayoutParams(-1, -1))
         if (current.visibleItems.isEmpty()) {
             val empty = TextView(this)
@@ -193,39 +218,104 @@ class EditorActivity : Activity() {
             empty.setPadding((16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt(), 0)
             board.addView(empty)
         }
-        offsets.clear()
-        // In the home preview there are no boxes: nothing can be dragged until the edit preview is back
-        for (item in if (editing) current.items else emptyList()) {
-            val off = com.example.notiftiles.TilesWidget.editorOffset(this, item.key)
-            offsets[item.key] = off
-            val sw = if (item.key in sizedKeys) item.w * fitScale else item.w
-            val box = TextView(this)
-            // The real widget is underneath, so the box only catches touches; the name shows only without the preview
-            box.text = if (preview) "" else Names.of(item.key, arabic)
-            box.gravity = Gravity.CENTER
-            box.setTextColor(itemText())
-            box.background = if (item.key == selected) android.graphics.drawable.GradientDrawable().apply {
-                setColor(Prefs.accent(this@EditorActivity) and 0x00FFFFFF or 0x40000000)
-                setStroke((2 * d).toInt().coerceAtLeast(1), Prefs.accent(this@EditorActivity))
-                cornerRadius = 8 * d
-            } else null
-            stage.addView(box, FrameLayout.LayoutParams((sw * d).toInt().coerceAtLeast(1), (item.h * d).toInt().coerceAtLeast(1)))
-            box.x = (item.x.coerceAtLeast(0f) * fitScale + off.first) * d
-            box.y = (item.y.coerceAtLeast(0f) + off.second) * d
-            box.alpha = if (item.visible) 1f else 0.35f
-            drag(box, item.key)
+        // In the home preview nothing can be dragged until the edit preview is back
+        if (editing) {
+            collectTargets(current)
+            addTouchLayer(stage)
+        } else {
+            targets.clear()
         }
         addMessagesBar()
         findViewById<View>(android.R.id.content)?.rootView?.findViewWithTag<TextView>("status")?.text = statusText()
     }
 
-    /** The widget's own background and text colours, so the editor looks like the widget and panel. */
-    private fun itemBg(): Int {
-        val v = Prefs.widgetBg(this)
-        val base = if (v != 0) v else getColor(R.color.nt_bg)
-        return 0xFF000000.toInt() or (base and 0xFFFFFF)
+    /**
+     * One transparent layer over the preview takes the touch. A touch on a rendered item drags that item: the real view
+     * moves with the finger, and the layout changes when it is let go. A tap (no drag) opens the item's look.
+     */
+    private fun addTouchLayer(stage: FrameLayout) {
+        val layer = View(this)
+        var key: String? = null
+        var view: View? = null
+        var downX = 0f
+        var downY = 0f
+        var startLx = 0f
+        var startLy = 0f
+        var moving = false
+        val slop = 8 * d
+        layer.setOnTouchListener { _, e ->
+            try {
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        val hit = targetAt(e.rawX, e.rawY)
+                        if (hit == null) {
+                            key = null
+                            view = null
+                            return@setOnTouchListener false
+                        }
+                        key = hit.first
+                        view = hit.second
+                        selected = hit.first
+                        downX = e.rawX
+                        downY = e.rawY
+                        moving = false
+                        val item = history?.current?.item(hit.first)
+                        startLx = item?.x ?: 0f
+                        startLy = item?.y ?: 0f
+                        layer.parent?.requestDisallowInterceptTouchEvent(true)
+                        true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val k = key ?: return@setOnTouchListener false
+                        val v = view ?: return@setOnTouchListener false
+                        val dx = e.rawX - downX
+                        val dy = e.rawY - downY
+                        if (!moving && (kotlin.math.abs(dx) > slop || kotlin.math.abs(dy) > slop)) {
+                            moving = true
+                            v.elevation = 6 * d
+                            v.alpha = 0.85f
+                        }
+                        if (moving) {
+                            v.translationX = dx
+                            v.translationY = dy
+                            showPos(k, startLx + dx / d / fitScale, startLy + dy / d)
+                        }
+                        true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        val k = key
+                        val v = view
+                        key = null
+                        view = null
+                        if (k == null || v == null) return@setOnTouchListener false
+                        v.elevation = 0f
+                        v.alpha = 1f
+                        v.translationX = 0f
+                        v.translationY = 0f
+                        val dx = e.rawX - downX
+                        val dy = e.rawY - downY
+                        if (moving && e.actionMasked == MotionEvent.ACTION_UP) {
+                            // The drop changes the layout; the home screen changes only on Save or Use
+                            history?.let { it.apply(it.current.snappedMove(k, startLx + dx / d / fitScale, startLy + dy / d)) }
+                            draw()
+                        } else if (!moving && e.actionMasked == MotionEvent.ACTION_UP) {
+                            openLook(k)
+                        } else {
+                            draw()
+                        }
+                        true
+                    }
+                    else -> true
+                }
+            } catch (t: Throwable) {
+                reportError(t)
+                true
+            }
+        }
+        stage.addView(layer, FrameLayout.LayoutParams(-1, -1))
     }
 
+    /** The widget's own background and text colours, so the editor looks like the widget and panel. */
     private fun itemText(): Int {
         val v = Prefs.textColor(this)
         return if (v != 0) v else if (Feed.isDark(this)) Color.WHITE else Color.rgb(30, 30, 35)
@@ -259,89 +349,12 @@ class EditorActivity : Activity() {
             "${Names.of(key, arabic)}: x=${x.toInt()} y=${y.toInt()} w=${item.w.toInt()} h=${item.h.toInt()}"
     }
 
-    /** Drag to move an item. A tap (no real drag) opens the item's look, colour, size and show/hide dialog. */
-    /** Box position (screen px relative to the stage) back to the layout's own numbers (dp, before the widget's scale and shift). */
-    private fun layoutX(key: String, v: View): Float = (v.x / d - (offsets[key]?.first ?: 0f)) / fitScale
-    private fun layoutY(key: String, v: View): Float = v.y / d - (offsets[key]?.second ?: 0f)
-
     /** Shows what went wrong on screen instead of closing the editor, so the cause can be read and reported. */
     private fun reportError(t: Throwable) {
         val where = t.stackTrace.take(3).joinToString(" < ") { (it.fileName ?: "?") + ":" + it.lineNumber }
         val text = "Error: " + t.javaClass.simpleName + ": " + (t.message ?: "") + " at " + where
         findViewById<View>(android.R.id.content)?.rootView?.findViewWithTag<TextView>("status")?.text = text
         Toast.makeText(this, text, Toast.LENGTH_LONG).show()
-    }
-
-    /**
-     * The drag of the old Move screen: while the finger is down the box moves by a visual offset (translation), and the new
-     * place is saved when it is let go. A touch that does not move opens the item's look.
-     */
-    private fun drag(box: View, key: String) {
-        var downX = 0f
-        var downY = 0f
-        var startLx = 0f
-        var startLy = 0f
-        var moving = false
-        box.setOnTouchListener { v, e ->
-            try {
-                when (e.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        selected = key
-                        downX = e.rawX
-                        downY = e.rawY
-                        moving = false
-                        startLx = layoutX(key, v)
-                        startLy = layoutY(key, v)
-                        v.parent?.requestDisallowInterceptTouchEvent(true)
-                    }
-                    MotionEvent.ACTION_MOVE -> {
-                        val dx = e.rawX - downX
-                        val dy = e.rawY - downY
-                        if (!moving && (kotlin.math.abs(dx) > 8 * d || kotlin.math.abs(dy) > 8 * d)) {
-                            moving = true
-                            v.elevation = 6 * d
-                            v.alpha = 0.85f
-                        }
-                        if (moving) {
-                            v.translationX = dx
-                            v.translationY = dy
-                            val nx = startLx + dx / d / fitScale
-                            val ny = startLy + dy / d
-                            showPos(key, nx, ny)
-                            // The widget under the boxes follows the drag, about ten times a second
-                            val now = System.currentTimeMillis()
-                            if (now - lastLivePreview >= 100) {
-                                lastLivePreview = now
-                                history?.current?.let { refreshPreview(it.snappedMove(key, nx, ny)) }
-                            }
-                        }
-                    }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        val dx = e.rawX - downX
-                        val dy = e.rawY - downY
-                        v.elevation = 0f
-                        v.alpha = 1f
-                        v.translationX = 0f
-                        v.translationY = 0f
-                        if (moving && e.actionMasked == MotionEvent.ACTION_UP) {
-                            val nx = startLx + dx / d / fitScale
-                            val ny = startLy + dy / d
-                            history?.let { it.apply(it.current.snappedMove(key, nx, ny)) }
-                            // The drop shows at once in the boxes and in the widget preview. The home screen changes only on Save or Use.
-                            draw()
-                        } else if (!moving && e.actionMasked == MotionEvent.ACTION_UP) {
-                            draw()
-                            openLook(key)
-                        } else {
-                            draw()
-                        }
-                    }
-                }
-            } catch (t: Throwable) {
-                reportError(t)
-            }
-            true
-        }
     }
 
     /** Reuses the existing per-item dialog (show/hide, size, colour, emoji, animation). */

@@ -3,8 +3,12 @@
 ## Added
 - The editor shows the real widget under the boxes, drawn from the layout you are editing. A drag changes the preview at once, so you see the result before you save.
 - Merged shapes are items of their own in the editor: drag a whole shape to move it, in the rows layout too.
-- The widget under the boxes follows the drag about ten times a second, so you see the move as you make it.
+- Dragging works like the old Move screen: you drag the rendered item itself, it moves with your finger, and the layout changes when you let go. A tap still opens the item's look.
 - Preview switch: "Preview: edit" shows the layout you are editing; "Preview: home" shows the home screen exactly as it is now (no boxes).
+
+## Fixed
+- A saved layout opens without overlaps. Items saved with no size get their default size, so every item can be grabbed (before, some could not be dragged).
+- Merged shapes that are on always have a place in the editor, so merged shape 4 shows.
 
 ## Changed
 - A drop no longer saves to the home screen by itself. Save stores the layout; Use stores it and turns on free layout so the home screen shows it. Nothing unsaved reaches the home screen.

@@ -12,7 +12,23 @@ object PrefsBridge {
     @Volatile var preview: Layout? = null
 
     fun load(c: Context): Layout =
-        LayoutStore.load(c) ?: legacyFree(c) ?: rows(c)
+        LayoutStore.load(c)?.let { tidy(c, it) } ?: legacyFree(c) ?: rows(c)
+
+    /**
+     * A saved 2.0 layout made safe to edit and draw: an item with no width or height gets its default size (it could
+     * not be grabbed), every shape that is on gets a place (merged shape 4 was missing), and overlaps are separated.
+     */
+    private fun tidy(c: Context, saved: Layout): Layout {
+        val sized = saved.copy(items = saved.items.map { i ->
+            if (i.w > 0f && i.h > 0f) i else {
+                val (w, h) = defaultSize(c, i.key)
+                i.copy(w = if (i.w > 0f) i.w else w, h = if (i.h > 0f) i.h else h)
+            }
+        })
+        val present = sized.items.map { it.key }.toSet()
+        val withShapes = sized.copy(items = sized.items + shapeItems(c).filter { it.key !in present })
+        return placeAll(withShapes, present).separated()
+    }
 
     /** What the widget draws: the editor's unsaved layout while the editor builds its preview, otherwise the saved one. */
     fun forWidget(c: Context): Layout = preview ?: load(c)
