@@ -11,6 +11,13 @@ object PrefsBridge {
      */
     @Volatile var preview: Layout? = null
 
+    /** Space (dp) added at the left of every item on the home screen; 0 = none. Own file, so no other setting is touched. */
+    fun edgeDp(c: Context): Float = c.getSharedPreferences("nt_edge", Context.MODE_PRIVATE).getFloat("left", 0f).coerceAtLeast(0f)
+
+    fun setEdgeDp(c: Context, dp: Float) {
+        c.getSharedPreferences("nt_edge", Context.MODE_PRIVATE).edit().putFloat("left", dp.coerceAtLeast(0f)).apply()
+    }
+
     fun load(c: Context): Layout =
         LayoutStore.load(c)?.let { withRefresh(c, tidy(c, withMusic(c, it))) } ?: legacyFree(c) ?: rows(c)
 

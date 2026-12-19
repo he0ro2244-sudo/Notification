@@ -1,3 +1,9 @@
+# 3.0.0-alpha24
+
+## Added
+- **Arrange > Left space...**: a small space (dp) added before every item, on the home screen and in the editor. With the launcher's Padding off, items sat against the screen edge (the music tile touched it); with Padding on there was 8 dp. Set 8 with Padding off and 0 with Padding on to get the same look. Saved places are not changed; it is added when drawing.
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha23
 
 ## Added

@@ -83,6 +83,7 @@ class EditorActivity : Activity() {
             "Fix all" to { fixAll(); draw() },
             "Stretch to width" to { history?.let { it.apply(it.current.stretchToWidth(target = placesWidth())) }; draw() },
             "Widget width..." to { askWidgetWidth() },
+            "Left space..." to { askEdge() },
             "Keep neat: " + (if (LayoutStore.keepNeat(this)) "on (tap to turn off)" else "off (tap to turn on)") to {
                 val on = !LayoutStore.keepNeat(this)
                 LayoutStore.setKeepNeat(this, on)
@@ -1029,6 +1030,27 @@ class EditorActivity : Activity() {
             }
         }
         return any
+    }
+
+    /** A small space at the left of everything, so items do not touch the screen edge when the launcher's Padding is off. */
+    private fun askEdge() {
+        val box = android.widget.EditText(this)
+        box.inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+        box.setText(PrefsBridge.edgeDp(this).toInt().toString())
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Space at the left (dp)")
+            .setMessage("Added before every item, on the home screen and here. Launcher Padding off: try 8 so items do not touch the edge. Padding on: 0. Positions you saved do not change.")
+            .setView(box)
+            .setPositiveButton("OK") { _, _ ->
+                val v = box.text.toString().toFloatOrNull()
+                if (v != null && v in 0f..60f) {
+                    PrefsBridge.setEdgeDp(this, v)
+                    TilesWidget.rebuildAll(applicationContext)
+                    draw()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun askWidgetWidth() {
