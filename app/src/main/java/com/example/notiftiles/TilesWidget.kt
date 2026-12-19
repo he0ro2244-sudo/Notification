@@ -1200,7 +1200,7 @@ class TilesWidget : AppWidgetProvider() {
             )
             rv.setTextColor(R.id.empty_txt, Prefs.partColor(ctx, "empty").let { if (it != 0) it else sub })
             // Once the icon has been moved with Move it is drawn at its own place (the free copy) and not in the message area
-            val refreshMoved = freeNow(ctx) && Prefs.freePos(ctx).isNotEmpty()
+            val refreshMoved = freeNow(ctx) && (Prefs.freePos(ctx).isNotEmpty() || com.example.notiftiles.v2.PrefsBridge.forWidget(ctx).item("refresh") != null)
             rv.setViewVisibility(R.id.wrefresh, if (Prefs.refreshShow(ctx) && !refreshMoved) android.view.View.VISIBLE else android.view.View.GONE)
             rv.setViewVisibility(R.id.wrefreshf, if (Prefs.refreshShow(ctx) && refreshMoved && !messagesPresent(ctx)) android.view.View.VISIBLE else android.view.View.GONE)
             rv.setInt(R.id.empty, "setGravity", if (Prefs.refreshTop(ctx)) (android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL) else android.view.Gravity.CENTER)

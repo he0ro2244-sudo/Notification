@@ -525,7 +525,7 @@ class EditorActivity : Activity() {
                 MotionEvent.ACTION_MOVE -> v.y = (e.rawY + dy).coerceAtLeast(0f)
                 MotionEvent.ACTION_UP -> {
                     Prefs.setFreeGridTop(this, v.y / d)
-                    TilesWidget.refresh(this)
+                    TilesWidget.rebuildAll(applicationContext)
                 }
             }
             true
@@ -574,7 +574,8 @@ class EditorActivity : Activity() {
         // Saving turns on free layout: the widget draws the 2.0 store only when it is on,
         // so without this the home screen would keep the old rows layout and the saved places would not show.
         Prefs.setFreeOn(this, true)
-        TilesWidget.refresh(this)
+        // A full redraw: refresh() only updates texts, so the home screen kept the places of the last full draw
+        TilesWidget.rebuildAll(applicationContext)
         Toast.makeText(
             this,
             "Saved. The home screen now shows this layout",

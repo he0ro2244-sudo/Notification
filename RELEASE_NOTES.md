@@ -1,3 +1,9 @@
+# 2.0.0-alpha21
+
+## Fixed
+- Save and Use now redraw the whole widget on the home screen. Before, only the texts were refreshed, so the home screen kept the places of the last full draw (merged shapes 3 and 4 and the rest stayed where they were) until something else redrew it. Moving the "Messages start here" bar does the same.
+- The refresh icon is an item of the layout: it can be dragged to the top (or anywhere) and is saved with the layout.
+
 # 2.0.0-alpha20
 
 ## Fixed

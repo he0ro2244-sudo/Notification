@@ -12,7 +12,7 @@ object PrefsBridge {
     @Volatile var preview: Layout? = null
 
     fun load(c: Context): Layout =
-        LayoutStore.load(c)?.let { tidy(c, it) } ?: legacyFree(c) ?: rows(c)
+        LayoutStore.load(c)?.let { withRefresh(c, tidy(c, it)) } ?: legacyFree(c) ?: rows(c)
 
     /**
      * A saved 2.0 layout made safe to edit and draw: an item with no width or height gets its default size (it could
@@ -28,6 +28,14 @@ object PrefsBridge {
         // A saved layout is never rearranged: the places the user chose stay (a push-down on every load put merged
         // shapes back under the other items). Only a shape with no place yet is added, in the first free spot at the top.
         return addShapes(c, sized)
+    }
+
+    /** The refresh icon is an item of its own, so it can be dragged and saved like the others (it had no place in a saved layout). */
+    private fun withRefresh(c: Context, base: Layout): Layout {
+        if (base.item("refresh") != null) return base
+        val (w, h) = defaultSize(c, "refresh")
+        val item = Item("refresh", maxOf(0f, (base.width - w) / 2f), Prefs.freeGridTop(c) + 8f, w, h, Prefs.refreshShow(c))
+        return base.copy(items = base.items + item)
     }
 
     /** Adds each merged shape that is on but has no place yet, one by one, in the first free spot near the top. */
