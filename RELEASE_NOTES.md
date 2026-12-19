@@ -1,3 +1,15 @@
+# 3.0.0-alpha6
+
+## Fixed (from the alpha5 screenshots)
+- **The widget is wider than the launcher says.** The launcher reported 365 dp, but on your home screen the widget is as wide as the screen (items 30 dp past 365 still showed). Neat spread rows over 365 dp, so the right side stayed empty on the home screen and the last item (Google) was pushed to the edge of the editor and cut off. The real width is now a setting (first the screen width; **Arrange > Widget width...** changes it). The editor board runs edge to edge, and the widget draws with the same width, so the editor and the home screen show the same thing.
+- **Rows ended short of the right edge.** Neat used the item's box, which can be wider than what is drawn (text, icons, the count). It now reads the real drawn pixels of each item, so what you see is lined up (a tiny or unreadable result falls back to the whole box).
+- **Keep neat stopped free dragging.** It ran after every drop. Now a drop is never touched. Keep neat only runs when the editor opens, after Options or a look change, and only when an item was added or changed size. The Neat button lines up everything on demand.
+- **Circles of a merged shape** (normal spacing mode) now get the same gap as the row around them, so the whole row has equal spaces. Shapes with free placement inside are not changed.
+
+## Known limits (not compiled, not run on a phone)
+- If items are cut off at the right on the home screen, lower the width in Arrange > Widget width.
+- The first time, the widget stretches the saved places to the new width; press Neat, then Save.
+
 # 3.0.0-alpha5
 
 ## Added

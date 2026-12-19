@@ -715,7 +715,7 @@ class TilesWidget : AppWidgetProvider() {
             val savedPos = savedLayout.items.associate { it.key to Prefs.FreePos(it.x, it.y, it.w) }
             val pos = closeMusicGap(ctx, if (savedPos.isNotEmpty()) savedPos else Prefs.freePos(ctx))
             // The places were made for one widget width: when the widget is resized they are stretched to fit
-            val curW = try {
+            val curW = Prefs.widgetRealW(ctx).takeIf { it > 0f } ?: try {
                 AppWidgetManager.getInstance(ctx).getAppWidgetOptions(widgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).toFloat()
             } catch (e: Exception) { 0f }
             val scale = Prefs.freeScaleFor(ctx, curW)

@@ -76,6 +76,7 @@ class EditorActivity : Activity() {
             // Fix all: separate overlaps, then pack every row from one shared left edge (like the old Fix all, without the shape tidy)
             "Fix all" to { fixAll(); draw() },
             "Stretch to width" to { history?.let { it.apply(it.current.stretchToWidth(target = placesWidth())) }; draw() },
+            "Widget width..." to { askWidgetWidth() },
             "Keep neat: " + (if (LayoutStore.keepNeat(this)) "on (tap to turn off)" else "off (tap to turn on)") to {
                 val on = !LayoutStore.keepNeat(this)
                 LayoutStore.setKeepNeat(this, on)
@@ -94,6 +95,8 @@ class EditorActivity : Activity() {
         row2.addView(button(Names.of("save", arabic)) { save(true) }, LinearLayout.LayoutParams(0, -2, 1f))
         val bars = LinearLayout(this)
         bars.orientation = LinearLayout.VERTICAL
+        // The board under the buttons runs edge to edge (the widget is that wide on the home screen); the buttons keep their margin
+        (20 * d).toInt().let { bars.setPadding(it, 0, it, 0) }
         bars.addView(row1, LinearLayout.LayoutParams(-1, -2))
         bars.addView(row2, LinearLayout.LayoutParams(-1, -2))
 
@@ -101,6 +104,7 @@ class EditorActivity : Activity() {
         status.setTextColor(itemText())
         status.text = statusText()
         status.tag = "status"
+        (20 * d).toInt().let { status.setPadding(it, 0, it, 0) }
 
         // The same look as the panel: a dim layer over the wallpaper, and a rounded sheet with the panel colour
         val outer = FrameLayout(this)
@@ -109,13 +113,13 @@ class EditorActivity : Activity() {
         val sheet = LinearLayout(this)
         sheet.orientation = LinearLayout.VERTICAL
         sheet.background = Look.panelBackground(this, Prefs.panelBgColor(this), (24 * d).toInt())
-        (12 * d).toInt().let { sheet.setPadding(it, it, it, it) }
+        (12 * d).toInt().let { sheet.setPadding(0, it, 0, it) }
         sheet.addView(bars, LinearLayout.LayoutParams(-1, -2))
         sheet.addView(status, LinearLayout.LayoutParams(-1, -2))
         sheet.addView(board, LinearLayout.LayoutParams(-1, 0, 1f))
         val lp = FrameLayout.LayoutParams(-1, -1)
         val m = (8 * d).toInt()
-        lp.setMargins(m, m, m, m)
+        lp.setMargins(0, m, 0, m)
         outer.addView(sheet, lp)
         setContentView(outer)
         // Drags that start near the left or right edge would be taken as the system Back gesture and close the editor
@@ -124,7 +128,7 @@ class EditorActivity : Activity() {
             v.systemGestureExclusionRects = listOf(android.graphics.Rect(0, 0, e, v.height), android.graphics.Rect(v.width - e, 0, v.width, v.height))
         }
         draw()
-        neatSoon(false)
+        neatSoon(true)
         if (history != null) runRequested() else requestedPending = true
     }
 
@@ -138,7 +142,7 @@ class EditorActivity : Activity() {
         val low = history?.current?.visibleItems?.filter { it.key != "refresh" && it.key != "updated" }?.maxByOrNull { it.bottom }
         val under = if (low != null) " Messages start under: ${low.key} (${low.bottom.toInt()} dp)." else ""
         val ref = Prefs.freeRefW(this)
-        val widths = " Widget ${widgetW.toInt()} dp, places made for ${if (ref > 0f) ref.toInt().toString() else "this width"} dp."
+        val widths = " Widget ${widgetW.toInt()} dp (Arrange > Widget width), places made for ${if (ref > 0f) ref.toInt().toString() else "this width"} dp."
         return "Editing: $source. Drag an item to move it; tap one to change its look. Tap a merged shape, then drag the corner arrow (or Spread +/-) to put space between its parts. Save stores the layout; Use also turns on free layout, so the home screen shows it.$under$widths"
     }
 
@@ -294,7 +298,13 @@ class EditorActivity : Activity() {
     private fun widgetWidthRaw(): Float = try {
         val mgr = android.appwidget.AppWidgetManager.getInstance(this)
         widgetId = mgr.getAppWidgetIds(android.content.ComponentName(this, TilesWidget::class.java)).firstOrNull() ?: 0
-        if (widgetId == 0) 0f else mgr.getAppWidgetOptions(widgetId).getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).toFloat()
+        if (widgetId == 0) 0f else {
+            val reported = mgr.getAppWidgetOptions(widgetId).getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).toFloat()
+            // The launcher reports less than the widget really is (items sat 30 dp past the reported width and still showed). The real
+            // width is kept as a setting: first the screen width, and Arrange > Widget width changes it.
+            val real = Prefs.widgetRealW(this)
+            if (real > 0f) real else maxOf(reported, resources.displayMetrics.widthPixels / d).also { Prefs.setWidgetRealW(this, it) }
+        }
     } catch (e: Throwable) {
         0f
     }
@@ -575,7 +585,6 @@ class EditorActivity : Activity() {
                             TilesWidget.clearNudge(this@EditorActivity, k)
                             history?.let { it.apply(it.current.snappedMove(k, startLx + dx / d / fitScale, startLy + dy / d)) }
                             draw()
-                            neatSoon(false)
                         } else if (!moving && e.actionMasked == MotionEvent.ACTION_UP) {
                             openLook(k)
                         } else {
@@ -791,11 +800,39 @@ class EditorActivity : Activity() {
         board.postDelayed({ if (!isFinishing) neatNow(false, saveToo) }, 350)
     }
 
-    /**
-     * The drawn part of an item inside its box, in px from the box's own top-left. A box can hold empty padding (a merged shape
-     * does), which would keep it from the edge, so Neat lines up what is seen, not the box. Empty text and views that are not
-     * shown count for nothing. [force] looks inside a view even when it has a background (merged shapes keep an invisible one).
-     */
+    /** The seen part of an item, from its real pixels: text or icons that do not fill their box, and padding, do not count. */
+    private fun visibleBounds(v: View): android.graphics.Rect? {
+        val w = v.width
+        val h = v.height
+        if (w <= 0 || h <= 0 || w.toLong() * h > 3_000_000L) return null
+        return try {
+            val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+            v.draw(android.graphics.Canvas(bmp))
+            val px = IntArray(w * h)
+            bmp.getPixels(px, 0, w, 0, 0, w, h)
+            bmp.recycle()
+            var l = w
+            var tp = h
+            var r = -1
+            var bt = -1
+            for (y in 0 until h) {
+                val row = y * w
+                for (x in 0 until w) {
+                    if ((px[row + x] ushr 24) > 24) {
+                        if (x < l) l = x
+                        if (x > r) r = x
+                        if (y < tp) tp = y
+                        if (y > bt) bt = y
+                    }
+                }
+            }
+            if (r < 0) null else android.graphics.Rect(l, tp, r + 1, bt + 1)
+        } catch (e: Throwable) {
+            null
+        }
+    }
+
+    /** Fallback when the pixels cannot be read: the drawn parts of the view's children (see visibleBounds). */
     private fun contentBounds(v: View, force: Boolean = false): android.graphics.Rect? {
         if (v.visibility != View.VISIBLE || v.alpha < 0.05f || v.width <= 0 || v.height <= 0) return null
         if (v is TextView && v.background == null && v.text.isNullOrEmpty()) return null
@@ -811,10 +848,12 @@ class EditorActivity : Activity() {
         return out
     }
 
+    private var shapePasses = 0
+
     /**
-     * Neat from what is really drawn: every item's place and size is read from the preview (so an item added later, or one whose
-     * look changed, is counted at its real size), then the rows are lined up (see Layout.neat). [userAsked] false = a quiet pass
-     * after a change: it does nothing when everything is already neat. [saveToo] keeps the result for the home screen as well.
+     * Neat from what is really drawn: every item's place and size is read from the preview, the rows are lined up (Layout.neat), and
+     * the circles of a merged shape get the same gap as the row around them. [userAsked] false = a quiet pass after a change: it
+     * does nothing unless something was added or changed size, so you can still drag freely. [saveToo] keeps the result for the home screen.
      */
     private fun neatNow(userAsked: Boolean, saveToo: Boolean = false) {
         if (neating) return
@@ -834,6 +873,12 @@ class EditorActivity : Activity() {
             val measured = measureHome(root) ?: return
             val drawn = measured.items.associateBy { it.key }
             val base = h.current
+            // A quiet pass only when something new is drawn or an item changed size (a new item, a changed look)
+            val changed = measured.items.any { m ->
+                val b = base.item(m.key)
+                b == null || kotlin.math.abs(b.w - m.w) > 2f || kotlin.math.abs(b.h - m.h) > 2f
+            }
+            if (!userAsked && !changed) return
             val keep = setOf("refresh", "updated", "music", "count")
             // Drawn items: real place and size. Items that are not drawn (switched off, empty) do not take room.
             val items = base.items.map { b ->
@@ -847,17 +892,21 @@ class EditorActivity : Activity() {
             val insets = HashMap<String, Inset>()
             for (key in drawn.keys) {
                 val v = viewIdOf(key)?.let { root.findViewById<View>(it) } ?: continue
-                val b = contentBounds(v, key.startsWith("merge")) ?: continue
+                val b = visibleBounds(v) ?: contentBounds(v, key.startsWith("merge")) ?: continue
+                // A tiny result means the drawing could not be read: use the whole box then
+                if (b.width() < 4 * d || b.height() < 4 * d) continue
                 insets[key] = Inset(b.left / d, b.top / d, (v.width - b.right) / d, (v.height - b.bottom) / d)
             }
             val gap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f)
             val result = Layout(stageW, items, base.messageGap).neat(insets, gap = gap, rowGap = gap.coerceAtLeast(12f), left = 0f, right = stageW)
+            // The circles of a merged shape get the same gap as the row around them
+            val shapeChanged = if (shapePasses < 2) alignShapeGaps(result, insets) else false
             val before = base.items.associateBy { it.key }
             val same = result.items.size == base.items.size && result.items.all { r ->
                 val o = before[r.key]
                 o != null && o.visible == r.visible && kotlin.math.abs(o.x - r.x) < 1f && kotlin.math.abs(o.y - r.y) < 1f && kotlin.math.abs(o.w - r.w) < 1f && kotlin.math.abs(o.h - r.h) < 1f
             }
-            if (same && !saveToo && !userAsked) return
+            if (same && !shapeChanged && !saveToo && !userAsked) return
             // The places are now measured at this widget's width, so nothing is stretched any more
             Prefs.setFreeRefW(this, if (widgetW > 0f) widgetW else 0f)
             if (!same) h.apply(result)
@@ -866,6 +915,16 @@ class EditorActivity : Activity() {
                 Prefs.setFreeOn(this, true)
                 TilesWidget.rebuildAll(applicationContext)
             }
+            if (shapeChanged) {
+                // The shape is wider or narrower now: draw again, read its real size, and line the rows up once more
+                shapePasses++
+                syncLeft = 2
+                TilesWidget.rebuildAll(applicationContext)
+                draw()
+                board.postDelayed({ if (!isFinishing) neatNow(true, saveToo) }, 450)
+                return
+            }
+            shapePasses = 0
             if (!same) draw()
             if (userAsked) Toast.makeText(this, if (same) "Already neat" else "Neat. Press Save to keep it", Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) {
@@ -873,6 +932,57 @@ class EditorActivity : Activity() {
         } finally {
             neating = false
         }
+    }
+
+    /**
+     * For each merged shape whose parts sit in a line with normal spacing: the gap between its parts becomes the gap of the row it
+     * is in (the row's free room shared over all the items, the shape's parts counted one by one). Returns true when a gap changed.
+     */
+    private fun alignShapeGaps(result: Layout, insets: Map<String, Inset>): Boolean {
+        var any = false
+        for (n in 1..4) {
+            val key = if (n == 1) "merge" else "merge$n"
+            val shape = result.item(key)?.takeIf { it.visible } ?: continue
+            if (!Prefs.shapeOn(this, n) || Prefs.shapeAbs(this, n) || !Prefs.shapeHoriz(this, n)) continue
+            val k = shapePartCount(n)
+            if (k < 2) continue
+            fun ins(i: Item) = insets[i.key] ?: Inset()
+            fun vw(i: Item) = i.w - ins(i).l - ins(i).r
+            fun mid(i: Item) = i.y + ins(i).t + (i.h - ins(i).t - ins(i).b) / 2f
+            val row = result.visibleItems.filter { it.key !in setOf("refresh", "updated") && kotlin.math.abs(mid(it) - mid(shape)) <= 12f }
+            val others = row.filter { it.key != key }
+            if (others.isEmpty()) continue
+            val g0 = Prefs.shapeTidyGap(this, n)
+            val parts = vw(shape) - (k - 1) * g0
+            val g = (stageW - others.sumOf { vw(it).toDouble() }.toFloat() - parts) / (others.size + k - 1)
+            val next = Math.round(g).coerceIn(0, 40)
+            if (next != g0) {
+                Prefs.setShapeTidyGap(this, n, next)
+                any = true
+            }
+        }
+        return any
+    }
+
+    private fun askWidgetWidth() {
+        val box = android.widget.EditText(this)
+        box.inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        box.setText(widgetW.toInt().toString())
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Widget width on the home screen (dp)")
+            .setMessage("Neat spreads every row across this width. If items are cut off at the right of the home screen, use a smaller number; if the right side is empty, a bigger one.")
+            .setView(box)
+            .setPositiveButton("OK") { _, _ ->
+                val v = box.text.toString().toFloatOrNull()
+                if (v != null && v in 200f..900f) {
+                    Prefs.setWidgetRealW(this, v)
+                    TilesWidget.rebuildAll(applicationContext)
+                    draw()
+                    board.postDelayed({ if (!isFinishing) neatNow(true) }, 450)
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun save(activate: Boolean) {

@@ -964,6 +964,10 @@ object Prefs {
 
     /** Width of the widget (dp) the saved places were made for, 0 = unknown. Places are stretched when the widget is resized. */
     fun freeRefW(c: Context): Float = sp(c).getFloat("free_ref_w", 0f)
+
+    /** The real width of the widget on the home screen, in dp (the launcher reports less than it really is). 0 = not known yet. */
+    fun widgetRealW(c: Context): Float = sp(c).getFloat("widget_real_w", 0f)
+    fun setWidgetRealW(c: Context, v: Float) = sp(c).edit().putFloat("widget_real_w", v.coerceAtLeast(0f)).apply()
     fun setFreeRefW(c: Context, v: Float) {
         if (v > 0f) sp(c).edit().putFloat("free_ref_w", v).apply() else sp(c).edit().remove("free_ref_w").apply()
     }
