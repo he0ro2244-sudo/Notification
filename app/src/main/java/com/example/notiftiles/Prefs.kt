@@ -1616,7 +1616,7 @@ object Prefs {
         "p_text" to "Panel tiles: message text"
     )
     // Items added later start hidden, so nothing changes until they are switched on
-    private val OFF_BY_DEFAULT = setOf("p_mic", "p_edit", "p_refresh", "w_music")
+    private val OFF_BY_DEFAULT = setOf("p_mic", "p_edit", "p_refresh")
     /** Hide only the word of the Inbox title or Clear all (key "title" / "clear"): the button keeps its size and tap. */
     fun hideWord(c: Context, key: String): Boolean = sp(c).getBoolean("hide_word_$key", false)
     fun setHideWord(c: Context, key: String, v: Boolean) { sp(c).edit().putBoolean("hide_word_$key", v).apply() }
