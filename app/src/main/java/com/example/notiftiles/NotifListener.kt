@@ -22,6 +22,7 @@ class NotifListener : NotificationListenerService() {
         }
         if (Prefs.locOwned(this)) watchLocation()
         Extras.tick(this)
+        WallpaperTheme.watch(this)
         Music.watch(this)
         changed()
     }

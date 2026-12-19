@@ -908,7 +908,7 @@ class TilesWidget : AppWidgetProvider() {
             val horiz = Prefs.mergeHoriz(ctx)
             // Colours: a colour picked for "merged shape" colours all of it; otherwise every part keeps its own colour
             // (clock, weather, date) and a part with no colour follows the circle text colour.
-            val ov = Prefs.textColor(ctx)
+            val ov = Prefs.textColorEff(ctx)
             val circ = Prefs.circleColor(ctx)
             val base = if (ov != 0) ov else if (circ != 0) Look.contrast(circ) else ctx.getColor(R.color.nt_text)
             val whole = Prefs.partColor(ctx, "merge")
@@ -955,7 +955,7 @@ class TilesWidget : AppWidgetProvider() {
             val custom = Prefs.widgetBg(ctx)
             val lightText = custom != 0 && android.graphics.Color.luminance(custom) < 0.5f
             val darkText = custom != 0 && !lightText
-            val ov = Prefs.textColor(ctx)
+            val ov = Prefs.textColorEff(ctx)
             return if (ov != 0) Feed.alpha(ov, 0xB3) else if (lightText) 0xFFB4B4BC.toInt() else if (darkText) 0xFF55555C.toInt() else ctx.getColor(R.color.nt_sub)
         }
 
@@ -1201,7 +1201,7 @@ class TilesWidget : AppWidgetProvider() {
             val custom = Prefs.widgetBg(ctx)
             val lightText = custom != 0 && android.graphics.Color.luminance(custom) < 0.5f
             val darkText = custom != 0 && !lightText
-            val ov = Prefs.textColor(ctx)
+            val ov = Prefs.textColorEff(ctx)
             val main = if (ov != 0) ov else if (lightText) 0xFFF2F2F5.toInt() else if (darkText) 0xFF1B1B1F.toInt() else ctx.getColor(R.color.nt_text)
             val sub = if (ov != 0) Feed.alpha(ov, 0xB3) else if (lightText) 0xFFB4B4BC.toInt() else if (darkText) 0xFF55555C.toInt() else ctx.getColor(R.color.nt_sub)
             val hsc = bs(ctx, "head")
@@ -1795,7 +1795,7 @@ class TilesWidget : AppWidgetProvider() {
         /** Colour of the text in extra shape n (title, count, Clear all, clock, weather, date, dial letters without their own colour). */
         private fun shapeText(ctx: Context, n: Int): Int {
             if (Prefs.shapeIconColor(ctx, n) != 0) return Prefs.shapeIconColor(ctx, n)
-            val ov = Prefs.textColor(ctx)
+            val ov = Prefs.textColorEff(ctx)
             return fitOnShape(ctx, n, if (ov != 0) ov else ctx.getColor(R.color.nt_text))
         }
 

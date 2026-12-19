@@ -55,6 +55,48 @@ object WallpaperTheme {
         return l / cs.size < 0.45
     }
 
+    private const val INK_LIGHT = 0xFFF2F2F5.toInt()
+    private const val INK_DARK = 0xFF1B1B1F.toInt()
+
+    /** Average of the wallpaper's colours, or null when the phone does not give them. */
+    private fun wallAvg(c: Context): Int? {
+        val cs = colors(c) ?: return null
+        var r = 0; var g = 0; var b = 0
+        for (x in cs) { r += Color.red(x); g += Color.green(x); b += Color.blue(x) }
+        return Color.rgb(r / cs.size, g / cs.size, b / cs.size)
+    }
+
+    /**
+     * Auto text colour: what the text really sits on is the widget colour mixed with the wallpaper by the widget's opacity
+     * (a see-through widget shows the wallpaper, a solid one hides it). Light text when that is dark, dark text when it is light:
+     * whichever of the two reads better. Never the same tone as what is behind it.
+     */
+    fun autoInk(c: Context): Int {
+        val wb = Prefs.widgetBgArgb(c)
+        val a = Color.alpha(wb) / 255.0
+        val wall = if (a < 0.98) wallAvg(c) else null
+        val back = if (wall == null) (wb or 0xFF000000.toInt()) else {
+            fun mix(f: Int, w: Int) = (f * a + w * (1 - a)).toInt().coerceIn(0, 255)
+            Color.rgb(mix(Color.red(wb), Color.red(wall)), mix(Color.green(wb), Color.green(wall)), mix(Color.blue(wb), Color.blue(wall)))
+        }
+        return if (ratio(INK_LIGHT, back) >= ratio(INK_DARK, back)) INK_LIGHT else INK_DARK
+    }
+
+    private var inkListener: WallpaperManager.OnColorsChangedListener? = null
+
+    /** Called from the always-running notification service: redraws the widget the moment the wallpaper changes (Android 8.1+). */
+    fun watch(c: Context) {
+        if (inkListener != null) return
+        try {
+            val app = c.applicationContext
+            val l = WallpaperManager.OnColorsChangedListener { _, _ ->
+                try { refreshIfChanged(app) } catch (e: Throwable) { }
+            }
+            WallpaperManager.getInstance(app).addOnColorsChangedListener(l, android.os.Handler(android.os.Looper.getMainLooper()))
+            inkListener = l
+        } catch (e: Throwable) { }
+    }
+
     private fun signature(cs: IntArray): String = cs.joinToString(",") { Integer.toHexString(it) }
 
     /** Builds the readable theme for these wallpaper colours. */
@@ -98,9 +140,15 @@ object WallpaperTheme {
 
     /** With "Follow the wallpaper" on: applies the colours again when the wallpaper changed. Cheap when nothing changed. */
     fun refreshIfChanged(c: Context) {
-        if (!Prefs.wallpaperMatch(c)) return
         val cs = colors(c) ?: return
-        if (signature(cs) == Prefs.wallpaperSig(c)) return
+        val sig = signature(cs)
+        // Auto text colour: a new wallpaper means the text may need to flip light / dark
+        if (Prefs.textAuto(c) && sig != Prefs.textAutoSig(c)) {
+            Prefs.setTextAutoSig(c, sig)
+            TilesWidget.rebuildAll(c)
+        }
+        if (!Prefs.wallpaperMatch(c)) return
+        if (sig == Prefs.wallpaperSig(c)) return
         apply(c)
         TilesWidget.rebuildAll(c)
     }

@@ -639,7 +639,7 @@ class EditorActivity : Activity() {
 
     /** The widget's own background and text colours, so the editor looks like the widget and panel. */
     private fun itemText(): Int {
-        val v = Prefs.textColor(this)
+        val v = Prefs.textColorEff(this)
         return if (v != 0) v else if (Feed.isDark(this)) Color.WHITE else Color.rgb(30, 30, 35)
     }
 

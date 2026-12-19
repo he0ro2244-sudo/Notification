@@ -553,6 +553,50 @@ class SettingsActivity : Activity() {
             col.addView(hint("Notif Tiles version $vn"))
         } catch (e: Exception) {
         }
+        // One Save and one Restore for everything: settings, colours, fonts, moved / aligned / resized places, pictures
+        val snapRow = LinearLayout(this)
+        snapRow.orientation = LinearLayout.HORIZONTAL
+        val snapNote = hint(snapshotNote())
+        val saveAll = Button(this)
+        saveAll.isAllCaps = false
+        saveAll.text = "Save"
+        saveAll.setOnClickListener {
+            Thread {
+                val ok = Snapshot.save(applicationContext)
+                runOnUiThread {
+                    Toast.makeText(this, if (ok) "Saved: all settings and layout" else "Could not save", Toast.LENGTH_SHORT).show()
+                    snapNote.text = snapshotNote()
+                }
+            }.start()
+        }
+        val restoreAll = Button(this)
+        restoreAll.isAllCaps = false
+        restoreAll.text = "Restore"
+        restoreAll.setOnClickListener {
+            if (!Snapshot.exists(this)) { Toast.makeText(this, "Nothing saved yet: press Save first", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
+            AlertDialog.Builder(this)
+                .setMessage("Put everything back exactly as it was when you pressed Save? Every setting, colour, font, place and arrangement you changed since then is undone.")
+                .setPositiveButton("Restore") { _, _ ->
+                    Thread {
+                        val ok = Snapshot.restore(applicationContext)
+                        runOnUiThread {
+                            Toast.makeText(this, if (ok) "Restored exactly as saved" else "Could not restore", Toast.LENGTH_SHORT).show()
+                            if (ok) {
+                                try { Extras.tick(applicationContext) } catch (e: Throwable) { }
+                                TilesWidget.rebuildAll(applicationContext)
+                                applyLook(); rebuild()
+                            }
+                        }
+                    }.start()
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
+        snapRow.addView(saveAll, LinearLayout.LayoutParams(0, WRAP, 1f))
+        snapRow.addView(restoreAll, LinearLayout.LayoutParams(0, WRAP, 1f))
+        col.addView(snapRow, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(8) })
+        col.addView(snapNote)
+
         // Shown only while the language model downloads (v1.1.147)
         val banner = TextView(this).apply {
             textSize = 14f
@@ -925,6 +969,10 @@ class SettingsActivity : Activity() {
         section("Text colours", "One colour for all text, or a colour for each part") {
         // ---- Colours of text and shapes
         col.addView(title("Text colour (widget)", 16f, 20))
+        col.addView(toggleRaw("Auto: light or dark text by the wallpaper / widget colour", Prefs.textAuto(this)) {
+            Prefs.setTextAuto(this, it); applyLook(); TilesWidget.rebuildAll(applicationContext); rebuild()
+        })
+        col.addView(hint(if (Prefs.textAuto(this)) "On: text turns light on a dark background and dark on a light one by itself, also when you change the wallpaper (a see-through widget uses the wallpaper behind it). The colour picked below is not used while Auto is on. Colours picked per part still win." else "Off: the colour picked below is used (or the theme's own when none is picked)."))
         col.addView(swatchRow(textColors, Prefs.textColor(this)) { Prefs.setTextColor(this, it); applyLook(); rebuild() })
         col.addView(title("Text colour per part", 14f, 12))
         col.addView(hint("Tap a row to pick its colour (big palette, sliders or a hex code). The grey Auto dot follows the overall text colour above; the Auto button in the picker puts a part back."))
@@ -3041,6 +3089,12 @@ class SettingsActivity : Activity() {
     }
 
     // ---- My pages editor ----
+    private fun snapshotNote(): String {
+        val t = Snapshot.savedAt(this)
+        return if (t == 0L) "Save keeps ALL your settings, colours, fonts and where everything is moved, aligned or resized. Restore brings it back exactly. Nothing saved yet."
+        else "Saved " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(t)) + ". Restore brings back exactly this (settings, colours, fonts, places, arrangement, pictures)."
+    }
+
     private fun smallBtn(label: String, action: () -> Unit): View {
         val b = Button(this)
         b.text = label

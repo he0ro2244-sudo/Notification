@@ -382,6 +382,9 @@ object Look {
         cache.remove(name)
     }
 
+    /** Forgets the decoded pictures (after Restore replaced the files). */
+    fun clearCache(@Suppress("UNUSED_PARAMETER") ctx: Context) { cache.clear() }
+
     fun clearAllImages(ctx: Context) {
         for (n in listOf("widget", "dial", "panel")) clearImage(ctx, n)
     }

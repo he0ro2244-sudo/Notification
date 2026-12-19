@@ -1,3 +1,10 @@
+# 3.0.0-alpha30
+
+## Added
+- **Auto text colour (Settings > Text colours > Auto).** On by default. The widget's text turns light or dark by itself from what is behind it: the widget colour mixed with the wallpaper by the widget's opacity. A see-through widget on a light wallpaper gets dark text; on a dark wallpaper, light text. It also flips the moment you change the wallpaper (no need to open the app). The colour picked in "Text colour (widget)" is not used while Auto is on; colours picked per part still win. Switch Auto off to use your own colour again.
+- **One Save and one Restore at the top of Settings.** Save keeps a complete snapshot: every setting, colour, font, the moved / aligned / resized places (free layout, 2.0 layout and the v3 board), background pictures and pinned pictures. Restore puts everything back exactly as saved: anything you changed after saving goes back, and anything that did not exist at that time is removed. Reminders and the undo lists are not rolled back. The snapshot lives in the app's storage; use Export settings for a copy that survives uninstalling.
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha29
 
 ## Fixed
