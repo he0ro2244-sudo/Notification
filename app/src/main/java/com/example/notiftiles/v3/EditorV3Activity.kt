@@ -4,8 +4,8 @@ import android.app.Activity
 import android.graphics.Color
 import android.os.Bundle
 import android.widget.Button
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -34,11 +34,26 @@ class EditorV3Activity : Activity() {
         view.onChange = { before, _, what -> history.push(before); say(what) }
         view.onSelect = { say(null) }
         root.addView(status)
-        root.addView(bar("Space" to { act("Spaced") { Engine.space(it, gap) } }, "Pack" to { act("Packed") { Engine.pack(it, gap) } },
-            "Align rows" to { act("Rows aligned") { Engine.alignRows(it) } }, "Neat all" to { act("Neatened") { Engine.neat(it, gap) } }))
-        root.addView(bar("Spread -" to { spread(-4f) }, "Spread +" to { spread(4f) }, "Gap -" to { gap = maxOf(0f, gap - 2f); say("Gap $gap dp") },
-            "Gap +" to { gap += 2f; say("Gap $gap dp") }))
-        root.addView(bar("Undo" to { undo() }, "Redo" to { redo() }, "Hide/Show" to { toggle() }, "Save" to { save() }))
+        // Few buttons; the actions are in drop-down menus so nothing is cut off
+        val top = LinearLayout(this)
+        top.addView(button("Undo") { undo() }, LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(button("Redo") { redo() }, LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(menu("Arrange", listOf(
+            "Space" to { act("Spaced") { Engine.space(it, gap) } },
+            "Pack" to { act("Packed") { Engine.pack(it, gap) } },
+            "Align rows" to { act("Rows aligned") { Engine.alignRows(it) } },
+            "Stretch to width" to { act("Stretched to the widget width") { Engine.stretch(it) } },
+            "Neat all" to { act("Neatened") { Engine.neat(it, gap) } },
+        )), LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(menu("Shape", listOf(
+            "Spread +" to { spread(4f) },
+            "Spread -" to { spread(-4f) },
+            "Gap +" to { gap += 2f; say("Gap ${gap.toInt()} dp") },
+            "Gap -" to { gap = maxOf(0f, gap - 2f); say("Gap ${gap.toInt()} dp") },
+            "Hide / show item" to { toggle() },
+        )), LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(button("Save") { save() }, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(top, LinearLayout.LayoutParams(-1, -2))
         val scroll = ScrollView(this)
         scroll.addView(view)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -66,10 +81,22 @@ class EditorV3Activity : Activity() {
         return Importer.fromV2(PrefsBridge.load(this), shapes)
     }
 
-    private fun bar(vararg items: Pair<String, () -> Unit>): HorizontalScrollView {
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        for ((label, action) in items) row.addView(Button(this).apply { text = label; isAllCaps = false; setOnClickListener { action() } })
-        return HorizontalScrollView(this).apply { addView(row) }
+    private fun button(label: String, action: () -> Unit) = Button(this).apply {
+        text = label
+        isAllCaps = false
+        textSize = 13f
+        setOnClickListener { action() }
+    }
+
+    private fun menu(label: String, entries: List<Pair<String, () -> Unit>>): Button {
+        val b = button("$label \u25BE") {}
+        b.setOnClickListener { v ->
+            val m = PopupMenu(this, v)
+            entries.forEachIndexed { i, e -> m.menu.add(0, i, i, e.first) }
+            m.setOnMenuItemClickListener { item -> entries[item.itemId].second(); true }
+            m.show()
+        }
+        return b
     }
 
     private fun act(what: String, f: (Board) -> Board) {

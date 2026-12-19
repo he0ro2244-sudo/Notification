@@ -118,6 +118,18 @@ object Engine {
      */
     fun neat(b: Board, gap: Float): Board = space(alignRows(settle(b)), gap)
 
+    /**
+     * Stretch to width: every node's left edge is multiplied by one factor so the rightmost node ends [margin] dp from the right
+     * edge. Sizes and what is inside shapes do not change, and the spacing proportions between groups stay. Already wide = unchanged.
+     */
+    fun stretch(b: Board, margin: Float = 8f): Board {
+        val anchor = b.visibleNodes.maxByOrNull { it.right } ?: return b
+        if (anchor.x <= 0f) return b
+        val k = (b.width - margin - anchor.w) / anchor.x
+        if (k <= 1.001f) return b
+        return settle(b.copy(nodes = b.nodes.map { it.copy(x = minOf(it.x * k, maxOf(0f, b.width - it.w))) }))
+    }
+
     /** Shows or hides a node; messages start under the lowest *visible* node. */
     fun setVisible(b: Board, id: String, visible: Boolean): Board {
         val n = b.node(id) ?: return b

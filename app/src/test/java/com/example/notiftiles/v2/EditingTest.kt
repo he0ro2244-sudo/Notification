@@ -57,4 +57,18 @@ class EditingTest {
         assertEquals(4f, s.item("a")!!.x, 0.01f)
         assertEquals(170f, s.item("c")!!.right, 0.01f)
     }
+
+    @Test fun stretchReachesTheRightEdgeAndKeepsProportions() {
+        val l = Layout(300f, listOf(Item("a", 0f, 0f, 50f, 40f), Item("b", 50f, 0f, 50f, 40f), Item("c", 100f, 50f, 50f, 40f)))
+        val s = l.stretchToWidth(8f)
+        assertEquals(242f, s.items[2].x, 0.05f)       // 300 - 8 margin - 50 wide
+        assertEquals(0f, s.items[0].x, 0.05f)
+        assertEquals(121f, s.items[1].x, 0.05f)        // same factor (2.42) as the rest
+        assertEquals(50f, s.items[1].w, 0.05f)        // sizes unchanged
+    }
+
+    @Test fun stretchDoesNothingWhenAlreadyWide() {
+        val l = Layout(300f, listOf(Item("a", 0f, 0f, 50f, 40f), Item("b", 245f, 0f, 50f, 40f)))
+        assertEquals(l, l.stretchToWidth(8f))
+    }
 }

@@ -1,3 +1,14 @@
+# 3.0.0-alpha3
+
+## Added
+- **Stretch to width** (Arrange menu, both editors). Every item's left edge is multiplied by one factor so the rightmost item ends 8 dp from the right edge of the widget. Item sizes do not change and the spacing proportions stay, so the shortcuts do not drift away from the circles. A layout that already reaches the edge is left alone. Use it, then Save/Use.
+- Tests for it (v2 and v3).
+
+# 3.0.0-alpha2
+
+## Changed
+- **Editor buttons are tidy now.** The long row of buttons that scrolled sideways is replaced by two short rows: Preview, Undo, Redo, then **Arrange** (Align rows, Space, Pack, Fix layout, Fix all, Neat all, Trim), **Shape** (Spread +/-, Bigger, Smaller), Options, and **Save** (Save, Use). The same drop-down style is in the new 3.0 editor. No action was removed.
+
 # 3.0.0-alpha1
 
 ## Added

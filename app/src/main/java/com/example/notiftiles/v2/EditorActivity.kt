@@ -54,41 +54,49 @@ class EditorActivity : Activity() {
         board = FrameLayout(this)
         board.layoutDirection = View.LAYOUT_DIRECTION_LTR // saved places are measured from the left
 
-        val bar = LinearLayout(this)
-        // Switches the preview between the layout being edited and the home screen exactly as it is now
+        // Few buttons on two rows; the many actions are in drop-down menus (Arrange, Shape, Save), so nothing scrolls out of sight
         val modeBtn = button(modeLabel()) {}
         modeBtn.setOnClickListener { editing = !editing; modeBtn.text = modeLabel(); draw() }
-        bar.addView(modeBtn)
-        bar.addView(button(Names.of("undo", arabic)) { history?.undo(); draw() })
-        bar.addView(button(Names.of("redo", arabic)) { history?.redo(); draw() })
-        bar.addView(button(Names.of("align", arabic)) { history?.let { it.apply(it.current.alignRows()) }; draw() })
-        bar.addView(button("Space") { history?.let { it.apply(it.current.tidyRows(spaceEvenly = true, minGap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f))) }; draw() })
-        // Pack and Fix layout use the gap from Settings, as the old Move screen did (Fix layout never less than 6)
-        bar.addView(button("Pack") { history?.let { it.apply(it.current.tidyRows(spaceEvenly = false, gap = Prefs.freeGap(this).toFloat())) }; draw() })
-        // Fix all: separate overlaps, then pack every row from one shared left edge (like the old Fix all, without the shape tidy)
-        bar.addView(button("Fix layout") {
-            history?.let { h -> h.apply(h.current.reflowBelow(gap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f))) }
-            draw()
-        })
-        bar.addView(button("Fix all") { fixAll(); draw() })
-        bar.addView(button("Options") { OptionsSheet.show(this) { reloadFromPrefs() } })
-        bar.addView(button("Neat all") { neatAll() })
-        bar.addView(button("Trim") { trimShapes() })
-        bar.addView(button(Names.of("save", arabic)) { save(false) })
-        bar.addView(button(Names.of("use", arabic)) { save(true) })
-        bar.addView(button("Spread -") { spreadSelected(-4) })
-        bar.addView(button("Spread +") { spreadSelected(4) })
-        bar.addView(button("-") { grow(90) })
-        bar.addView(button("+") { grow(110) })
+        val row1 = LinearLayout(this)
+        row1.addView(modeBtn, LinearLayout.LayoutParams(0, -2, 1.4f))
+        row1.addView(button(Names.of("undo", arabic)) { history?.undo(); draw() }, LinearLayout.LayoutParams(0, -2, 1f))
+        row1.addView(button(Names.of("redo", arabic)) { history?.redo(); draw() }, LinearLayout.LayoutParams(0, -2, 1f))
+        val row2 = LinearLayout(this)
+        row2.addView(menuButton("Arrange", listOf(
+            Names.of("align", arabic) to { history?.let { it.apply(it.current.alignRows()) }; draw() },
+            "Space" to { history?.let { it.apply(it.current.tidyRows(spaceEvenly = true, minGap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f))) }; draw() },
+            // Pack and Fix layout use the gap from Settings, as the old Move screen did (Fix layout never less than 6)
+            "Pack" to { history?.let { it.apply(it.current.tidyRows(spaceEvenly = false, gap = Prefs.freeGap(this).toFloat())) }; draw() },
+            "Fix layout" to {
+                history?.let { h -> h.apply(h.current.reflowBelow(gap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f))) }
+                draw()
+            },
+            // Fix all: separate overlaps, then pack every row from one shared left edge (like the old Fix all, without the shape tidy)
+            "Fix all" to { fixAll(); draw() },
+            "Stretch to width" to { history?.let { it.apply(it.current.stretchToWidth()) }; draw() },
+            "Neat all" to { neatAll() },
+            "Trim" to { trimShapes() },
+        )), LinearLayout.LayoutParams(0, -2, 1f))
+        row2.addView(menuButton("Shape", listOf(
+            "Spread +" to { spreadSelected(4) },
+            "Spread -" to { spreadSelected(-4) },
+            "Bigger (+)" to { grow(110) },
+            "Smaller (-)" to { grow(90) },
+        )), LinearLayout.LayoutParams(0, -2, 1f))
+        row2.addView(button("Options") { OptionsSheet.show(this) { reloadFromPrefs() } }, LinearLayout.LayoutParams(0, -2, 1f))
+        row2.addView(menuButton(Names.of("save", arabic), listOf(
+            Names.of("save", arabic) to { save(false) },
+            Names.of("use", arabic) to { save(true) },
+        )), LinearLayout.LayoutParams(0, -2, 1f))
+        val bars = LinearLayout(this)
+        bars.orientation = LinearLayout.VERTICAL
+        bars.addView(row1, LinearLayout.LayoutParams(-1, -2))
+        bars.addView(row2, LinearLayout.LayoutParams(-1, -2))
 
         val status = TextView(this)
         status.setTextColor(itemText())
         status.text = statusText()
         status.tag = "status"
-
-        // The buttons scroll sideways, so none is cut off on a narrow screen
-        val barScroll = android.widget.HorizontalScrollView(this)
-        barScroll.addView(bar)
 
         // The same look as the panel: a dim layer over the wallpaper, and a rounded sheet with the panel colour
         val outer = FrameLayout(this)
@@ -98,7 +106,7 @@ class EditorActivity : Activity() {
         sheet.orientation = LinearLayout.VERTICAL
         sheet.background = Look.panelBackground(this, Prefs.panelBgColor(this), (24 * d).toInt())
         (12 * d).toInt().let { sheet.setPadding(it, it, it, it) }
-        sheet.addView(barScroll)
+        sheet.addView(bars, LinearLayout.LayoutParams(-1, -2))
         sheet.addView(status, LinearLayout.LayoutParams(-1, -2))
         sheet.addView(board, LinearLayout.LayoutParams(-1, 0, 1f))
         val lp = FrameLayout.LayoutParams(-1, -1)
@@ -129,7 +137,21 @@ class EditorActivity : Activity() {
 
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
         text = label
+        isAllCaps = false
+        textSize = 13f
         setOnClickListener { action() }
+    }
+
+    /** A button that opens a drop-down list of actions under it. */
+    private fun menuButton(label: String, entries: List<Pair<String, () -> Unit>>): Button {
+        val b = button("$label \u25BE") {}
+        b.setOnClickListener { v ->
+            val menu = android.widget.PopupMenu(this, v)
+            entries.forEachIndexed { i, e -> menu.menu.add(0, i, i, e.first) }
+            menu.setOnMenuItemClickListener { item -> entries[item.itemId].second(); true }
+            menu.show()
+        }
+        return b
     }
 
     private fun grow(percent: Int) {

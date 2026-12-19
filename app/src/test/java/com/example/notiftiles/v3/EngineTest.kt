@@ -151,6 +151,15 @@ class EngineTest {
         assertEquals(listOf("a", "b"), rows[0].map { it.id })
     }
 
+    @Test fun stretchFillsTheWidthAndKeepsSizes() {
+        val b = Board(300f, listOf(tile("a", 0f, 0f, 50f), tile("b", 50f, 0f, 50f), tile("c", 100f, 40f, 50f)))
+        val s = Engine.stretch(b, 8f)
+        assertEquals(242f, s.node("c")!!.x, 0.5f)
+        assertEquals(121f, s.node("b")!!.x, 0.5f)
+        assertEquals(50f, s.node("b")!!.w, eps)
+        assertEquals(s, Engine.stretch(s, 8f))
+    }
+
     @Test fun codecRoundTrips() {
         val b = Board(300f, listOf(circles(x = 4f, y = 2f, gap = 6f), tile("wa", 200f, 0f).copy(visible = false)), 12f)
         val back = Codec.decode(Codec.encode(b))
