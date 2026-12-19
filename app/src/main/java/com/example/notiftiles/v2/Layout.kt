@@ -22,7 +22,7 @@ data class Layout(val width: Float, val items: List<Item>, val messageGap: Float
     private fun inside(i: Item): Item {
         // A box may start left of 0 (its empty padding sticks out) but is never entirely outside
         val minX = -i.w
-        return i.copy(x = i.x.coerceIn(minX, maxOf(minX, width - i.w)), y = maxOf(0f, i.y))
+        return i.copy(x = i.x.coerceIn(minX, maxOf(0f, width - i.w)), y = maxOf(0f, i.y))
     }
 
     fun item(key: String): Item? = items.firstOrNull { it.key == key }

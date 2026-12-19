@@ -205,8 +205,8 @@ data class Inset(val l: Float = 0f, val t: Float = 0f, val r: Float = 0f, val b:
 /**
  * Neat: the one-button tidy. Everything is worked out from what is drawn: the real size of each item and the real empty room
  * inside its box ([insets]). There are no fixed numbers: rows are items that overlap in height ([rowsOf]), and the space is
- * [gap] (the person's Spacing setting) between items and between rows; when it is not given it is the smallest gap the
- * items already have.
+ * [gap] (the person's Spacing setting) between items and [rowGap] between rows; when they are not given they are the smallest
+ * space the items and the rows already have.
  *  1. Items that overlap in drawn height form a row.
  *  2. Every row starts at [left] and ends at [right]: the free room is shared equally between its items. A row that cannot
  *     hold its items with [gap] between them wraps its last items to a new row.
@@ -232,7 +232,10 @@ fun Layout.neat(
     // The space: given, else the smallest gap the items already have (0 when nothing is apart)
     val own = rows.flatMap { r -> r.sortedBy { vl(it) }.zipWithNext { a, b -> vl(b) - (vl(a) + vw(a)) } }.filter { it > 0f }.minOrNull() ?: 0f
     val g = gap ?: own
-    val rg = rowGap ?: g
+    // The space between rows: given, else the smallest space the rows already have (so running Neat again changes nothing)
+    val spans = rows.map { r -> r.minOf { vTop(it) } to r.maxOf { vTop(it) + vh(it) } }.sortedBy { it.first }
+    val ownRow = spans.zipWithNext { a, b -> b.first - a.second }.filter { it > 0f }.minOrNull() ?: g
+    val rg = rowGap ?: ownRow
     // 2. a row that is too wide wraps
     val room = (right - left).coerceAtLeast(0f)
     val lines = ArrayList<List<Item>>()

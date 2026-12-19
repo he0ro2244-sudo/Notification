@@ -1,3 +1,9 @@
+# 3.0.0-alpha20
+
+## Fixed (build failed on the unit tests)
+- Neat run twice moved rows again when no spacing was given: the space between rows came from the horizontal gap, which changes after the first run. It now comes from the smallest space the rows already have, so a second run changes nothing.
+- An item wider than the widget could be dragged to a negative right limit; it now stops at 0 as before.
+
 # 3.0.0-alpha19
 
 ## Fixed
