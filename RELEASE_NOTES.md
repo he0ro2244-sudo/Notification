@@ -1,3 +1,10 @@
+# 3.0.0-alpha41
+
+## Fixed
+- **Messages started far below the icons on the home screen.** The music tile was hidden (nothing playing) but its space was kept, because the "keep the tile when the listener is not connected" rule only applied to the gap, not to hiding the tile. Both now follow the same rule, so the messages start right under the last visible row.
+- **"Always light" / "Always dark" did not fix a dark clock.** A colour that was already set (for example a black clock) was judged against the wallpaper guess and kept. With a forced mode the text is now judged against a dark (Always light) or light (Always dark) background, so an unreadable colour is swapped.
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha40
 
 ## Fixed

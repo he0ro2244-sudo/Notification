@@ -647,8 +647,8 @@ class TilesWidget : AppWidgetProvider() {
         /** True while the music tile is hidden by "Hide the music tile when nothing is playing / while paused". Move never hides it. */
         private fun musicAutoHidden(ctx: Context): Boolean {
             if (ignoreHideEmpty || !Prefs.musicHideIdle(ctx) || !Access.enabled(ctx)) return false
-            // The listener is not connected, so we cannot tell what is playing: keep the tile on show instead of hiding it
-            if (!Music.connected()) return false
+            // (alpha41) No "listener not connected" exception here: renderMusic hides the tile whenever nothing is known to play,
+            // so the space it held must be given back too. Before, the tile was gone but its gap stayed and the messages started low.
             val now = try { Music.now(ctx) } catch (e: Throwable) { null }
             return now == null || (Prefs.musicHidePaused(ctx) && !now.playing)
         }

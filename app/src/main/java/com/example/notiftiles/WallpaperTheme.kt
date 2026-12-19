@@ -73,6 +73,8 @@ object WallpaperTheme {
      */
     /** What the text can sit on: the widget colour mixed with each of the wallpaper's main colours (just the widget colour when it is solid). */
     private fun backdrops(c: Context): List<Int> {
+        // Always light / Always dark: the text sits on something dark / light by your choice, so a colour that would not read on it is swapped
+        when (Prefs.textAutoMode(c)) { 1 -> return listOf(0xFF101014.toInt()); 2 -> return listOf(0xFFF2F2F5.toInt()) }
         val wb = Prefs.widgetBgArgb(c)
         val a = Color.alpha(wb) / 255.0
         fun mix(f: Int, w: Int) = (f * a + w * (1 - a)).toInt().coerceIn(0, 255)
