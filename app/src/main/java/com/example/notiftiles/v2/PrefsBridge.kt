@@ -141,7 +141,7 @@ object PrefsBridge {
     /** Places the items without a place below the rows, in reading order. Hidden items get a place too (drawn faded). */
     private fun placeAll(layout: Layout, present: Set<String>): Layout {
         val forced = layout.copy(items = layout.items.map { it.copy(visible = true) })
-        val placed = forced.reflowBelow(topKeys = present)
+        val placed = forced.reflowBelow(topKeys = present, gap = Prefs.freeGap(c).toFloat())
         return placed.copy(items = placed.items.map { p -> p.copy(visible = layout.item(p.key)?.visible ?: true) })
     }
 

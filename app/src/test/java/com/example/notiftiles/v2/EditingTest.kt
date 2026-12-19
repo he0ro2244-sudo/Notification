@@ -7,7 +7,7 @@ class EditingTest {
     private val base = Layout(300f, listOf(Item("a", 10f, 0f, 50f, 40f), Item("b", 100f, 5f, 50f, 40f)))
 
     @Test fun snapsToNeighbour() {
-        assertEquals(10f, base.snappedMove("b", 13f, 100f).items[1].x, 0.01f)
+        assertEquals(10f, base.snappedMove("b", 13f, 100f, reach = 8f).items[1].x, 0.01f)
     }
 
     @Test fun biggerItemPushesNeighbourDown() {
@@ -24,7 +24,7 @@ class EditingTest {
         val l = Layout(300f, listOf(Item("a", 0f, 0f, 150f, 40f), Item("merge4", 0f, 600f, 100f, 40f)))
         val placed = l.withFreeSpot("merge4").item("merge4")!!
         assertEquals(0f, placed.y, 0.01f)
-        assertEquals(152f, placed.x, 0.01f)
+        assertEquals(150f, placed.x, 0.01f)
     }
 
     @Test fun hiddenItemsDoNotCountForANewShape() {
@@ -34,7 +34,7 @@ class EditingTest {
 
     @Test fun dropBesideAnotherItemPushesNothing() {
         val l = Layout(300f, listOf(Item("a", 0f, 0f, 150f, 40f), Item("b", 200f, 0f, 60f, 40f)))
-        val moved = l.snappedMove("b", 140f, 10f)
+        val moved = l.snappedMove("b", 140f, 10f, reach = 8f)
         assertEquals(0f, moved.item("a")!!.y, 0.01f)
     }
 

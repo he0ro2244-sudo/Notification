@@ -40,7 +40,7 @@ object Engine {
     fun resize(b: Board, id: String, w: Float, h: Float): Board {
         val n = b.node(id) ?: return b
         if (!n.isShape) {
-            val r = b.inside(n.copy(w = maxOf(8f, w), h = maxOf(8f, h)))
+            val r = b.inside(n.copy(w = maxOf(1f, w), h = maxOf(1f, h)))
             return settle(b.replacing(id, r), keep = id)
         }
         val wide = scaleAxis(n.parts, n.w, w, horizontal = true)
@@ -122,11 +122,11 @@ object Engine {
      * Stretch to width: every node's left edge is multiplied by one factor so the rightmost node ends [margin] dp from the right
      * edge. Sizes and what is inside shapes do not change, and the spacing proportions between groups stay. Already wide = unchanged.
      */
-    fun stretch(b: Board, margin: Float = 8f): Board {
+    fun stretch(b: Board, margin: Float = 0f): Board {
         val anchor = b.visibleNodes.maxByOrNull { it.right } ?: return b
         if (anchor.x <= 0f) return b
         val k = (b.width - margin - anchor.w) / anchor.x
-        if (k <= 1.001f) return b
+        if (k <= 1f) return b
         return settle(b.copy(nodes = b.nodes.map { it.copy(x = minOf(it.x * k, maxOf(0f, b.width - it.w))) }))
     }
 

@@ -65,18 +65,16 @@ class EditorActivity : Activity() {
         row1.addView(button("Neat") { neatNow(true) }, LinearLayout.LayoutParams(0, -2, 1f))
         // One tap: every row starts at the same left edge (the gaps inside a row stay)
         row1.addView(button("Left") {
-            history?.let { it.apply(it.current.alignLeft()) }
-            draw()
-            Toast.makeText(this, "Every row starts at the left edge. Press Save to keep it", Toast.LENGTH_SHORT).show()
+            leftNow()
         }, LinearLayout.LayoutParams(0, -2, 1f))
         val row2 = LinearLayout(this)
         row2.addView(menuButton("Arrange", listOf(
-            Names.of("align", arabic) to { history?.let { it.apply(it.current.alignRows()) }; draw() },
-            "Space" to { history?.let { it.apply(it.current.tidyRows(spaceEvenly = true, minGap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f))) }; draw() },
+            Names.of("align", arabic) to { history?.let { it.apply(it.current.alignRows(previewView?.let { r -> readInsets(r, it.current.visibleItems.map { i -> i.key }) } ?: emptyMap())) }; draw() },
+            "Space" to { history?.let { it.apply(it.current.tidyRows(spaceEvenly = true, minGap = Prefs.freeGap(this).toFloat())) }; draw() },
             // Pack and Fix layout use the gap from Settings, as the old Move screen did (Fix layout never less than 6)
             "Pack" to { history?.let { it.apply(it.current.tidyRows(spaceEvenly = false, gap = Prefs.freeGap(this).toFloat())) }; draw() },
             "Fix layout" to {
-                history?.let { h -> h.apply(h.current.reflowBelow(gap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f))) }
+                history?.let { h -> h.apply(h.current.reflowBelow(gap = Prefs.freeGap(this).toFloat())) }
                 draw()
             },
             // Fix all: separate overlaps, then pack every row from one shared left edge (like the old Fix all, without the shape tidy)
@@ -589,7 +587,7 @@ class EditorActivity : Activity() {
                             syncLeft = 2
                             // The dropped place already includes the Shift, so it is set back to 0 (else it is added again on every draw)
                             TilesWidget.clearNudge(this@EditorActivity, k)
-                            history?.let { it.apply(it.current.snappedMove(k, startLx + dx / d / fitScale, startLy + dy / d)) }
+                            history?.let { it.apply(it.current.snappedMove(k, startLx + dx / d / fitScale, startLy + dy / d, reach = Prefs.freeGap(this).toFloat())) }
                             draw()
                         } else if (!moving && e.actionMasked == MotionEvent.ACTION_UP) {
                             openLook(k)
@@ -674,7 +672,7 @@ class EditorActivity : Activity() {
     private fun fixAll() {
         val h = history ?: return
         val fixed = h.current.separated()
-        h.apply(fixed.tidyRows(spaceEvenly = false, gap = Prefs.freeGap(this).toFloat(), startX = fixed.commonLeft()))
+        h.apply(fixed.tidyRows(spaceEvenly = false, gap = Prefs.freeGap(this).toFloat(), startX = 0f))
     }
 
     /** Actions asked for by other screens and the voice helper, with the extras the old Move screen took. */
@@ -685,9 +683,9 @@ class EditorActivity : Activity() {
             i.getIntExtra("tidy_mode", -1) >= 0 -> {
                 h.apply(when (i.getIntExtra("tidy_mode", 0)) {
                     0 -> h.current.alignRows()
-                    1 -> h.current.tidyRows(spaceEvenly = true, minGap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f))
+                    1 -> h.current.tidyRows(spaceEvenly = true, minGap = Prefs.freeGap(this).toFloat())
                     2 -> h.current.tidyRows(spaceEvenly = false, gap = Prefs.freeGap(this).toFloat())
-                    else -> h.current.separated().tidyRows(spaceEvenly = true, minGap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f))
+                    else -> h.current.separated().tidyRows(spaceEvenly = true, minGap = Prefs.freeGap(this).toFloat())
                 })
             }
             i.getBooleanExtra("neat_all", false) -> neatNow(true)
@@ -696,7 +694,7 @@ class EditorActivity : Activity() {
         draw()
         if (i.getBooleanExtra("auto_tidy", false)) {
             save(false)
-            board.postDelayed({ if (!isFinishing) finish() }, 900)
+            finish()
         }
     }
 
@@ -791,7 +789,7 @@ class EditorActivity : Activity() {
             }
         }
         TilesWidget.rebuildAll(applicationContext)
-        history?.let { it.apply(it.current.reflowBelow(gap = 6f)) }
+        history?.let { it.apply(it.current.reflowBelow(gap = Prefs.freeGap(this).toFloat())) }
         draw()
     }
 
@@ -803,7 +801,7 @@ class EditorActivity : Activity() {
     /** Runs Neat a moment after a change, once the preview has been laid out, but only while Keep neat is on. */
     private fun neatSoon(saveToo: Boolean) {
         if (!LayoutStore.keepNeat(this) || !editing) return
-        board.postDelayed({ if (!isFinishing) neatNow(false, saveToo) }, 350)
+        afterLaid { neatNow(false, saveToo) }
     }
 
     /** The seen part of an item, from its real pixels: text or icons that do not fill their box, and padding, do not count. */
@@ -824,7 +822,7 @@ class EditorActivity : Activity() {
             for (y in 0 until h) {
                 val row = y * w
                 for (x in 0 until w) {
-                    if ((px[row + x] ushr 24) > 24) {
+                    if ((px[row + x] ushr 24) != 0) {
                         if (x < l) l = x
                         if (x > r) r = x
                         if (y < tp) tp = y
@@ -854,6 +852,47 @@ class EditorActivity : Activity() {
         return out
     }
 
+    /** How much empty room each item's box has on every side, read from what is really drawn (nothing is a fixed number). */
+    private fun readInsets(root: View, keys: Collection<String>): Map<String, Inset> {
+        val insets = HashMap<String, Inset>()
+        for (key in keys) {
+            val v = viewIdOf(key)?.let { root.findViewById<View>(it) } ?: continue
+            val b = visibleBounds(v) ?: contentBounds(v, key.startsWith("merge")) ?: continue
+            insets[key] = Inset(b.left / d, b.top / d, (v.width - b.right) / d, (v.height - b.bottom) / d)
+        }
+        return insets
+    }
+
+    /** The Left button: every row's drawn part starts at the left edge, using the same measuring as Neat. */
+    private fun leftNow() {
+        val h = history ?: return
+        val root = previewView
+        if (!editing || root == null || !root.isLaidOut) {
+            Toast.makeText(this, "Press Preview: edit first", Toast.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            val insets = readInsets(root, h.current.visibleItems.map { it.key })
+            h.apply(h.current.alignLeft(insets))
+            Prefs.setFreeRefW(this, if (widgetW > 0f) widgetW else 0f)
+            draw()
+            Toast.makeText(this, "Every row starts at the left edge. Press Save to keep it", Toast.LENGTH_SHORT).show()
+        } catch (t: Throwable) {
+            reportError(t)
+        }
+    }
+
+    /** Runs [action] right after the next layout pass (no waiting time): the preview has then been drawn at its real size. */
+    private fun afterLaid(action: () -> Unit) {
+        board.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
+            override fun onGlobalLayout() {
+                if (board.viewTreeObserver.isAlive) board.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                if (!isFinishing) action()
+            }
+        })
+        board.requestLayout()
+    }
+
     private var shapePasses = 0
 
     /**
@@ -870,7 +909,7 @@ class EditorActivity : Activity() {
         }
         val root = previewView ?: return
         if (!root.isLaidOut || root.width <= 0 || root.height <= 0) {
-            if (neatRetry++ < 4) board.postDelayed({ if (!isFinishing) neatNow(userAsked, saveToo) }, 200)
+            if (neatRetry++ == 0) afterLaid { neatNow(userAsked, saveToo) }
             return
         }
         neatRetry = 0
@@ -895,16 +934,9 @@ class EditorActivity : Activity() {
                     else -> b.copy(visible = false)
                 }
             } + measured.items.filter { base.item(it.key) == null }
-            val insets = HashMap<String, Inset>()
-            for (key in drawn.keys) {
-                val v = viewIdOf(key)?.let { root.findViewById<View>(it) } ?: continue
-                val b = visibleBounds(v) ?: contentBounds(v, key.startsWith("merge")) ?: continue
-                // A tiny result means the drawing could not be read: use the whole box then
-                if (b.width() < 4 * d || b.height() < 4 * d) continue
-                insets[key] = Inset(b.left / d, b.top / d, (v.width - b.right) / d, (v.height - b.bottom) / d)
-            }
-            val gap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f)
-            val result = Layout(stageW, items, base.messageGap).neat(insets, gap = gap, rowGap = gap.coerceAtLeast(12f), left = 0f, right = stageW)
+            val insets = readInsets(root, drawn.keys)
+            val gap = Prefs.freeGap(this).toFloat()
+            val result = Layout(stageW, items, base.messageGap).neat(insets, gap = gap, rowGap = gap, left = 0f, right = stageW)
             // The circles of a merged shape get the same gap as the row around them
             val shapeChanged = if (shapePasses < 2) alignShapeGaps(result, insets) else false
             val before = base.items.associateBy { it.key }
@@ -927,7 +959,7 @@ class EditorActivity : Activity() {
                 syncLeft = 2
                 TilesWidget.rebuildAll(applicationContext)
                 draw()
-                board.postDelayed({ if (!isFinishing) neatNow(true, saveToo) }, 450)
+                afterLaid { neatNow(true, saveToo) }
                 return
             }
             shapePasses = 0
@@ -984,7 +1016,7 @@ class EditorActivity : Activity() {
                     Prefs.setWidgetRealW(this, v)
                     TilesWidget.rebuildAll(applicationContext)
                     draw()
-                    board.postDelayed({ if (!isFinishing) neatNow(true) }, 450)
+                    afterLaid { neatNow(true) }
                 }
             }
             .setNegativeButton("Cancel", null)

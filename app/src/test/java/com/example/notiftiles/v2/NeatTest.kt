@@ -103,3 +103,13 @@ class NeatTest {
         assertEquals(-44f, l.resized(396f).item("a")!!.x, 0.01f)
     }
 }
+
+class LeftTest {
+    @org.junit.Test fun leftUsesTheDrawnEdgeNotTheBox() {
+        val l = Layout(360f, listOf(Item("a", 30f, 0f, 100f, 30f), Item("b", 150f, 0f, 60f, 30f), Item("c", 12f, 50f, 60f, 30f)))
+        val n = l.alignLeft(mapOf("a" to Inset(l = 25f), "c" to Inset(l = 4f)))
+        org.junit.Assert.assertEquals(0f, n.item("a")!!.x + 25f, 0.01f)
+        org.junit.Assert.assertEquals(120f, n.item("b")!!.x - n.item("a")!!.x, 0.01f)
+        org.junit.Assert.assertEquals(0f, n.item("c")!!.x + 4f, 0.01f)
+    }
+}

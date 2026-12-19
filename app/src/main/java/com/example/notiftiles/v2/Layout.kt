@@ -8,7 +8,7 @@ data class Item(val key: String, val x: Float, val y: Float, val w: Float, val h
 }
 
 /** The single source of truth for where everything is. Plain Kotlin, no Android, so it can be tested. */
-data class Layout(val width: Float, val items: List<Item>, val messageGap: Float = 10f) {
+data class Layout(val width: Float, val items: List<Item>, val messageGap: Float = 0f) {
     val visibleItems: List<Item> get() = items.filter { it.visible }
 
     /** Messages always start under the lowest visible item. */
@@ -20,7 +20,8 @@ data class Layout(val width: Float, val items: List<Item>, val messageGap: Float
      * its own on the left (padding), so at x = 0 its first part still sat about 40 dp from the edge and could not go further.
      */
     private fun inside(i: Item): Item {
-        val minX = if (i.key.startsWith("merge")) -60f else 0f
+        // A box may start left of 0 (its empty padding sticks out) but is never entirely outside
+        val minX = -i.w
         return i.copy(x = i.x.coerceIn(minX, maxOf(minX, width - i.w)), y = maxOf(0f, i.y))
     }
 
@@ -72,7 +73,7 @@ data class Layout(val width: Float, val items: List<Item>, val messageGap: Float
 }
 
 /** Step-by-step undo/redo for the editor. */
-class History(first: Layout, private val limit: Int = 30) {
+class History(first: Layout, private val limit: Int = Int.MAX_VALUE) {
     private val past = ArrayDeque<Layout>()
     private val future = ArrayDeque<Layout>()
     var current = first

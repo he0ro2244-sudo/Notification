@@ -1,3 +1,47 @@
+# 3.0.0-alpha18
+
+## Changed: the rest of the fixed numbers are gone from the editors (2.0 editor and the new 3.0 board)
+Every number below was replaced by something measured or by one of your own settings (Spacing, Messages gap).
+- **Snap distance** while dragging (was 8 dp): your Spacing setting.
+- **Align rows** (was: tops within 12 dp): the same overlap rule as Neat and Left, on the drawn parts.
+- **Space / Pack / Fix layout** (were: tolerance 14 dp, default gap 8 dp, floor 6 dp, row gap 4 dp, top gap 4 dp, left edge up to 16 dp in): same row rule, your Spacing for every gap, and the left edge is the edge (0).
+- **New item with no place** (was: scanning in 4 dp steps, then 4 dp under the lowest): it takes the first free spot found from the edges of the other items (exact, no steps).
+- **Stretch to width** (was: 8 dp margin and a 0.1% dead zone): ends at the right edge.
+- **Size** from the menu (was: limited to 50-250%): any size above 0.
+- **Left limit** (was: -60 dp for shapes, 0 for the rest): any item may stick out on the left (its empty padding), but never completely outside.
+- **Messages gap default** (was 10 dp inside the layout): 0; the gap is your Messages gap setting.
+- **Undo steps** (was: 30): unlimited.
+- **Waiting times** (350, 200, 450 and 900 ms): the editor now waits for the next layout pass instead of a timer. If Neat runs before an icon is drawn, press Neat again.
+- 3.0 board: Stretch margin and its dead zone, minimum node size (8 dp, now 1 dp), message gap default.
+
+## Still numbers (outside the editors)
+- The widget's own first placement of items that have no saved place (48/56 dp steps) until Neat or Save has measured them.
+- Old screens that are not editors (Settings, helper, Move-era code in TilesWidget).
+- Not compiled and not run on a phone.
+
+# 3.0.0-alpha17
+
+## Changed: no fixed layout numbers in Neat and Left
+- **Rows** are items whose drawn parts overlap in height (one function, `rowsOf`, shared by Neat and Left). Before: "middle within 50% of the row height" and, in Left, a second slightly different rule.
+- **Space** between items and between rows is your Spacing setting (Settings), the same value for both. Before: at least 6 dp between items and at least 12 dp between rows, whatever you set. If no value is given, Neat uses the smallest gap the items already have.
+- **Drawn edge**: any pixel that is drawn counts (before: only if it was more than 10% opaque), and a small drawing is no longer ignored (before: smaller than 4 dp was thrown away).
+- **Left edge**: the widget no longer limits how far a box may start left of 0 (before 200 dp, and before that -60 dp for shapes and -8 dp for the music tile). The measured padding decides.
+- Wrapping a too-wide row forgives only float rounding.
+
+## Not changed (still numbers, and where)
+- Dragging by hand: snap distance 8 dp (`snappedMove`), Tidy/Space/Pack/Fix layout/Stretch (Arrange menu) keep their own tolerances (14 dp, 8 dp...).
+- Items with no saved place are placed by the widget in steps of 48/56 dp until Neat measures them.
+- Delays of 350 and 450 ms that wait for the preview to be drawn.
+
+## Known limits (not compiled, not run on a phone)
+# 3.0.0-alpha16
+
+## Fixed
+- **Left button did nothing visible.** It moved each row by its box edge (and never below 0), so a box with empty padding still showed its drawing away from the edge. Left now reads the real drawn edge of every item, the same way Neat does (one shared measuring function, `readInsets`), and moves each row so that edge is at 0. Gaps inside a row stay.
+
+## Known limits (not compiled, not run on a phone)
+- Left changes the rows only; press Save to keep it on the home screen.
+
 # 3.0.0-alpha15
 
 ## Fixed

@@ -45,7 +45,7 @@ data class Node(
 }
 
 /** The whole home-screen layout. [width] is the widget's width; messages start [messageGap] under the lowest visible node. */
-data class Board(val width: Float, val nodes: List<Node>, val messageGap: Float = 10f) {
+data class Board(val width: Float, val nodes: List<Node>, val messageGap: Float = 0f) {
     val visibleNodes: List<Node> get() = nodes.filter { it.visible }
 
     val messagesTop: Float

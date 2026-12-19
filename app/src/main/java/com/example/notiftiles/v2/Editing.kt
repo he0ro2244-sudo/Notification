@@ -2,8 +2,10 @@ package com.example.notiftiles.v2
 
 import kotlin.math.abs
 
-/** What the single editor can do to a Layout. Plain Kotlin, so every action is testable. */
-fun Layout.snappedMove(key: String, x: Float, y: Float, reach: Float = 8f): Layout {
+/**
+ * What the single editor can do to a Layout. Plain Kotlin, so every action is testable.
+ * [reach] is how close (dp) an edge must be to snap; callers pass the person's Spacing setting. */
+fun Layout.snappedMove(key: String, x: Float, y: Float, reach: Float): Layout {
     val me = items.firstOrNull { it.key == key } ?: return this
     val others = items.filter { it.key != key && it.visible }
     fun snap(v: Float, lines: List<Float>) =
@@ -17,20 +19,20 @@ fun Layout.snappedMove(key: String, x: Float, y: Float, reach: Float = 8f): Layo
 /** Make one item bigger or smaller; neighbours give way. */
 fun Layout.resize(key: String, percent: Int): Layout {
     val me = items.firstOrNull { it.key == key } ?: return this
-    val s = percent.coerceIn(50, 250) / 100f
+    val s = percent.coerceAtLeast(1) / 100f
     val w = minOf(me.w * s, width)
     val grown = copy(items = items.map { if (it.key == key) it.copy(w = w, h = me.h * s) else it })
     return grown.move(key, me.x, me.y)
 }
 
-/** Items that start at about the same height get one shared top line. */
-fun Layout.alignRows(reach: Float = 12f): Layout {
-    var line = -1000f
-    val tops = items.filter { it.visible }.sortedBy { it.y }.associate {
-        if (it.y - line > reach) line = it.y
-        it.key to line
+/** Items of one row (see [rowsOf]) share the row's top line: the highest drawn top. */
+fun Layout.alignRows(insets: Map<String, Inset> = emptyMap()): Layout {
+    val placed = HashMap<String, Item>()
+    for (row in rowsOf(insets, emptySet())) {
+        val rowTop = row.minOf { it.y + (insets[it.key]?.t ?: 0f) }
+        for (i in row) placed[i.key] = i.copy(y = rowTop - (insets[i.key]?.t ?: 0f))
     }
-    return copy(items = items.map { i -> tops[i.key]?.let { i.copy(y = it) } ?: i })
+    return copy(items = items.map { placed[it.key] ?: it })
 }
 
 /**
@@ -38,14 +40,9 @@ fun Layout.alignRows(reach: Float = 12f): Layout {
  * lined up on the average middle. [spaceEvenly] spreads a row of three or more across its own width; otherwise the
  * items are packed with [gap] between them, starting from the leftmost item.
  */
-fun Layout.tidyRows(spaceEvenly: Boolean, gap: Float = 8f, reach: Float = 14f, startX: Float? = null, minGap: Float = 0f): Layout {
+fun Layout.tidyRows(spaceEvenly: Boolean, gap: Float = 0f, startX: Float? = null, minGap: Float = 0f): Layout {
     fun mid(i: Item) = i.y + i.h / 2f
-    val rows = ArrayList<MutableList<Item>>()
-    for (i in items.filter { it.visible }.sortedBy { mid(it) }) {
-        val row = rows.lastOrNull()
-        if (row != null && abs(mid(i) - row.map { mid(it) }.average().toFloat()) <= reach) row.add(i)
-        else rows.add(mutableListOf(i))
-    }
+    val rows = rowsOf(emptyMap(), emptySet())
     val placed = HashMap<String, Item>()
     for (row in rows) {
         if (row.size < 2) continue
@@ -87,28 +84,33 @@ fun Layout.separated(): Layout {
 }
 
 /**
- * One shared left edge: items on about one line form a row, and each row is moved left so that its first item starts
- * at x = 0. The gaps inside a row stay as they are (use Space or Pack to change them).
+ * Rows, from what is drawn: an item joins a row when the middle of its DRAWN part is inside the row's drawn height (top of the
+ * highest to bottom of the lowest). No tolerance number: it is plain overlap. Reading order is top to bottom.
  */
-fun Layout.alignLeft(reach: Float = 14f): Layout {
-    fun mid(i: Item) = i.y + i.h / 2f
+internal fun Layout.rowsOf(insets: Map<String, Inset>, skip: Set<String> = setOf("refresh", "updated")): List<List<Item>> {
+    fun top(i: Item) = i.y + (insets[i.key]?.t ?: 0f)
+    fun bottom(i: Item) = i.y + i.h - (insets[i.key]?.b ?: 0f)
+    fun mid(i: Item) = (top(i) + bottom(i)) / 2f
     val rows = ArrayList<MutableList<Item>>()
-    for (i in items.filter { it.visible }.sortedBy { mid(it) }) {
+    for (i in items.filter { it.visible && it.key !in skip }.sortedBy { mid(it) }) {
         val row = rows.lastOrNull()
-        if (row != null && abs(mid(i) - row.map { mid(it) }.average().toFloat()) <= reach) row.add(i)
-        else rows.add(mutableListOf(i))
+        if (row != null && mid(i) <= row.maxOf { bottom(it) } && mid(i) >= row.minOf { top(it) }) row.add(i) else rows.add(mutableListOf(i))
     }
+    return rows
+}
+
+/**
+ * One shared left edge: every row is moved so that its first DRAWN part starts at x = 0. [insets] is the measured empty room
+ * inside each box (see neat). The gaps inside a row stay as they are.
+ */
+fun Layout.alignLeft(insets: Map<String, Inset> = emptyMap()): Layout {
     val placed = HashMap<String, Item>()
-    for (row in rows) {
-        val shift = row.minOf { it.x }
-        if (shift <= 0f) continue
-        for (i in row) placed[i.key] = i.copy(x = maxOf(0f, i.x - shift))
+    for (row in rowsOf(insets)) {
+        val shift = row.minOf { it.x + (insets[it.key]?.l ?: 0f) }
+        for (i in row) placed[i.key] = i.copy(x = i.x - shift)
     }
     return copy(items = items.map { placed[it.key] ?: it })
 }
-
-/** The left edge the rows share: the leftmost visible item, but never more than 16 dp in. */
-fun Layout.commonLeft(): Float = visibleItems.minOfOrNull { it.x }?.coerceIn(0f, 16f) ?: 0f
 
 /** The items that stay at the top when the layout is fixed (clock, weather, date, map box, dial circles, music). */
 val FIX_TOP_KEYS: Set<String> = setOf("clock", "weather", "date", "merge", "maps", "music", "d0", "d1", "d2", "d3", "d4")
@@ -118,13 +120,13 @@ val FIX_TOP_KEYS: Set<String> = setOf("clock", "weather", "date", "merge", "maps
  * with one shared left edge; shortcut circles first, then + Note, mic, pencil, gear; Inbox title, Clear all and the
  * count go last, just above the messages. Items are lined up on their middle (labels under circles are not measured).
  */
-fun Layout.reflowBelow(topKeys: Set<String> = FIX_TOP_KEYS, gap: Float = 8f): Layout {
-    val vgap = 4f
+fun Layout.reflowBelow(topKeys: Set<String> = FIX_TOP_KEYS, gap: Float = 0f): Layout {
+    val vgap = gap
     val group = visibleItems.filter { it.key !in topKeys && it.key != "refresh" && it.key != "updated" }
     if (group.isEmpty()) return this
     val topBottom = visibleItems.filter { it.key in topKeys }.maxOfOrNull { it.bottom } ?: 0f
-    var y = maxOf(group.minOf { it.y }, topBottom + 4f)
-    val left = group.minOf { it.x }.coerceIn(0f, 16f)
+    var y = maxOf(group.minOf { it.y }, topBottom + gap)
+    val left = 0f
     val bottomKeys = listOf("title", "clear", "count")
     val buttonKeys = listOf("note", "mic", "edit", "gear")
     val bottom = bottomKeys.mapNotNull { k -> group.firstOrNull { it.key == k } }
@@ -164,22 +166,18 @@ fun Layout.reflowBelow(topKeys: Set<String> = FIX_TOP_KEYS, gap: Float = 8f): La
  * down in steps and then across, where it touches no visible item. Hidden items are ignored, so one far down the
  * widget can no longer send a new item to the bottom. Items that already have a place never move.
  */
-fun Layout.withFreeSpot(key: String, step: Float = 4f): Layout {
+fun Layout.withFreeSpot(key: String): Layout {
     val me = item(key) ?: return this
     val others = items.filter { it.key != key && it.visible }
     val maxX = maxOf(0f, width - me.w)
-    var y = 0f
-    val lowest = (others.maxOfOrNull { it.bottom } ?: 0f) + 4f
-    while (y <= lowest) {
-        var x = 0f
-        while (x <= maxX) {
-            val spot = me.copy(x = x, y = y)
-            if (others.none { it.overlaps(spot) }) return replacing(key, spot)
-            x += step * 2f
-        }
-        y += step
+    // A free spot always starts at the top-left or touches another item, so only those edges need trying
+    val ys = (listOf(0f) + others.map { it.bottom }).distinct().sorted()
+    val xs = (listOf(0f) + others.map { it.right }).filter { it <= maxX }.distinct().sorted()
+    for (y in ys) for (x in xs) {
+        val spot = me.copy(x = x, y = y)
+        if (others.none { it.overlaps(spot) }) return replacing(key, spot)
     }
-    return replacing(key, me.copy(x = 0f, y = lowest))
+    return replacing(key, me.copy(x = 0f, y = others.maxOfOrNull { it.bottom } ?: 0f))
 }
 
 
@@ -189,13 +187,13 @@ fun Layout.withFreeSpot(key: String, step: Float = 4f): Layout {
  * relative spacing; nothing is spread evenly). A layout that already reaches the right edge is returned as it is.
  * [target] is the width the saved places are measured in (the widget stretches them by its real width / that width).
  */
-fun Layout.stretchToWidth(margin: Float = 8f, target: Float = width): Layout {
+fun Layout.stretchToWidth(margin: Float = 0f, target: Float = width): Layout {
     val skip = setOf("refresh", "updated")
     val shown = items.filter { it.visible && it.key !in skip }
     val anchor = shown.maxByOrNull { it.right } ?: return this
     if (anchor.x <= 0f) return this
     val k = (target - margin - anchor.w) / anchor.x
-    if (k <= 1.001f) return this
+    if (k <= 1f) return this
     return copy(items = items.map {
         if (it.key in skip) it else it.copy(x = minOf(it.x * k, maxOf(0f, target - it.w)))
     })
@@ -205,56 +203,49 @@ fun Layout.stretchToWidth(margin: Float = 8f, target: Float = width): Layout {
 data class Inset(val l: Float = 0f, val t: Float = 0f, val r: Float = 0f, val b: Float = 0f)
 
 /**
- * Neat: the one-button tidy. Everything is worked out from the real sizes of the items (and the real room inside their
- * boxes, [insets]), so nothing here is a fixed number that a change of look could break.
- *  1. Items whose middles are about on one line form a row; an item dropped between rows joins the nearer one.
- *  2. Every row starts at [left] and ends at [right]: the free room is shared equally between its items. A row of one
- *     starts at [left]. A row that cannot hold its items with at least [gap] between them wraps its last items to a new row.
- *  3. The rows keep their order from the top. The same [rowGap] separates every pair of rows, and each item sits on the
- *     middle line of its row.
+ * Neat: the one-button tidy. Everything is worked out from what is drawn: the real size of each item and the real empty room
+ * inside its box ([insets]). There are no fixed numbers: rows are items that overlap in height ([rowsOf]), and the space is
+ * [gap] (the person's Spacing setting) between items and between rows; when it is not given it is the smallest gap the
+ * items already have.
+ *  1. Items that overlap in drawn height form a row.
+ *  2. Every row starts at [left] and ends at [right]: the free room is shared equally between its items. A row that cannot
+ *     hold its items with [gap] between them wraps its last items to a new row.
+ *  3. The rows keep their order from the top, [rowGap] apart; each item sits on the middle line of its row.
  * The refresh icon and the Updated line are free-floating and stay where they are, and hidden items are not touched.
  * Running it twice gives the same result.
  */
 fun Layout.neat(
     insets: Map<String, Inset> = emptyMap(),
-    gap: Float = 8f,
-    rowGap: Float = 12f,
+    gap: Float? = null,
+    rowGap: Float? = null,
     left: Float = 0f,
     right: Float = width,
     skip: Set<String> = setOf("refresh", "updated"),
 ): Layout {
     fun ins(i: Item) = insets[i.key] ?: Inset()
     fun vl(i: Item) = i.x + ins(i).l
-    fun vw(i: Item) = (i.w - ins(i).l - ins(i).r).coerceAtLeast(1f)
-    fun vh(i: Item) = (i.h - ins(i).t - ins(i).b).coerceAtLeast(1f)
+    fun vw(i: Item) = (i.w - ins(i).l - ins(i).r).coerceAtLeast(0f)
+    fun vh(i: Item) = (i.h - ins(i).t - ins(i).b).coerceAtLeast(0f)
     fun vTop(i: Item) = i.y + ins(i).t
-    fun vMid(i: Item) = vTop(i) + vh(i) / 2f
-    val movable = items.filter { it.visible && it.key !in skip }
-    if (movable.isEmpty()) return this
-    // 1. rows
-    val rows = ArrayList<MutableList<Item>>()
-    for (i in movable.sortedBy { vMid(it) }) {
-        val row = rows.lastOrNull()
-        if (row != null) {
-            val mid = row.map { vMid(it) }.average().toFloat()
-            val tall = maxOf(row.maxOf { vh(it) }, vh(i))
-            if (abs(vMid(i) - mid) <= tall * 0.5f) { row.add(i); continue }
-        }
-        rows.add(mutableListOf(i))
-    }
+    val rows = rowsOf(insets, skip)
+    if (rows.isEmpty()) return this
+    // The space: given, else the smallest gap the items already have (0 when nothing is apart)
+    val own = rows.flatMap { r -> r.sortedBy { vl(it) }.zipWithNext { a, b -> vl(b) - (vl(a) + vw(a)) } }.filter { it > 0f }.minOrNull() ?: 0f
+    val g = gap ?: own
+    val rg = rowGap ?: g
     // 2. a row that is too wide wraps
-    val room = (right - left).coerceAtLeast(1f)
+    val room = (right - left).coerceAtLeast(0f)
     val lines = ArrayList<List<Item>>()
     for (row in rows) {
         var cur = ArrayList<Item>()
         var used = 0f
         for (i in row.sortedBy { vl(it) }) {
-            if (cur.isNotEmpty() && used + gap + vw(i) > room) {
+            if (cur.isNotEmpty() && used + g + vw(i) > room + room * Math.ulp(1f) * 4f) { // only float rounding is forgiven
                 lines.add(cur)
                 cur = ArrayList()
                 used = 0f
             }
-            used += if (cur.isEmpty()) vw(i) else gap + vw(i)
+            used += if (cur.isEmpty()) vw(i) else g + vw(i)
             cur.add(i)
         }
         if (cur.isNotEmpty()) lines.add(cur)
@@ -268,11 +259,10 @@ fun Layout.neat(
         val between = if (line.size > 1) free / (line.size - 1) else 0f
         var x = left
         for (i in line) {
-            val ny = top + (rowH - vh(i)) / 2f - ins(i).t
-            placed[i.key] = i.copy(x = x - ins(i).l, y = ny)
+            placed[i.key] = i.copy(x = x - ins(i).l, y = top + (rowH - vh(i)) / 2f - ins(i).t)
             x += vw(i) + between
         }
-        top += rowH + rowGap
+        top += rowH + rg
     }
     return copy(items = items.map { placed[it.key] ?: it })
 }

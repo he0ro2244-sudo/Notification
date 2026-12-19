@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LayoutTest {
-    private val base = Layout(360f, listOf(Item("clock", 0f, 0f, 100f, 50f), Item("count", 0f, 60f, 40f, 20f)))
+    private val base = Layout(360f, listOf(Item("clock", 0f, 0f, 100f, 50f), Item("count", 0f, 60f, 40f, 20f)), messageGap = 10f)
 
     @Test fun messagesStartUnderLowestVisible() {
         assertEquals(90f, base.messagesTop, 0.01f)
@@ -54,9 +54,10 @@ class LayoutTest {
         assertEquals(listOf(Item("clock", 5f, 6f, 100f, 50f)), l.items)
     }
 
-    @Test fun aMergedShapeMayGoPastTheLeftEdge() {
+    @Test fun anyItemMayGoPastTheLeftEdgeButNeverCompletelyOutside() {
         val l = Layout(300f, listOf(Item("merge", 20f, 0f, 200f, 40f), Item("a", 20f, 60f, 50f, 40f)))
         assertEquals(-34f, l.place("merge", -34f, 0f).item("merge")!!.x, 0.01f)
-        assertEquals(0f, l.place("a", -34f, 60f).item("a")!!.x, 0.01f)
+        assertEquals(-34f, l.place("a", -34f, 60f).item("a")!!.x, 0.01f)
+        assertEquals(-50f, l.place("a", -300f, 60f).item("a")!!.x, 0.01f)
     }
 }
