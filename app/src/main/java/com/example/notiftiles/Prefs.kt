@@ -1301,6 +1301,9 @@ object Prefs {
     /** Auto text colour: light or dark text chosen from what is behind it (widget colour + wallpaper). On unless switched off. */
     fun textAuto(c: Context): Boolean = sp(c).getBoolean("look_text_auto", true)
     fun setTextAuto(c: Context, v: Boolean) = sp(c).edit().putBoolean("look_text_auto", v).apply()
+    /** Auto text colour mode: 0 = by the wallpaper (worst spot), 1 = always light, 2 = always dark. */
+    fun textAutoMode(c: Context): Int = sp(c).getInt("look_text_auto_mode", 0)
+    fun setTextAutoMode(c: Context, v: Int) = sp(c).edit().putInt("look_text_auto_mode", v).apply()
     fun textAutoSig(c: Context): String = sp(c).getString("look_wp_sig_auto", "") ?: ""
     fun setTextAutoSig(c: Context, v: String) = sp(c).edit().putString("look_wp_sig_auto", v).apply()
     /** The text colour the widget really uses: the automatic one while Auto is on, else the picked one (0 = theme default). */

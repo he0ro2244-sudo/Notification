@@ -1,3 +1,9 @@
+# 3.0.0-alpha32
+
+## Fixed
+- **Auto text colour made the clock and date dark on a dark wallpaper (alpha30).** It judged by the wallpaper's average, which is light on a wallpaper that is dark at the top and bright in the middle. It now picks the ink that reads best on the worst of the wallpaper's main colours, so mixed wallpapers get light text. New choice under Settings > Text colours > Auto: By wallpaper / Always light / Always dark.
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha31
 
 ## Fixed

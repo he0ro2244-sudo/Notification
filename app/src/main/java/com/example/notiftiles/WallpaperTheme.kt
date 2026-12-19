@@ -67,19 +67,22 @@ object WallpaperTheme {
     }
 
     /**
-     * Auto text colour: what the text really sits on is the widget colour mixed with the wallpaper by the widget's opacity
-     * (a see-through widget shows the wallpaper, a solid one hides it). Light text when that is dark, dark text when it is light:
-     * whichever of the two reads better. Never the same tone as what is behind it.
+     * Auto text colour. The phone only tells the wallpaper's three main colours, not what is behind the widget, so Auto picks the ink
+     * (light or dark) that reads best on the WORST of them: a wallpaper that is dark in one place and bright in another gets light text
+     * rather than text that vanishes on the dark part. A solid widget uses its own colour. Mode 1 / 2 in Settings force light / dark.
      */
     fun autoInk(c: Context): Int {
+        when (Prefs.textAutoMode(c)) { 1 -> return INK_LIGHT; 2 -> return INK_DARK }
         val wb = Prefs.widgetBgArgb(c)
         val a = Color.alpha(wb) / 255.0
-        val wall = if (a < 0.98) wallAvg(c) else null
-        val back = if (wall == null) (wb or 0xFF000000.toInt()) else {
-            fun mix(f: Int, w: Int) = (f * a + w * (1 - a)).toInt().coerceIn(0, 255)
-            Color.rgb(mix(Color.red(wb), Color.red(wall)), mix(Color.green(wb), Color.green(wall)), mix(Color.blue(wb), Color.blue(wall)))
-        }
-        return if (ratio(INK_LIGHT, back) >= ratio(INK_DARK, back)) INK_LIGHT else INK_DARK
+        fun mix(f: Int, w: Int) = (f * a + w * (1 - a)).toInt().coerceIn(0, 255)
+        val backs = ArrayList<Int>()
+        val cs = if (a < 0.98) colors(c) else null
+        if (cs == null) backs.add(wb or 0xFF000000.toInt())
+        else for (w in cs) backs.add(Color.rgb(mix(Color.red(wb), Color.red(w)), mix(Color.green(wb), Color.green(w)), mix(Color.blue(wb), Color.blue(w))))
+        val light = backs.minOf { ratio(INK_LIGHT, it) }
+        val dark = backs.minOf { ratio(INK_DARK, it) }
+        return if (light >= dark) INK_LIGHT else INK_DARK
     }
 
     private var inkListener: WallpaperManager.OnColorsChangedListener? = null
