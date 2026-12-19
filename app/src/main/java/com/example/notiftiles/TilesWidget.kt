@@ -476,7 +476,7 @@ class TilesWidget : AppWidgetProvider() {
                     "merge2" -> extraShapeLayout(ctx, 2) // the second shape (mic, pencil, notes, Pic ...) is an item of its own here
                     "merge3" -> extraShapeLayout(ctx, 3)
                     "merge4" -> extraShapeLayout(ctx, 4)
-                    "music" -> RemoteViews(ctx.packageName, if (Prefs.musicLeft(ctx)) R.layout.item_music_l else R.layout.item_music)
+                    "music" -> RemoteViews(ctx.packageName, if (Prefs.musicLeft(ctx)) (if (Prefs.musicSpread(ctx)) R.layout.item_music_ls else R.layout.item_music_l) else R.layout.item_music)
                     // The clock's text is centred in a 50 dp box, so it started about 11 dp from the left edge: start it at the edge
                     "clock" -> RemoteViews(ctx.packageName, if (Prefs.clockLeft(ctx)) R.layout.item_clock_l else R.layout.item_clock)
                     else -> RemoteViews(ctx.packageName, FREE_LAYOUT.getValue(key))
@@ -830,7 +830,7 @@ class TilesWidget : AppWidgetProvider() {
         /** The Where to? box fills the rest of its row; with a chosen width it uses the fixed-width layout instead. */
         private fun itemLayoutFor(ctx: Context, key: String): Int =
             if (key == "maps" && Prefs.whereWidth(ctx) > 0) R.layout.item_free_where
-            else if (key == "music" && Prefs.musicLeft(ctx)) R.layout.item_music_l
+            else if (key == "music" && Prefs.musicLeft(ctx)) (if (Prefs.musicSpread(ctx)) R.layout.item_music_ls else R.layout.item_music_l)
             else ITEM_LAYOUT.getValue(key)
 
         // Show the real Google Maps icon from this phone; the built-in red pin stays if Maps isn't installed.

@@ -1637,6 +1637,9 @@ object Prefs {
     fun clockLeft(c: Context): Boolean = sp(c).getBoolean("lay_clock_left", true)
     fun setClockLeft(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_clock_left", v).apply()
     /** Content (song and buttons) packed to the left of the tile instead of centred: the tile can then sit flush with the left edge (on by default). */
+    /** Music tile (song on the left): the buttons are spread over the whole width of the tile. Off = packed at the left, 40 dp each. */
+    fun musicSpread(c: Context): Boolean = sp(c).getBoolean("lay_music_spread", true)
+    fun setMusicSpread(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_music_spread", v).apply()
     fun musicLeft(c: Context): Boolean = sp(c).getBoolean("lay_music_left", true)
     fun setMusicLeft(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_music_left", v).apply()
     /** Hide the whole tile while no music app has anything to play (on by default). It comes back when music starts. */

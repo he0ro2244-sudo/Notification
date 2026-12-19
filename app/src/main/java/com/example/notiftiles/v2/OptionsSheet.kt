@@ -136,6 +136,7 @@ object OptionsSheet {
         head("Music tile")
         sw("Background behind the music tile", Prefs.musicBg(act)) { Prefs.setMusicBg(act, it) }
         sw("Song and buttons to the left (off = centred)", Prefs.musicLeft(act)) { Prefs.setMusicLeft(act, it) }
+        sw("Spread the buttons over the whole tile (off = packed at the left)", Prefs.musicSpread(act)) { Prefs.setMusicSpread(act, it) }
         sw("Hide the tile when nothing is playing", Prefs.musicHideIdle(act)) { Prefs.setMusicHideIdle(act, it) }
         sw("Hide it while the song is paused too", Prefs.musicHidePaused(act)) { Prefs.setMusicHidePaused(act, it) }
         sw("Small icon of the playing app before the song", Prefs.musicAppIcon(act)) { Prefs.setMusicAppIcon(act, it) }

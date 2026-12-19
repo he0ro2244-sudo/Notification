@@ -1,3 +1,9 @@
+# 3.0.0-alpha31
+
+## Fixed
+- **Music tile buttons were bunched at the left of a wide tile.** With "Song and buttons to the left" on, each button had a fixed 40 dp width, so a long tile only used its left part. The buttons now share the whole width of the tile equally. New switch in Options > Music tile: "Spread the buttons over the whole tile" (on by default; off = the old packed look).
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha30
 
 ## Added
