@@ -70,6 +70,8 @@ class EditorActivity : Activity() {
         val row2 = LinearLayout(this)
         row2.addView(menuButton("Arrange", listOf(
             Names.of("align", arabic) to { history?.let { it.apply(it.current.alignRows(previewView?.let { r -> readInsets(r, it.current.visibleItems.map { i -> i.key }) } ?: emptyMap())) }; draw() },
+            // One tap, nothing else changes: pulls only what sticks out past the right edge back in (launcher Padding on or off; it takes 8 dp from each side)
+            "Fit (padding on/off)" to { history?.let { it.apply(it.current.fitInside(16f)) }; draw(); Toast.makeText(this, "Fitted. Press Save to keep it", Toast.LENGTH_SHORT).show() },
             "Space" to { history?.let { it.apply(it.current.tidyRows(spaceEvenly = true, minGap = Prefs.freeGap(this).toFloat())) }; draw() },
             // Pack and Fix layout use the gap from Settings, as the old Move screen did (Fix layout never less than 6)
             "Pack" to { history?.let { it.apply(it.current.tidyRows(spaceEvenly = false, gap = Prefs.freeGap(this).toFloat())) }; draw() },

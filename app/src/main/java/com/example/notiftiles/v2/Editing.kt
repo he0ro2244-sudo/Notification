@@ -269,3 +269,19 @@ fun Layout.neat(
     }
     return copy(items = items.map { placed[it.key] ?: it })
 }
+
+/**
+ * Fit: makes the layout safe whether the launcher's Padding is on or off. The launcher's padding moves the whole widget in
+ * by [margin] / 2 on each side and leaves [margin] less width, so anything that reaches the right edge is cut. Only items that
+ * overflow the room are touched: a width-stretched item (music, Where to?, title, count) gets narrower, any other item moves
+ * left just enough. Nothing is moved right or down, no row changes, so a good layout stays exactly as it is.
+ */
+fun Layout.fitInside(margin: Float): Layout {
+    val room = (width - margin).coerceAtLeast(1f)
+    val stretchy = setOf("music", "maps", "title", "count")
+    return copy(items = items.map { i ->
+        if (!i.visible || i.right <= room) i
+        else if (i.key in stretchy) i.copy(w = maxOf(1f, room - maxOf(0f, i.x)))
+        else i.copy(x = minOf(i.x, maxOf(0f, room - i.w)))
+    })
+}

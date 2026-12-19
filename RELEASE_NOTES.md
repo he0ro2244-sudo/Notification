@@ -1,3 +1,9 @@
+# 3.0.0-alpha23
+
+## Added
+- **Arrange > Fit (padding on/off)**: one tap that makes the layout safe with the launcher's Padding on or off. Padding moves the widget in by 8 dp on every side (16 dp less width). Fit changes only what would be cut at the right edge: a stretched item (music, Where to?, title, count) gets narrower, any other item moves left just enough. Nothing else moves. Press Save to keep it.
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha22
 
 ## Fixed
