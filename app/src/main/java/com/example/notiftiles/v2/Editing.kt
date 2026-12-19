@@ -86,6 +86,27 @@ fun Layout.separated(): Layout {
     return copy(items = items.map { out[it.key] ?: it })
 }
 
+/**
+ * One shared left edge: items on about one line form a row, and each row is moved left so that its first item starts
+ * at x = 0. The gaps inside a row stay as they are (use Space or Pack to change them).
+ */
+fun Layout.alignLeft(reach: Float = 14f): Layout {
+    fun mid(i: Item) = i.y + i.h / 2f
+    val rows = ArrayList<MutableList<Item>>()
+    for (i in items.filter { it.visible }.sortedBy { mid(it) }) {
+        val row = rows.lastOrNull()
+        if (row != null && abs(mid(i) - row.map { mid(it) }.average().toFloat()) <= reach) row.add(i)
+        else rows.add(mutableListOf(i))
+    }
+    val placed = HashMap<String, Item>()
+    for (row in rows) {
+        val shift = row.minOf { it.x }
+        if (shift <= 0f) continue
+        for (i in row) placed[i.key] = i.copy(x = maxOf(0f, i.x - shift))
+    }
+    return copy(items = items.map { placed[it.key] ?: it })
+}
+
 /** The left edge the rows share: the leftmost visible item, but never more than 16 dp in. */
 fun Layout.commonLeft(): Float = visibleItems.minOfOrNull { it.x }?.coerceIn(0f, 16f) ?: 0f
 

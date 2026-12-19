@@ -63,6 +63,12 @@ class EditorActivity : Activity() {
         row1.addView(button(Names.of("redo", arabic)) { history?.redo(); draw() }, LinearLayout.LayoutParams(0, -2, 1f))
         // The one button: lines everything up from the real sizes of the items
         row1.addView(button("Neat") { neatNow(true) }, LinearLayout.LayoutParams(0, -2, 1f))
+        // One tap: every row starts at the same left edge (the gaps inside a row stay)
+        row1.addView(button("Left") {
+            history?.let { it.apply(it.current.alignLeft()) }
+            draw()
+            Toast.makeText(this, "Every row starts at the left edge. Press Save to keep it", Toast.LENGTH_SHORT).show()
+        }, LinearLayout.LayoutParams(0, -2, 1f))
         val row2 = LinearLayout(this)
         row2.addView(menuButton("Arrange", listOf(
             Names.of("align", arabic) to { history?.let { it.apply(it.current.alignRows()) }; draw() },
