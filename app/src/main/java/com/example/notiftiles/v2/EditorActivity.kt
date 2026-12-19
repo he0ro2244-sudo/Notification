@@ -119,7 +119,9 @@ class EditorActivity : Activity() {
             Prefs.freeOn(this) -> "legacy free layout"
             else -> "legacy rows layout"
         }
-        return "Editing: $source. Drag an item to move it; tap one to change its look. Save stores the layout; Use also turns on free layout, so the home screen shows it."
+        val low = history?.current?.visibleItems?.filter { it.key != "refresh" && it.key != "updated" }?.maxByOrNull { it.bottom }
+        val under = if (low != null) " Messages start under: ${low.key} (${low.bottom.toInt()} dp)." else ""
+        return "Editing: $source. Drag an item to move it; tap one to change its look. Save stores the layout; Use also turns on free layout, so the home screen shows it.$under"
     }
 
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
@@ -325,6 +327,16 @@ class EditorActivity : Activity() {
                 next = next.replacing(key, item.copy(w = w, h = ht))
                 changed = true
             }
+        }
+        // An item that is marked visible in the layout but is not drawn (switched off, empty ...) must not hold the messages down:
+        // the messages start under the lowest visible item, so a hidden one far down left a wide empty band.
+        val keep = setOf("refresh", "updated", "music", "count")
+        val shown = targets.filter { it.second.isShown }.map { it.first }.toSet()
+        val ghosts = next.items.filter { it.visible && it.key !in keep && it.key !in shown }
+        if (ghosts.isNotEmpty()) {
+            for (g in ghosts) next = next.replacing(g.key, g.copy(visible = false))
+            h.replaceCurrent(next)
+            findViewById<View>(android.R.id.content)?.rootView?.findViewWithTag<TextView>("status")?.text = statusText()
         }
         if (changed) {
             h.replaceCurrent(next)

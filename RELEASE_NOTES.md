@@ -1,3 +1,9 @@
+# 2.0.0-alpha23
+
+## Fixed
+- The messages started far below the icons (a wide empty band on the home screen). They start under the lowest item marked visible in the layout, and an item that was marked visible but not drawn (switched off or empty) counted too. The editor now marks such items hidden in the layout (Save keeps it).
+- The editor's status line says which item the messages start under and at what height, so a stray item can be found.
+
 # 2.0.0-alpha22
 
 ## Fixed
