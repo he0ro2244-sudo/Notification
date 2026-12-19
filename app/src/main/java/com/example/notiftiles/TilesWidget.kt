@@ -1283,8 +1283,10 @@ class TilesWidget : AppWidgetProvider() {
                 val ownCol = Prefs.shapeColor(ctx, 1)
                 rv.setColorStateList(mid, "setBackgroundTintList", if (ownCol != 0) ColorStateList.valueOf(ownCol) else circleTint)
                 rv.setInt(mid, "setBackgroundResource", if (Prefs.mergeShape(ctx) >= 0) Look.shapeResFor(Prefs.mergeShape(ctx)) else shapeRes)
-                if (Prefs.shapeNoBg(ctx, 1)) rv.setInt(mid, "setBackgroundColor", 0)
-                else if (Prefs.shapeAlpha(ctx, 1) < 100) rv.setColorStateList(mid, "setBackgroundTintList", ColorStateList.valueOf(tintOf(if (ownCol != 0) ownCol else circleTint.defaultColor, Prefs.shapeAlpha(ctx, 1))))
+                if (Prefs.shapeNoBg(ctx, 1)) {
+                    if (WallpaperTheme.unsure(ctx)) rv.setColorStateList(mid, "setBackgroundTintList", ColorStateList.valueOf(WallpaperTheme.BACKING))
+                    else rv.setInt(mid, "setBackgroundColor", 0)
+                } else if (Prefs.shapeAlpha(ctx, 1) < 100) rv.setColorStateList(mid, "setBackgroundTintList", ColorStateList.valueOf(tintOf(if (ownCol != 0) ownCol else circleTint.defaultColor, Prefs.shapeAlpha(ctx, 1))))
                 // Space around the merged shape in the rows layout (the free layout places it with Move)
                 if (!freeNow(ctx)) setShapeMargins(rv, mid, ctx, 1, 6f)
                 val minH = Math.round(topSize * isc(ctx, "w_merge") * hst(ctx, "w_merge") * ctx.resources.displayMetrics.density)
@@ -1859,8 +1861,10 @@ class TilesWidget : AppWidgetProvider() {
                 val d = ctx.resources.displayMetrics.density
                 val shapeNo = Prefs.shapeShape(ctx, n)
                 rv.setInt(mid, "setBackgroundResource", if (shapeNo >= 0) Look.shapeResFor(shapeNo) else R.drawable.nt_circle_bg)
-                if (Prefs.shapeNoBg(ctx, n)) rv.setInt(mid, "setBackgroundColor", 0)
-                else rv.setColorStateList(mid, "setBackgroundTintList", ColorStateList.valueOf(tintOf(shapeBg(ctx, n), Prefs.shapeAlpha(ctx, n))))
+                if (Prefs.shapeNoBg(ctx, n)) {
+                    if (WallpaperTheme.unsure(ctx)) rv.setColorStateList(mid, "setBackgroundTintList", ColorStateList.valueOf(WallpaperTheme.BACKING))
+                    else rv.setInt(mid, "setBackgroundColor", 0)
+                } else rv.setColorStateList(mid, "setBackgroundTintList", ColorStateList.valueOf(tintOf(shapeBg(ctx, n), Prefs.shapeAlpha(ctx, n))))
                 // Shapes with corners or slanted sides (diamond, hexagon, octagon, teardrop, leaf) need a little more room so the circles stay inside
                 val cornered = shapeNo in 3..7
                 val room = Prefs.shapeRoom(ctx, n)

@@ -1,3 +1,27 @@
+# 3.0.0-alpha45
+
+## Added
+- **A dark plate behind the clock / weather / date when Auto is unsure.** For a see-through widget, when the system does not say the wallpaper is dark and the wallpaper's main colours are not all clearly bright (so the phone's answer is missing or cannot be trusted), the merged shapes get a translucent dark plate (in their own shape) and the text is light. Light text on a dark plate reads on a dark and on a bright wallpaper alike, with no setting to touch. When the system says the wallpaper is dark, or the wallpaper is clearly light, nothing is added. Not used in Always light / Always dark, or with Auto off, or when the widget itself is mostly solid. "What Auto sees now" says whether the plate is on.
+- Not compiled and not run on a phone.
+
+# 3.0.0-alpha44
+
+## Fixed
+- **Auto text colour when the phone does not say whether the wallpaper is dark.** A see-through widget now gets light text unless all of the wallpaper's main colours are clearly bright, instead of falling back to a guess that made the clock, weather and date dark on a dark wallpaper with vivid colours. A light wallpaper still gets dark text when the phone says so or its colours are all bright; "Always dark" forces it.
+- Not compiled and not run on a phone.
+
+# 3.0.0-alpha43
+
+## Fixed
+- **Auto text colour turned dark on a dark wallpaper (the clock, weather and date vanished).** Auto judged the wallpaper only by the phone's three vivid main colours (orange, pink, purple), which leave out the big dark areas, so a dark wallpaper looked bright. Auto now also asks the system whether the wallpaper as a whole is dark; for a see-through widget on a dark wallpaper the text sits on dark, so it is light and a dark colour is swapped. "What Auto sees now" shows the system's verdict.
+- Not compiled and not run on a phone.
+
+# 3.0.0-alpha42
+
+## Added
+- **"What Auto sees now" in Settings > Text colours.** Shows whether Auto is on, its mode, the wallpaper colours the phone gives (or that it gives none), the widget colour and opacity, any colour set for clock / weather / date / merged shape, and the light or dark text Auto picks. Use it to find out why a text colour is wrong.
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha41
 
 ## Fixed

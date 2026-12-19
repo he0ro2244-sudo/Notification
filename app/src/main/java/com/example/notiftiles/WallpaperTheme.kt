@@ -1,5 +1,6 @@
 package com.example.notiftiles
 
+import android.app.WallpaperColors
 import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.Color
@@ -72,15 +73,78 @@ object WallpaperTheme {
      * rather than text that vanishes on the dark part. A solid widget uses its own colour. Mode 1 / 2 in Settings force light / dark.
      */
     /** What the text can sit on: the widget colour mixed with each of the wallpaper's main colours (just the widget colour when it is solid). */
+    /**
+     * The system's own verdict on the whole wallpaper: true = a dark wallpaper (light text reads), false = a light one, null = it does not say.
+     * The three main colours are the vivid ones (orange, pink, purple) and leave out a big dark area, so they can make a dark wallpaper look bright.
+     */
+    private fun systemSaysDark(c: Context): Boolean? {
+        try {
+            val wc = WallpaperManager.getInstance(c).getWallpaperColors(WallpaperManager.FLAG_SYSTEM) ?: return null
+            val h = wc.colorHints
+            if (h and WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0) return false
+            if (h and WallpaperColors.HINT_SUPPORTS_DARK_THEME != 0) return true
+        } catch (e: Throwable) { }
+        return null
+    }
+
+    /** The translucent dark plate drawn behind the clock / weather / date shapes while Auto is unsure: light text on it reads on any wallpaper. */
+    const val BACKING = 0x80000000.toInt()
+
+    /**
+     * True when Auto cannot trust its own guess about a see-through widget: the system does not say the wallpaper is dark, and the wallpaper's
+     * main colours are not all clearly bright (so it is not clearly light either), or the two disagree. The shapes then get a translucent dark plate
+     * and light text, which reads on a dark and on a bright wallpaper alike. Never in Always light / Always dark, nor when Auto is off.
+     */
+    fun unsure(c: Context): Boolean {
+        if (!Prefs.textAuto(c) || Prefs.textAutoMode(c) != 0) return false
+        if (Color.alpha(Prefs.widgetBgArgb(c)) / 255.0 >= 0.5) return false
+        if (systemSaysDark(c) == true) return false
+        val main = colors(c)
+        val bright = main != null && main.all { lum(it) > 0.5 }
+        return !bright
+    }
+
     private fun backdrops(c: Context): List<Int> {
         // Always light / Always dark: the text sits on something dark / light by your choice, so a colour that would not read on it is swapped
         when (Prefs.textAutoMode(c)) { 1 -> return listOf(0xFF101014.toInt()); 2 -> return listOf(0xFFF2F2F5.toInt()) }
         val wb = Prefs.widgetBgArgb(c)
         val a = Color.alpha(wb) / 255.0
         fun mix(f: Int, w: Int) = (f * a + w * (1 - a)).toInt().coerceIn(0, 255)
+        // Unsure: the shapes get a dark plate, so the text sits on something dark
+        if (unsure(c)) return listOf(0xFF101014.toInt())
+        // A see-through widget on a wallpaper the system calls dark: the text sits on something dark
+        if (a < 0.5) {
+            val says = systemSaysDark(c)
+            if (says == true) return listOf(0xFF101014.toInt())
+            if (says == null) {
+                // The system does not say. A see-through widget gets light text unless every main wallpaper colour is clearly bright
+                // (the vivid colours alone say little about a wallpaper with big dark areas). "Always dark" is for a light wallpaper.
+                val main = colors(c)
+                if (main == null || !main.all { lum(it) > 0.5 }) return listOf(0xFF101014.toInt())
+            }
+        }
         val cs = if (a < 0.98) colors(c) else null
         if (cs == null) return listOf(wb or 0xFF000000.toInt())
         return cs.map { w -> Color.rgb(mix(Color.red(wb), Color.red(w)), mix(Color.green(wb), Color.green(w)), mix(Color.blue(wb), Color.blue(w))) }
+    }
+
+    /** What Auto sees right now, in words, for Settings > Text colours: so a wrong colour can be traced instead of guessed. */
+    fun describe(c: Context): String {
+        val cs = try { colors(c) } catch (e: Throwable) { null }
+        val wb = Prefs.widgetBgArgb(c)
+        fun hex(v: Int) = String.format("#%06X", v and 0xFFFFFF)
+        val sb = StringBuilder()
+        sb.append("Auto is ").append(if (Prefs.textAuto(c)) "ON" else "OFF").append(", mode: ")
+            .append(when (Prefs.textAutoMode(c)) { 1 -> "always light"; 2 -> "always dark"; else -> "by wallpaper" }).append(".\n")
+        sb.append("The system calls the wallpaper: ").append(when (systemSaysDark(c)) { true -> "dark"; false -> "light"; null -> "not said" }).append(".\n")
+        sb.append("Auto unsure (dark plate behind clock/weather/date): ").append(if (unsure(c)) "yes" else "no").append(".\n")
+        sb.append("Wallpaper colours from the phone: ").append(if (cs == null) "NONE (Auto cannot see the wallpaper)" else cs.joinToString(", ") { hex(it) }).append(".\n")
+        sb.append("Widget colour ").append(hex(wb)).append(" at ").append(Color.alpha(wb) * 100 / 255).append("%.\n")
+        sb.append("Colours set for clock / weather / date / merged shape: ")
+            .append(listOf("clock", "weather", "date", "merge").joinToString(" / ") { k -> Prefs.partColor(c, k).let { if (it == 0) "none" else hex(it) } }).append(".\n")
+        sb.append("Picked text colour: ").append(Prefs.textColor(c).let { if (it == 0) "none" else hex(it) }).append(". Auto text colour now: ")
+            .append(if (autoInk(c) == INK_LIGHT) "light" else "dark").append(".")
+        return sb.toString()
     }
 
     fun autoInk(c: Context): Int {
