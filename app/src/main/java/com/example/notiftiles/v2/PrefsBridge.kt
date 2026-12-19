@@ -76,9 +76,19 @@ object PrefsBridge {
             )
         }
         val parts = (1..4).filter { Prefs.shapeOn(c, it) }.flatMap { Prefs.shapeParts(c, it) }
+        // The music tile has no saved place until it is first moved, so it was missing from Move. Give it a place below the
+        // saved items, the same way the home screen shows it (its visibility still follows its switch and whether music plays).
+        val present = items.map { it.key }.toSet()
+        val withMusic = if ("music" in present) Layout(width, items) else {
+            val (mw, mh) = defaultSize(c, "music")
+            val music = Item(
+                "music", 0f, 0f, mw, mh,
+                Visibility.isVisible("music", { Prefs.show(c, it) }, { Prefs.showItem(c, it) }, Prefs.quickOn(c)),
+            )
+            placeAll(Layout(width, items + music), present)
+        }
         // A shape with no saved place yet goes under the saved items (the saved places never change)
-        val layout = Layout(width, items)
-        return addShapes(c, layout.copy(items = Parts.withoutMerged(layout.items, parts)))
+        return addShapes(c, withMusic.copy(items = Parts.withoutMerged(withMusic.items, parts)))
     }
 
     /** The old rows layout as a first editable 2.0 layout. This is a view of the settings, not a migration. */
