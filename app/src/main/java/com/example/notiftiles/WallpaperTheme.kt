@@ -137,7 +137,7 @@ object WallpaperTheme {
         sb.append("Auto is ").append(if (Prefs.textAuto(c)) "ON" else "OFF").append(", mode: ")
             .append(when (Prefs.textAutoMode(c)) { 1 -> "always light"; 2 -> "always dark"; else -> "by wallpaper" }).append(".\n")
         sb.append("The system calls the wallpaper: ").append(when (systemSaysDark(c)) { true -> "dark"; false -> "light"; null -> "not said" }).append(".\n")
-        sb.append("Auto unsure (dark plate behind clock/weather/date): ").append(if (unsure(c)) "yes" else "no").append(".\n")
+        sb.append("Auto unsure (light text): ").append(if (unsure(c)) "yes" else "no").append(", dark plate switch: ").append(if (Prefs.autoPlate(c)) "on" else "off").append(".\n")
         sb.append("Wallpaper colours from the phone: ").append(if (cs == null) "NONE (Auto cannot see the wallpaper)" else cs.joinToString(", ") { hex(it) }).append(".\n")
         sb.append("Widget colour ").append(hex(wb)).append(" at ").append(Color.alpha(wb) * 100 / 255).append("%.\n")
         sb.append("Colours set for clock / weather / date / merged shape: ")

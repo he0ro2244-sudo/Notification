@@ -973,6 +973,10 @@ class SettingsActivity : Activity() {
             Prefs.setTextAuto(this, it); applyLook(); TilesWidget.rebuildAll(applicationContext); rebuild()
         })
         col.addView(hint(if (Prefs.textAuto(this)) "On: text turns light on a dark background and dark on a light one by itself, also when you change the wallpaper (a see-through widget uses the wallpaper behind it). The colour picked below is not used while Auto is on (picking one switches Auto off). Colours picked per part still win." else "Off: the colour picked below is used (or the theme's own when none is picked)."))
+        col.addView(toggleRaw("Dark plate behind clock / weather / date when Auto is unsure", Prefs.autoPlate(this)) {
+            Prefs.setAutoPlate(this, it); applyLook(); TilesWidget.rebuildAll(applicationContext); rebuild()
+        })
+        col.addView(hint("Off (default): when Auto is unsure the text is light, with no plate. On: a dark see-through plate is drawn behind each merged shape too, so the text also reads on a light wallpaper that Auto got wrong."))
         col.addView(hint("What Auto sees now:\n" + WallpaperTheme.describe(this)))
         if (Prefs.textAuto(this)) {
             col.addView(hint("Auto works from the wallpaper's main colours, so on a wallpaper that is dark in one place and bright in another you can force it:"))

@@ -1,3 +1,9 @@
+# 3.0.0-alpha46
+
+## Changed
+- **The dark plate behind the clock / weather / date (alpha45) is now a switch and off by default.** It drew a stretched dark oval behind every merged shape. Settings > Text colours > "Dark plate behind clock / weather / date when Auto is unsure". When Auto is unsure the text is still light with the plate off; the plate only guards a light wallpaper that Auto got wrong.
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha45
 
 ## Added

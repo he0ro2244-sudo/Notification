@@ -1302,6 +1302,9 @@ object Prefs {
     fun textAuto(c: Context): Boolean = sp(c).getBoolean("look_text_auto", true)
     fun setTextAuto(c: Context, v: Boolean) = sp(c).edit().putBoolean("look_text_auto", v).apply()
     /** Auto text colour mode: 0 = by the wallpaper (worst spot), 1 = always light, 2 = always dark. */
+    /** Dark plate behind the merged shapes while Auto is unsure (off by default: the text is light anyway, the plate only guards a light wallpaper). */
+    fun autoPlate(c: Context): Boolean = sp(c).getBoolean("look_auto_plate", false)
+    fun setAutoPlate(c: Context, v: Boolean) = sp(c).edit().putBoolean("look_auto_plate", v).apply()
     fun textAutoMode(c: Context): Int = sp(c).getInt("look_text_auto_mode", 0)
     fun setTextAutoMode(c: Context, v: Int) = sp(c).edit().putInt("look_text_auto_mode", v).apply()
     fun textAutoSig(c: Context): String = sp(c).getString("look_wp_sig_auto", "") ?: ""
