@@ -1,3 +1,8 @@
+# 3.0.0-alpha19
+
+## Fixed
+- Build error in alpha18: `PrefsBridge.placeAll` used the Spacing setting without having a context (`Unresolved reference: c`). It now receives it.
+
 # 3.0.0-alpha18
 
 ## Changed: the rest of the fixed numbers are gone from the editors (2.0 editor and the new 3.0 board)

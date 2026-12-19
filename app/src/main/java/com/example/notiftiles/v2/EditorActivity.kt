@@ -587,7 +587,7 @@ class EditorActivity : Activity() {
                             syncLeft = 2
                             // The dropped place already includes the Shift, so it is set back to 0 (else it is added again on every draw)
                             TilesWidget.clearNudge(this@EditorActivity, k)
-                            history?.let { it.apply(it.current.snappedMove(k, startLx + dx / d / fitScale, startLy + dy / d, reach = Prefs.freeGap(this).toFloat())) }
+                            history?.let { it.apply(it.current.snappedMove(k, startLx + dx / d / fitScale, startLy + dy / d, reach = Prefs.freeGap(this@EditorActivity).toFloat())) }
                             draw()
                         } else if (!moving && e.actionMasked == MotionEvent.ACTION_UP) {
                             openLook(k)

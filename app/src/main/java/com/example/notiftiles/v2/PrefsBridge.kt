@@ -26,7 +26,7 @@ object PrefsBridge {
             "music", 0f, 0f, mw, mh,
             Visibility.isVisible("music", { Prefs.show(c, it) }, { Prefs.showItem(c, it) }, Prefs.quickOn(c)),
         )
-        return placeAll(saved.copy(items = saved.items + music), present)
+        return placeAll(c, saved.copy(items = saved.items + music), present)
     }
 
     /**
@@ -100,7 +100,7 @@ object PrefsBridge {
                 "music", 0f, 0f, mw, mh,
                 Visibility.isVisible("music", { Prefs.show(c, it) }, { Prefs.showItem(c, it) }, Prefs.quickOn(c)),
             )
-            placeAll(Layout(width, items + music), present)
+            placeAll(c, Layout(width, items + music), present)
         }
         // A shape with no saved place yet goes under the saved items (the saved places never change)
         return addShapes(c, withMusic.copy(items = Parts.withoutMerged(withMusic.items, parts)))
@@ -126,7 +126,7 @@ object PrefsBridge {
         )
         val base = arranged.copy(items = Parts.withoutMerged(arranged.items, parts))
         val present = base.items.map { it.key }.toSet()
-        return placeAll(base.copy(items = base.items + missing(c, present)), present)
+        return placeAll(c, base.copy(items = base.items + missing(c, present)), present)
     }
 
     /** Items the rows do not hold (the fast-dial and shortcut circles, and the merged shapes that are on). */
@@ -139,7 +139,7 @@ object PrefsBridge {
             } + shapeItems(c).filter { it.key !in present }
 
     /** Places the items without a place below the rows, in reading order. Hidden items get a place too (drawn faded). */
-    private fun placeAll(layout: Layout, present: Set<String>): Layout {
+    private fun placeAll(c: Context, layout: Layout, present: Set<String>): Layout {
         val forced = layout.copy(items = layout.items.map { it.copy(visible = true) })
         val placed = forced.reflowBelow(topKeys = present, gap = Prefs.freeGap(c).toFloat())
         return placed.copy(items = placed.items.map { p -> p.copy(visible = layout.item(p.key)?.visible ?: true) })
