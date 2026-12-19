@@ -369,6 +369,7 @@ class TilesWidget : AppWidgetProvider() {
             } else {
                 rv.setViewVisibility(R.id.grid, View.VISIBLE)
                 rv.setRemoteAdapter(R.id.grid, svc)
+                rv.setInt(R.id.grid, "setNumColumns", if (compactNow(ctx)) 1 else 2)
             }
             if (Prefs.swipeThrough(ctx)) {
                 // Swipe-through: the list stays empty (it would take up / down swipes away from the launcher) and the
@@ -769,7 +770,7 @@ class TilesWidget : AppWidgetProvider() {
                 val nk = nudgeKey(key)
                 val nx = if (nk != null) Prefs.itemOffX(ctx, nk) else 0
                 val ny = if (nk != null) Prefs.itemOffY(ctx, nk) else 0
-                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx).coerceAtLeast(if (key.startsWith("merge")) -30f else if (key == "music") -8f else 0f), TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx).coerceAtLeast(if (key.startsWith("merge")) -60f else if (key == "music") -8f else 0f), TypedValue.COMPLEX_UNIT_DIP)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (y + ny).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 // Merged shapes are not in this list: a shape hugs its parts. A saved width (often only an estimate) cut off the parts that did not fit
@@ -1912,12 +1913,20 @@ class TilesWidget : AppWidgetProvider() {
             rv.setViewVisibility(R.id.count, if ((n > 0 || ignoreHideEmpty) && Prefs.showItem(ctx, "w_count") && "w_count" !in mergedExtras(ctx)) View.VISIBLE else View.GONE)
         }
 
+        /** True when there are so many tiles that they are shown as a compact one-column list (Settings > Group messages). */
+        fun compactNow(ctx: Context): Boolean {
+            val at = Prefs.compactAt(ctx)
+            if (at <= 0 || Prefs.swipeThrough(ctx)) return false
+            return Arrange.tileCount(ctx, Feed.items(ctx)) >= at
+        }
+
         fun refresh(ctx: Context) {
             val mgr = AppWidgetManager.getInstance(ctx)
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, TilesWidget::class.java))
             if (ids.isEmpty()) return
             val rv = RemoteViews(ctx.packageName, R.layout.widget_tiles)
             setDynamic(rv, ctx)
+            rv.setInt(R.id.grid, "setNumColumns", if (compactNow(ctx)) 1 else 2)
             // The count (and the other texts) inside the merged shapes are drawn there, not by setDynamic: redraw them too, or they keep the old number
             hideMergedParts(rv, ctx)
             for (n in 2..4) renderExtraShape(rv, ctx, n)
@@ -1943,6 +1952,7 @@ class TilesService : RemoteViewsService() {
 class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFactory {
     private var tiles: List<Tile> = emptyList()
     private var shortcuts: List<String> = emptyList()
+    private var compact = false
 
     override fun onCreate() {}
 
@@ -1951,6 +1961,7 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
         val all = Arrange.slice(ctx, "w", Arrange.tiles(ctx, Feed.items(ctx), 4))
         val most = Prefs.maxTiles(ctx)
         tiles = if (most > 0 && Prefs.scrollMode(ctx) == 0) all.take(most) else all
+        compact = TilesWidget.compactNow(ctx)
         shortcuts = Arrange.shortcuts(ctx, "w")
     }
 
@@ -2003,6 +2014,26 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
         return rv
     }
 
+    /** One line per tile: app, then "title: latest text", then the count. Used when there are many tiles (compact list). */
+    private fun compactView(tile: Tile, bg: Int, fg: Int): RemoteViews {
+        val sbn = tile.sbn
+        val rv = RemoteViews(ctx.packageName, R.layout.widget_tile_row)
+        rv.setColorStateList(R.id.tile_root, "setBackgroundTintList", ColorStateList.valueOf(bg))
+        Look.setText(rv, ctx, R.id.appname, Feed.label(ctx, sbn.packageName), 11f * Prefs.partSize(ctx, "tapp") / 100f, false)
+        rv.setTextColor(R.id.appname, Prefs.partColor(ctx, "tapp").let { if (it != 0) it else Feed.alpha(fg, 0xCC) })
+        val first = tile.text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
+        val line = listOf(tile.title, first).filter { it.isNotBlank() && !(it == first && first.startsWith(tile.title) && tile.title.isNotBlank()) }.joinToString(": ")
+        Look.setText(rv, ctx, R.id.title, line.ifBlank { tile.title }, 12f * Prefs.partSize(ctx, "ttitle") / 100f, false)
+        rv.setTextColor(R.id.title, Prefs.partColor(ctx, "ttitle").let { if (it != 0) it else fg })
+        Look.setText(rv, ctx, R.id.cnt, tile.count.toString(), 11f, true)
+        rv.setTextColor(R.id.cnt, bg)
+        rv.setColorStateList(R.id.cnt, "setBackgroundTintList", ColorStateList.valueOf(fg))
+        rv.setViewVisibility(R.id.appname, if (Prefs.showItem(ctx, "t_app")) View.VISIBLE else View.GONE)
+        rv.setViewVisibility(R.id.cnt, if (Prefs.showItem(ctx, "t_cnt")) View.VISIBLE else View.GONE)
+        rv.setOnClickFillInIntent(R.id.tile_root, Intent().putExtra("key", sbn.key))
+        return rv
+    }
+
     override fun getViewAt(position: Int): RemoteViews? {
         if (!endless() && position >= tiles.size) {
             val pkg = shortcuts.getOrNull(position - tiles.size) ?: return null
@@ -2016,6 +2047,7 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
         val bg = st.bg(dark)
         val fg = st.fg(dark)
 
+        if (compact) return compactView(tile, bg, fg)
         val rv = RemoteViews(ctx.packageName, R.layout.widget_tile)
         rv.setColorStateList(R.id.tile_root, "setBackgroundTintList", ColorStateList.valueOf(bg))
         Look.setText(rv, ctx, R.id.appname, Feed.label(ctx, sbn.packageName), 11f * Prefs.partSize(ctx, "tapp") / 100f, false)
@@ -2042,7 +2074,7 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
     }
 
     override fun getLoadingView(): RemoteViews? = null
-    override fun getViewTypeCount(): Int = 1
+    override fun getViewTypeCount(): Int = 2
     override fun getItemId(position: Int): Long {
         if (!endless() && position >= tiles.size) return ("sc" + shortcuts.getOrNull(position - tiles.size)).hashCode().toLong()
         if (tiles.isEmpty()) return position.toLong()

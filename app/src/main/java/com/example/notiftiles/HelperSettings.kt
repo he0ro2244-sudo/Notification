@@ -262,6 +262,7 @@ object HelperSettings {
         Entry("auto.hideWord.clear", BOOL, 0, 0, 1, "Widget: hide the words Clear all / Read all (the button stays)", listOf("hide the words clear all read all", "show hide parts hide the words clear all read all", "hide the words clear all on the widget", "remove the clear all words"), listOf(), section = "Show / hide parts"),
         Entry("auto.scrollMode", CHOICE, 0, 0, 1, "Scrolling", listOf("scrolling", "scroll mode", "pages, shortcuts & grouping scrolling", "how tiles scroll", "scroll", "pages or scroll", "pages or scrolling", "swipe sideways or up and down", "move through messages"), listOf(), choices = listOf("Scroll up / down", "Pages", "My pages"), section = "Pages, shortcuts & grouping"),
         Entry("auto.groupMode", CHOICE, 0, 0, 1, "Group messages", listOf("group messages", "group mode", "pages, shortcuts & grouping group messages", "put messages from one app together", "bundle messages", "stack messages by app"), listOf(), choices = listOf("One tile per chat", "One tile per app"), section = "Pages, shortcuts & grouping"),
+        Entry("auto.compactAt", CHOICE, 0, 0, 1, "Compact list when there are many tiles", listOf("compact list", "list of messages", "many messages", "more than 4 apps", "one line per message", "pages, shortcuts & grouping compact list"), listOf(), choices = listOf("Off", "4 or more", "5 or more", "6 or more", "8 or more"), section = "Pages, shortcuts & grouping"),
         Entry("auto.sortMode", CHOICE, 0, 0, 1, "Order of the tiles", listOf("order of the tiles", "sort mode", "pages, shortcuts & grouping order of the tiles", "sort messages", "sort tiles", "sort order", "message order", "order messages", "newest on top", "oldest on top", "which message comes first"), listOf(), choices = listOf("Newest first", "Oldest first", "My own order", "App name A-Z"), section = "Pages, shortcuts & grouping"),
         Entry("auto.clearMode", CHOICE, 0, 0, 1, "The Clear all button (widget and panel) does", listOf("the clear all button", "clear mode", "counts & clearing the clear all button", "clear all button", "clear button", "clear all does", "what the delete all button does", "what happens when i press clear all"), listOf(), choices = listOf("Clear all", "Mark all read"), section = "Counts & clearing"),
         Entry("auto.muteWords", TEXT, 0, 0, 1, "Words to hide", listOf("words to hide", "mute words", "filters & limits words to hide", "hide words", "blocked words", "words to mute", "never show messages with these words", "block messages about", "hide spam messages"), listOf(), section = "Filters & limits"),
@@ -413,6 +414,7 @@ object HelperSettings {
         "auto.weather.source" -> listOf("om", "ecmwf", "icon", "gfs", "gem", "mf", "ukmo", "metno", "metar").indexOf((Weather.source(c)).toString()).coerceAtLeast(0)
         "auto.scrollMode" -> listOf("0", "1", "2").indexOf((Prefs.scrollMode(c)).toString()).coerceAtLeast(0)
         "auto.groupMode" -> listOf("0", "1").indexOf((Prefs.groupMode(c)).toString()).coerceAtLeast(0)
+        "auto.compactAt" -> listOf("0", "4", "5", "6", "8").indexOf((Prefs.compactAt(c)).toString()).coerceAtLeast(0)
         "auto.sortMode" -> listOf("0", "1", "2", "3").indexOf((Prefs.sortMode(c)).toString()).coerceAtLeast(0)
         "auto.clearMode" -> listOf("0", "1").indexOf((Prefs.clearMode(c)).toString()).coerceAtLeast(0)
         "auto.quietStart" -> Prefs.quietStart(c)
@@ -561,6 +563,7 @@ object HelperSettings {
             "auto.weather.source" -> { listOf("om", "ecmwf", "icon", "gfs", "gem", "mf", "ukmo", "metno", "metar").getOrNull(v)?.let { v -> Weather.setSource(c, v) } }
             "auto.scrollMode" -> { listOf("0", "1", "2").getOrNull(v)?.let { v -> Prefs.setScrollMode(c, v.toInt()); Prefs.setPage(c, "w", 0); Prefs.setPage(c, "p", 0) } }
             "auto.groupMode" -> { listOf("0", "1").getOrNull(v)?.let { v -> Prefs.setGroupMode(c, v.toInt()); Prefs.setPage(c, "w", 0); Prefs.setPage(c, "p", 0) } }
+            "auto.compactAt" -> { listOf("0", "4", "5", "6", "8").getOrNull(v)?.let { v -> Prefs.setCompactAt(c, v.toInt()) } }
             "auto.sortMode" -> { listOf("0", "1", "2", "3").getOrNull(v)?.let { v -> Prefs.setSortMode(c, v.toInt()) } }
             "auto.clearMode" -> { listOf("0", "1").getOrNull(v)?.let { v -> Prefs.setClearMode(c, v.toInt()) } }
             "auto.quietStart" -> { Prefs.setQuietStart(c, v); Extras.tick(c) }

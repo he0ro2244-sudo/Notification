@@ -15,7 +15,14 @@ data class Layout(val width: Float, val items: List<Item>, val messageGap: Float
     val messagesTop: Float
         get() = visibleItems.maxOfOrNull { it.bottom }?.plus(messageGap) ?: 0f
 
-    private fun inside(i: Item) = i.copy(x = i.x.coerceIn(0f, maxOf(0f, width - i.w)), y = maxOf(0f, i.y))
+    /**
+     * Keeps an item inside the widget. A merged shape may go a little past the left edge (down to -60 dp): it has empty space of
+     * its own on the left (padding), so at x = 0 its first part still sat about 40 dp from the edge and could not go further.
+     */
+    private fun inside(i: Item): Item {
+        val minX = if (i.key.startsWith("merge")) -60f else 0f
+        return i.copy(x = i.x.coerceIn(minX, maxOf(minX, width - i.w)), y = maxOf(0f, i.y))
+    }
 
     fun item(key: String): Item? = items.firstOrNull { it.key == key }
 

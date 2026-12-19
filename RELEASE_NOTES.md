@@ -1,3 +1,17 @@
+# 2.0.0-alpha26
+
+## Added
+- Compact list: when there are 5 or more tiles (Settings > Group messages > "Compact list when there are many", also in the helper), the widget shows one short line per tile in a single column: app, "sender: latest words" and the count. Many chats fit at once instead of a tall 2-column grid. Choose Off, 4, 5, 6 or 8 or more. With "One tile per app" the chats of one app are put together first, then the list is built from those.
+
+## Fixed
+- The message tiles started under the "Messages start here" bar: the bar (16 dp high) was drawn on the line itself and covered the first tile's top. It is now drawn just above the first tile (alpha25).
+
+# 2.0.0-alpha25
+
+## Fixed
+- The clock / weather / date shape (and any merged shape) can go all the way to the left: it has about 40 dp of empty padding on its own left, and the editor stopped it at x = 0 (the readout showed x=-34 while dragging, then it jumped back). A merged shape may now go down to -60 dp, in the editor and on the home screen.
+- The "Messages start here" bar is drawn just above the first tile, so it no longer covers the tile's top line.
+
 # 2.0.0-alpha24
 
 ## Fixed

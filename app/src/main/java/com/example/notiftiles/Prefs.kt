@@ -1772,6 +1772,10 @@ object Prefs {
     fun loop(c: Context): Boolean = sp(c).getBoolean("scr_loop", false)
     fun setLoop(c: Context, v: Boolean) = sp(c).edit().putBoolean("scr_loop", v).apply()
     /** 0 = one tile per chat (as before), 1 = one tile per app (all its chats together) */
+    /** Compact list: from this many tiles on, the tiles become one-line rows in a single column (0 = never). Default 5. */
+    fun compactAt(c: Context): Int = sp(c).getInt("scr_compact", 5).coerceIn(0, 50)
+    fun setCompactAt(c: Context, v: Int) = sp(c).edit().putInt("scr_compact", v.coerceIn(0, 50)).apply()
+
     fun groupMode(c: Context): Int = sp(c).getInt("scr_group", 0).coerceIn(0, 1)
     fun setGroupMode(c: Context, v: Int) = sp(c).edit().putInt("scr_group", v).apply()
     /** 0 = newest first (as before), 1 = oldest first, 2 = my own app order, 3 = app name A-Z */

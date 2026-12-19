@@ -1270,6 +1270,12 @@ class SettingsActivity : Activity() {
             Prefs.setGroupMode(this, it.toInt()); Prefs.setPage(this, "w", 0); Prefs.setPage(this, "p", 0); applyLook(); rebuild()
         })
 
+        col.addView(title("Compact list when there are many", 16f, 20))
+        col.addView(hint("From this many tiles on, the widget shows one short line per tile in a single column (app, sender and the latest words, with the count) so a lot of chats fit at once. Off keeps the big tiles. Choose \"One tile per app\" above to put the chats of one app together first."))
+        col.addView(choiceRow(listOf("0" to "Off", "4" to "4 or more", "5" to "5 or more", "6" to "6 or more", "8" to "8 or more"), Prefs.compactAt(this).toString(), false) {
+            Prefs.setCompactAt(this, it.toInt()); applyLook(); rebuild()
+        })
+
         col.addView(title("Order of the tiles", 16f, 20))
         col.addView(hint("Pinned apps (Apps: pin, mute, colour) always stay first."))
         col.addView(choiceRow(listOf("0" to "Newest first", "1" to "Oldest first", "2" to "My own order", "3" to "App name A-Z"), Prefs.sortMode(this).toString(), false) {

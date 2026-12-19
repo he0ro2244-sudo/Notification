@@ -536,15 +536,16 @@ class EditorActivity : Activity() {
         board.addView(bar, FrameLayout.LayoutParams(-1, (16 * d).toInt()))
         // Where the messages really start: under the lowest visible item plus the chosen gap (or the saved line when that is off)
         fun lowest(): Float = history?.current?.visibleItems?.filter { it.key != "refresh" && it.key != "updated" }?.maxOfOrNull { it.bottom } ?: 0f
-        bar.y = (if (Prefs.messagesAuto(this) && lowest() > 0f) lowest() + Prefs.freeGridGap(this) else Prefs.freeGridTop(this)) * d
+        // drawn just above the first tile (the bar is 16 dp high), so it does not cover the tile's top
+        bar.y = ((if (Prefs.messagesAuto(this) && lowest() > 0f) lowest() + Prefs.freeGridGap(this) else Prefs.freeGridTop(this)) - 16f).coerceAtLeast(0f) * d
         var dy = 0f
         bar.setOnTouchListener { v, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> dy = v.y - e.rawY
                 MotionEvent.ACTION_MOVE -> v.y = (e.rawY + dy).coerceAtLeast(0f)
                 MotionEvent.ACTION_UP -> {
-                    Prefs.setFreeGridTop(this, v.y / d)
-                    if (Prefs.messagesAuto(this) && lowest() > 0f) Prefs.setFreeGridGap(this, (v.y / d - lowest()).coerceAtLeast(0f))
+                    Prefs.setFreeGridTop(this, v.y / d + 16f)
+                    if (Prefs.messagesAuto(this) && lowest() > 0f) Prefs.setFreeGridGap(this, (v.y / d + 16f - lowest()).coerceAtLeast(0f))
                     TilesWidget.rebuildAll(applicationContext)
                 }
             }
