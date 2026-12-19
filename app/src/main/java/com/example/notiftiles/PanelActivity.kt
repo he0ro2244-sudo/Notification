@@ -425,6 +425,11 @@ class PanelActivity : Activity() {
     }
 
     // Leaving an opened message counts it as read: it stops being counted until something newer arrives.
+    // The panel lives in its own task: close that task so Android returns to the home screen, not to the Setup screen
+    override fun finish() {
+        if (isTaskRoot) finishAndRemoveTask() else super.finish()
+    }
+
     private fun finishViewing() {
         val v = viewing ?: return
         viewing = null

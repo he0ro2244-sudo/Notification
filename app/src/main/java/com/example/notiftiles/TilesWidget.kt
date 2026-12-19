@@ -389,7 +389,8 @@ class TilesWidget : AppWidgetProvider() {
             }
 
             val open = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            rv.setOnClickPendingIntent(
+            // Free layout: the empty space of the top row must not open the panel; only the title and the count do (below)
+            if (!free) rv.setOnClickPendingIntent(
                 R.id.header,
                 PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             )
@@ -467,6 +468,12 @@ class TilesWidget : AppWidgetProvider() {
                     PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 applyFree(rv, ctx, id)
             }
+            // Empty space on the widget: take the tap and do nothing, so the launcher does not treat it as "open the app".
+            rv.setOnClickPendingIntent(
+                R.id.root,
+                PendingIntent.getBroadcast(ctx, 98, Intent(ctx, TilesWidget::class.java).setAction("com.example.notiftiles.NOOP"),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            )
             setDynamic(rv, ctx)
             hideMergedParts(rv, ctx)
             for (n in 2..4) renderExtraShape(rv, ctx, n)

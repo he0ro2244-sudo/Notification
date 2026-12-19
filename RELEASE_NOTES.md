@@ -1,3 +1,11 @@
+# 3.0.0-alpha47
+
+## Fixed
+- **Tapping empty space on the widget no longer opens the Notif Tiles setup screen.** The widget background now takes the tap and does nothing (a no-op broadcast on the root view), so the launcher cannot treat it as "open the app". Buttons, tiles, circles and the music card keep their own taps.
+- **In the free layout the empty part of the top row no longer opens the panel.** Only the title and the count do.
+- **Closing the panel (tap outside, Back) now removes the panel's own task**, so you return to the home screen and not to the setup screen.
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha46
 
 ## Changed
