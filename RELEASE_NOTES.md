@@ -1,3 +1,9 @@
+# 3.0.0-alpha22
+
+## Fixed
+- **Music tile: Wider / Narrower and the blue arrow did nothing.** The editor stored the new width, and the widget applied it, but `renderMusic` then set the fixed 190 dp width again and overwrote it. In free layout the music tile now uses the width from the layout (190 dp only when the layout has no width for it).
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha21
 
 ## Added

@@ -1110,7 +1110,10 @@ class TilesWidget : AppWidgetProvider() {
             val ink = if (own != 0) own else if (onWall != 0) onWall else if (!bgOn) Look.contrast(Prefs.widgetBgArgb(ctx)) else if (circ != 0) Look.contrast(circ) else ctx.getColor(R.color.nt_text)
             rv.setColorStateList(R.id.wmusic, "setBackgroundTintList", ColorStateList.valueOf(if (bgOn) tint else 0))
             val k = isc(ctx, "w_music") * psc(ctx, "music")
-            rv.setViewLayoutWidth(R.id.wmusic, 190f * isc(ctx, "w_music") * wst(ctx, "w_music"), TypedValue.COMPLEX_UNIT_DIP)
+            // alpha22: in free layout the width saved/stretched in the editor (applyFree) decides; the fixed 190 dp used to be set here
+            // afterwards and overwrote it, so Wider / Narrower and the blue arrow did nothing on the home screen or in the preview.
+            val freeW = if (freeNow(ctx)) com.example.notiftiles.v2.PrefsBridge.forWidget(ctx).item("music")?.w ?: 0f else 0f
+            if (freeW <= 0f) rv.setViewLayoutWidth(R.id.wmusic, 190f * isc(ctx, "w_music") * wst(ctx, "w_music"), TypedValue.COMPLEX_UNIT_DIP)
             Look.setText(rv, ctx, R.id.wmusic_text, Music.line(ctx), 12f * k, false)
             rv.setTextColor(R.id.wmusic_text, ink)
             // The small icon of the app that is playing, before the song (not when nothing plays or it is switched off)
