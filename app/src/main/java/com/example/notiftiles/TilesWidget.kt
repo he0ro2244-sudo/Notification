@@ -477,6 +477,8 @@ class TilesWidget : AppWidgetProvider() {
                     "merge3" -> extraShapeLayout(ctx, 3)
                     "merge4" -> extraShapeLayout(ctx, 4)
                     "music" -> RemoteViews(ctx.packageName, if (Prefs.musicLeft(ctx)) R.layout.item_music_l else R.layout.item_music)
+                    // The clock's text is centred in a 50 dp box, so it started about 11 dp from the left edge: start it at the edge
+                    "clock" -> RemoteViews(ctx.packageName, if (Prefs.clockLeft(ctx)) R.layout.item_clock_l else R.layout.item_clock)
                     else -> RemoteViews(ctx.packageName, FREE_LAYOUT.getValue(key))
                 })
         }

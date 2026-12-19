@@ -1301,6 +1301,8 @@ object Prefs {
     fun circleColor(c: Context): Int = sp(c).getInt("look_circle", 0)
     fun setCircleColor(c: Context, v: Int) = sp(c).edit().putInt("look_circle", v).apply()
     // Each fast-dial circle can have its own background and text colour (0 = automatic)
+    /** A circle colour that cannot be seen (alpha 1 of 255): the fast-dial circle is gone but its letter stays. */
+    const val DIAL_NO_CIRCLE = 0x01000000
     fun dialCircleOf(c: Context, i: Int): Int = sp(c).getInt("look_dialc_$i", 0)
     fun setDialCircleOf(c: Context, i: Int, v: Int) = sp(c).edit().putInt("look_dialc_$i", v).apply()
     fun dialTextOf(c: Context, i: Int): Int = sp(c).getInt("look_dialt_$i", 0)
@@ -1624,6 +1626,9 @@ object Prefs {
     /** The music tile's own background: on (the circle colour) or off (no background, only the song and the buttons). */
     fun musicBg(c: Context): Boolean = sp(c).getBoolean("lay_music_bg", true)
     fun setMusicBg(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_music_bg", v).apply()
+    /** Free layout: the clock's text starts at the left edge of its box (off = centred in the box, as before). */
+    fun clockLeft(c: Context): Boolean = sp(c).getBoolean("lay_clock_left", true)
+    fun setClockLeft(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_clock_left", v).apply()
     /** Content (song and buttons) packed to the left of the tile instead of centred: the tile can then sit flush with the left edge (on by default). */
     fun musicLeft(c: Context): Boolean = sp(c).getBoolean("lay_music_left", true)
     fun setMusicLeft(c: Context, v: Boolean) = sp(c).edit().putBoolean("lay_music_left", v).apply()

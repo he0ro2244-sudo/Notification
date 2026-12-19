@@ -1301,7 +1301,25 @@ object HelperActions {
         val (slot, afterSlot) = slotOf(input, w, max)
         val (number, afterNumber) = phoneIn(afterSlot)
         val name = nameIn(afterNumber)
-        if (number.isEmpty() && w.any { it in SETTING_WORDS }) return null
+        // "remove the circle from fast dial (4)": take away the circle behind the letter. It must never delete the contact
+        // (it did: the slot number matched the delete below and "circle" was ignored).
+        val circleWord = remove && number.isEmpty() && w.any { it in setOf("circle", "circles") } && w.none { it in setOf("picture", "photo", "image", "strip") }
+        if (!circleWord && number.isEmpty() && w.any { it in SETTING_WORDS }) return null
+
+        if (circleWord) {
+            if (slot != null) {
+                val i = slot - 1
+                if (Prefs.dialName(c, i).isEmpty() && Prefs.dialNumber(c, i).isEmpty())
+                    return Helper.Result("Fast dial $slot is empty, so it has no circle to remove.", false, "")
+                Prefs.setDialCircleOf(c, i, Prefs.DIAL_NO_CIRCLE)
+                redraw(c)
+                return Helper.Result("Fast dial $slot: the circle is gone, its letter stays. To bring it back, pick a colour in Settings > Fast dial.", true, "")
+            }
+            Prefs.setDialCircle(c, Prefs.DIAL_NO_CIRCLE)
+            for (i in 0 until max) Prefs.setDialCircleOf(c, i, 0)
+            redraw(c)
+            return Helper.Result("Removed the circles behind the fast dial, the letters stay. To bring them back, pick a colour in Settings > Look & colors > Fast-dial circle colour.", true, "")
+        }
 
         if (remove && (slot != null || name.isNotEmpty())) {
             val i = if (slot != null) slot - 1 else (0 until max).firstOrNull { Prefs.dialName(c, it).equals(name, true) }

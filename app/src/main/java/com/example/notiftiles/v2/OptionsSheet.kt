@@ -131,6 +131,7 @@ object OptionsSheet {
             Prefs.setFreeWidth(act, "maps", it.toFloat())
         }
         slider("Where to? box width (dp)", 0, 400, Prefs.whereWidth(act)) { Prefs.setWhereWidth(act, it) }
+        sw("Clock: text starts at the left edge of its box (off = centred)", Prefs.clockLeft(act)) { Prefs.setClockLeft(act, it) }
 
         head("Music tile")
         sw("Background behind the music tile", Prefs.musicBg(act)) { Prefs.setMusicBg(act, it) }
