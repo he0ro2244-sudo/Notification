@@ -2042,8 +2042,14 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
         rv.setColorStateList(R.id.tile_root, "setBackgroundTintList", ColorStateList.valueOf(bg))
         Look.setText(rv, ctx, R.id.appname, Feed.label(ctx, sbn.packageName), 11f * Prefs.partSize(ctx, "tapp") / 100f, false)
         rv.setTextColor(R.id.appname, Prefs.partColor(ctx, "tapp").let { if (it != 0) it else Feed.alpha(fg, 0xCC) })
-        val first = tile.text.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
-        val line = listOf(tile.title, first).filter { it.isNotBlank() && !(it == first && first.startsWith(tile.title) && tile.title.isNotBlank()) }.joinToString(": ")
+        // The newest words of the tile. One tile per chat: its lines run oldest to newest, so the newest is the last (the compact row used to
+        // show the oldest of the recent lines). One tile per app: the lines are newest chat first, so the first. A time stamp "[10:30] " in
+        // front and a sender name that is already the title are cut, so the row does not say "Mum: [10:30] Mum: hello".
+        val grouped = Prefs.groupMode(ctx) == 1
+        val lines = tile.text.lines().filter { it.isNotBlank() }
+        var msg = (if (grouped) lines.firstOrNull() else lines.lastOrNull()).orEmpty().replace(Regex("^\\[[^\\]]*\\]\\s*"), "")
+        if (!grouped && tile.title.isNotBlank() && msg.startsWith(tile.title + ":")) msg = msg.removePrefix(tile.title + ":").trim()
+        val line = if (grouped) msg else listOf(tile.title, msg).filter { it.isNotBlank() }.joinToString(": ")
         Look.setText(rv, ctx, R.id.title, line.ifBlank { tile.title }, 12f * Prefs.partSize(ctx, "ttitle") / 100f, false)
         rv.setTextColor(R.id.title, Prefs.partColor(ctx, "ttitle").let { if (it != 0) it else fg })
         Look.setText(rv, ctx, R.id.cnt, tile.count.toString(), 11f, true)

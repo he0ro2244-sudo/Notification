@@ -1,3 +1,9 @@
+# 3.0.0-alpha29
+
+## Fixed
+- **Compact list showed the wrong words.** With one tile per chat the row showed the oldest of the last few lines instead of the newest, and it could repeat the sender and keep the time stamp ("Mum: [10:30] Mum: hello"). It now shows the newest line, without the time stamp and without the repeated name. With one tile per app it shows the newest chat's last line.
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha28
 
 ## Added
