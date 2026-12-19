@@ -2052,6 +2052,11 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
         rv.setViewVisibility(R.id.appname, if (Prefs.showItem(ctx, "t_app")) View.VISIBLE else View.GONE)
         rv.setViewVisibility(R.id.cnt, if (Prefs.showItem(ctx, "t_cnt")) View.VISIBLE else View.GONE)
         rv.setOnClickFillInIntent(R.id.tile_root, Intent().putExtra("key", sbn.key))
+        // A reply button on the row (only when this chat can be replied to): opens the panel on this chat with the Reply box ready
+        val canReply = sbn.notification.actions?.any { a -> a.actionIntent != null && a.remoteInputs?.any { it.allowFreeFormInput } == true } == true
+        rv.setViewVisibility(R.id.reply, if (canReply) View.VISIBLE else View.GONE)
+        rv.setTextColor(R.id.reply, fg)
+        rv.setOnClickFillInIntent(R.id.reply, Intent().putExtra("key", sbn.key).putExtra("reply", true))
         return rv
     }
 

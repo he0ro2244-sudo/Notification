@@ -1,3 +1,9 @@
+# 3.0.0-alpha28
+
+## Added
+- **Reply button on every row of the compact list** (a small return arrow, shown only when that chat can be replied to). It opens the panel on that chat with the Reply box focused and the keyboard up. Tapping the rest of the row opens the chat as before.
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha27
 
 ## Added
