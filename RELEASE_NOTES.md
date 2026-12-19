@@ -1,3 +1,15 @@
+# 3.0.0-alpha37
+
+## Fixed
+- **Gear, refresh, Clear all and pencil looked dim.** They used the "secondary" text colour, which is only 70 % opaque (grey on a dark wallpaper). With Auto text colour on they now use the full-strength automatic ink. A colour picked for the icon (per part or the icon colour) still wins.
+- Not compiled and not run on a phone.
+
+# 3.0.0-alpha36
+
+## Fixed
+- Readability guard (alpha35) now also works when the widget background is solid or dark (it was skipped above 60 % opacity, which is the usual case with a dark widget colour on a dark wallpaper), and also covers text in the extra merged shapes that have no background of their own, including a colour picked for one part.
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha35
 
 ## Fixed

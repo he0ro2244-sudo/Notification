@@ -92,10 +92,10 @@ object WallpaperTheme {
     /**
      * Safety net for text that sits straight on a see-through widget: a colour (even one picked for a single part, or left over from a
      * theme) that would be hard to read on the wallpaper (contrast under 3) is replaced by the automatic light / dark ink, keeping its
-     * transparency. Only while Auto is on and the widget is mostly see-through; a readable colour is never touched.
+     * transparency. Works for a see-through widget (the wallpaper behind) and for a solid one (its own colour). Only while Auto is on; a readable colour is never touched.
      */
     fun readable(c: Context, color: Int): Int {
-        if (color == 0 || !Prefs.textAuto(c) || Prefs.widgetAlpha(c) >= 60) return color
+        if (color == 0 || !Prefs.textAuto(c)) return color
         val opaque = color or 0xFF000000.toInt()
         if (backdrops(c).minOf { ratio(opaque, it) } >= 3.0) return color
         return (autoInk(c) and 0xFFFFFF) or (color and 0xFF000000.toInt())

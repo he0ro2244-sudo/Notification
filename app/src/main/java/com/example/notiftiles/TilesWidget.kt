@@ -173,6 +173,12 @@ class TilesWidget : AppWidgetProvider() {
             "top" to R.layout.widget_blk_top, "dial" to R.layout.widget_blk_dial,
             "quick" to R.layout.widget_blk_quick, "head" to R.layout.widget_blk_header
         )
+        /** Gear, refresh, Clear all and pencil: with Auto on they use the full-strength automatic ink (the "secondary" colour is only 70 % opaque, which looked dim). */
+        private fun iconSub(ctx: Context, sub: Int): Int {
+            val ov = Prefs.textColorEff(ctx)
+            return if (Prefs.textAuto(ctx) && ov != 0) WallpaperTheme.readable(ctx, ov) else sub
+        }
+
         private fun bs(ctx: Context, key: String): Float = Prefs.blockScale(ctx, key) / 100f
         private fun isc(ctx: Context, key: String): Float = Prefs.itemScale(ctx, key) / 100f
         private fun psc(ctx: Context, key: String): Float = Prefs.partSize(ctx, key) / 100f
@@ -1213,8 +1219,8 @@ class TilesWidget : AppWidgetProvider() {
             txt(rv, ctx, R.id.wclear, clearText(ctx, Prefs.emojiFor(ctx, "clear", noMsg)), 13f * hsc * isc(ctx, "w_clear") * psc(ctx, "clear"), false)
             hideWord(rv, ctx, "clear", R.id.wclear)
             val ic = Prefs.iconColor(ctx)
-            rv.setTextColor(R.id.wclear, Prefs.partColor(ctx, "clear").let { if (it != 0) it else if (ic != 0) ic else sub })
-            rv.setInt(R.id.wset, "setColorFilter", Prefs.partColor(ctx, "gear").let { if (it != 0) it else if (ic != 0) ic else sub })
+            rv.setTextColor(R.id.wclear, Prefs.partColor(ctx, "clear").let { if (it != 0) it else if (ic != 0) ic else iconSub(ctx, sub) })
+            rv.setInt(R.id.wset, "setColorFilter", Prefs.partColor(ctx, "gear").let { if (it != 0) it else if (ic != 0) ic else iconSub(ctx, sub) })
             val gs = Prefs.gearSize(ctx).toFloat() * hsc * isc(ctx, "w_gear")
             rv.setViewLayoutWidth(R.id.wset, gs + 6f, TypedValue.COMPLEX_UNIT_DIP)
             rv.setViewLayoutHeight(R.id.wset, gs + 4f, TypedValue.COMPLEX_UNIT_DIP)
@@ -1512,7 +1518,7 @@ class TilesWidget : AppWidgetProvider() {
             rv.setViewVisibility(R.id.wedit, if ("w_edit" in xs0) View.GONE else if (Prefs.editBtn(ctx)) View.VISIBLE else View.GONE)
             rv.setTextViewText(R.id.wedit, Prefs.emojiOf(ctx, "edit").ifEmpty { "✎" })
             rv.setTextViewTextSize(R.id.wedit, TypedValue.COMPLEX_UNIT_SP, 16f * bs(ctx, "head") * isc(ctx, "w_edit"))
-            rv.setTextColor(R.id.wedit, Prefs.partColor(ctx, "edit").let { if (it != 0) it else if (Prefs.iconColor(ctx) != 0) Prefs.iconColor(ctx) else sub })
+            rv.setTextColor(R.id.wedit, Prefs.partColor(ctx, "edit").let { if (it != 0) it else if (Prefs.iconColor(ctx) != 0) Prefs.iconColor(ctx) else iconSub(ctx, sub) })
             rv.setOnClickPendingIntent(
                 R.id.wedit,
                 PendingIntent.getActivity(ctx, 70, Intent(ctx, EditMenuActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -1537,8 +1543,8 @@ class TilesWidget : AppWidgetProvider() {
             // ---- 3D icons
             val ic = Prefs.iconColor(ctx)
             if (Prefs.icons3d(ctx)) {
-                val gearC = Prefs.partColor(ctx, "gear").let { if (it != 0) it else if (ic != 0) ic else sub }
-                val refC = Prefs.partColor(ctx, "refresh").let { if (it != 0) it else if (ic != 0) ic else sub }
+                val gearC = Prefs.partColor(ctx, "gear").let { if (it != 0) it else if (ic != 0) ic else iconSub(ctx, sub) }
+                val refC = Prefs.partColor(ctx, "refresh").let { if (it != 0) it else if (ic != 0) ic else iconSub(ctx, sub) }
                 val rec = Recorder.recording(ctx)
                 val micC = if (rec) 0xFFE53935.toInt() else Prefs.partColor(ctx, "mic").let { if (it != 0) it else if (ic != 0) ic else Prefs.accent(ctx) }
                 set3d(rv, ctx, R.id.wset, R.drawable.ic_gear, gearC, Prefs.gearSize(ctx).toFloat() * bs(ctx, "head") * isc(ctx, "w_gear"))
@@ -1654,7 +1660,7 @@ class TilesWidget : AppWidgetProvider() {
         /** The clock, the weather or the date inside the second shape: same text, colour, size and tap as the standalone ones. */
         private fun setExtraTop(rv: RemoteViews, ctx: Context, k: String, id: Int, sh: Int) {
             val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            rv.setTextColor(id, Prefs.partColor(ctx, k).let { if (it != 0) it else shapeText(ctx, sh) })
+            rv.setTextColor(id, Prefs.partColor(ctx, k).let { if (it != 0) (if (Prefs.shapeNoBg(ctx, sh) || Prefs.shapeAlpha(ctx, sh) < 35) WallpaperTheme.readable(ctx, it) else it) else shapeText(ctx, sh) })
             val sp = (if (k == "clock") 14f else if (k == "date") 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_$k") * psc(ctx, k) * shapeK(ctx, sh)
             rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp)
             when (k) {
@@ -1787,7 +1793,7 @@ class TilesWidget : AppWidgetProvider() {
 
         /** [col] on extra shape n: if they are too alike to read (white on white), the readable colour is used. */
         private fun fitOnShape(ctx: Context, n: Int, col: Int): Int {
-            if (Prefs.shapeNoBg(ctx, n) || Prefs.shapeAlpha(ctx, n) < 35) return col // almost no background: the widget behind shows through
+            if (Prefs.shapeNoBg(ctx, n) || Prefs.shapeAlpha(ctx, n) < 35) return WallpaperTheme.readable(ctx, col) // almost no background: the widget / wallpaper behind shows through
             val bg = shapeBg(ctx, n)
             return if (Math.abs(android.graphics.Color.luminance(col) - android.graphics.Color.luminance(bg)) < 0.3f) Look.contrast(bg) else col
         }
