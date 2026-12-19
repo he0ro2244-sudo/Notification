@@ -73,6 +73,7 @@ class EditorActivity : Activity() {
         bar.addView(button("Fix all") { fixAll(); draw() })
         bar.addView(button("Options") { OptionsSheet.show(this) { reloadFromPrefs() } })
         bar.addView(button("Neat all") { neatAll() })
+        bar.addView(button("Trim") { trimShapes() })
         bar.addView(button(Names.of("save", arabic)) { save(false) })
         bar.addView(button(Names.of("use", arabic)) { save(true) })
         bar.addView(button("-") { grow(90) })
@@ -533,7 +534,9 @@ class EditorActivity : Activity() {
         bar.setTextColor(Color.WHITE)
         bar.setBackgroundColor(Prefs.accent(this))
         board.addView(bar, FrameLayout.LayoutParams(-1, (16 * d).toInt()))
-        bar.y = Prefs.freeGridTop(this) * d
+        // Where the messages really start: under the lowest visible item plus the chosen gap (or the saved line when that is off)
+        fun lowest(): Float = history?.current?.visibleItems?.filter { it.key != "refresh" && it.key != "updated" }?.maxOfOrNull { it.bottom } ?: 0f
+        bar.y = (if (Prefs.messagesAuto(this) && lowest() > 0f) lowest() + Prefs.freeGridGap(this) else Prefs.freeGridTop(this)) * d
         var dy = 0f
         bar.setOnTouchListener { v, e ->
             when (e.actionMasked) {
@@ -541,6 +544,7 @@ class EditorActivity : Activity() {
                 MotionEvent.ACTION_MOVE -> v.y = (e.rawY + dy).coerceAtLeast(0f)
                 MotionEvent.ACTION_UP -> {
                     Prefs.setFreeGridTop(this, v.y / d)
+                    if (Prefs.messagesAuto(this) && lowest() > 0f) Prefs.setFreeGridGap(this, (v.y / d - lowest()).coerceAtLeast(0f))
                     TilesWidget.rebuildAll(applicationContext)
                 }
             }
@@ -553,6 +557,38 @@ class EditorActivity : Activity() {
      * no margins, side by side on one line), then every row is lined up from one left edge. The shape settings are
      * saved first as the preset "Before neat". The layout itself is saved with Save or Use.
      */
+    /**
+     * A shape with free placement can hold empty space on its left or top (its parts sit at their own places inside it), so
+     * the shape cannot be moved to the edge. Trim moves the parts so the first one touches the shape's edge and moves the
+     * shape by the same amount: nothing changes on screen, and the shape can then go all the way to the left or the top.
+     * The part places are saved at once; the layout itself with Save or Use.
+     */
+    private fun trimShapes() {
+        val h = history ?: return
+        var layout = h.current
+        var trimmed = 0
+        for (n in 1..4) {
+            if (!Prefs.shapeOn(this, n) || !Prefs.shapeAbs(this, n)) continue
+            val key = if (n == 1) "merge" else "merge$n"
+            val item = layout.item(key) ?: continue
+            val parts = Prefs.shapeParts(this, n)
+            val places = parts.withIndex().associate { (i, k) -> k to Prefs.itemPos(this, k, i) }
+            val on = parts.filter { TilesWidget.extraShown(this, it) }
+            if (on.isEmpty()) continue
+            val mx = on.minOf { places.getValue(it).first }
+            val my = on.minOf { places.getValue(it).second }
+            if (mx <= 0 && my <= 0) continue
+            for ((k, p) in places) Prefs.setItemPos(this, k, maxOf(0, p.first - mx), maxOf(0, p.second - my))
+            layout = layout.replacing(key, item.copy(x = item.x + mx / fitScale, y = item.y + my))
+            trimmed++
+        }
+        if (trimmed > 0) {
+            h.apply(layout)
+            draw()
+        }
+        Toast.makeText(this, if (trimmed > 0) "Trimmed $trimmed shape(s). Save or Use to keep it" else "Nothing to trim", Toast.LENGTH_SHORT).show()
+    }
+
     private fun neatAll() {
         Prefs.savePreset(this, "Before neat")
         Prefs.saveFreePrev(this)

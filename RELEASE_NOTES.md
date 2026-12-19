@@ -1,3 +1,11 @@
+# 2.0.0-alpha24
+
+## Fixed
+- The "Messages start here" bar now sits where the messages really start (under the lowest item plus the gap) instead of at an old saved line, so it no longer lies across the first tiles. Dragging it sets the gap.
+
+## Added
+- Trim (toolbar): a shape with free placement can hold empty space on its left or top, so it cannot be moved to the edge (for example the clock / weather / date shape stopped about 45 dp from the left). Trim moves the parts to the shape's edge and the shape by the same amount; nothing moves on screen and the shape can then go all the way left or up.
+
 # 2.0.0-alpha23
 
 ## Fixed

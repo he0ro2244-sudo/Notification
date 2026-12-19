@@ -554,7 +554,7 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         /** Whether an icon or shortcut merged into the shape is on now (its item is shown, or its shortcut is set). */
-        private fun extraShown(ctx: Context, k: String): Boolean =
+        fun extraShown(ctx: Context, k: String): Boolean =
             when {
                 k.startsWith("q") -> Prefs.quick(ctx, k.drop(1).toIntOrNull() ?: -1) != null
                 // A dial circle inside a merged shape stays on when "Hide dial row" is on (that switch hides only the loose circles);
