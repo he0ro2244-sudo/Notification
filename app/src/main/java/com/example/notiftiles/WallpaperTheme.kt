@@ -71,18 +71,34 @@ object WallpaperTheme {
      * (light or dark) that reads best on the WORST of them: a wallpaper that is dark in one place and bright in another gets light text
      * rather than text that vanishes on the dark part. A solid widget uses its own colour. Mode 1 / 2 in Settings force light / dark.
      */
-    fun autoInk(c: Context): Int {
-        when (Prefs.textAutoMode(c)) { 1 -> return INK_LIGHT; 2 -> return INK_DARK }
+    /** What the text can sit on: the widget colour mixed with each of the wallpaper's main colours (just the widget colour when it is solid). */
+    private fun backdrops(c: Context): List<Int> {
         val wb = Prefs.widgetBgArgb(c)
         val a = Color.alpha(wb) / 255.0
         fun mix(f: Int, w: Int) = (f * a + w * (1 - a)).toInt().coerceIn(0, 255)
-        val backs = ArrayList<Int>()
         val cs = if (a < 0.98) colors(c) else null
-        if (cs == null) backs.add(wb or 0xFF000000.toInt())
-        else for (w in cs) backs.add(Color.rgb(mix(Color.red(wb), Color.red(w)), mix(Color.green(wb), Color.green(w)), mix(Color.blue(wb), Color.blue(w))))
+        if (cs == null) return listOf(wb or 0xFF000000.toInt())
+        return cs.map { w -> Color.rgb(mix(Color.red(wb), Color.red(w)), mix(Color.green(wb), Color.green(w)), mix(Color.blue(wb), Color.blue(w))) }
+    }
+
+    fun autoInk(c: Context): Int {
+        when (Prefs.textAutoMode(c)) { 1 -> return INK_LIGHT; 2 -> return INK_DARK }
+        val backs = backdrops(c)
         val light = backs.minOf { ratio(INK_LIGHT, it) }
         val dark = backs.minOf { ratio(INK_DARK, it) }
         return if (light >= dark) INK_LIGHT else INK_DARK
+    }
+
+    /**
+     * Safety net for text that sits straight on a see-through widget: a colour (even one picked for a single part, or left over from a
+     * theme) that would be hard to read on the wallpaper (contrast under 3) is replaced by the automatic light / dark ink, keeping its
+     * transparency. Only while Auto is on and the widget is mostly see-through; a readable colour is never touched.
+     */
+    fun readable(c: Context, color: Int): Int {
+        if (color == 0 || !Prefs.textAuto(c) || Prefs.widgetAlpha(c) >= 60) return color
+        val opaque = color or 0xFF000000.toInt()
+        if (backdrops(c).minOf { ratio(opaque, it) } >= 3.0) return color
+        return (autoInk(c) and 0xFFFFFF) or (color and 0xFF000000.toInt())
     }
 
     private var inkListener: WallpaperManager.OnColorsChangedListener? = null

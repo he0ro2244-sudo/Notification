@@ -1,3 +1,9 @@
+# 3.0.0-alpha35
+
+## Fixed
+- **Clock / date / weather still dark on a dark wallpaper.** A colour set for one part (or left by a theme) won over Auto. With Auto on and a mostly see-through widget, text whose colour would be hard to read on the wallpaper (contrast under 3) now gets the automatic light / dark ink instead. Readable colours are never changed. Applies to the merged clock / weather / date, the inbox title and the secondary text and icons.
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha34
 
 ## Changed

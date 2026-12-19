@@ -929,7 +929,7 @@ class TilesWidget : AppWidgetProvider() {
                     }
                     else -> rv.setTextViewText(id, Look.span(ctx, Weather.text(ctx) + tail, true))
                 }
-                rv.setTextColor(id, if (whole != 0) whole else Prefs.partColor(ctx, k).let { if (it != 0) it else base })
+                rv.setTextColor(id, WallpaperTheme.readable(ctx, if (whole != 0) whole else Prefs.partColor(ctx, k).let { if (it != 0) it else base }))
             }
         }
 
@@ -1202,13 +1202,13 @@ class TilesWidget : AppWidgetProvider() {
             val lightText = custom != 0 && android.graphics.Color.luminance(custom) < 0.5f
             val darkText = custom != 0 && !lightText
             val ov = Prefs.textColorEff(ctx)
-            val main = if (ov != 0) ov else if (lightText) 0xFFF2F2F5.toInt() else if (darkText) 0xFF1B1B1F.toInt() else ctx.getColor(R.color.nt_text)
-            val sub = if (ov != 0) Feed.alpha(ov, 0xB3) else if (lightText) 0xFFB4B4BC.toInt() else if (darkText) 0xFF55555C.toInt() else ctx.getColor(R.color.nt_sub)
+            val main = WallpaperTheme.readable(ctx, if (ov != 0) ov else if (lightText) 0xFFF2F2F5.toInt() else if (darkText) 0xFF1B1B1F.toInt() else ctx.getColor(R.color.nt_text))
+            val sub = WallpaperTheme.readable(ctx, if (ov != 0) Feed.alpha(ov, 0xB3) else if (lightText) 0xFFB4B4BC.toInt() else if (darkText) 0xFF55555C.toInt() else ctx.getColor(R.color.nt_sub))
             val hsc = bs(ctx, "head")
             val noMsg = Feed.items(ctx).isEmpty() // the icons can be different while the inbox is empty
             txt(rv, ctx, R.id.hdr_title, titleText(ctx, noMsg), 16f * hsc * isc(ctx, "w_title") * psc(ctx, "title"), true)
             hideWord(rv, ctx, "title", R.id.hdr_title)
-            rv.setTextColor(R.id.hdr_title, Prefs.partColor(ctx, "title").let { if (it != 0) it else main })
+            rv.setTextColor(R.id.hdr_title, WallpaperTheme.readable(ctx, Prefs.partColor(ctx, "title").let { if (it != 0) it else main }))
             txt(rv, ctx, R.id.wnote, Look.noteLabel(ctx, noMsg), 13f * hsc * isc(ctx, "w_note") * psc(ctx, "note"), true)
             txt(rv, ctx, R.id.wclear, clearText(ctx, Prefs.emojiFor(ctx, "clear", noMsg)), 13f * hsc * isc(ctx, "w_clear") * psc(ctx, "clear"), false)
             hideWord(rv, ctx, "clear", R.id.wclear)
