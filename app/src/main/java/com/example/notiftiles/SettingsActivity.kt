@@ -320,6 +320,41 @@ class SettingsActivity : Activity() {
         b.show()
     }
 
+    /** Every section and the main settings inside them, by name A-Z; a tap opens that section (Simple view is switched off if it hides it). */
+    private val SECTION_INDEX = listOf(
+        "Animation" to "Animation", "App colours, pin and mute" to "Apps: pin, mute, colour",
+        "Arrange the widget" to "Arrange the widget", "Ask the helper" to "Ask the helper",
+        "Backgrounds & pictures" to "Backgrounds & pictures", "Backup & restore" to "Backup & restore",
+        "Clock & date" to "Clock & date", "Compact list when there are many tiles" to "Pages, shortcuts & grouping",
+        "Counts & clearing" to "Counts & clearing", "Fast dial" to "Fast dial", "Filters & limits" to "Filters & limits",
+        "Fonts & overall text size" to "Fonts & overall text size", "Group messages (one tile per app)" to "Pages, shortcuts & grouping",
+        "Language model" to "Language model", "Merged widgets" to "Merged widgets",
+        "Message buttons (order and hide, for all apps)" to "Message buttons", "Notes" to "Notes",
+        "Order of the message tiles" to "Pages, shortcuts & grouping", "Pages, shortcuts & grouping" to "Pages, shortcuts & grouping",
+        "Quiet hours & snooze" to "Quiet hours & snooze", "Settings screen look" to "Settings screen look",
+        "Shapes & borders" to "Shapes & borders", "Shortcuts row (under fast dial)" to "Shortcuts row (under fast dial)",
+        "Show / hide parts" to "Show / hide parts", "Text colours" to "Text colours", "Text size per part" to "Text size per part",
+        "Themes & accent colour" to "Themes & accent colour", "User manual (read me)" to "User manual (read me)",
+        "Voice recorder" to "Voice recorder", "Weather" to "Weather", "Where to? (maps & location)" to "Where to? (maps & location)",
+        "Wording & time stamp" to "Wording & time stamp", "Buttons: + Note, Clear all, Settings" to "Buttons: + Note, Clear all, Settings",
+        "News feed (free RSS)" to "News feed (free RSS)"
+    ).sortedBy { it.first.lowercase() }
+
+    private fun showSectionList() {
+        AlertDialog.Builder(this).setTitle("Go to a section (A-Z)")
+            .setItems(SECTION_INDEX.map { it.first }.toTypedArray()) { _, i ->
+                val target = SECTION_INDEX[i].second
+                if (Prefs.simpleSettings(this) && target in ADVANCED) Prefs.setSimpleSettings(this, false)
+                openSections.clear()
+                openSections.add(target)
+                editing = true
+                live.reveal()
+                rebuild(target)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     private fun category(t: String, sub: String = "") {
         val h = TextView(this)
         h.text = t
@@ -541,6 +576,11 @@ class SettingsActivity : Activity() {
         col.addView(noResults)
         val topStart = col.childCount
         col.addView(hint("Tap a section to open or close it. Sections are grouped under LOOK, WIDGET AND PANEL, MESSAGES, TOOLS, SYSTEM and HELP. Use the search box to jump straight to any setting."))
+        val goBtn = Button(this)
+        goBtn.isAllCaps = false
+        goBtn.text = "Go to a section (A-Z list)"
+        goBtn.setOnClickListener { showSectionList() }
+        col.addView(goBtn)
         col.addView(toggleRaw("Simple view (only the common settings)", Prefs.simpleSettings(this)) { Prefs.setSimpleSettings(this, it); rebuild() })
         col.addView(hint(if (Prefs.simpleSettings(this)) "Simple view hides the advanced sections (fonts per part, colours per part, shapes, merged widgets, arranging, filters, Where to? and more). Switch it off to see everything. The search box always finds every setting." else "Switch on Simple view to see only the common settings."))
         val openRow = LinearLayout(this)
@@ -1356,7 +1396,7 @@ class SettingsActivity : Activity() {
 
         groupTitle("Messages")
         section("Message buttons", "Order of the buttons under a message, hide the ones you do not use") {
-        col.addView(hint("These are the buttons under each message in the panel. Tick = shown. Use the arrows to move a button up or down, or let them sort themselves with the most used first."))
+        col.addView(hint("These are the buttons under each message in the panel. You set them once here and the same order and choice is used for every app. Tick = shown. Use the arrows to move a button up or down, or let them sort themselves with the most used first."))
         col.addView(toggleRaw("Sort by how often I use them (most used first)", Prefs.cardBtnAuto(this)) { Prefs.setCardBtnAuto(this, it); rebuild() })
         val order = Prefs.cardBtnOrder(this)
         val hidden = Prefs.cardBtnHidden(this)

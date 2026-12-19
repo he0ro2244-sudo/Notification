@@ -1,3 +1,10 @@
+# 3.0.0-alpha27
+
+## Added
+- **Settings > Go to a section (A-Z list)**: a button at the top of Settings with every section (and the main message settings: Group messages, Compact list, Order of the tiles, Message buttons) sorted by name. One tap opens that section, even if Simple view hides it.
+- Message buttons: the hint now says the order and choice are set once and used for every app.
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha26
 
 ## Changed
