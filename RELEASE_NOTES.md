@@ -1,3 +1,8 @@
+# 2.0.0-alpha28
+
+## Fixed
+- Test for the Space button used a row wider than the widget; the test is corrected (no app change).
+
 # 2.0.0-alpha27
 
 ## Added

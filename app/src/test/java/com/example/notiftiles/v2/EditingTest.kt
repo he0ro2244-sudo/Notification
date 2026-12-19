@@ -51,8 +51,10 @@ class EditingTest {
     }
 
     @Test fun spacedRowStaysInsideTheWidget() {
-        val l = Layout(130f, listOf(Item("a", 0f, 0f, 50f, 40f), Item("b", 50f, 0f, 50f, 40f), Item("c", 80f, 0f, 50f, 40f)))
+        // three 50 dp items starting at 20 need 166 dp with 8 dp gaps: the row slides left so it ends at the right edge (170)
+        val l = Layout(170f, listOf(Item("a", 20f, 0f, 50f, 40f), Item("b", 70f, 0f, 50f, 40f), Item("c", 120f, 0f, 50f, 40f)))
         val s = l.tidyRows(spaceEvenly = true, minGap = 8f)
-        assertEquals(true, s.item("c")!!.right <= 130f + 0.01f)
+        assertEquals(4f, s.item("a")!!.x, 0.01f)
+        assertEquals(170f, s.item("c")!!.right, 0.01f)
     }
 }
