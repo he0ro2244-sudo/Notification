@@ -1,3 +1,9 @@
+# 3.0.0-alpha25
+
+## Added
+- **Arrange > Row space + (like Enter) / Row space -**: tap any item in a row, then each tap moves the rows under it down (or back up) by 8 dp, like pressing Enter in a document. The messages follow. Nothing moves sideways. Press Save to keep it.
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha24
 
 ## Added

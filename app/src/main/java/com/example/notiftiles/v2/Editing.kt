@@ -285,3 +285,20 @@ fun Layout.fitInside(margin: Float): Layout {
         else i.copy(x = minOf(i.x, maxOf(0f, room - i.w)))
     })
 }
+
+/**
+ * Row space (like pressing Enter in a document): everything in the rows under the row of [key] moves down by [dy] dp
+ * (a negative [dy] moves it back up, but never into the row above). The row is every visible item that overlaps [key] in height.
+ * The messages start under the lowest item, so they follow.
+ */
+fun Layout.rowSpace(key: String, dy: Float): Layout {
+    val me = item(key) ?: return this
+    val row = items.filter { it.visible && it.y < me.bottom && me.y < it.bottom }
+    val rowBottom = row.maxOfOrNull { it.bottom } ?: me.bottom
+    val below = items.filter { it.visible && it.key !in row.map { r -> r.key } && it.y >= rowBottom - 0.5f }
+    if (below.isEmpty()) return this
+    val move = if (dy >= 0f) dy else -minOf(-dy, maxOf(0f, below.minOf { it.y } - rowBottom))
+    if (move == 0f) return this
+    val keys = below.map { it.key }.toSet()
+    return copy(items = items.map { if (it.key in keys) it.copy(y = it.y + move) else it })
+}
