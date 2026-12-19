@@ -1,3 +1,8 @@
+# 2.0.0-alpha22
+
+## Fixed
+- An item with a Shift slider (clock, weather, date, Where to?, dial and shortcut buttons, mic, note, gear ...) could not be dragged to the left edge: the widget draws it at its saved place plus the Shift, but the editor only moved the saved place. A drag now starts from where the item is drawn, and the Shift is set back to 0 on drop (as the old Move did).
+
 # 2.0.0-alpha21
 
 ## Fixed

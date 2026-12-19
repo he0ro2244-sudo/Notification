@@ -613,6 +613,12 @@ class TilesWidget : AppWidgetProvider() {
             else -> null
         }
 
+        /** The item's Shift slider (dp right, dp down) as the widget adds it to the saved place; 0, 0 for items without one. */
+        fun nudgeOf(ctx: Context, key: String): Pair<Int, Int> {
+            val nk = nudgeKey(key) ?: return 0 to 0
+            return Prefs.itemOffX(ctx, nk) to Prefs.itemOffY(ctx, nk)
+        }
+
         /** v1.1.271: the item's Shift slider is set back to 0 when it is dragged in Move: the dropped place already includes the shift, and it was added a second time on every redraw. */
         fun clearNudge(ctx: Context, key: String) {
             val nk = nudgeKey(key) ?: return

@@ -363,8 +363,10 @@ class EditorActivity : Activity() {
                         downY = e.rawY
                         moving = false
                         val item = history?.current?.item(hit.first)
-                        startLx = item?.x ?: 0f
-                        startLy = item?.y ?: 0f
+                        // The widget draws an item at its saved place plus its Shift slider, so the drag starts from where it is drawn
+                        val shift = TilesWidget.nudgeOf(this@EditorActivity, hit.first)
+                        startLx = (item?.x ?: 0f) + shift.first / fitScale
+                        startLy = (item?.y ?: 0f) + shift.second
                         layer.parent?.requestDisallowInterceptTouchEvent(true)
                         true
                     }
@@ -400,6 +402,8 @@ class EditorActivity : Activity() {
                         if (moving && e.actionMasked == MotionEvent.ACTION_UP) {
                             // The drop changes the layout; the home screen changes only on Save or Use
                             syncLeft = 2
+                            // The dropped place already includes the Shift, so it is set back to 0 (else it is added again on every draw)
+                            TilesWidget.clearNudge(this@EditorActivity, k)
                             history?.let { it.apply(it.current.snappedMove(k, startLx + dx / d / fitScale, startLy + dy / d)) }
                             draw()
                         } else if (!moving && e.actionMasked == MotionEvent.ACTION_UP) {
