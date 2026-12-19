@@ -73,7 +73,7 @@ class EditorActivity : Activity() {
             },
             // Fix all: separate overlaps, then pack every row from one shared left edge (like the old Fix all, without the shape tidy)
             "Fix all" to { fixAll(); draw() },
-            "Stretch to width" to { history?.let { it.apply(it.current.stretchToWidth()) }; draw() },
+            "Stretch to width" to { history?.let { it.apply(it.current.stretchToWidth(target = placesWidth())) }; draw() },
             "Neat all" to { neatAll() },
             "Trim" to { trimShapes() },
         )), LinearLayout.LayoutParams(0, -2, 1f))
@@ -132,7 +132,9 @@ class EditorActivity : Activity() {
         }
         val low = history?.current?.visibleItems?.filter { it.key != "refresh" && it.key != "updated" }?.maxByOrNull { it.bottom }
         val under = if (low != null) " Messages start under: ${low.key} (${low.bottom.toInt()} dp)." else ""
-        return "Editing: $source. Drag an item to move it; tap one to change its look. Tap a merged shape, then drag the corner arrow (or Spread +/-) to put space between its parts. Save stores the layout; Use also turns on free layout, so the home screen shows it.$under"
+        val ref = Prefs.freeRefW(this)
+        val widths = " Widget ${widgetW.toInt()} dp, places made for ${if (ref > 0f) ref.toInt().toString() else "this width"} dp."
+        return "Editing: $source. Drag an item to move it; tap one to change its look. Tap a merged shape, then drag the corner arrow (or Spread +/-) to put space between its parts. Save stores the layout; Use also turns on free layout, so the home screen shows it.$under$widths"
     }
 
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
@@ -141,6 +143,13 @@ class EditorActivity : Activity() {
         textSize = 13f
         setOnClickListener { action() }
     }
+
+    /**
+     * The width the saved places are measured in: the width they were made for (the widget stretches places by its real width
+     * divided by this), or this widget's own width when none is known. Stretch to width must aim at this, not at the layout's
+     * stored width (a default of 360 dp), or the home screen ends up short of or past the right edge.
+     */
+    private fun placesWidth(): Float = Prefs.freeRefW(this).takeIf { it > 0f } ?: stageW
 
     /** A button that opens a drop-down list of actions under it. */
     private fun menuButton(label: String, entries: List<Pair<String, () -> Unit>>): Button {

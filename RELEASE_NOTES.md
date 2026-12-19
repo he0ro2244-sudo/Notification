@@ -1,3 +1,11 @@
+# 3.0.0-alpha4
+
+## Fixed
+- **Stretch to width aimed at the wrong width.** It used the layout's stored width (often a default of 360 dp), not the width the saved places are measured in. The home screen stretches saved places by (its real width / the width they were made for), so a stretch to the wrong number left the right side short or pushed items past the edge. It now aims at the width the places were made for (or this widget's own width when none is known), in both editors.
+
+## Added
+- The editor's status line shows the widget's width and the width the places were made for, so a mismatch between the editor and the home screen can be seen at once.
+
 # 3.0.0-alpha3
 
 ## Added

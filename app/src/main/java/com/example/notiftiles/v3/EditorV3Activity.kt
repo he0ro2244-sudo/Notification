@@ -30,7 +30,7 @@ class EditorV3Activity : Activity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.parseColor("#101418")) }
         status = TextView(this).apply { setTextColor(Color.parseColor("#7DD3FC")); textSize = 12f; setPadding(16, 12, 16, 8) }
         view = EditorView(this)
-        view.board = BoardStore.load(this) ?: importCurrent()
+        view.board = (BoardStore.load(this) ?: importCurrent()).let { it.copy(width = placesWidth(it.width)) }
         view.onChange = { before, _, what -> history.push(before); say(what) }
         view.onSelect = { say(null) }
         root.addView(status)
@@ -59,6 +59,23 @@ class EditorV3Activity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         say("Drag a box to move it. Tap a merged shape, then drag its corner (or Spread) to put room between its parts.")
+    }
+
+    /**
+     * The width the saved places are measured in: the width they were made for, else this widget's own width, else [fallback].
+     * The home screen stretches places by (its real width / this width), so every action here works in this width.
+     */
+    private fun placesWidth(fallback: Float): Float {
+        val ref = Prefs.freeRefW(this)
+        if (ref > 0f) return ref
+        return try {
+            val mgr = android.appwidget.AppWidgetManager.getInstance(this)
+            val id = mgr.getAppWidgetIds(android.content.ComponentName(this, TilesWidget::class.java)).firstOrNull() ?: 0
+            val w = if (id == 0) 0 else mgr.getAppWidgetOptions(id).getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+            if (w > 0) w.toFloat() else fallback
+        } catch (e: Throwable) {
+            fallback
+        }
     }
 
     /** The current widget (v2 store, legacy free layout or rows) plus the insides of each merged shape. */

@@ -71,4 +71,10 @@ class EditingTest {
         val l = Layout(300f, listOf(Item("a", 0f, 0f, 50f, 40f), Item("b", 245f, 0f, 50f, 40f)))
         assertEquals(l, l.stretchToWidth(8f))
     }
+
+    @Test fun stretchAimsAtTheWidthThePlacesAreMeasuredIn() {
+        val l = Layout(360f, listOf(Item("a", 0f, 0f, 50f, 40f), Item("b", 100f, 0f, 50f, 40f)))
+        val s = l.stretchToWidth(8f, target = 400f)
+        assertEquals(342f, s.items[1].x, 0.05f)  // 400 - 8 - 50
+    }
 }

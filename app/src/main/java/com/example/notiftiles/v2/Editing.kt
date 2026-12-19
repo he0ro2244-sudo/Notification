@@ -166,15 +166,16 @@ fun Layout.withFreeSpot(key: String, step: Float = 4f): Layout {
  * Stretch to width: every item's left edge is multiplied by the same factor, so the rightmost item ends [margin] dp from the
  * right edge. Item sizes are not changed, and the proportions between groups stay (circles and shortcuts keep their
  * relative spacing; nothing is spread evenly). A layout that already reaches the right edge is returned as it is.
+ * [target] is the width the saved places are measured in (the widget stretches them by its real width / that width).
  */
-fun Layout.stretchToWidth(margin: Float = 8f): Layout {
+fun Layout.stretchToWidth(margin: Float = 8f, target: Float = width): Layout {
     val skip = setOf("refresh", "updated")
     val shown = items.filter { it.visible && it.key !in skip }
     val anchor = shown.maxByOrNull { it.right } ?: return this
     if (anchor.x <= 0f) return this
-    val k = (width - margin - anchor.w) / anchor.x
+    val k = (target - margin - anchor.w) / anchor.x
     if (k <= 1.001f) return this
     return copy(items = items.map {
-        if (it.key in skip) it else it.copy(x = minOf(it.x * k, maxOf(0f, width - it.w)))
+        if (it.key in skip) it else it.copy(x = minOf(it.x * k, maxOf(0f, target - it.w)))
     })
 }
