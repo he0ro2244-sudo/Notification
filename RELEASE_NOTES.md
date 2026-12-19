@@ -1,3 +1,16 @@
+# 3.0.0-alpha39
+
+## Added
+- **The editor now shows where messages start on the home screen.** The editor always shows the music tile, but on the home screen it is hidden while nothing plays, so the messages start higher. A thin line "Messages start here on the home screen when nothing is playing" now marks that higher place (shown when the music tile is on show in the editor, "Hide the tile when nothing is playing" is on and Messages start auto is on). The "Messages start here (drag)" bar works as before and is the one that sets the gap.
+- Not compiled and not run on a phone.
+
+# 3.0.0-alpha38
+
+## Fixed
+- **A text colour you picked did nothing while Auto was on.** Picking a colour in Settings > Text colours > Text colour (widget) now switches Auto off, so your colour is used at once. Switch Auto on again any time.
+- **"Same size for icons" could not be taken back.** The first time it is used, the old per-item icon sizes are kept. New button in Options > Icon size: "Put the icon sizes back as they were".
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha37
 
 ## Fixed

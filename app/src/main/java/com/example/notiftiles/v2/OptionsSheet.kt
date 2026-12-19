@@ -137,8 +137,17 @@ object OptionsSheet {
         sw("Clock: text starts at the left edge of its box (off = centred)", Prefs.clockLeft(act)) { Prefs.setClockLeft(act, it) }
 
         head("Icon size")
-        box.addView(TextView(act).apply { textSize = 12f; alpha = 0.7f; text = "Makes the small icons (mic, gear, + Note, pencil, refresh and the shortcut icons) all the same size. Text, fast-dial circles and the music tile keep their own sizes. Items that would touch are lined up again by themselves (open Preview: edit first). Not what you wanted? Settings > Restore." })
+        box.addView(TextView(act).apply { textSize = 12f; alpha = 0.7f; text = "Makes the small icons (mic, gear, + Note, pencil, refresh and the shortcut icons) all the same size. Text, fast-dial circles and the music tile keep their own sizes. Items that would touch are lined up again by themselves (open Preview: edit first). Not what you wanted? Use the button below, or Settings > Restore." })
         slider("Same size for icons (dp)", 12, 40, Prefs.sameIconDp(act)) { Prefs.sameIconSize(act, it); needFix = true }
+        button("Put the icon sizes back as they were") {
+            if (Prefs.sameIconUndo(act)) {
+                needFix = true
+                changed()
+                Toast.makeText(act, "Icon sizes put back. Close and reopen Options to see the slider reset.", Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(act, "Nothing to put back: Same size for icons was not used.", Toast.LENGTH_SHORT).show()
+            }
+        }
 
         head("Music tile")
         sw("Background behind the music tile", Prefs.musicBg(act)) { Prefs.setMusicBg(act, it) }

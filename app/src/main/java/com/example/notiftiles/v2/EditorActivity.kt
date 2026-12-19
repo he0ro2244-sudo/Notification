@@ -744,6 +744,24 @@ class EditorActivity : Activity() {
         fun lowest(): Float = history?.current?.visibleItems?.filter { it.key != "refresh" && it.key != "updated" }?.maxOfOrNull { it.bottom } ?: 0f
         // drawn just above the first tile (the bar is 16 dp high), so it does not cover the tile's top
         bar.y = ((if (Prefs.messagesAuto(this) && lowest() > 0f) lowest() + Prefs.freeGridGap(this) else Prefs.freeGridTop(this)) - 16f).coerceAtLeast(0f) * d
+        // The editor always shows the music tile, but on the home screen it is hidden while nothing plays, and then the
+        // messages start higher. A thin line shows that place (information only: the bar above is the one to drag).
+        if (Prefs.messagesAuto(this) && Prefs.musicHideIdle(this)) {
+            val vis = history?.current?.visibleItems?.filter { it.key != "refresh" && it.key != "updated" } ?: emptyList()
+            val mu = vis.firstOrNull { it.key == "music" }
+            if (mu != null) {
+                val lowNo = vis.filter { it.key != "music" }.maxOfOrNull { if (it.y >= mu.bottom - 6f) it.bottom - mu.h else it.bottom } ?: 0f
+                if (lowNo > 0f && lowest() - lowNo > 4f) {
+                    val note = TextView(this)
+                    note.text = "\u25B2  Messages start here on the home screen when nothing is playing"
+                    note.textSize = 10f
+                    note.setTextColor(Color.WHITE)
+                    note.setBackgroundColor((Prefs.accent(this) and 0x00FFFFFF) or 0xAA000000.toInt())
+                    board.addView(note, FrameLayout.LayoutParams(-1, (14 * d).toInt()))
+                    note.y = ((lowNo + Prefs.freeGridGap(this)) - 14f).coerceAtLeast(0f) * d
+                }
+            }
+        }
         var dy = 0f
         bar.setOnTouchListener { v, e ->
             when (e.actionMasked) {

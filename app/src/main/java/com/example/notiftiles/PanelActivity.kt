@@ -41,8 +41,6 @@ class PanelActivity : Activity() {
     private var arrived = false
     private lateinit var fxRoot: FrameLayout
     private var expanded: String? = null
-    /** Opened from the reply button of a compact row: the Reply box of that chat gets the cursor and the keyboard once. */
-    private var focusReply = false
     private lateinit var sheetView: View
     private var lastExp: String? = "?"
     private var lastPage = -1
@@ -93,7 +91,6 @@ class PanelActivity : Activity() {
         ActionLog.add(this, "panel opened by a tap: " + (intent?.getStringExtra("key") ?: intent?.getStringExtra("launch") ?: "no message"))
         intent?.getStringExtra("launch")?.let { launchApp(it); finish(); return }
         expanded = intent?.getStringExtra("key")
-        focusReply = intent?.getBooleanExtra("reply", false) == true
         if (expanded == "note:new" && openNotesDirect()) expanded = null
 
         val root = FrameLayout(this)
@@ -320,7 +317,6 @@ class PanelActivity : Activity() {
         intent.getStringExtra("launch")?.let { launchApp(it); return }
         finishViewing()
         expanded = intent.getStringExtra("key")
-        focusReply = intent.getBooleanExtra("reply", false)
         if (expanded == "note:new" && openNotesDirect()) expanded = null
         refresh()
     }
@@ -1196,13 +1192,6 @@ class PanelActivity : Activity() {
                     card.addView(tplScroll)
                 }
                 card.addView(row)
-                if (focusReply && first) {
-                    focusReply = false
-                    et.post {
-                        et.requestFocus()
-                        (getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(et, 0)
-                    }
-                }
             }
 
             val others = actions.filter {

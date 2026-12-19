@@ -972,14 +972,19 @@ class SettingsActivity : Activity() {
         col.addView(toggleRaw("Auto: light or dark text by the wallpaper / widget colour", Prefs.textAuto(this)) {
             Prefs.setTextAuto(this, it); applyLook(); TilesWidget.rebuildAll(applicationContext); rebuild()
         })
-        col.addView(hint(if (Prefs.textAuto(this)) "On: text turns light on a dark background and dark on a light one by itself, also when you change the wallpaper (a see-through widget uses the wallpaper behind it). The colour picked below is not used while Auto is on. Colours picked per part still win." else "Off: the colour picked below is used (or the theme's own when none is picked)."))
+        col.addView(hint(if (Prefs.textAuto(this)) "On: text turns light on a dark background and dark on a light one by itself, also when you change the wallpaper (a see-through widget uses the wallpaper behind it). The colour picked below is not used while Auto is on (picking one switches Auto off). Colours picked per part still win." else "Off: the colour picked below is used (or the theme's own when none is picked)."))
         if (Prefs.textAuto(this)) {
             col.addView(hint("Auto works from the wallpaper's main colours, so on a wallpaper that is dark in one place and bright in another you can force it:"))
             col.addView(choiceRow(listOf("0" to "By wallpaper", "1" to "Always light", "2" to "Always dark"), Prefs.textAutoMode(this).toString(), false) {
                 Prefs.setTextAutoMode(this, it.toInt()); applyLook(); TilesWidget.rebuildAll(applicationContext); rebuild()
             })
         }
-        col.addView(swatchRow(textColors, Prefs.textColor(this)) { Prefs.setTextColor(this, it); applyLook(); rebuild() })
+        col.addView(hint("Picking a colour here switches Auto off, so your colour is used."))
+        col.addView(swatchRow(textColors, Prefs.textColor(this)) {
+            Prefs.setTextColor(this, it)
+            if (it != 0 && Prefs.textAuto(this)) Prefs.setTextAuto(this, false)
+            applyLook(); TilesWidget.rebuildAll(applicationContext); rebuild()
+        })
         col.addView(title("Text colour per part", 14f, 12))
         col.addView(hint("Tap a row to pick its colour (big palette, sliders or a hex code). The grey Auto dot follows the overall text colour above; the Auto button in the picker puts a part back."))
         for ((k, label) in Prefs.WIDGET_PARTS) {

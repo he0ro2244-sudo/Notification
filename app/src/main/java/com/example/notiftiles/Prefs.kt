@@ -1349,7 +1349,40 @@ object Prefs {
      * every one of them ends up [dp] wide on the home screen. Their per-item size changes are set to 100 % so nothing multiplies it again.
      * Text parts, fast-dial circles and the music tile keep their own sizes.
      */
+    private fun sameIconKeys(): List<String> =
+        listOf("look_szgear", "look_szmic", "look_szrefresh") +
+            listOf("w_mic", "w_gear", "w_note", "w_edit", "w_refresh").map { "lay_iscale_$it" } +
+            (0 until QUICK_SLOTS).map { "lay_iscale_q$it" }
+
+    /** Keeps the sizes from before the first use of "Same size for icons", so they can be put back. */
+    private fun sameIconBackup(c: Context) {
+        val s = sp(c)
+        if (s.contains("look_same_icon_bak")) return
+        val parts = sameIconKeys().map { k -> if (s.contains(k)) k + "=" + s.getInt(k, 0) else "$k=-" }
+        s.edit().putString("look_same_icon_bak", parts.joinToString(";")).apply()
+    }
+
+    fun sameIconCanUndo(c: Context): Boolean = sp(c).contains("look_same_icon_bak")
+
+    /** Puts the icon sizes back as they were before "Same size for icons". False when nothing was kept. */
+    fun sameIconUndo(c: Context): Boolean {
+        val s = sp(c)
+        val b = s.getString("look_same_icon_bak", null) ?: return false
+        val e = s.edit()
+        for (part in b.split(";")) {
+            val i = part.indexOf('=')
+            if (i < 0) continue
+            val k = part.substring(0, i)
+            val v = part.substring(i + 1)
+            if (v == "-") e.remove(k) else v.toIntOrNull()?.let { e.putInt(k, it) }
+        }
+        e.remove("look_same_icon_bak").remove("look_same_icon")
+        e.apply()
+        return true
+    }
+
     fun sameIconSize(c: Context, dp: Int) {
+        sameIconBackup(c)
         val v = dp.coerceIn(12, 40)
         val head = blockScale(c, "head") / 100f
         val baseHead = Math.round(v / head).coerceIn(8, 80)
