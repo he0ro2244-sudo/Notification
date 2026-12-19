@@ -12,7 +12,22 @@ object PrefsBridge {
     @Volatile var preview: Layout? = null
 
     fun load(c: Context): Layout =
-        LayoutStore.load(c)?.let { withRefresh(c, tidy(c, it)) } ?: legacyFree(c) ?: rows(c)
+        LayoutStore.load(c)?.let { withRefresh(c, tidy(c, withMusic(c, it))) } ?: legacyFree(c) ?: rows(c)
+
+    /**
+     * A layout saved before the music tile existed has no music entry, so it could never be moved in Move.
+     * Give it a place below the others; its visibility still follows its switch.
+     */
+    private fun withMusic(c: Context, saved: Layout): Layout {
+        if (saved.items.any { it.key == "music" }) return saved
+        val present = saved.items.map { it.key }.toSet()
+        val (mw, mh) = defaultSize(c, "music")
+        val music = Item(
+            "music", 0f, 0f, mw, mh,
+            Visibility.isVisible("music", { Prefs.show(c, it) }, { Prefs.showItem(c, it) }, Prefs.quickOn(c)),
+        )
+        return placeAll(saved.copy(items = saved.items + music), present)
+    }
 
     /**
      * A saved 2.0 layout made safe to edit and draw: an item with no width or height gets its default size (it could
