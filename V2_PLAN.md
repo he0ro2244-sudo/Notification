@@ -58,3 +58,8 @@ Open bugs from HANDOFF.md are from older versions; re-check each before fixing.
 - E news page: NewsFeed.kt (RSS/Atom parser, cache), NewsActivity.kt (launcher icon "Notif Tiles news", Refresh, Sources), settings section. Parser tests in NewsFeedTest.kt. Deviation: its own screen, not a swipe page in PanelActivity; no widget-header or Nova-pinned entry yet.
 - F release basics: NOT done. Moving every text to strings.xml touches about 80 files. Removing the signing password fallback would break the CI build, because the workflow does not set NT_KS_PASS. Privacy policy and crash reporting need the owner's accounts.
 - G target API 37: NOT done. Needs an Android Gradle Plugin upgrade and API 37 SDK on the CI runner; changing it blind would break the build.
+
+
+## 3.0 rebuild (3.0.0-alpha1)
+New package `v3/`: `Model.kt` (Node, Part, Board), `Engine.kt` (move, resize, spread, setGap, space, pack, alignRows, neat, settle), `Codec.kt` (+ History), `BoardStore.kt`, `Importer.kt` (v2 layout <-> Board), `EditorView.kt`, `EditorV3Activity.kt` (Edit menu > New editor 3.0).
+Next steps, in order: (1) run the GitHub build and the phone test; (2) v3 drawing of the widget (RemoteViews with setViewLayoutMargin / width / height, minSdk 31) reading BoardStore directly, so Save no longer goes through the old drawing; (3) move item look dialogs and Options into v3; (4) delete the old free/rows/merged/dial layout code once v3 draws everything.

@@ -1,3 +1,18 @@
+# 3.0.0-alpha1
+
+## Added
+- **Editor 3.0, rebuilt from scratch** (Edit menu > "New editor (3.0)"). One model for everything: every item is a node; a merged shape is a node that holds its parts, and its box is always exactly as big as its parts, so it can go all the way to the left edge (no hidden padding, no Trim needed).
+- **Spread**: tap a merged shape and drag its corner arrow, or use Spread - / Spread +. The parts keep their size and the room between them changes; they can never overlap.
+- **Space** pushes apart only nodes that are closer than the gap; nodes already far apart (for example shortcuts and fast-dial circles) stay where they are. A row that would stick out slides left.
+- **Pack, Align rows, Neat all**: Neat all separates overlaps, lines up rows and keeps the gap; it never touches what is inside a shape.
+- Undo and Redo (whole gestures), Hide/Show, Gap - / Gap +, a status line with the line where messages start.
+- Save keeps the v3 layout and hands it to the existing home-screen drawing (boxes, plus the places of the parts inside each merged shape), so the home screen shows it. The old editor, Move/Arrange settings and all 1.x/2.x settings stay as they were.
+- 23 tests for the new core (Engine, Codec, History, Importer).
+
+## Not done yet
+- The home screen is still drawn by the existing drawing code; a new drawing path for v3 is the next step.
+- Not run on a phone. The core was compiled and tested here (23 of 23 passed); the screens were type-checked against the Android SDK but not run.
+
 # 2.0.0-alpha28
 
 ## Fixed

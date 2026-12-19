@@ -252,6 +252,11 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
         <activity
+            android:name=".v3.EditorV3Activity"
+            android:label="Editor 3.0"
+            android:theme="@style/NtPanelTheme"
+            android:exported="false" />
+        <activity
             android:name=".v2.EditorActivity"
             android:label="Editor 2.0 test"
             android:theme="@style/NtPanelTheme"

@@ -52,6 +52,9 @@ class EditMenuActivity : Activity() {
         col.addView(choice("Move", "Press any item of the widget (clock, date, weather, Where to?, each fast-dial circle, each shortcut circle, title, count, mic, + Note, Clear all, pencil, gear) and drag it to any place. No rows.") {
             startActivity(Intent(this, com.example.notiftiles.v2.EditorActivity::class.java))
         })
+        col.addView(choice("New editor (3.0)", "The rebuilt editor: one model for everything. Drag any item; tap a merged shape and drag its corner (or Spread +/-) to put room between its parts; Space, Pack, Align rows and Neat all never touch what is inside a shape; Undo and Redo; Save shows it on the home screen.") {
+            startActivity(Intent(this, com.example.notiftiles.v3.EditorV3Activity::class.java))
+        })
         col.addView(choice("Align all", "One tap: every row starts at the same left edge, equal gaps, gaps closed. One tap after you delete or add items: closes the gaps: circles and buttons in rows at the top, Inbox and Clear all on the last line just above the messages, and the refresh icon right under them. Undo is in Move.") {
             startActivity(Intent(this, com.example.notiftiles.v2.EditorActivity::class.java).putExtra("auto_tidy", true).putExtra("fix_all", true))
         })
