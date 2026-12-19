@@ -1,3 +1,8 @@
+# 3.0.0-alpha21
+
+## Added
+- **Stretch an item's width only** (music tile, Where-to/map box, Inbox title, count): select it, then drag the blue arrow on its right edge, or use **Shape > Wider (+) / Narrower (-)**. Height and the size of what is inside do not change. Press Save to keep it on the home screen.
+
 # 3.0.0-alpha20
 
 ## Fixed (build failed on the unit tests)

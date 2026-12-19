@@ -25,6 +25,12 @@ data class Layout(val width: Float, val items: List<Item>, val messageGap: Float
         return i.copy(x = i.x.coerceIn(minX, maxOf(0f, width - i.w)), y = maxOf(0f, i.y))
     }
 
+    /** Changes only the width of one item (any size above 0); its place is kept inside the widget. */
+    fun withWidth(key: String, w: Float): Layout {
+        val me = item(key) ?: return this
+        return replacing(key, me.copy(w = w.coerceAtLeast(1f))).place(key, me.x, me.y)
+    }
+
     fun item(key: String): Item? = items.firstOrNull { it.key == key }
 
     fun without(keys: Collection<String>): Layout = copy(items = items.filter { it.key !in keys })

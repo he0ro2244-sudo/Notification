@@ -60,4 +60,12 @@ class LayoutTest {
         assertEquals(-34f, l.place("a", -34f, 60f).item("a")!!.x, 0.01f)
         assertEquals(-50f, l.place("a", -300f, 60f).item("a")!!.x, 0.01f)
     }
+
+    @Test fun widthChangesOnlyTheWidth() {
+        val l = Layout(300f, listOf(Item("music", 10f, 20f, 100f, 40f)))
+        val w = l.withWidth("music", 220f).item("music")!!
+        assertEquals(220f, w.w, 0.01f)
+        assertEquals(40f, w.h, 0.01f)
+        assertEquals(10f, w.x, 0.01f)
+    }
 }

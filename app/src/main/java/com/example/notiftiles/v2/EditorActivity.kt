@@ -92,6 +92,8 @@ class EditorActivity : Activity() {
         row2.addView(menuButton("Shape", listOf(
             "Spread +" to { spreadSelected(4) },
             "Spread -" to { spreadSelected(-4) },
+            "Wider \u2194 (+)" to { widenSelected(1) },
+            "Narrower \u2194 (-)" to { widenSelected(-1) },
             "Bigger (+)" to { grow(110) },
             "Smaller (-)" to { grow(90) },
         )), LinearLayout.LayoutParams(0, -2, 1f))
@@ -230,7 +232,9 @@ class EditorActivity : Activity() {
     /** A handle on the corner of the selected merged shape: drag it to make the shape bigger, and the parts spread out with it. */
     private fun addExpandHandle(stage: FrameLayout) {
         val key = selected ?: return
-        val n = shapeNoOf(key) ?: return
+        val n = shapeNoOf(key)
+        // Items whose width is a setting of its own (the home screen uses the saved width): a handle on the right edge stretches them
+        if (n == null && key !in WIDTH_ITEMS) return
         val target = targets.firstOrNull { it.first == key }?.second ?: return
         stage.post {
             try {
@@ -248,7 +252,7 @@ class EditorActivity : Activity() {
                 handle.setBackgroundColor(Prefs.accent(this))
                 val lp = FrameLayout.LayoutParams(size, size)
                 lp.leftMargin = (tl[0] - sl[0] + target.width - size / 2).coerceIn(0, maxOf(0, (stageW * d).toInt() - size))
-                lp.topMargin = (tl[1] - sl[1] + target.height - size / 2).coerceAtLeast(0)
+                lp.topMargin = (tl[1] - sl[1] + (if (n == null) target.height / 2 else target.height) - size / 2).coerceAtLeast(0)
                 var downX = 0f
                 var downY = 0f
                 handle.setOnTouchListener { v, e ->
@@ -261,12 +265,15 @@ class EditorActivity : Activity() {
                             }
                             MotionEvent.ACTION_MOVE -> {
                                 v.translationX = e.rawX - downX
-                                v.translationY = e.rawY - downY
+                                v.translationY = if (n == null) 0f else e.rawY - downY
                             }
                             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                                 v.translationX = 0f
                                 v.translationY = 0f
-                                if (e.actionMasked == MotionEvent.ACTION_UP) expandShape(n, target.width / d, target.height / d, (e.rawX - downX) / d, (e.rawY - downY) / d)
+                                if (e.actionMasked == MotionEvent.ACTION_UP) {
+                                    if (n != null) expandShape(n, target.width / d, target.height / d, (e.rawX - downX) / d, (e.rawY - downY) / d)
+                                    else widenBy(key, (e.rawX - downX) / d / fitScale)
+                                }
                             }
                         }
                     } catch (t: Throwable) {
@@ -279,6 +286,26 @@ class EditorActivity : Activity() {
                 reportError(t)
             }
         }
+    }
+
+    /** Items the home screen draws at their saved width (see TilesWidget sizedItems): width can be stretched without changing the height. */
+    private val WIDTH_ITEMS = setOf("music", "maps", "title", "count")
+
+    /** Stretch (or shrink) the width of an item by [dx] dp; height and content size stay. */
+    private fun widenBy(key: String, dx: Float) {
+        val h = history ?: return
+        val me = h.current.item(key) ?: return
+        if (kotlin.math.abs(dx) < 1f) return
+        h.apply(h.current.withWidth(key, me.w + dx))
+        draw()
+        Toast.makeText(this, "Width: " + (h.current.item(key)?.w ?: me.w).toInt() + " dp. Press Save to keep it", Toast.LENGTH_SHORT).show()
+    }
+
+    /** Menu: wider / narrower by a tenth of the widget width (the selected item must be one that can stretch). */
+    private fun widenSelected(sign: Int) {
+        val key = selected ?: return Toast.makeText(this, "Tap an item first", Toast.LENGTH_SHORT).show()
+        if (key !in WIDTH_ITEMS) return Toast.makeText(this, "This item cannot be stretched in width: use Bigger/Smaller", Toast.LENGTH_SHORT).show()
+        widenBy(key, sign * stageW / 10f)
     }
 
     /** The handle was dragged by [dx], [dy] dp: the shape grows by that much and its parts take the extra room as space between them. */
