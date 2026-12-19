@@ -62,7 +62,7 @@ class EditorActivity : Activity() {
         bar.addView(button(Names.of("undo", arabic)) { history?.undo(); draw() })
         bar.addView(button(Names.of("redo", arabic)) { history?.redo(); draw() })
         bar.addView(button(Names.of("align", arabic)) { history?.let { it.apply(it.current.alignRows()) }; draw() })
-        bar.addView(button("Space") { history?.let { it.apply(it.current.tidyRows(spaceEvenly = true)) }; draw() })
+        bar.addView(button("Space") { history?.let { it.apply(it.current.tidyRows(spaceEvenly = true, minGap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f))) }; draw() })
         // Pack and Fix layout use the gap from Settings, as the old Move screen did (Fix layout never less than 6)
         bar.addView(button("Pack") { history?.let { it.apply(it.current.tidyRows(spaceEvenly = false, gap = Prefs.freeGap(this).toFloat())) }; draw() })
         // Fix all: separate overlaps, then pack every row from one shared left edge (like the old Fix all, without the shape tidy)
@@ -76,6 +76,8 @@ class EditorActivity : Activity() {
         bar.addView(button("Trim") { trimShapes() })
         bar.addView(button(Names.of("save", arabic)) { save(false) })
         bar.addView(button(Names.of("use", arabic)) { save(true) })
+        bar.addView(button("Spread -") { spreadSelected(-4) })
+        bar.addView(button("Spread +") { spreadSelected(4) })
         bar.addView(button("-") { grow(90) })
         bar.addView(button("+") { grow(110) })
 
@@ -122,7 +124,7 @@ class EditorActivity : Activity() {
         }
         val low = history?.current?.visibleItems?.filter { it.key != "refresh" && it.key != "updated" }?.maxByOrNull { it.bottom }
         val under = if (low != null) " Messages start under: ${low.key} (${low.bottom.toInt()} dp)." else ""
-        return "Editing: $source. Drag an item to move it; tap one to change its look. Save stores the layout; Use also turns on free layout, so the home screen shows it.$under"
+        return "Editing: $source. Drag an item to move it; tap one to change its look. Tap a merged shape, then drag the corner arrow (or Spread +/-) to put space between its parts. Save stores the layout; Use also turns on free layout, so the home screen shows it.$under"
     }
 
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
@@ -132,8 +134,124 @@ class EditorActivity : Activity() {
 
     private fun grow(percent: Int) {
         val key = selected ?: return Toast.makeText(this, "Tap an item first", Toast.LENGTH_SHORT).show()
+        // A merged shape draws its own size from its parts, so the box resize was read back and undone: + and - spread its parts instead
+        if (shapeNoOf(key) != null) return spreadSelected(if (percent > 100) 4 else -4)
         history?.let { it.apply(it.current.resize(key, percent)) }
         draw()
+    }
+
+    private fun shapeNoOf(key: String): Int? = when (key) {
+        "merge" -> 1
+        "merge2" -> 2
+        "merge3" -> 3
+        "merge4" -> 4
+        else -> null
+    }
+
+    private fun shapeIsHoriz(n: Int): Boolean = if (n == 1) Prefs.mergeHoriz(this) else Prefs.shapeHoriz(this, n)
+
+    private fun shapePartCount(n: Int): Int = Prefs.shapeParts(this, n).count { TilesWidget.extraShown(this, it) }.coerceAtLeast(1)
+
+    /** Spread (or tighten) the parts of the selected merged shape: more or less space between them. */
+    private fun spreadSelected(delta: Int) {
+        val n = selected?.let { shapeNoOf(it) }
+            ?: return Toast.makeText(this, "Tap a merged shape first", Toast.LENGTH_SHORT).show()
+        if (Prefs.shapeAbs(this, n)) {
+            // Free placement: every part has its own place, so the places are stretched or squeezed
+            val f = if (delta > 0) 1.1f else 1f / 1.1f
+            scalePlaces(n, f, f)
+            afterShapeChange("Parts spread out")
+            return
+        }
+        val next = (Prefs.shapeTidyGap(this, n) + delta).coerceIn(0, 40)
+        Prefs.setShapeTidyGap(this, n, next)
+        afterShapeChange("Space between the parts: $next dp")
+    }
+
+    private fun scalePlaces(n: Int, fx: Float, fy: Float) {
+        for ((i, k) in Prefs.shapeParts(this, n).withIndex()) {
+            val p = Prefs.itemPos(this, k, i)
+            Prefs.setItemPos(this, k, Math.round(p.first * fx), Math.round(p.second * fy))
+        }
+    }
+
+    /** The shape got bigger or smaller: its box is read back from the drawn preview, then drawn again. */
+    private fun afterShapeChange(message: String) {
+        syncLeft = 2
+        TilesWidget.rebuildAll(applicationContext)
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        draw()
+    }
+
+    /** A handle on the corner of the selected merged shape: drag it to make the shape bigger, and the parts spread out with it. */
+    private fun addExpandHandle(stage: FrameLayout) {
+        val key = selected ?: return
+        val n = shapeNoOf(key) ?: return
+        val target = targets.firstOrNull { it.first == key }?.second ?: return
+        stage.post {
+            try {
+                if (stage.parent == null || !target.isShown || target.width <= 0 || target.height <= 0) return@post
+                val sl = IntArray(2)
+                val tl = IntArray(2)
+                stage.getLocationOnScreen(sl)
+                target.getLocationOnScreen(tl)
+                val size = (32 * d).toInt()
+                val handle = TextView(this)
+                handle.text = "\u2194"
+                handle.gravity = android.view.Gravity.CENTER
+                handle.textSize = 18f
+                handle.setTextColor(Color.WHITE)
+                handle.setBackgroundColor(Prefs.accent(this))
+                val lp = FrameLayout.LayoutParams(size, size)
+                lp.leftMargin = (tl[0] - sl[0] + target.width - size / 2).coerceIn(0, maxOf(0, (stageW * d).toInt() - size))
+                lp.topMargin = (tl[1] - sl[1] + target.height - size / 2).coerceAtLeast(0)
+                var downX = 0f
+                var downY = 0f
+                handle.setOnTouchListener { v, e ->
+                    try {
+                        when (e.actionMasked) {
+                            MotionEvent.ACTION_DOWN -> {
+                                downX = e.rawX
+                                downY = e.rawY
+                                v.parent?.requestDisallowInterceptTouchEvent(true)
+                            }
+                            MotionEvent.ACTION_MOVE -> {
+                                v.translationX = e.rawX - downX
+                                v.translationY = e.rawY - downY
+                            }
+                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                                v.translationX = 0f
+                                v.translationY = 0f
+                                if (e.actionMasked == MotionEvent.ACTION_UP) expandShape(n, target.width / d, target.height / d, (e.rawX - downX) / d, (e.rawY - downY) / d)
+                            }
+                        }
+                    } catch (t: Throwable) {
+                        reportError(t)
+                    }
+                    true
+                }
+                stage.addView(handle, lp)
+            } catch (t: Throwable) {
+                reportError(t)
+            }
+        }
+    }
+
+    /** The handle was dragged by [dx], [dy] dp: the shape grows by that much and its parts take the extra room as space between them. */
+    private fun expandShape(n: Int, w: Float, h: Float, dx: Float, dy: Float) {
+        if (kotlin.math.abs(dx) < 2f && kotlin.math.abs(dy) < 2f) return
+        if (Prefs.shapeAbs(this, n)) {
+            scalePlaces(n, ((w + dx) / maxOf(w, 1f)).coerceIn(0.3f, 3f), ((h + dy) / maxOf(h, 1f)).coerceIn(0.3f, 3f))
+            afterShapeChange("Parts spread out")
+            return
+        }
+        // Side by side: the width is shared between the parts; one under the other: the height is
+        val per = (if (shapeIsHoriz(n)) dx else dy) / shapePartCount(n)
+        val now = Prefs.shapeTidyGap(this, n)
+        val next = (now + Math.round(per)).coerceIn(0, 40)
+        if (next == now) return
+        Prefs.setShapeTidyGap(this, n, next)
+        afterShapeChange("Space between the parts: $next dp")
     }
 
     /** Widget width in dp as the widget reads it (0 when unknown); also finds the widget id. */
@@ -300,6 +418,7 @@ class EditorActivity : Activity() {
         if (editing) {
             collectTargets(current)
             addTouchLayer(stage)
+            addExpandHandle(stage)
         } else {
             targets.clear()
         }
@@ -511,9 +630,9 @@ class EditorActivity : Activity() {
             i.getIntExtra("tidy_mode", -1) >= 0 -> {
                 h.apply(when (i.getIntExtra("tidy_mode", 0)) {
                     0 -> h.current.alignRows()
-                    1 -> h.current.tidyRows(spaceEvenly = true)
+                    1 -> h.current.tidyRows(spaceEvenly = true, minGap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f))
                     2 -> h.current.tidyRows(spaceEvenly = false, gap = Prefs.freeGap(this).toFloat())
-                    else -> h.current.separated().tidyRows(spaceEvenly = true)
+                    else -> h.current.separated().tidyRows(spaceEvenly = true, minGap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f))
                 })
             }
             i.getBooleanExtra("neat_all", false) -> neatAll()

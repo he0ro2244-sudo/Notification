@@ -1,3 +1,11 @@
+# 2.0.0-alpha27
+
+## Added
+- **Space between the parts of a merged shape, in the editor.** Tap a merged shape: a corner arrow appears. Drag it and the shape grows and its parts spread out (circles that touched now have room). Buttons **Spread -** and **Spread +** do the same in steps, and **-** / **+** now spread a merged shape too (they used to change a box size that was read back and undone). With free placement inside the shape, the parts' places are stretched.
+
+## Fixed
+- **Space** did nothing for items that touch (it spread a row only over its own width) and nothing for a row of two. It now keeps at least the gap from Options (never less than 6 dp) between neighbours, and the row stays inside the widget.
+
 # 2.0.0-alpha26
 
 ## Added

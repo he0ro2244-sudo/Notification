@@ -38,7 +38,7 @@ fun Layout.alignRows(reach: Float = 12f): Layout {
  * lined up on the average middle. [spaceEvenly] spreads a row of three or more across its own width; otherwise the
  * items are packed with [gap] between them, starting from the leftmost item.
  */
-fun Layout.tidyRows(spaceEvenly: Boolean, gap: Float = 8f, reach: Float = 14f, startX: Float? = null): Layout {
+fun Layout.tidyRows(spaceEvenly: Boolean, gap: Float = 8f, reach: Float = 14f, startX: Float? = null, minGap: Float = 0f): Layout {
     fun mid(i: Item) = i.y + i.h / 2f
     val rows = ArrayList<MutableList<Item>>()
     for (i in items.filter { it.visible }.sortedBy { mid(it) }) {
@@ -53,13 +53,17 @@ fun Layout.tidyRows(spaceEvenly: Boolean, gap: Float = 8f, reach: Float = 14f, s
         val byX = row.sortedBy { it.x }
         val first = byX.first().x
         val total = byX.sumOf { it.w.toDouble() }.toFloat()
+        // Space: spread the row over its own width, but never leave less than [minGap] between two items
+        // (a row that was packed edge to edge used to stay edge to edge, and a row of two did not change at all)
         val sep = if (spaceEvenly) {
-            if (byX.size >= 3) (byX.last().right - first - total) / (byX.size - 1) else -1f
+            val own = if (byX.size >= 3) (byX.last().right - first - total) / (byX.size - 1) else byX[1].x - byX[0].right
+            maxOf(own, minGap)
         } else gap
-        var x = startX ?: first
+        val rowW = total + sep * (byX.size - 1)
+        // The row must stay inside the widget: slide it left if it would stick out on the right
+        var x = minOf(startX ?: first, maxOf(0f, width - rowW))
         for (i in byX) {
-            val nx = if (sep >= 0f) x else i.x
-            placed[i.key] = i.copy(x = nx, y = maxOf(0f, line - i.h / 2f))
+            placed[i.key] = i.copy(x = x, y = maxOf(0f, line - i.h / 2f))
             x += i.w + sep
         }
     }

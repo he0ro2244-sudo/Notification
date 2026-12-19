@@ -37,4 +37,22 @@ class EditingTest {
         val moved = l.snappedMove("b", 140f, 10f)
         assertEquals(0f, moved.item("a")!!.y, 0.01f)
     }
+
+    @Test fun spaceSeparatesItemsThatTouch() {
+        val l = Layout(300f, listOf(Item("a", 0f, 0f, 50f, 40f), Item("b", 50f, 0f, 50f, 40f), Item("c", 100f, 0f, 50f, 40f)))
+        val s = l.tidyRows(spaceEvenly = true, minGap = 8f)
+        assertEquals(58f, s.item("b")!!.x, 0.01f)
+        assertEquals(116f, s.item("c")!!.x, 0.01f)
+    }
+
+    @Test fun spaceWorksForARowOfTwo() {
+        val l = Layout(300f, listOf(Item("a", 0f, 0f, 50f, 40f), Item("b", 50f, 0f, 50f, 40f)))
+        assertEquals(58f, l.tidyRows(spaceEvenly = true, minGap = 8f).item("b")!!.x, 0.01f)
+    }
+
+    @Test fun spacedRowStaysInsideTheWidget() {
+        val l = Layout(130f, listOf(Item("a", 0f, 0f, 50f, 40f), Item("b", 50f, 0f, 50f, 40f), Item("c", 80f, 0f, 50f, 40f)))
+        val s = l.tidyRows(spaceEvenly = true, minGap = 8f)
+        assertEquals(true, s.item("c")!!.right <= 130f + 0.01f)
+    }
 }
