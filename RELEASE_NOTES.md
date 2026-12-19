@@ -1,3 +1,18 @@
+# 3.0.0-alpha5
+
+## Added
+- **One Neat button** (2.0 editor, top row). It reads the real place and size of every item from the drawn widget, groups items into rows, and lines each row up from the left edge to the right edge with equal gaps. Equal space between rows (the pack gap from Options, at least 12 dp). Each item sits on its row's middle line. Merged shapes are lined up by what is drawn, not by their empty padding. A row that cannot fit wraps instead of overlapping. Nothing is a fixed number: it uses measured sizes, so changing a look (removing a circle's background, a size) and pressing Neat again gives a neat result at the new sizes.
+- **Keep neat** (Arrange menu, on by default): the editor runs Neat by itself when it opens, after a drop, after an item's look is changed and after Options. When it opens it also saves the result, so items added later (new shortcut, new note button) join a row and the home screen follows. Turn it off to arrange freely.
+- Tests in NeatTest.kt (9).
+
+## Changed
+- Save and Use were the same button; there is one **Save** now.
+- The old **Neat all** (which reset sizes, spacing and free placement inside shapes) is gone. Requests for it from other screens and the helper now run the new Neat.
+
+## Known limits (not run on a phone, not compiled here)
+- The widget cannot measure itself. A look changed in Settings (outside the editor) moves the home screen only after the editor is opened once; Neat then fixes the spacing.
+- The item "Shift" sliders are added on top of a neat place; set them to 0 if a Neat row looks off.
+
 # 3.0.0-alpha4
 
 ## Fixed

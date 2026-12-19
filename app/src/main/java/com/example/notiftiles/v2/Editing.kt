@@ -179,3 +179,79 @@ fun Layout.stretchToWidth(margin: Float = 8f, target: Float = width): Layout {
         if (it.key in skip) it else it.copy(x = minOf(it.x * k, maxOf(0f, target - it.w)))
     })
 }
+
+/** How far the drawn part of an item is from each side of its box, in dp (a box can hold empty padding). */
+data class Inset(val l: Float = 0f, val t: Float = 0f, val r: Float = 0f, val b: Float = 0f)
+
+/**
+ * Neat: the one-button tidy. Everything is worked out from the real sizes of the items (and the real room inside their
+ * boxes, [insets]), so nothing here is a fixed number that a change of look could break.
+ *  1. Items whose middles are about on one line form a row; an item dropped between rows joins the nearer one.
+ *  2. Every row starts at [left] and ends at [right]: the free room is shared equally between its items. A row of one
+ *     starts at [left]. A row that cannot hold its items with at least [gap] between them wraps its last items to a new row.
+ *  3. The rows keep their order from the top. The same [rowGap] separates every pair of rows, and each item sits on the
+ *     middle line of its row.
+ * The refresh icon and the Updated line are free-floating and stay where they are, and hidden items are not touched.
+ * Running it twice gives the same result.
+ */
+fun Layout.neat(
+    insets: Map<String, Inset> = emptyMap(),
+    gap: Float = 8f,
+    rowGap: Float = 12f,
+    left: Float = 0f,
+    right: Float = width,
+    skip: Set<String> = setOf("refresh", "updated"),
+): Layout {
+    fun ins(i: Item) = insets[i.key] ?: Inset()
+    fun vl(i: Item) = i.x + ins(i).l
+    fun vw(i: Item) = (i.w - ins(i).l - ins(i).r).coerceAtLeast(1f)
+    fun vh(i: Item) = (i.h - ins(i).t - ins(i).b).coerceAtLeast(1f)
+    fun vTop(i: Item) = i.y + ins(i).t
+    fun vMid(i: Item) = vTop(i) + vh(i) / 2f
+    val movable = items.filter { it.visible && it.key !in skip }
+    if (movable.isEmpty()) return this
+    // 1. rows
+    val rows = ArrayList<MutableList<Item>>()
+    for (i in movable.sortedBy { vMid(it) }) {
+        val row = rows.lastOrNull()
+        if (row != null) {
+            val mid = row.map { vMid(it) }.average().toFloat()
+            val tall = maxOf(row.maxOf { vh(it) }, vh(i))
+            if (abs(vMid(i) - mid) <= tall * 0.5f) { row.add(i); continue }
+        }
+        rows.add(mutableListOf(i))
+    }
+    // 2. a row that is too wide wraps
+    val room = (right - left).coerceAtLeast(1f)
+    val lines = ArrayList<List<Item>>()
+    for (row in rows) {
+        var cur = ArrayList<Item>()
+        var used = 0f
+        for (i in row.sortedBy { vl(it) }) {
+            if (cur.isNotEmpty() && used + gap + vw(i) > room) {
+                lines.add(cur)
+                cur = ArrayList()
+                used = 0f
+            }
+            used += if (cur.isEmpty()) vw(i) else gap + vw(i)
+            cur.add(i)
+        }
+        if (cur.isNotEmpty()) lines.add(cur)
+    }
+    // 3. place the rows
+    val placed = HashMap<String, Item>()
+    var top = maxOf(0f, lines.first().minOf { vTop(it) })
+    for (line in lines) {
+        val rowH = line.maxOf { vh(it) }
+        val free = room - line.sumOf { vw(it).toDouble() }.toFloat()
+        val between = if (line.size > 1) free / (line.size - 1) else 0f
+        var x = left
+        for (i in line) {
+            val ny = top + (rowH - vh(i)) / 2f - ins(i).t
+            placed[i.key] = i.copy(x = x - ins(i).l, y = ny)
+            x += vw(i) + between
+        }
+        top += rowH + rowGap
+    }
+    return copy(items = items.map { placed[it.key] ?: it })
+}

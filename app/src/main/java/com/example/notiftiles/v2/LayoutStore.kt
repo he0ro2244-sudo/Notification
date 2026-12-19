@@ -20,6 +20,13 @@ object LayoutStore {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_LAYOUT, LayoutCodec.encode(layout)).apply()
     }
 
+    /** Keep neat: on by default. While on, the editor lines everything up by itself whenever it opens or something changes. */
+    fun keepNeat(c: Context): Boolean = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("keep_neat", true)
+
+    fun setKeepNeat(c: Context, on: Boolean) {
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("keep_neat", on).apply()
+    }
+
     fun clear(c: Context) {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_LAYOUT).apply()
     }

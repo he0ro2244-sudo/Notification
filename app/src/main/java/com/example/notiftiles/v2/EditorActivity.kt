@@ -61,6 +61,8 @@ class EditorActivity : Activity() {
         row1.addView(modeBtn, LinearLayout.LayoutParams(0, -2, 1.4f))
         row1.addView(button(Names.of("undo", arabic)) { history?.undo(); draw() }, LinearLayout.LayoutParams(0, -2, 1f))
         row1.addView(button(Names.of("redo", arabic)) { history?.redo(); draw() }, LinearLayout.LayoutParams(0, -2, 1f))
+        // The one button: lines everything up from the real sizes of the items
+        row1.addView(button("Neat") { neatNow(true) }, LinearLayout.LayoutParams(0, -2, 1f))
         val row2 = LinearLayout(this)
         row2.addView(menuButton("Arrange", listOf(
             Names.of("align", arabic) to { history?.let { it.apply(it.current.alignRows()) }; draw() },
@@ -74,7 +76,12 @@ class EditorActivity : Activity() {
             // Fix all: separate overlaps, then pack every row from one shared left edge (like the old Fix all, without the shape tidy)
             "Fix all" to { fixAll(); draw() },
             "Stretch to width" to { history?.let { it.apply(it.current.stretchToWidth(target = placesWidth())) }; draw() },
-            "Neat all" to { neatAll() },
+            "Keep neat: " + (if (LayoutStore.keepNeat(this)) "on (tap to turn off)" else "off (tap to turn on)") to {
+                val on = !LayoutStore.keepNeat(this)
+                LayoutStore.setKeepNeat(this, on)
+                Toast.makeText(this, if (on) "Keep neat is on" else "Keep neat is off", Toast.LENGTH_SHORT).show()
+                if (on) neatNow(true)
+            },
             "Trim" to { trimShapes() },
         )), LinearLayout.LayoutParams(0, -2, 1f))
         row2.addView(menuButton("Shape", listOf(
@@ -84,10 +91,7 @@ class EditorActivity : Activity() {
             "Smaller (-)" to { grow(90) },
         )), LinearLayout.LayoutParams(0, -2, 1f))
         row2.addView(button("Options") { OptionsSheet.show(this) { reloadFromPrefs() } }, LinearLayout.LayoutParams(0, -2, 1f))
-        row2.addView(menuButton(Names.of("save", arabic), listOf(
-            Names.of("save", arabic) to { save(false) },
-            Names.of("use", arabic) to { save(true) },
-        )), LinearLayout.LayoutParams(0, -2, 1f))
+        row2.addView(button(Names.of("save", arabic)) { save(true) }, LinearLayout.LayoutParams(0, -2, 1f))
         val bars = LinearLayout(this)
         bars.orientation = LinearLayout.VERTICAL
         bars.addView(row1, LinearLayout.LayoutParams(-1, -2))
@@ -120,6 +124,7 @@ class EditorActivity : Activity() {
             v.systemGestureExclusionRects = listOf(android.graphics.Rect(0, 0, e, v.height), android.graphics.Rect(v.width - e, 0, v.width, v.height))
         }
         draw()
+        neatSoon(false)
         if (history != null) runRequested() else requestedPending = true
     }
 
@@ -387,6 +392,7 @@ class EditorActivity : Activity() {
         if (fromHome) Prefs.setFreeRefW(this, if (widgetW > 0f) widgetW else 0f)
         history = History(start)
         draw()
+        neatSoon(true)
         if (requestedPending) {
             requestedPending = false
             runRequested()
@@ -569,6 +575,7 @@ class EditorActivity : Activity() {
                             TilesWidget.clearNudge(this@EditorActivity, k)
                             history?.let { it.apply(it.current.snappedMove(k, startLx + dx / d / fitScale, startLy + dy / d)) }
                             draw()
+                            neatSoon(false)
                         } else if (!moving && e.actionMasked == MotionEvent.ACTION_UP) {
                             openLook(k)
                         } else {
@@ -633,6 +640,7 @@ class EditorActivity : Activity() {
         PanelEdit.openWidget(this, key, { draw() }) {
             TilesWidget.refresh(this)
             draw()
+            neatSoon(false)
         }
     }
 
@@ -640,6 +648,7 @@ class EditorActivity : Activity() {
     private fun reloadFromPrefs() {
         history = startHistory()
         draw()
+        neatSoon(true)
     }
 
     /** The layout to start from when free layout is on; null means "read the places from the home screen first". */
@@ -666,7 +675,7 @@ class EditorActivity : Activity() {
                     else -> h.current.separated().tidyRows(spaceEvenly = true, minGap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f))
                 })
             }
-            i.getBooleanExtra("neat_all", false) -> neatAll()
+            i.getBooleanExtra("neat_all", false) -> neatNow(true)
             i.getBooleanExtra("fix_all", false) -> fixAll()
         }
         draw()
@@ -769,6 +778,101 @@ class EditorActivity : Activity() {
         TilesWidget.rebuildAll(applicationContext)
         history?.let { it.apply(it.current.reflowBelow(gap = 6f)) }
         draw()
+    }
+
+    // ---- Neat ----
+
+    private var neatRetry = 0
+    private var neating = false
+
+    /** Runs Neat a moment after a change, once the preview has been laid out, but only while Keep neat is on. */
+    private fun neatSoon(saveToo: Boolean) {
+        if (!LayoutStore.keepNeat(this) || !editing) return
+        board.postDelayed({ if (!isFinishing) neatNow(false, saveToo) }, 350)
+    }
+
+    /**
+     * The drawn part of an item inside its box, in px from the box's own top-left. A box can hold empty padding (a merged shape
+     * does), which would keep it from the edge, so Neat lines up what is seen, not the box. Empty text and views that are not
+     * shown count for nothing. [force] looks inside a view even when it has a background (merged shapes keep an invisible one).
+     */
+    private fun contentBounds(v: View, force: Boolean = false): android.graphics.Rect? {
+        if (v.visibility != View.VISIBLE || v.alpha < 0.05f || v.width <= 0 || v.height <= 0) return null
+        if (v is TextView && v.background == null && v.text.isNullOrEmpty()) return null
+        if (v is android.widget.ImageView && v.drawable == null && v.background == null) return null
+        if (v !is android.view.ViewGroup || (v.background != null && !force)) return android.graphics.Rect(0, 0, v.width, v.height)
+        var out: android.graphics.Rect? = null
+        for (i in 0 until v.childCount) {
+            val c = v.getChildAt(i)
+            val b = contentBounds(c) ?: continue
+            val r = android.graphics.Rect(b.left + c.left, b.top + c.top, b.right + c.left, b.bottom + c.top)
+            if (out == null) out = r else out.union(r)
+        }
+        return out
+    }
+
+    /**
+     * Neat from what is really drawn: every item's place and size is read from the preview (so an item added later, or one whose
+     * look changed, is counted at its real size), then the rows are lined up (see Layout.neat). [userAsked] false = a quiet pass
+     * after a change: it does nothing when everything is already neat. [saveToo] keeps the result for the home screen as well.
+     */
+    private fun neatNow(userAsked: Boolean, saveToo: Boolean = false) {
+        if (neating) return
+        val h = history ?: return
+        if (!editing) {
+            if (userAsked) Toast.makeText(this, "Press Preview: edit first", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val root = previewView ?: return
+        if (!root.isLaidOut || root.width <= 0 || root.height <= 0) {
+            if (neatRetry++ < 4) board.postDelayed({ if (!isFinishing) neatNow(userAsked, saveToo) }, 200)
+            return
+        }
+        neatRetry = 0
+        neating = true
+        try {
+            val measured = measureHome(root) ?: return
+            val drawn = measured.items.associateBy { it.key }
+            val base = h.current
+            val keep = setOf("refresh", "updated", "music", "count")
+            // Drawn items: real place and size. Items that are not drawn (switched off, empty) do not take room.
+            val items = base.items.map { b ->
+                val m = drawn[b.key]
+                when {
+                    m != null -> m.copy(visible = b.visible)
+                    b.key in keep -> b
+                    else -> b.copy(visible = false)
+                }
+            } + measured.items.filter { base.item(it.key) == null }
+            val insets = HashMap<String, Inset>()
+            for (key in drawn.keys) {
+                val v = viewIdOf(key)?.let { root.findViewById<View>(it) } ?: continue
+                val b = contentBounds(v, key.startsWith("merge")) ?: continue
+                insets[key] = Inset(b.left / d, b.top / d, (v.width - b.right) / d, (v.height - b.bottom) / d)
+            }
+            val gap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f)
+            val result = Layout(stageW, items, base.messageGap).neat(insets, gap = gap, rowGap = gap.coerceAtLeast(12f), left = 0f, right = stageW)
+            val before = base.items.associateBy { it.key }
+            val same = result.items.size == base.items.size && result.items.all { r ->
+                val o = before[r.key]
+                o != null && o.visible == r.visible && kotlin.math.abs(o.x - r.x) < 1f && kotlin.math.abs(o.y - r.y) < 1f && kotlin.math.abs(o.w - r.w) < 1f && kotlin.math.abs(o.h - r.h) < 1f
+            }
+            if (same && !saveToo && !userAsked) return
+            // The places are now measured at this widget's width, so nothing is stretched any more
+            Prefs.setFreeRefW(this, if (widgetW > 0f) widgetW else 0f)
+            if (!same) h.apply(result)
+            if (saveToo && !same) {
+                LayoutStore.save(this, result)
+                Prefs.setFreeOn(this, true)
+                TilesWidget.rebuildAll(applicationContext)
+            }
+            if (!same) draw()
+            if (userAsked) Toast.makeText(this, if (same) "Already neat" else "Neat. Press Save to keep it", Toast.LENGTH_SHORT).show()
+        } catch (t: Throwable) {
+            reportError(t)
+        } finally {
+            neating = false
+        }
     }
 
     private fun save(activate: Boolean) {
