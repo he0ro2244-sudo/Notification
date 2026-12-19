@@ -946,7 +946,13 @@ class SettingsActivity : Activity() {
         col.addView(title("Circle colour (clock, weather, date, Where to?)", 14f, 12))
         col.addView(swatchRow(bgColors, Prefs.circleColor(this)) { Prefs.setCircleColor(this, it); applyLook(); rebuild() })
         col.addView(title("Fast-dial circle colour", 14f, 12))
-        col.addView(swatchRow(bgColors, Prefs.dialCircle(this)) { Prefs.setDialCircle(this, it); applyLook(); rebuild() })
+        col.addView(hint("Applies to every fast-dial circle (a colour set on one circle in Fast dial is replaced). Tap + for any other colour."))
+        col.addView(swatchRow(bgColors, Prefs.dialCircle(this)) {
+            Prefs.setDialCircle(this, it)
+            // A colour set on a single circle wins over this one, so the pick looked ignored: clear them
+            for (i in 0 until Prefs.DIAL_SLOTS) Prefs.setDialCircleOf(this, i, 0)
+            applyLook(); rebuild()
+        })
 
         // ---- Borders
         col.addView(title("Borders", 16f, 20))

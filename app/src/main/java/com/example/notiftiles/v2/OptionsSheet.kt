@@ -143,6 +143,7 @@ object OptionsSheet {
             Prefs.setMusicSearchBox(act, it)
         }
         slider("Button icons look (0 to 3)", 0, 3, Prefs.musicIconStyle(act)) { Prefs.setMusicIconStyle(act, it) }
+        slider("Size of the song and buttons (%)", 50, 250, Prefs.itemScale(act, "w_music")) { Prefs.setItemScale(act, "w_music", it) }
         button("Music tile background colour...") {
             ColorPicker.show(act, "Music tile background", Prefs.musicBgColor(act), false) {
                 Prefs.setMusicBgColor(act, it)
