@@ -1,3 +1,9 @@
+# 3.0.0-alpha40
+
+## Fixed
+- **Build failed: "Unresolved reference: reply" (TilesWidget.kt).** The compact row's reply arrow (alpha28) was in the code but the row layout had no reply view. `widget_tile_row.xml` now has it (hidden until a chat can be replied to), and the panel puts the cursor in that chat's Reply box when opened from it.
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha39
 
 ## Added

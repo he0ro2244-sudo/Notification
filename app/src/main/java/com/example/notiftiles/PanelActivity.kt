@@ -1167,6 +1167,13 @@ class PanelActivity : Activity() {
                 et.background = rounded(if (dark) 0x33FFFFFF else 0xAAFFFFFF.toInt(), 12)
                 et.setPadding(dp(12), dp(10), dp(12), dp(10))
                 row.addView(et, LinearLayout.LayoutParams(0, WRAP, 1f))
+                // Opened with the reply arrow of a compact row: put the cursor in this chat's Reply box and show the keyboard
+                if (intent?.getBooleanExtra("reply", false) == true && expanded == s.key) {
+                    et.post {
+                        et.requestFocus()
+                        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(et, InputMethodManager.SHOW_IMPLICIT)
+                    }
+                }
                 val send = pill("Send", fg, bg, true) { sendReply(reply, et, s) }
                 val slp = LinearLayout.LayoutParams(WRAP, WRAP)
                 slp.marginStart = dp(8)
