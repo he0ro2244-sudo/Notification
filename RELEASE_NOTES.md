@@ -1,3 +1,11 @@
+# 3.0.0-alpha15
+
+## Fixed
+- **Rows still did not start at the left edge.** Neat measured each item's empty padding correctly, but then asked for a box left of 0 and the widget refused: it only allowed that for merged shapes (-60) and the music tile (-8), so every other item (and any shape with more padding) stayed a few dp in. This was the hard-coded part. Now the widget accepts a box left of 0 for every item (limit 200 dp, only a safety bound), so the measured padding decides, not the item type. Resizing the widget keeps such a box where it is. Dragging by hand still stops at the edge.
+
+## Known limits (not compiled, not run on a phone)
+- If a row is still short of the edge, the drawing could not be read for that item (Neat then uses its whole box). Tell me which row.
+
 # 3.0.0-alpha6
 
 ## Fixed (from the alpha5 screenshots)

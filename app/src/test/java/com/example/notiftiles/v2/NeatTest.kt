@@ -88,4 +88,18 @@ class NeatTest {
         assertEquals(150f, l.item("refresh")!!.x, 0.01f)
         assertEquals(5f, l.item("note2")!!.x, 0.01f)
     }
+
+    @Test fun paddingIsMeasuredNotGuessed_visibleEdgeStartsAtZero() {
+        // Every item has a different empty padding on the left; Neat reads it (insets) and the visible edge of each row lands on 0
+        val l = Layout(360f, listOf(item("a", 30f, 0f, 100f, 30f), item("b", 200f, 0f, 100f, 30f), item("c", 5f, 50f, 60f, 30f), item("d", 150f, 50f, 60f, 30f)))
+        val n = l.neat(mapOf("a" to Inset(l = 40f), "b" to Inset(), "c" to Inset(l = 9f), "d" to Inset()))
+        assertEquals(0f, n.item("a")!!.x + 40f, 0.01f)
+        assertEquals(0f, n.item("c")!!.x + 9f, 0.01f)
+        assertTrue(n.item("a")!!.x < 0f)
+    }
+
+    @Test fun resizeKeepsABoxThatSticksOutOnTheLeft() {
+        val l = Layout(360f, listOf(item("a", -40f, 0f, 100f, 30f)))
+        assertEquals(-44f, l.resized(396f).item("a")!!.x, 0.01f)
+    }
 }

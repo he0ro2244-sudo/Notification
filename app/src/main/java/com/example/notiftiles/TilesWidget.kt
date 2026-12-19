@@ -95,6 +95,8 @@ class TilesWidget : AppWidgetProvider() {
     }
 
     companion object {
+        /** How far an item's box may stick out past the left edge, so its drawn part (not its empty padding) can start at 0. */
+        const val OVERHANG_DP = 200f
         private const val WEATHER_EVERY_MS = 15 * 60 * 1000L
 
         private fun weatherPending(ctx: Context): PendingIntent {
@@ -774,7 +776,7 @@ class TilesWidget : AppWidgetProvider() {
                 val nk = nudgeKey(key)
                 val nx = if (nk != null) Prefs.itemOffX(ctx, nk) else 0
                 val ny = if (nk != null) Prefs.itemOffY(ctx, nk) else 0
-                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx).coerceAtLeast(if (key.startsWith("merge")) -60f else if (key == "music") -8f else 0f), TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx).coerceAtLeast(-OVERHANG_DP), TypedValue.COMPLEX_UNIT_DIP)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (y + ny).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 // Merged shapes are not in this list: a shape hugs its parts. A saved width (often only an estimate) cut off the parts that did not fit

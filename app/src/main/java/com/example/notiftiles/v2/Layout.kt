@@ -67,7 +67,7 @@ data class Layout(val width: Float, val items: List<Item>, val messageGap: Float
         if (width <= 0f || newWidth <= 0f) return this
         val s = newWidth / width
         val next = copy(width = newWidth)
-        return next.copy(items = items.map { next.inside(it.copy(x = it.x * s)) })
+        return next.copy(items = items.map { if (it.x < 0f) it.copy(x = it.x * s) else next.inside(it.copy(x = it.x * s)) })
     }
 }
 
