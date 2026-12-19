@@ -14,6 +14,13 @@ object PrefsBridge {
     /** Space (dp) added at the left of every item on the home screen; 0 = none. Own file, so no other setting is touched. */
     fun edgeDp(c: Context): Float = c.getSharedPreferences("nt_edge", Context.MODE_PRIVATE).getFloat("left", 0f).coerceAtLeast(0f)
 
+    /** Space (dp) between rows on the home screen: each row sits this much lower than the one above; 0 = none. */
+    fun rowGapDp(c: Context): Float = c.getSharedPreferences("nt_edge", Context.MODE_PRIVATE).getFloat("rows", 0f).coerceAtLeast(0f)
+
+    fun setRowGapDp(c: Context, dp: Float) {
+        c.getSharedPreferences("nt_edge", Context.MODE_PRIVATE).edit().putFloat("rows", dp.coerceAtLeast(0f)).apply()
+    }
+
     fun setEdgeDp(c: Context, dp: Float) {
         c.getSharedPreferences("nt_edge", Context.MODE_PRIVATE).edit().putFloat("left", dp.coerceAtLeast(0f)).apply()
     }

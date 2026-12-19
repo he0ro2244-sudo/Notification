@@ -757,6 +757,18 @@ class TilesWidget : AppWidgetProvider() {
             val auto = if (flow.isEmpty()) autoGridTop(ctx, pos) else null
             lastAutoTop = auto ?: -1f
             if (auto != null) gridTop = auto
+            // Row space (Arrange > Row space...): every row sits [rowGap] dp lower than the one above it, the messages too. Added when drawing; saved places stay.
+            val rowGap = com.example.notiftiles.v2.PrefsBridge.rowGapDp(ctx)
+            val rowExtra = HashMap<String, Float>()
+            if (rowGap > 0f) {
+                var idx = -1
+                var rowBottom = Float.NEGATIVE_INFINITY
+                for (it in savedLayout.items.filter { i -> i.visible }.sortedBy { i -> i.y }) {
+                    if (it.y < rowBottom - 0.5f) rowBottom = maxOf(rowBottom, it.bottom) else { idx++; rowBottom = it.bottom }
+                    rowExtra[it.key] = idx.coerceAtLeast(0) * rowGap
+                }
+                gridTop += (rowExtra.values.maxOrNull() ?: 0f)
+            }
             for ((n, key) in Prefs.FREE_KEYS.withIndex()) {
                 val id = FREE_VIEW.getValue(key)
                 val p = pos[key]
@@ -775,7 +787,7 @@ class TilesWidget : AppWidgetProvider() {
                 val nx = if (nk != null) Prefs.itemOffX(ctx, nk) else 0
                 val ny = if (nk != null) Prefs.itemOffY(ctx, nk) else 0
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx + com.example.notiftiles.v2.PrefsBridge.edgeDp(ctx)), TypedValue.COMPLEX_UNIT_DIP)
-                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (y + ny).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (y + ny + (rowExtra[key] ?: 0f)).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 // Merged shapes are not in this list: a shape hugs its parts. A saved width (often only an estimate) cut off the parts that did not fit
                 val sizedItems = setOf("maps", "music", "title", "count")

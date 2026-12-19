@@ -72,8 +72,7 @@ class EditorActivity : Activity() {
             Names.of("align", arabic) to { history?.let { it.apply(it.current.alignRows(previewView?.let { r -> readInsets(r, it.current.visibleItems.map { i -> i.key }) } ?: emptyMap())) }; draw() },
             // One tap, nothing else changes: pulls only what sticks out past the right edge back in (launcher Padding on or off; it takes 8 dp from each side)
             "Fit (padding on/off)" to { history?.let { it.apply(it.current.fitInside(16f)) }; draw(); Toast.makeText(this, "Fitted. Press Save to keep it", Toast.LENGTH_SHORT).show() },
-            "Row space + (like Enter)" to { rowSpaceSelected(8f) },
-            "Row space -" to { rowSpaceSelected(-8f) },
+            "Row space..." to { askRowGap() },
             "Space" to { history?.let { it.apply(it.current.tidyRows(spaceEvenly = true, minGap = Prefs.freeGap(this).toFloat())) }; draw() },
             // Pack and Fix layout use the gap from Settings, as the old Move screen did (Fix layout never less than 6)
             "Pack" to { history?.let { it.apply(it.current.tidyRows(spaceEvenly = false, gap = Prefs.freeGap(this).toFloat())) }; draw() },
@@ -1035,12 +1034,25 @@ class EditorActivity : Activity() {
     }
 
     /** A small space at the left of everything, so items do not touch the screen edge when the launcher's Padding is off. */
-    /** Tap an item first: the rows under its row move down (or up) by [dy] dp. */
-    private fun rowSpaceSelected(dy: Float) {
-        val key = selected ?: return Toast.makeText(this, "Tap an item in the row first: the rows under it move", Toast.LENGTH_SHORT).show()
-        val h = history ?: return
-        h.apply(h.current.rowSpace(key, dy))
-        draw()
+    /** Space between all rows, set once (like Left space): each row is drawn this much lower than the one above. */
+    private fun askRowGap() {
+        val box = android.widget.EditText(this)
+        box.inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+        box.setText(PrefsBridge.rowGapDp(this).toInt().toString())
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Space between rows (dp)")
+            .setMessage("Added between every row, on the home screen and here; the messages move down with it. 0 = none. Saved places do not change.")
+            .setView(box)
+            .setPositiveButton("OK") { _, _ ->
+                val v = box.text.toString().toFloatOrNull()
+                if (v != null && v in 0f..60f) {
+                    PrefsBridge.setRowGapDp(this, v)
+                    TilesWidget.rebuildAll(applicationContext)
+                    draw()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun askEdge() {

@@ -1,7 +1,7 @@
-# 3.0.0-alpha25
+# 3.0.0-alpha26
 
-## Added
-- **Arrange > Row space + (like Enter) / Row space -**: tap any item in a row, then each tap moves the rows under it down (or back up) by 8 dp, like pressing Enter in a document. The messages follow. Nothing moves sideways. Press Save to keep it.
+## Changed
+- **Arrange > Row space...** replaces Row space + / - (alpha25, which needed a tapped item). It works like Left space: one number (dp) is added between every row on the home screen and in the editor, and the messages move down with it. Saved places do not change. 0 = none.
 - Not compiled and not run on a phone.
 
 # 3.0.0-alpha24
