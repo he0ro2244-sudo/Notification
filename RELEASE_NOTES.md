@@ -1,3 +1,15 @@
+# 3.0.0-alpha34
+
+## Changed
+- **Same size for icons now tidies itself.** After the size changes, the editor runs Neat (it measures the real items) once, even with Keep neat off, so bigger icons do not touch their neighbours. It needs Preview: edit to be open; otherwise press Neat after.
+- Not compiled and not run on a phone.
+
+# 3.0.0-alpha33
+
+## Added
+- **Options > Icon size > Same size for icons (dp).** One slider (12-40 dp) gives the small icons the same size: mic, gear, + Note, pencil, refresh and the shortcut icons (picture, flask and the other shortcut circles). Their per-item size changes are reset to 100 % so nothing multiplies the size again. Text, the fast-dial circles and the music tile keep their own sizes. It applies as you drag; Settings > Restore undoes it.
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha32
 
 ## Fixed

@@ -1341,6 +1341,30 @@ object Prefs {
     fun setRefreshSize(c: Context, v: Int) = sp(c).edit().putInt("look_szrefresh", v).apply()
     fun topSize(c: Context): Int = sp(c).getInt("look_sztop", 50)
     fun setTopSize(c: Context, v: Int) = sp(c).edit().putInt("look_sztop", v).apply()
+    /** Last size (dp) chosen with "Same size for icons". */
+    fun sameIconDp(c: Context): Int = sp(c).getInt("look_same_icon", 24)
+
+    /**
+     * One size for the small icons (mic, gear, + Note, edit pencil, refresh and the shortcut icons such as the picture and the flask):
+     * every one of them ends up [dp] wide on the home screen. Their per-item size changes are set to 100 % so nothing multiplies it again.
+     * Text parts, fast-dial circles and the music tile keep their own sizes.
+     */
+    fun sameIconSize(c: Context, dp: Int) {
+        val v = dp.coerceIn(12, 40)
+        val head = blockScale(c, "head") / 100f
+        val baseHead = Math.round(v / head).coerceIn(8, 80)
+        val e = sp(c).edit()
+        e.putInt("look_same_icon", v)
+        e.putInt("look_szgear", baseHead).putInt("look_szmic", baseHead)
+        e.putInt("look_szrefresh", v)
+        for (k in listOf("w_mic", "w_gear", "w_note", "w_edit", "w_refresh")) e.putInt("lay_iscale_$k", 100)
+        // Shortcut icons: dial size x shortcuts block x 0.62 x own scale
+        val per = dialSize(c) * (blockScale(c, "quick") / 100f) * 0.62f
+        val q = if (per > 0f) Math.round(v / per * 100f).coerceIn(50, 250) else 100
+        for (i in 0 until QUICK_SLOTS) e.putInt("lay_iscale_q$i", q)
+        e.apply()
+    }
+
     fun dialSize(c: Context): Int = sp(c).getInt("look_szdial", 42)
     fun setDialSize(c: Context, v: Int) = sp(c).edit().putInt("look_szdial", v).apply()
 

@@ -23,6 +23,9 @@ import com.example.notiftiles.TilesWidget
  * Each control saves to the same keys the old screens used, so nothing a person set is lost.
  */
 object OptionsSheet {
+    /** Set when icon sizes changed: the editor then runs Neat (it measures the real items) even when Keep neat is off, so nothing overlaps. */
+    @JvmField @Volatile var needFix = false
+
     private val BLOCK_NAMES = mapOf(
         "top" to "Top row (clock, weather, date, Where to?)",
         "dial" to "Fast-dial circles",
@@ -132,6 +135,10 @@ object OptionsSheet {
         }
         slider("Where to? box width (dp)", 0, 400, Prefs.whereWidth(act)) { Prefs.setWhereWidth(act, it) }
         sw("Clock: text starts at the left edge of its box (off = centred)", Prefs.clockLeft(act)) { Prefs.setClockLeft(act, it) }
+
+        head("Icon size")
+        box.addView(TextView(act).apply { textSize = 12f; alpha = 0.7f; text = "Makes the small icons (mic, gear, + Note, pencil, refresh and the shortcut icons) all the same size. Text, fast-dial circles and the music tile keep their own sizes. Items that would touch are lined up again by themselves (open Preview: edit first). Not what you wanted? Settings > Restore." })
+        slider("Same size for icons (dp)", 12, 40, Prefs.sameIconDp(act)) { Prefs.sameIconSize(act, it); needFix = true }
 
         head("Music tile")
         sw("Background behind the music tile", Prefs.musicBg(act)) { Prefs.setMusicBg(act, it) }

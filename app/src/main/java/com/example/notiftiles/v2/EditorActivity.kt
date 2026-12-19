@@ -692,7 +692,10 @@ class EditorActivity : Activity() {
     private fun reloadFromPrefs() {
         history = startHistory()
         draw()
-        neatSoon(true)
+        if (OptionsSheet.needFix && editing) {
+            OptionsSheet.needFix = false
+            afterLaid { neatNow(false, true) }
+        } else neatSoon(true)
     }
 
     /** The layout to start from when free layout is on; null means "read the places from the home screen first". */
