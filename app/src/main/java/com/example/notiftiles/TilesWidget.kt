@@ -639,6 +639,8 @@ class TilesWidget : AppWidgetProvider() {
         /** True while the music tile is hidden by "Hide the music tile when nothing is playing / while paused". Move never hides it. */
         private fun musicAutoHidden(ctx: Context): Boolean {
             if (ignoreHideEmpty || !Prefs.musicHideIdle(ctx) || !Access.enabled(ctx)) return false
+            // The listener is not connected, so we cannot tell what is playing: keep the tile on show instead of hiding it
+            if (!Music.connected()) return false
             val now = try { Music.now(ctx) } catch (e: Throwable) { null }
             return now == null || (Prefs.musicHidePaused(ctx) && !now.playing)
         }
@@ -1921,6 +1923,8 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         fun refresh(ctx: Context) {
+            // Keep the notification listener bound, so the music tile can see what is playing
+            try { Access.rebindIfNeeded(ctx) } catch (e: Throwable) { }
             val mgr = AppWidgetManager.getInstance(ctx)
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, TilesWidget::class.java))
             if (ids.isEmpty()) return

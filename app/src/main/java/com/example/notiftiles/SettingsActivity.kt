@@ -360,6 +360,8 @@ class SettingsActivity : Activity() {
             // Using the search box: the preview steps out of the way (the list is rebuilt while you type)
             setOnFocusChangeListener { _, has -> if (has) { editing = false; live.hideNow() } }
             setOnEditorActionListener { v, _, _ ->
+                // Search pressed: go straight to the first setting that matches
+                scrollToHit(applyFilter())
                 v.clearFocus()
                 (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
                     .hideSoftInputFromWindow(v.windowToken, 0)
@@ -376,7 +378,7 @@ class SettingsActivity : Activity() {
                         // Switching between the normal list and the search list: build it again, keep typing.
                         scroll.post {
                             rebuild()
-                            scroll.post { scroll.scrollTo(0, 0) }
+                            if (now) scrollToHit(applyFilter()) else scroll.post { scroll.scrollTo(0, 0) }
                             // The box was taken out and put back by rebuild(), which closes the keyboard: focus it again and reopen the keyboard once it is laid out
                             searchBox.post {
                                 searchBox.requestFocus()
@@ -386,7 +388,7 @@ class SettingsActivity : Activity() {
                             }
                         }
                     } else if (now) {
-                        applyFilter()
+                        scrollToHit(applyFilter())
                     }
                 }
             })
@@ -406,14 +408,17 @@ class SettingsActivity : Activity() {
         return sb.toString().lowercase()
     }
 
-    private fun applyFilter() {
-        if (query.isBlank()) return
+    /** Shows only the matching rows. Returns the first visible match (in list order), or null. */
+    private fun applyFilter(): View? {
+        if (query.isBlank()) return null
         val q = query.lowercase()
         for (v in topViews) v.visibility = View.GONE
         for (v in catViews) v.visibility = View.GONE
         var any = false
+        var firstHit: View? = null
         for (g in grps) {
             val headHit = textOf(g.header).contains(q)
+            if (headHit && firstHit == null) firstHit = g.header
             var showRest = false
             var visible = 0
             for (r in g.rows) {
@@ -423,13 +428,26 @@ class SettingsActivity : Activity() {
                 val show = hit || (t.isBlank() && showRest)
                 showRest = if (t.isNotBlank()) hit else showRest
                 r.visibility = if (show) View.VISIBLE else View.GONE
-                if (show) visible++
+                if (show) { visible++; if (firstHit == null) firstHit = r }
             }
             val showHead = headHit || visible > 0
             g.header.visibility = if (showHead) View.VISIBLE else View.GONE
             if (showHead) any = true
         }
         noResults?.visibility = if (any) View.GONE else View.VISIBLE
+        return firstHit
+    }
+
+    /** Search: scrolls the list straight to the given match (a section title or a setting row). */
+    private fun scrollToHit(v: View?) {
+        if (v == null) return
+        scroll.post {
+            // Distance from the top of the list to the match
+            var y = 0
+            var p: View? = v
+            while (p != null && p !== scroll) { y += p.top; p = p.parent as? View }
+            scroll.smoothScrollTo(0, (y - dp(12)).coerceAtLeast(0))
+        }
     }
 
     private val allSections = LinkedHashSet<String>()

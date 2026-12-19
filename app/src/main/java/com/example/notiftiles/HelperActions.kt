@@ -1312,6 +1312,18 @@ object HelperActions {
             redraw(c)
             return Helper.Result("Fast dial ${i + 1} ($old) removed.", true, "")
         }
+        // "remove circle from fast dial", "remove the fast dial": no number and no name, so there is nothing to delete.
+        // Do not hide the whole row by mistake (a bare "remove" used to do that); ask instead, unless the sentence asks for the row.
+        if (remove && slot == null && number.isEmpty() && name.isEmpty()) {
+            val wholeRow = w.any { it in setOf("row", "section", "strip", "whole", "all", "everything", "hide", "off", "disable", "without", "stop") }
+            if (!wholeRow) {
+                val shapeWord = w.any { it in setOf("circle", "circles", "background", "bg", "shape", "hexagon", "backdrop", "border") }
+                return Helper.Result(
+                    if (shapeWord) "Fast-dial circles have no background shape to remove. To remove a contact, say: remove dial 2. To hide the whole fast-dial row, say: hide the fast dial row."
+                    else "Which fast dial should I remove? Say its number, for example: remove dial 2. To hide the whole fast-dial row, say: hide the fast dial row.",
+                    false, "")
+            }
+        }
         val oldNumber = if (slot != null) Prefs.dialNumber(c, slot - 1) else ""
         val rename = slot != null && name.isNotEmpty() && oldNumber.isNotEmpty() && Helper.colourOf(name.lowercase()) == null
         val plainAdd = w.contains("add") || w.contains("new") || w.contains("create")

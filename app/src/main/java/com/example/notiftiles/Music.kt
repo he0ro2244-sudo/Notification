@@ -37,13 +37,20 @@ object Music {
     private val redraw = Runnable { try { TilesWidget.refresh(appCtx!!) } catch (e: Throwable) { } }
     private var appCtx: Context? = null
 
-    private fun sessions(c: Context): List<MediaController> = try {
-        val mgr = c.getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
-        mgr.getActiveSessions(ComponentName(c, NotifListener::class.java))
-    } catch (e: Throwable) {
-        // no notification access yet, or the system refused
-        emptyList()
+    private fun sessions(c: Context): List<MediaController> {
+        // The listener can be unbound while access is still on (after the system stops it): ask for it back, then read
+        if (NotifListener.instance == null) try { Access.rebindIfNeeded(c) } catch (e: Throwable) { }
+        return try {
+            val mgr = c.getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
+            mgr.getActiveSessions(ComponentName(c, NotifListener::class.java))
+        } catch (e: Throwable) {
+            // no notification access yet, or the system refused
+            emptyList()
+        }
     }
+
+    /** True when the notification listener is connected, so the sessions can be read. */
+    fun connected(): Boolean = NotifListener.instance != null
 
     /** The session to show: one that is playing, else the one with a song, else the first. */
     private fun pick(list: List<MediaController>): MediaController? =
