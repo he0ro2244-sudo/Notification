@@ -1,3 +1,16 @@
+# 3.0.0-alpha48
+
+## Fixed
+- **The x on a message card hid every chat of the app when the tile held 3 or 4.** It now hides only the chat it is on. With *One tile per app* the panel moves on to the app's next chat instead of closing. *Clear N* still clears them all.
+- **Blank space around the tiles.** Boxes were laid out in rows of two, each row as tall as its tallest box, so a short tile (Snapchat beside a tall Instagram one) had a hole under it and the next tile started lower; boxes also had a fixed minimum height. In swipe-through the two columns now fill independently (each tile goes under the shorter column) and the minimum height is gone, so a box is as tall as its text. In the panel the box minimum is lower too.
+
+## Added
+- **Message rows in an opened chat.** Every message has its own row: who and when above the text, a thin line between rows. With two or more messages each row has a small x that hides only that message (kept for a week, so the app re-posting the chat does not bring it back; a new message from the chat shows again). When every unread message of a chat is hidden, the chat leaves the widget and the panel. Each chat of a grouped tile has its own x, its own messages and its own Reply box.
+- **Reply is per chat, not per message.** Apps accept one typed reply per chat, so there is no reply for a single message; the Reply box sits under the chat's messages.
+- **Tile look: Boxes / List with lines** (Settings > Messages > Pages, shortcuts & grouping). List: one full-width row per chat or app (app, name, count, the newest two lines), a thin line between rows and a reply arrow on rows that can be answered. In swipe-through the rows join in one block (rounded at the top of the first and the bottom of the last); in the scrolling widget each row is a rounded band (Android puts a fixed gap between scrolling rows). Same look in the panel list. Default stays Boxes. The Settings helper knows it ("tile look", "show messages as a list").
+- Files: Feed.kt (Row, rows, allRowsHidden, filter in items), Prefs.kt (tileLook, hiddenMsgs, hideMsgs), TilesWidget.kt (columns, list rows, reply arrow, estimate), PanelActivity.kt (x, message rows, list look), SettingsActivity.kt, HelperSettings.kt, widget_tile.xml, new widget_tile_list.xml, widget_cols.xml, nt_band_*.xml, nt_gap6.xml.
+- Not compiled and not run on a phone.
+
 # 3.0.0-alpha47
 
 ## Fixed

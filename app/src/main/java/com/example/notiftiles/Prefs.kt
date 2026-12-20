@@ -1858,6 +1858,50 @@ object Prefs {
     fun compactAt(c: Context): Int = sp(c).getInt("scr_compact", 5).coerceIn(0, 50)
     fun setCompactAt(c: Context, v: Int) = sp(c).edit().putInt("scr_compact", v.coerceIn(0, 50)).apply()
 
+    /** 0 = boxes (as before, now packed tightly), 1 = a list: full-width rows with thin lines between them. */
+    fun tileLook(c: Context): Int = sp(c).getInt("tile_look", 0).coerceIn(0, 1)
+    fun setTileLook(c: Context, v: Int) = sp(c).edit().putInt("tile_look", v.coerceIn(0, 1)).apply()
+
+    // ---- Messages hidden one by one (the small x on a message row) ----
+    // Kept apart from "handled" (which keeps only 60 entries): key = which message, value = when it was hidden (old ones are dropped).
+    fun hiddenMsgs(c: Context): Set<String> {
+        val raw = sp(c).getString("hid_msgs", "") ?: ""
+        if (raw.isEmpty()) return emptySet()
+        return try {
+            val o = org.json.JSONObject(raw)
+            val out = HashSet<String>()
+            for (k in o.keys()) out.add(k)
+            out
+        } catch (e: Exception) {
+            emptySet()
+        }
+    }
+
+    fun hideMsgs(c: Context, keys: Collection<String>) {
+        if (keys.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val m = HashMap<String, Long>()
+        try {
+            val raw = sp(c).getString("hid_msgs", "") ?: ""
+            if (raw.isNotEmpty()) {
+                val o = org.json.JSONObject(raw)
+                for (k in o.keys()) m[k] = o.getLong(k)
+            }
+        } catch (e: Exception) {
+        }
+        for (k in keys) m[k] = now
+        // A message that old is long gone from the phone's notification: forget it
+        val weekAgo = now - 7L * 24 * 3_600_000L
+        m.entries.removeAll { it.value < weekAgo }
+        while (m.size > 400) {
+            val oldest = m.minByOrNull { it.value }?.key ?: break
+            m.remove(oldest)
+        }
+        val o = org.json.JSONObject()
+        for ((k, v) in m) o.put(k, v)
+        sp(c).edit().putString("hid_msgs", o.toString()).apply()
+    }
+
     fun groupMode(c: Context): Int = sp(c).getInt("scr_group", 0).coerceIn(0, 1)
     fun setGroupMode(c: Context, v: Int) = sp(c).edit().putInt("scr_group", v).apply()
     /** 0 = newest first (as before), 1 = oldest first, 2 = my own app order, 3 = app name A-Z */

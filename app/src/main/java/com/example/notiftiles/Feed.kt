@@ -66,9 +66,29 @@ object Feed {
      * chosen in Look & colors. Falls back to inbox lines, then to the single text.
      */
     @Suppress("DEPRECATION")
-    fun lines(c: Context, n: StatusBarNotification, unreadOnly: Boolean = false): List<String> {
+    fun lines(c: Context, n: StatusBarNotification, unreadOnly: Boolean = false): List<String> =
+        rows(c, n, unreadOnly).map { it.line }
+
+    /** One message of a chat, ready to show in a row of its own (stamp = the text in the brackets, empty = none). */
+    class Row(val ts: Long, val stamp: String, val who: String, val text: String, val key: String) {
+        val line: String
+            get() = (if (stamp.isNotEmpty()) "[$stamp] " else "") + (if (who.isNotEmpty()) "$who: " else "") + text
+    }
+
+    /** Which message this is, for hiding it one by one (the x on a message row). */
+    private fun msgKey(n: StatusBarNotification, ts: Long, who: String, text: String): String =
+        n.packageName + "|" + title(n) + "|" + ts + "|" + who + "|" + text.hashCode()
+
+    /**
+     * The same messages as [lines], but one object each, so the panel can give every message its own row and its own x.
+     * [skipHidden] = false also returns the messages hidden one by one (used to find out whether a chat has any left).
+     */
+    @Suppress("DEPRECATION")
+    fun rows(c: Context, n: StatusBarNotification, unreadOnly: Boolean = false, skipHidden: Boolean = true): List<Row> {
         val ex = n.notification.extras
-        val out = ArrayList<String>()
+        val hid: Set<String> = if (skipHidden) Prefs.hiddenMsgs(c) else emptySet()
+        val out = ArrayList<Row>()
+        var hiddenSome = false
         try {
             val msgs = ArrayList<Notification.MessagingStyle.Message>()
             ex.getParcelableArray(Notification.EXTRA_HISTORIC_MESSAGES)?.let {
@@ -85,18 +105,30 @@ object Feed {
                 if (t.isEmpty()) continue
                 if (unreadOnly && (m.timestamp <= handledTs || isOwnMsg(n, m, anySender))) continue
                 val who = m.senderPerson?.name?.toString().orEmpty()
-                val st = stamp(c, m.timestamp)
-                val line = (if (st.isNotEmpty()) "[$st] " else "") + (if (who.isNotEmpty()) "$who: " else "") + t
-                if (seen.add(line)) out.add(line)
+                val row = Row(m.timestamp, stamp(c, m.timestamp), who, t, msgKey(n, m.timestamp, who, t))
+                if (seen.add(row.line)) {
+                    if (row.key in hid) hiddenSome = true else out.add(row)
+                }
             }
         } catch (e: Exception) {
         }
-        if (out.isNotEmpty()) return out
+        // Messages that were all hidden one by one must not come back through the single-text fallback below
+        if (out.isNotEmpty() || hiddenSome) return out
         val inbox = ex.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
             ?.map { it.toString() }?.filter { it.isNotEmpty() }.orEmpty()
-        if (inbox.isNotEmpty()) return inbox
+        if (inbox.isNotEmpty()) {
+            return inbox.map { Row(0L, "", "", it, msgKey(n, 0L, "", it)) }.filter { it.key !in hid }
+        }
         val t = text(n)
-        return if (t.isEmpty()) emptyList() else listOf(t)
+        if (t.isEmpty()) return emptyList()
+        return listOf(Row(0L, "", "", t, msgKey(n, 0L, "", t))).filter { it.key !in hid }
+    }
+
+    /** True when the chat has unread messages and every one of them was hidden one by one with the x on its row. */
+    fun allRowsHidden(c: Context, n: StatusBarNotification, hid: Set<String>): Boolean {
+        if (hid.isEmpty()) return false
+        val all = rows(c, n, true, false)
+        return all.isNotEmpty() && all.all { it.key in hid }
     }
 
     /** The text in the brackets in front of a message, by the chosen style ("" = none). */
@@ -489,6 +521,7 @@ object Feed {
             .toSet()
         val mutedChats = Prefs.mutedChats(c)
         val snoozedChats = Prefs.chatSnoozeMap(c)
+        val hidMsgs = Prefs.hiddenMsgs(c)
         val badWords = words(Prefs.muteWords(c))
         val vips = words(Prefs.vipNames(c))
         val maxAge = Prefs.maxAgeHours(c) * 3_600_000L
@@ -499,6 +532,7 @@ object Feed {
             .filter { newestTs(it) > maxOf(handledUntil(c, it, handled), dismissedUntil(c, it, handled)) }
             .filter { !isReadRepeat(c, it, readSigs) }
             .filter { !ownLast(it) }
+            .filter { n -> hidMsgs.isEmpty() || !allRowsHidden(c, n, hidMsgs) }
             .filter { n -> chatKey(n).let { k -> k == null || k !in mutedChats } }
             .filter { n -> (snoozedChats[chatKey(n) ?: n.key] ?: 0L) <= now }
             .filter { title(it).isNotEmpty() || text(it).isNotEmpty() }

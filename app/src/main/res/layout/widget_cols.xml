@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tile look "Boxes" in swipe-through mode: two columns, each tile goes under the shorter column, so there is no hole under a short tile. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:weightSum="2">
+
+    <LinearLayout
+        android:id="@+id/col_a"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:divider="@drawable/nt_gap6"
+        android:orientation="vertical"
+        android:paddingEnd="3dp"
+        android:showDividers="middle" />
+
+    <LinearLayout
+        android:id="@+id/col_b"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:divider="@drawable/nt_gap6"
+        android:orientation="vertical"
+        android:paddingStart="3dp"
+        android:showDividers="middle" />
+</LinearLayout>

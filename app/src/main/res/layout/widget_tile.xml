@@ -4,7 +4,6 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/nt_tile_bg"
-    android:minHeight="84dp"
     android:orientation="vertical"
     android:padding="8dp">
 

@@ -41,6 +41,7 @@ auto.weather.unit	show temperature in degrees|hot or cold units|use fahrenheit o
 auto.weather.source	where the weather comes from|which weather service
 weatherOffset	weather shows wrong temperature|temperature is a few degrees off|correct the temperature
 auto.stampStyle	how the time under a message looks|when the message arrived wording|ago or clock time on messages
+auto.tileLook	show messages as a list|rows with lines between them|boxes or list
 auto.groupMode	put messages from one app together|bundle messages|stack messages by app
 auto.sortMode	newest on top|oldest on top|which message comes first
 auto.scrollMode	pages or scrolling|swipe sideways or up and down|move through messages

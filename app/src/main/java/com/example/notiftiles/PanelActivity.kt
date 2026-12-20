@@ -526,10 +526,32 @@ class PanelActivity : Activity() {
             if (pagesOn && Arrange.customOn(this)) list.addView(pageBar(allTiles.size))
             return
         }
-        var i = 0
-        while (i < cells.size) {
-            list.addView(rowOf(cells[i], cells.getOrNull(i + 1)))
-            i += 2
+        if (Prefs.tileLook(this) == 1) {
+            // List look: one full-width row under the other, rounded only at the top of the first and the bottom of the last, thin lines between
+            val block = LinearLayout(this)
+            block.orientation = LinearLayout.VERTICAL
+            val blp = LinearLayout.LayoutParams(MATCH, WRAP)
+            blp.bottomMargin = dp(8)
+            block.layoutParams = blp
+            val r = dp(16).toFloat()
+            for ((idx, cell) in cells.withIndex()) {
+                if (idx > 0) {
+                    val ln = View(this)
+                    ln.setBackgroundColor(if (dark) 0x33FFFFFF else 0x33000000)
+                    block.addView(ln, LinearLayout.LayoutParams(MATCH, dp(1)))
+                }
+                val top = if (idx == 0) r else 0f
+                val bot = if (idx == cells.size - 1) r else 0f
+                (cell.background as? GradientDrawable)?.cornerRadii = floatArrayOf(top, top, top, top, bot, bot, bot, bot)
+                block.addView(cell, LinearLayout.LayoutParams(MATCH, WRAP))
+            }
+            list.addView(block)
+        } else {
+            var i = 0
+            while (i < cells.size) {
+                list.addView(rowOf(cells[i], cells.getOrNull(i + 1)))
+                i += 2
+            }
         }
         if (pagesOn && (Arrange.pageCount(this, allTiles.size) > 1 || Prefs.loop(this) || Arrange.customOn(this))) list.addView(pageBar(allTiles.size))
     }
@@ -704,15 +726,65 @@ class PanelActivity : Activity() {
         return t
     }
 
+    /** Tile look "List": one full-width row (app icon, chat name, count, the newest two lines); the rows sit in one rounded block with thin lines between them. */
+    private fun listRow(sbn: StatusBarNotification, count: Int, title: String?, text: String?, bg: Int, fg: Int): View {
+        val card = LinearLayout(this)
+        card.orientation = LinearLayout.VERTICAL
+        card.background = tileBg(bg, fg, 0).also { it.cornerRadius = 0f }
+        card.setPadding(dp(12), dp(10), dp(12), dp(10))
+        val head = LinearLayout(this)
+        head.orientation = LinearLayout.HORIZONTAL
+        head.gravity = Gravity.CENTER_VERTICAL
+        val ic = appIcon(sbn.packageName, 20)
+        if (ic != null && Prefs.showItem(this, "p_icon")) head.addView(ic)
+        if (Prefs.showItem(this, "p_title_t")) {
+            val t = TextView(this)
+            t.text = title ?: Feed.title(sbn)
+            t.textSize = 15f
+            t.setTag(R.id.nt_grp, "title")
+            t.setTypeface(null, Typeface.BOLD)
+            t.setTextColor(fg)
+            t.maxLines = 1
+            t.ellipsize = TextUtils.TruncateAt.END
+            t.setPadding(dp(8), 0, dp(8), 0)
+            head.addView(t, LinearLayout.LayoutParams(0, WRAP, 1f))
+        } else {
+            head.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        }
+        if (Prefs.showItem(this, "p_cnt")) head.addView(countBadge(count, bg, fg))
+        card.addView(head)
+        val msgs = (text ?: Feed.recentText(this, sbn, 3)).lines().filter { it.isNotBlank() }
+        val newest = if (Prefs.groupMode(this) == 1) msgs.take(2) else msgs.takeLast(2)
+        if (Prefs.showItem(this, "p_text") && newest.isNotEmpty()) {
+            val m = TextView(this)
+            m.text = newest.joinToString("\n")
+            m.textSize = 13f
+            m.setTag(R.id.nt_grp, "text")
+            m.setTextColor(Feed.alpha(fg, 0xDD))
+            m.maxLines = 2
+            m.ellipsize = TextUtils.TruncateAt.END
+            m.setPadding(0, dp(3), 0, 0)
+            card.addView(m)
+        }
+        if (Arrange.customOn(this)) card.setOnLongClickListener { movePicker(sbn.packageName); true }
+        card.setOnClickListener {
+            ActionLog.add(this, "tile tapped: " + Feed.label(this, sbn.packageName))
+            expanded = sbn.key
+            refresh()
+        }
+        return card
+    }
+
     private fun compact(sbn: StatusBarNotification, count: Int, title: String? = null, text: String? = null): View {
         val st = Feed.style(this, sbn.packageName)
         val bg = st.bg(dark)
         val fg = st.fg(dark)
+        if (Prefs.tileLook(this) == 1) return listRow(sbn, count, title, text, bg, fg)
         val card = LinearLayout(this)
         card.orientation = LinearLayout.VERTICAL
         card.background = tileBg(bg, fg, 16)
         card.setPadding(dp(10), dp(10), dp(10), dp(10))
-        card.minimumHeight = dp(104)
+        card.minimumHeight = dp(80)
 
         val head = LinearLayout(this)
         head.orientation = LinearLayout.HORIZONTAL
@@ -977,6 +1049,73 @@ class PanelActivity : Activity() {
         return card
     }
 
+    /**
+     * The messages of one chat, each in a row of its own: who and when above the text, a thin line between the rows, and (when the
+     * chat has two or more messages) a small x on each row that hides just that message. The Reply box under them answers the chat:
+     * an app takes one reply per chat, never one for a single message.
+     */
+    private fun addMessageRows(card: LinearLayout, s: StatusBarNotification, fg: Int) {
+        val all = Feed.rows(this, s, true).ifEmpty { Feed.rows(this, s, false) }
+        if (all.isEmpty()) return
+        val shown = if (all.size > 8) all.takeLast(8) else all
+        if (all.size > shown.size) {
+            val more = TextView(this)
+            more.text = "… " + (all.size - shown.size) + " earlier"
+            more.textSize = 12f
+            more.setTag(R.id.nt_grp, "small")
+            more.setTextColor(Feed.alpha(fg, 0xAA))
+            more.setPadding(0, dp(6), 0, 0)
+            card.addView(more)
+        }
+        for ((i, r) in shown.withIndex()) {
+            if (i > 0) {
+                val ln = View(this)
+                ln.setBackgroundColor(Feed.alpha(fg, 0x26))
+                card.addView(ln, LinearLayout.LayoutParams(MATCH, dp(1)))
+            }
+            val rowV = LinearLayout(this)
+            rowV.orientation = LinearLayout.HORIZONTAL
+            rowV.gravity = Gravity.CENTER_VERTICAL
+            rowV.setPadding(0, dp(6), 0, dp(6))
+            val col = LinearLayout(this)
+            col.orientation = LinearLayout.VERTICAL
+            val meta = listOf(r.stamp, r.who).filter { it.isNotEmpty() }.joinToString("  ·  ")
+            if (meta.isNotEmpty()) {
+                val mv = TextView(this)
+                mv.text = meta
+                mv.textSize = 12f
+                mv.setTag(R.id.nt_grp, "small")
+                mv.setTextColor(Feed.alpha(fg, 0xAA))
+                col.addView(mv)
+            }
+            val tv = TextView(this)
+            tv.text = r.text
+            tv.textSize = 14f
+            tv.setTag(R.id.nt_grp, "text")
+            tv.setTextColor(Feed.alpha(fg, 0xEE))
+            tv.maxLines = 20
+            tv.ellipsize = TextUtils.TruncateAt.END
+            col.addView(tv)
+            rowV.addView(col, LinearLayout.LayoutParams(0, WRAP, 1f))
+            if (all.size > 1) {
+                val rx = TextView(this)
+                rx.text = "×"
+                rx.textSize = 20f
+                rx.setTag(R.id.nt_grp, "title")
+                rx.setTextColor(Feed.alpha(fg, 0xCC))
+                rx.setPadding(dp(14), dp(4), dp(2), dp(4))
+                rx.setOnClickListener {
+                    Prefs.hideMsgs(this, listOf(r.key))
+                    ActionLog.add(this, "x on one message of " + Feed.label(this, s.packageName) + ": only that message hidden, the rest of the chat stays")
+                    TilesWidget.refresh(applicationContext)
+                    refresh()
+                }
+                rowV.addView(rx)
+            }
+            card.addView(rowV)
+        }
+    }
+
     private fun expandedCard(sbn: StatusBarNotification, count: Int): View {
         val n = sbn.notification
         val st = Feed.style(this, sbn.packageName)
@@ -1012,23 +1151,24 @@ class PanelActivity : Activity() {
         x.setPadding(dp(14), 0, dp(2), 0)
         x.setOnClickListener {
             // Like swiping it away: hidden for now (apps that re-post, like WhatsApp, cannot bring it back), but not read.
-            // A newer message shows again together with the older unread ones. The panel closes.
-            if (count > 1) {
-                // Several chats of this app on one tile: the x hides all of them together, like swiping the whole app away.
-                val all = Feed.items(this, true).filter { it.packageName == sbn.packageName }
-                for (o in all) Feed.markDismissed(this, o, Feed.handledStamp(o))
-                val keys = (all.map { it.key } + sbn.key).distinct().toTypedArray()
-                ActionLog.add(this, "x on " + Feed.label(this, sbn.packageName) + ": all " + keys.size + " chats of this app hidden like a swipe, nothing marked read, panel closed")
-                Feed.cancelKeys(NotifListener.instance, keys.toList())
-            } else {
+            // A newer message shows again together with the older unread ones. Only THIS chat goes: the other chats of the app stay
+            // ("Clear N" under the message hides them all).
             Feed.markDismissed(this, sbn, Feed.handledStamp(sbn))
-            ActionLog.add(this, "x on " + Feed.label(this, sbn.packageName) + ": hidden like a swipe, nothing marked read, panel closed")
+            ActionLog.add(this, "x on " + Feed.label(this, sbn.packageName) + ": only this chat hidden like a swipe, nothing marked read")
             Feed.cancelKeys(NotifListener.instance, listOf(sbn.key))
-            }
             viewing = null
             expanded = null
             TilesWidget.refresh(applicationContext)
-            finish()
+            // One tile with several chats of the app: go on to the next chat instead of closing the panel
+            val left = if (count > 1 && Prefs.groupMode(this) == 1)
+                Feed.items(this, true).filter { it.packageName == sbn.packageName && it.key != sbn.key }
+            else emptyList()
+            if (left.isNotEmpty()) {
+                expanded = left.maxByOrNull { it.postTime }?.key
+                refresh()
+            } else {
+                finish()
+            }
         }
         head.addView(x)
         card.addView(head)
@@ -1045,17 +1185,7 @@ class PanelActivity : Activity() {
             card.addView(t)
         }
         val tx = Feed.fullText(this, sbn)
-        if (tx.isNotEmpty()) {
-            val m = TextView(this)
-            m.text = tx
-            m.textSize = 14f
-            m.setTag(R.id.nt_grp, "text")
-            m.setTextColor(Feed.alpha(fg, 0xEE))
-            m.maxLines = 60
-            m.ellipsize = TextUtils.TruncateAt.END
-            m.setPadding(0, dp(2), 0, 0)
-            card.addView(m)
-        }
+        addMessageRows(card, sbn, fg)
 
         // Photo or video sent with the message, shown (and played) here so you do not have to open the app,
         // when the app lets us read it.
@@ -1279,27 +1409,35 @@ class PanelActivity : Activity() {
                 val llp = LinearLayout.LayoutParams(MATCH, dp(1))
                 llp.topMargin = dp(12)
                 card.addView(line, llp)
+                val oh = LinearLayout(this)
+                oh.orientation = LinearLayout.HORIZONTAL
+                oh.gravity = Gravity.CENTER_VERTICAL
+                oh.setPadding(0, dp(10), 0, 0)
                 val ot = TextView(this)
                 ot.text = (Feed.title(o).ifEmpty { Feed.label(this, o.packageName) }) + "  ›"
                 ot.textSize = 16f
                 ot.setTag(R.id.nt_grp, "title")
                 ot.setTypeface(null, Typeface.BOLD)
                 ot.setTextColor(fg)
-                ot.setPadding(0, dp(10), 0, 0)
                 ot.setOnClickListener { expanded = o.key; refresh() }
-                card.addView(ot)
-                val otx = Feed.fullText(this, o)
-                if (otx.isNotEmpty()) {
-                    val om = TextView(this)
-                    om.text = otx
-                    om.textSize = 14f
-                    om.setTag(R.id.nt_grp, "text")
-                    om.setTextColor(Feed.alpha(fg, 0xEE))
-                    om.maxLines = 30
-                    om.ellipsize = TextUtils.TruncateAt.END
-                    om.setPadding(0, dp(2), 0, 0)
-                    card.addView(om)
+                oh.addView(ot, LinearLayout.LayoutParams(0, WRAP, 1f))
+                // x: hides just this chat (the others of the app stay)
+                val ox = TextView(this)
+                ox.text = "×"
+                ox.textSize = 22f
+                ox.setTag(R.id.nt_grp, "title")
+                ox.setTextColor(fg)
+                ox.setPadding(dp(14), 0, dp(2), 0)
+                ox.setOnClickListener {
+                    Feed.markDismissed(this, o, Feed.handledStamp(o))
+                    ActionLog.add(this, "x on one chat of " + Feed.label(this, o.packageName) + ": only that chat hidden like a swipe, nothing marked read")
+                    Feed.cancelKeys(NotifListener.instance, listOf(o.key))
+                    TilesWidget.refresh(applicationContext)
+                    refresh()
                 }
+                oh.addView(ox)
+                card.addView(oh)
+                addMessageRows(card, o, fg)
                 chatActions(o, false)
             }
         }

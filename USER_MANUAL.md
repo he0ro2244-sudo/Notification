@@ -1,5 +1,5 @@
 # Notif Tiles - User Manual
-Version 3.0.0-alpha47
+Version 3.0.0-alpha48
 
 Notif Tiles is a home-screen widget that shows your notifications as tiles, together with a clock, weather, date, fast-dial contacts, app shortcuts, quick notes, a voice recorder and a "Where to?" button for Google Maps. Everything can be moved, resized and coloured.
 
@@ -142,6 +142,8 @@ A second row of circles. Each one opens an app, one screen (activity) inside an 
 - **Endless**: pages wrap around and the widget list repeats.
 - **Swipe-through**: the widget's tiles are fixed instead of a scrolling list, so swiping down over them still reaches your launcher (for example Nova's swipe down). Shows the first 8 tiles (or your "Most tiles" number, up to 12); use Pages for the rest. The tiles only display and take no taps (a view that takes taps also takes the swipe), so open the panel with your launcher gesture or by tapping the Inbox title or count.
 - **Group messages**: one tile per chat, or one tile per app.
+- **Tile look**: *Boxes* (two columns, packed tightly: a short tile no longer leaves a hole beside a tall one) or *List with lines* (one full-width row per chat or app, a thin line between rows, a reply arrow when the chat can be answered; on the widget and in the panel).
+- **Message rows and the x** (panel): an opened chat shows each message in its own row (who and when above the text, a thin line between rows). With two or more messages each row has a small x that hides only that message. The x at the top of the card hides only that chat; with *One tile per app* it moves on to the app's next chat. *Clear N* still hides all the chats of the app. The Reply box answers the chat: an app accepts one reply per chat, never one for a single message.
 - **Order of the tiles**: move apps up or down. Pinned apps stay first.
 - **My pages**: add pages with their own apps and shortcuts. In the panel, long-press a tile to move its app to another page.
 

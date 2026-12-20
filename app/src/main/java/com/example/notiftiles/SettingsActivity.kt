@@ -1398,6 +1398,12 @@ class SettingsActivity : Activity() {
             Prefs.setGroupMode(this, it.toInt()); Prefs.setPage(this, "w", 0); Prefs.setPage(this, "p", 0); applyLook(); rebuild()
         })
 
+        col.addView(title("Tile look", 16f, 20))
+        col.addView(hint("Boxes: separate tiles in two columns, packed tightly so a short tile leaves no hole beside a tall one. List with lines: one full-width row per chat (or per app) with a thin line between the rows and a reply arrow when the chat can be answered, on the widget and in the panel."))
+        col.addView(choiceRow(listOf("0" to "Boxes", "1" to "List with lines"), Prefs.tileLook(this).toString(), false) {
+            Prefs.setTileLook(this, it.toInt()); TilesWidget.rebuildAll(applicationContext); applyLook(); rebuild()
+        })
+
         col.addView(title("Compact list when there are many", 16f, 20))
         col.addView(hint("From this many tiles on, the widget shows one short line per tile in a single column (app, sender and the latest words, with the count) so a lot of chats fit at once. Off keeps the big tiles. Choose \"One tile per app\" above to put the chats of one app together first."))
         col.addView(choiceRow(listOf("0" to "Off", "4" to "4 or more", "5" to "5 or more", "6" to "6 or more", "8" to "8 or more"), Prefs.compactAt(this).toString(), false) {

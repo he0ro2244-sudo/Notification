@@ -375,7 +375,7 @@ class TilesWidget : AppWidgetProvider() {
             } else {
                 rv.setViewVisibility(R.id.grid, View.VISIBLE)
                 rv.setRemoteAdapter(R.id.grid, svc)
-                rv.setInt(R.id.grid, "setNumColumns", if (compactNow(ctx)) 1 else 2)
+                rv.setInt(R.id.grid, "setNumColumns", if (columnsNow(ctx) == 1) 1 else 2)
             }
             if (Prefs.swipeThrough(ctx)) {
                 // Swipe-through: the list stays empty (it would take up / down swipes away from the launcher) and the
@@ -1098,6 +1098,14 @@ class TilesWidget : AppWidgetProvider() {
                 val go = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     .putExtras(p.second).setData(Uri.parse("nt://tile/$i"))
                 val pi = PendingIntent.getActivity(ctx, 200 + i, go, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                if (Prefs.tileLook(ctx) == 1 && p.second.getBooleanExtra("canreply", false)) {
+                    val goR = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        .putExtras(p.second).putExtra("reply", true).setData(Uri.parse("nt://tile/$i/reply"))
+                    p.first.setOnClickPendingIntent(
+                        R.id.reply,
+                        PendingIntent.getActivity(ctx, 400 + i, goR, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                    )
+                }
                 if (all) {
                     p.first.setOnClickPendingIntent(R.id.tile_root, pi)
                 } else {
@@ -1107,11 +1115,19 @@ class TilesWidget : AppWidgetProvider() {
                     p.first.setViewPadding(R.id.tile_head, 0, (6 * dm).toInt(), 0, (8 * dm).toInt())
                 }
             }
-            for (pair in list.chunked(2)) {
-                val row = RemoteViews(ctx.packageName, R.layout.widget_row)
-                row.addView(R.id.row_a, pair[0].first)
-                if (pair.size > 1) row.addView(R.id.row_b, pair[1].first)
-                rv.addView(R.id.tilelist, row)
+            if (Prefs.tileLook(ctx) == 1) {
+                // List look: one full-width row under the other, a thin line between them
+                for (p in list) rv.addView(R.id.tilelist, p.first)
+            } else {
+                // Boxes: two columns; each tile goes under the shorter column, so a short tile leaves no hole beside a tall one
+                val cols = RemoteViews(ctx.packageName, R.layout.widget_cols)
+                val h = floatArrayOf(0f, 0f)
+                for (p in list) {
+                    val side = if (h[1] < h[0]) 1 else 0
+                    cols.addView(if (side == 0) R.id.col_a else R.id.col_b, p.first)
+                    h[side] += p.second.getIntExtra("est", 100).toFloat()
+                }
+                rv.addView(R.id.tilelist, cols)
             }
         }
 
@@ -1949,6 +1965,9 @@ class TilesWidget : AppWidgetProvider() {
             rv.setViewVisibility(R.id.count, if ((n > 0 || ignoreHideEmpty) && Prefs.showItem(ctx, "w_count") && "w_count" !in mergedExtras(ctx)) View.VISIBLE else View.GONE)
         }
 
+        /** 1 = one column (the compact list, or Tile look "List"), 2 = two columns of boxes. */
+        fun columnsNow(ctx: Context): Int = if (Prefs.tileLook(ctx) == 1 || compactNow(ctx)) 1 else 2
+
         /** True when there are so many tiles that they are shown as a compact one-column list (Settings > Group messages). */
         fun compactNow(ctx: Context): Boolean {
             val at = Prefs.compactAt(ctx)
@@ -1964,7 +1983,7 @@ class TilesWidget : AppWidgetProvider() {
             if (ids.isEmpty()) return
             val rv = RemoteViews(ctx.packageName, R.layout.widget_tiles)
             setDynamic(rv, ctx)
-            rv.setInt(R.id.grid, "setNumColumns", if (compactNow(ctx)) 1 else 2)
+            rv.setInt(R.id.grid, "setNumColumns", if (columnsNow(ctx) == 1) 1 else 2)
             // The count (and the other texts) inside the merged shapes are drawn there, not by setDynamic: redraw them too, or they keep the old number
             hideMergedParts(rv, ctx)
             for (n in 2..4) renderExtraShape(rv, ctx, n)
@@ -1991,10 +2010,31 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
     private var tiles: List<Tile> = emptyList()
     private var shortcuts: List<String> = emptyList()
     private var compact = false
+    // Swipe-through shows only the first rows: the last shown row of the list look is the one without a line under it
+    private var shownLimit = 0
 
     override fun onCreate() {}
 
+    /** Can this chat be answered with a typed reply (so the row gets a reply arrow)? */
+    private fun canReply(sbn: StatusBarNotification): Boolean =
+        sbn.notification.actions?.any { a -> a.actionIntent != null && a.remoteInputs?.any { it.allowFreeFormInput } == true } == true
+
+    /** Rough height in dp of a box tile, to put it under the shorter of the two columns. */
+    private fun estHeight(t: Tile): Int {
+        val perLine = 24
+        var lines = 0
+        for (l in t.text.lines()) lines += maxOf(1, (l.length + perLine - 1) / perLine)
+        return 52 + 16 * minOf(lines, 8)
+    }
+
+    /** The newest words of a tile for the list look: two lines (one tile per chat: its lines run oldest to newest; one tile per app: newest first). */
+    private fun newestLines(t: Tile): String {
+        val ls = t.text.lines().filter { it.isNotBlank() }
+        return (if (Prefs.groupMode(ctx) == 1) ls.take(2) else ls.takeLast(2)).joinToString("\n")
+    }
+
     override fun onDataSetChanged() {
+        shownLimit = 0
         // One tile per chat (or per app when grouped), in the chosen order; only the current page when pages are on.
         val all = Arrange.slice(ctx, "w", Arrange.tiles(ctx, Feed.items(ctx), 4))
         val most = Prefs.maxTiles(ctx)
@@ -2015,6 +2055,7 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
     fun fixedTiles(max: Int): List<Pair<RemoteViews, Intent>> {
         onDataSetChanged()
         val n = minOf(if (endless()) tiles.size else tiles.size + shortcuts.size, max)
+        shownLimit = n
         val out = ArrayList<Pair<RemoteViews, Intent>>()
         for (i in 0 until n) {
             val v = getViewAt(i) ?: continue
@@ -2022,8 +2063,11 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
             if (i >= tiles.size) {
                 val pkg = shortcuts.getOrNull(i - tiles.size) ?: continue
                 extra.putExtra("launch", pkg)
+                extra.putExtra("est", 84)
             } else {
                 extra.putExtra("key", tiles[i].sbn.key)
+                extra.putExtra("est", estHeight(tiles[i]))
+                if (canReply(tiles[i].sbn)) extra.putExtra("canreply", true)
             }
             out.add(Pair(v, extra))
         }
@@ -2097,7 +2141,31 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
         val fg = st.fg(dark)
 
         if (compact) return compactView(tile, bg, fg)
-        val rv = RemoteViews(ctx.packageName, R.layout.widget_tile)
+        val listLook = Prefs.tileLook(ctx) == 1
+        val rv = RemoteViews(ctx.packageName, if (listLook) R.layout.widget_tile_list else R.layout.widget_tile)
+        // List look. Swipe-through (rows sit directly under each other): the first row has rounded top corners, the last rounded bottom
+        // corners, the rows between are square, and a thin line sits under every row but the last. The scrolling list has a fixed gap
+        // between its rows, so there each row is a rounded band of its own.
+        val joined = shownLimit > 0
+        val rows = if (joined) shownLimit else tiles.size + shortcuts.size
+        val idx = if (endless()) -1 else position
+        val isFirst = joined && idx == 0
+        val isLast = joined && idx >= 0 && idx >= rows - 1
+        if (listLook) {
+            rv.setInt(
+                R.id.tile_root, "setBackgroundResource",
+                when {
+                    !joined -> R.drawable.nt_band_one
+                    idx < 0 -> R.drawable.nt_band_mid
+                    isFirst && isLast -> R.drawable.nt_band_one
+                    isFirst -> R.drawable.nt_band_top
+                    isLast -> R.drawable.nt_band_bot
+                    else -> R.drawable.nt_band_mid
+                }
+            )
+            rv.setViewVisibility(R.id.divider, if (!joined || isLast) View.GONE else View.VISIBLE)
+            rv.setInt(R.id.divider, "setBackgroundColor", Feed.alpha(fg, 0x40))
+        }
         rv.setColorStateList(R.id.tile_root, "setBackgroundTintList", ColorStateList.valueOf(bg))
         Look.setText(rv, ctx, R.id.appname, Feed.label(ctx, sbn.packageName), 11f * Prefs.partSize(ctx, "tapp") / 100f, false)
         rv.setTextColor(R.id.appname, Prefs.partColor(ctx, "tapp").let { if (it != 0) it else Feed.alpha(fg, 0xCC) })
@@ -2106,7 +2174,7 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
         rv.setColorStateList(R.id.cnt, "setBackgroundTintList", ColorStateList.valueOf(fg))
         Look.setText(rv, ctx, R.id.title, tile.title, 13f * Prefs.partSize(ctx, "ttitle") / 100f, true)
         rv.setTextColor(R.id.title, Prefs.partColor(ctx, "ttitle").let { if (it != 0) it else fg })
-        Look.setText(rv, ctx, R.id.text, tile.text, 12f * Prefs.partSize(ctx, "ttext") / 100f, false)
+        Look.setText(rv, ctx, R.id.text, if (listLook) newestLines(tile) else tile.text, 12f * Prefs.partSize(ctx, "ttext") / 100f, false)
         rv.setTextColor(R.id.text, Prefs.partColor(ctx, "ttext").let { if (it != 0) it else Feed.alpha(fg, 0xDD) })
 
         // Show / hide the parts of a tile
@@ -2119,6 +2187,13 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
         rv.setViewVisibility(R.id.text, if (Prefs.showItem(ctx, "t_text")) View.VISIBLE else View.GONE)
 
         rv.setOnClickFillInIntent(R.id.tile_root, Intent().putExtra("key", sbn.key))
+        if (listLook) {
+            // A reply arrow on the row (only when this chat can be answered): opens the panel on this chat with the Reply box ready
+            val cr = canReply(sbn)
+            rv.setViewVisibility(R.id.reply, if (cr) View.VISIBLE else View.GONE)
+            rv.setTextColor(R.id.reply, fg)
+            rv.setOnClickFillInIntent(R.id.reply, Intent().putExtra("key", sbn.key).putExtra("reply", true))
+        }
         return rv
     }
 
