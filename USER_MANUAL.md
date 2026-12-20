@@ -1,5 +1,5 @@
 # Notif Tiles - User Manual
-Version 3.0.0-alpha48
+Version 3.0.0-alpha49
 
 Notif Tiles is a home-screen widget that shows your notifications as tiles, together with a clock, weather, date, fast-dial contacts, app shortcuts, quick notes, a voice recorder and a "Where to?" button for Google Maps. Everything can be moved, resized and coloured.
 

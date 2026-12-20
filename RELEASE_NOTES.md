@@ -1,3 +1,9 @@
+# 3.0.0-alpha49
+
+## Fixed
+- **Message tiles did not follow the music tile.** With the music tile hidden (nothing playing), the rows that sat under it are drawn higher, but the messages still started where those rows were *saved*, so a gap as tall as the music tile stayed between your icons and the tiles. The message start is now measured from where the rows are drawn now (`itemsBottom` uses the moved places; `placesNow` gives the full draw and the music redraw the same input, so a music change redraws the widget only when the start really moves). When music plays, nothing changes: the tiles start under the music tile as before.
+- Files: TilesWidget.kt only. Not compiled and not run on a phone.
+
 # 3.0.0-alpha48
 
 ## Fixed

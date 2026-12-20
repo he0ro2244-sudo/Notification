@@ -256,7 +256,7 @@ class TilesWidget : AppWidgetProvider() {
                 if (ids.isEmpty()) return
                 // The music tile appeared or went away: the message tiles must move too, so draw the whole widget
                 if (Prefs.freeOn(app)) {
-                    val pos = closeMusicGap(app, Prefs.freePos(app))
+                    val pos = placesNow(app)
                     val want = autoGridTop(app, pos) ?: -1f
                     if (want != lastAutoTop) { rebuildAll(app); return }
                 }
@@ -661,9 +661,13 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         /** Bottom (dp from the top of the widget) of the lowest visible item, from the 2.0 layout engine. Null = no measurable items yet. */
-        private fun itemsBottom(ctx: Context, @Suppress("UNUSED_PARAMETER") pos: Map<String, Prefs.FreePos>, musicOn: Boolean): Float? {
+        private fun itemsBottom(ctx: Context, pos: Map<String, Prefs.FreePos>, musicOn: Boolean): Float? {
             val layout = com.example.notiftiles.v2.PrefsBridge.forWidget(ctx)
-            val items = layout.visibleItems.mapNotNull { item ->
+            val items = layout.visibleItems.mapNotNull { item0 ->
+                // (alpha48) While the music tile is hidden, the rows that sat under it are drawn higher (closeMusicGap). The messages must start
+                // under them where they are drawn now, not where they were saved: measuring the saved places left a gap as tall as the music tile.
+                val moved = if (!musicOn) pos[item0.key]?.takeIf { it.y != item0.y } else null
+                val item = if (moved != null) item0.copy(y = moved.y) else item0
                 when (item.key) {
                     "music" -> if (musicOn) item else null
                     // v1.1.264: the count is one line high. Older measurements (taken while it was squeezed and wrapped) were much taller and held the messages down.
@@ -726,11 +730,16 @@ class TilesWidget : AppWidgetProvider() {
             return out
         }
 
+        /** Where the items are drawn now: the saved places, with the rows under a hidden music tile moved up. Same input for the full draw and the music redraw. */
+        private fun placesNow(ctx: Context): Map<String, Prefs.FreePos> {
+            val saved = com.example.notiftiles.v2.PrefsBridge.forWidget(ctx).items.associate { it.key to Prefs.FreePos(it.x, it.y, it.w) }
+            return closeMusicGap(ctx, if (saved.isNotEmpty()) saved else Prefs.freePos(ctx))
+        }
+
         /** Free layout: puts each item at its own place (dp from the top-left corner) and the message tiles under the chosen line. */
         private fun applyFree(rv: RemoteViews, ctx: Context, widgetId: Int) {
             val savedLayout = com.example.notiftiles.v2.PrefsBridge.forWidget(ctx)
-            val savedPos = savedLayout.items.associate { it.key to Prefs.FreePos(it.x, it.y, it.w) }
-            val pos = closeMusicGap(ctx, if (savedPos.isNotEmpty()) savedPos else Prefs.freePos(ctx))
+            val pos = placesNow(ctx)
             // The places were made for one widget width: when the widget is resized they are stretched to fit
             val curW = Prefs.widgetRealW(ctx).takeIf { it > 0f } ?: try {
                 AppWidgetManager.getInstance(ctx).getAppWidgetOptions(widgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).toFloat()
