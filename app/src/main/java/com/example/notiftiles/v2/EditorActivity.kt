@@ -52,6 +52,8 @@ class EditorActivity : Activity() {
         history = startHistory()
         layout = history?.current
         board = FrameLayout(this)
+        // Dark like the home wallpaper, so white text (clock, date, temperature) can be seen while editing
+        board.setBackgroundColor(0xFF1C1A3A.toInt())
         board.layoutDirection = View.LAYOUT_DIRECTION_LTR // saved places are measured from the left
 
         // Few buttons on two rows; the many actions are in drop-down menus (Arrange, Shape, Save), so nothing scrolls out of sight
@@ -59,7 +61,7 @@ class EditorActivity : Activity() {
         modeBtn.setOnClickListener { editing = !editing; modeBtn.text = modeLabel(); draw() }
         val row1 = LinearLayout(this)
         row1.addView(modeBtn, LinearLayout.LayoutParams(0, -2, 1.4f))
-        row1.addView(button(Names.of("undo", arabic)) { history?.undo(); draw() }, LinearLayout.LayoutParams(0, -2, 1f))
+        row1.addView(button(Names.of("undo", arabic)) { if (sizedLayout != null && history?.current == sizedLayout) undoSize() else { history?.undo(); draw() } }, LinearLayout.LayoutParams(0, -2, 1f))
         row1.addView(button(Names.of("redo", arabic)) { history?.redo(); draw() }, LinearLayout.LayoutParams(0, -2, 1f))
         // The one button: lines everything up from the real sizes of the items
         row1.addView(button("Neat") { neatNow(true) }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -72,6 +74,7 @@ class EditorActivity : Activity() {
         rowAll.addView(button("All \u2212") { scaleAll(90) }, LinearLayout.LayoutParams(0, -2, 1f))
         rowAll.addView(button("Same size") { sameSizes() }, LinearLayout.LayoutParams(0, -2, 1f))
         rowAll.addView(button("All +") { scaleAll(110) }, LinearLayout.LayoutParams(0, -2, 1f))
+        rowAll.addView(button("Undo size") { undoSize() }, LinearLayout.LayoutParams(0, -2, 1f))
         val row2 = LinearLayout(this)
         row2.addView(menuButton("Arrange", listOf(
             Names.of("align", arabic) to { history?.let { it.apply(it.current.alignRows(previewView?.let { r -> readInsets(r, it.current.visibleItems.map { i -> i.key }) } ?: emptyMap())) }; draw() },
@@ -196,35 +199,149 @@ class EditorActivity : Activity() {
         draw()
     }
 
-    /** Makes every shown item bigger or smaller in one step (merged shapes keep their own size). */
+    private fun shapesOn(): List<Int> = (1..4).filter { Prefs.shapeOn(this, it) }
+
+    /** The overall "Size" of merged shape n: the same value its Size - / + changes. */
+    private fun shapeSizeKey(n: Int): String = if (n == 1) "w_merge" else "w_merge$n"
+
+    private fun isLoose(key: String): Boolean =
+        key != "refresh" && key != "updated" && key != "music" && shapeNoOf(key) == null
+
+    private var sizing = false
+    private var sizedLayout: com.example.notiftiles.v2.Layout? = null
+
+    /** Sizes change the home screen at once: only while editing, and one tap at a time. */
+    private fun readyToSize(): History? {
+        if (!editing) { Toast.makeText(this, "Press Preview: edit first", Toast.LENGTH_SHORT).show(); return null }
+        if (sizing) return null
+        return history
+    }
+
+    private fun sizeStore() = getSharedPreferences("size_undo", MODE_PRIVATE)
+
+    private fun sizeSteps(): org.json.JSONArray = org.json.JSONArray(sizeStore().getString("steps", "[]") ?: "[]")
+
+    /** Keeps every value the All buttons can change (saved, so "Undo size" still works after the editor is closed). Last 10 steps. */
+    private fun rememberSizes() {
+        Prefs.savePreset(this, "Before size")
+        val layout = history?.current ?: return
+        val shapes = org.json.JSONArray()
+        for (n in shapesOn()) shapes.put(org.json.JSONArray(listOf(n, Prefs.shapeIconSize(this, n), Prefs.shapeTidyGap(this, n))))
+        val parts = org.json.JSONArray()
+        for (k in shapesOn().flatMap { n -> listOf(shapeSizeKey(n)) + Prefs.shapeParts(this, n).mapNotNull { PanelEdit.scaleKeyOf(it) } })
+            parts.put(org.json.JSONArray(listOf(k, Prefs.itemScale(this, k), Prefs.itemW(this, k), Prefs.itemH(this, k))))
+        val old = sizeSteps()
+        val next = org.json.JSONArray()
+        for (i in maxOf(0, old.length() - 9) until old.length()) next.put(old.get(i))
+        next.put(org.json.JSONObject().put("layout", LayoutCodec.encode(layout)).put("shapes", shapes).put("parts", parts))
+        sizeStore().edit().putString("steps", next.toString()).apply()
+    }
+
+    private fun undoSize() {
+        if (sizing) return
+        val steps = sizeSteps()
+        if (steps.length() == 0) return Toast.makeText(this, "Nothing to undo", Toast.LENGTH_SHORT).show()
+        val step = steps.getJSONObject(steps.length() - 1)
+        val shapes = step.getJSONArray("shapes")
+        for (i in 0 until shapes.length()) shapes.getJSONArray(i).let {
+            Prefs.setShapeIconSize(this, it.getInt(0), it.getInt(1))
+            Prefs.setShapeTidyGap(this, it.getInt(0), it.getInt(2))
+        }
+        val parts = step.getJSONArray("parts")
+        for (i in 0 until parts.length()) parts.getJSONArray(i).let {
+            Prefs.setItemScale(this, it.getString(0), it.getInt(1))
+            Prefs.setItemW(this, it.getString(0), it.getInt(2))
+            Prefs.setItemH(this, it.getString(0), it.getInt(3))
+        }
+        LayoutCodec.decode(step.getString("layout"))?.let { history?.apply(it); LayoutStore.save(this, it) }
+        steps.remove(steps.length() - 1)
+        sizeStore().edit().putString("steps", steps.toString()).apply()
+        sizedLayout = null
+        syncLeft = 0
+        TilesWidget.rebuildAll(applicationContext)
+        draw()
+    }
+
+    /** True when a merged widget, or a loose item, no longer fits across the widget. */
+    private fun tooWide(): Boolean {
+        val root = previewView ?: return false
+        val merged = shapesOn().any { n ->
+            val v = root.findViewById<View>(TilesWidget.shapeViewId(n)) ?: return@any false
+            if (!v.isShown) return@any false
+            v.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+            val wide = v.measuredWidth > root.width
+            v.requestLayout()
+            wide
+        }
+        val loose = history?.current?.visibleItems?.any { isLoose(it.key) && it.right > stageW + 8f } == true
+        return merged || loose
+    }
+
+    /** Everything one step bigger or smaller: what is inside every merged shape, and the loose items. */
     private fun scaleAll(percent: Int) {
-        val h = history ?: return
+        val h = readyToSize() ?: return
+        // All + stops at 180 so a merged widget does not grow off the screen
+        if (percent > 100 && shapesOn().any { Prefs.itemScale(this, shapeSizeKey(it)) >= 180 })
+            return Toast.makeText(this, "Already at the biggest size", Toast.LENGTH_SHORT).show()
+        if (percent < 100 && shapesOn().any { Prefs.itemScale(this, shapeSizeKey(it)) <= 60 })
+            return Toast.makeText(this, "Already at the smallest size", Toast.LENGTH_SHORT).show()
+        rememberSizes()
+        val step = if (percent > 100) 10 else -10
+        for (n in shapesOn()) Prefs.setItemScale(this, shapeSizeKey(n), Prefs.itemScale(this, shapeSizeKey(n)) + step)
         var next = h.current
-        for (i in h.current.visibleItems) {
-            if (i.key == "refresh" || i.key == "updated" || shapeNoOf(i.key) != null) continue
-            next = next.resize(i.key, percent)
+        for (i in h.current.visibleItems) if (isLoose(i.key)) next = next.resize(i.key, percent)
+        tidyAfter(next)
+    }
+
+    /** One size for everything: every merged shape gets the same Size and icon size, and parts lose their own extra sizing. */
+    private fun sameSizes() {
+        val h = readyToSize() ?: return
+        rememberSizes()
+        val shapes = shapesOn()
+        if (shapes.isNotEmpty()) {
+            val size = shapes.map { Prefs.itemScale(this, shapeSizeKey(it)) }.sorted()[shapes.size / 2]
+            val icon = shapes.map { Prefs.shapeIconSize(this, it) }.sorted()[shapes.size / 2]
+            for (n in shapes) {
+                Prefs.setItemScale(this, shapeSizeKey(n), size)
+                Prefs.setShapeIconSize(this, n, icon)
+                for (k in Prefs.shapeParts(this, n)) PanelEdit.scaleKeyOf(k)?.let {
+                    Prefs.setItemScale(this, it, 100)
+                    Prefs.setItemW(this, it, 100)
+                    Prefs.setItemH(this, it, 100)
+                }
+            }
+        }
+        val icons = h.current.visibleItems.filter { isLoose(it.key) && it.w <= it.h * 1.5f && it.h <= it.w * 1.5f }
+        var next = h.current
+        if (icons.size > 1) {
+            val side = icons.map { maxOf(it.w, it.h) }.sorted()[icons.size / 2]
+            val keys = icons.map { it.key }.toSet()
+            next = next.copy(items = next.items.map { if (it.key in keys) it.copy(w = side, h = side) else it })
         }
         tidyAfter(next)
     }
 
-    /** Icon-like (roughly square) items all get the same, middle, size. */
-    private fun sameSizes() {
-        val h = history ?: return
-        val icons = h.current.visibleItems.filter {
-            it.key != "refresh" && it.key != "updated" && shapeNoOf(it.key) == null && it.w <= it.h * 1.5f && it.h <= it.w * 1.5f
-        }
-        if (icons.size < 2) return Toast.makeText(this, "Nothing to match", Toast.LENGTH_SHORT).show()
-        val size = icons.map { maxOf(it.w, it.h) }.sorted()[icons.size / 2]
-        val keys = icons.map { it.key }.toSet()
-        tidyAfter(h.current.copy(items = h.current.items.map { if (it.key in keys) it.copy(w = size, h = size) else it }))
-    }
-
-    /** Applies the new sizes, moves rows apart so nothing overlaps, then runs Neat. */
+    /** Applies the new sizes, then runs Neat. Nothing is re-flowed, so items keep their rows and order. */
     private fun tidyAfter(next: com.example.notiftiles.v2.Layout) {
         val h = history ?: return
-        h.apply(next.reflowBelow(gap = Prefs.freeGap(this).toFloat()))
+        if (next != h.current) h.apply(next)
+        syncLeft = 2
+        TilesWidget.rebuildAll(applicationContext)
         draw()
-        afterLaid { neatNow(false) }
+        // The new sizes show on the home screen at once, so the new spaces and alignment are saved with them
+        LayoutStore.save(this, next)
+        Prefs.setFreeOn(this, true)
+        TilesWidget.rebuildAll(applicationContext)
+        shapePasses = 0
+        sizing = true
+        afterLaid { neatNow(true, true) }
+        board.postDelayed({
+            sizing = false
+            if (tooWide()) {
+                undoSize()
+                Toast.makeText(this, "Too wide for the screen, so the size was put back", Toast.LENGTH_LONG).show()
+            } else sizedLayout = history?.current
+        }, 1200)
     }
 
     private fun shapeNoOf(key: String): Int? = when (key) {
@@ -1053,7 +1170,7 @@ class EditorActivity : Activity() {
             }
             shapePasses = 0
             if (!same) draw()
-            if (userAsked) Toast.makeText(this, if (same) "Already neat" else "Neat. Press Save to keep it", Toast.LENGTH_SHORT).show()
+            if (userAsked) Toast.makeText(this, if (same) "Already neat" else if (saveToo) "Neat and saved" else "Neat. Press Save to keep it", Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) {
             reportError(t)
         } finally {
