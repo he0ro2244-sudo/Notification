@@ -67,6 +67,11 @@ class EditorActivity : Activity() {
         row1.addView(button("Left") {
             leftNow()
         }, LinearLayout.LayoutParams(0, -2, 1f))
+        // Every item at once: smaller, same size for similar ones, bigger
+        val rowAll = LinearLayout(this)
+        rowAll.addView(button("All \u2212") { scaleAll(90) }, LinearLayout.LayoutParams(0, -2, 1f))
+        rowAll.addView(button("Same size") { sameSizes() }, LinearLayout.LayoutParams(0, -2, 1f))
+        rowAll.addView(button("All +") { scaleAll(110) }, LinearLayout.LayoutParams(0, -2, 1f))
         val row2 = LinearLayout(this)
         row2.addView(menuButton("Arrange", listOf(
             Names.of("align", arabic) to { history?.let { it.apply(it.current.alignRows(previewView?.let { r -> readInsets(r, it.current.visibleItems.map { i -> i.key }) } ?: emptyMap())) }; draw() },
@@ -109,6 +114,7 @@ class EditorActivity : Activity() {
         (20 * d).toInt().let { bars.setPadding(it, 0, it, 0) }
         bars.addView(row1, LinearLayout.LayoutParams(-1, -2))
         bars.addView(row2, LinearLayout.LayoutParams(-1, -2))
+        bars.addView(rowAll, LinearLayout.LayoutParams(-1, -2))
 
         val status = TextView(this)
         status.setTextColor(itemText())
@@ -188,6 +194,37 @@ class EditorActivity : Activity() {
         if (shapeNoOf(key) != null) return spreadSelected(if (percent > 100) 4 else -4)
         history?.let { it.apply(it.current.resize(key, percent)) }
         draw()
+    }
+
+    /** Makes every shown item bigger or smaller in one step (merged shapes keep their own size). */
+    private fun scaleAll(percent: Int) {
+        val h = history ?: return
+        var next = h.current
+        for (i in h.current.visibleItems) {
+            if (i.key == "refresh" || i.key == "updated" || shapeNoOf(i.key) != null) continue
+            next = next.resize(i.key, percent)
+        }
+        tidyAfter(next)
+    }
+
+    /** Icon-like (roughly square) items all get the same, middle, size. */
+    private fun sameSizes() {
+        val h = history ?: return
+        val icons = h.current.visibleItems.filter {
+            it.key != "refresh" && it.key != "updated" && shapeNoOf(it.key) == null && it.w <= it.h * 1.5f && it.h <= it.w * 1.5f
+        }
+        if (icons.size < 2) return Toast.makeText(this, "Nothing to match", Toast.LENGTH_SHORT).show()
+        val size = icons.map { maxOf(it.w, it.h) }.sorted()[icons.size / 2]
+        val keys = icons.map { it.key }.toSet()
+        tidyAfter(h.current.copy(items = h.current.items.map { if (it.key in keys) it.copy(w = size, h = size) else it }))
+    }
+
+    /** Applies the new sizes, moves rows apart so nothing overlaps, then runs Neat. */
+    private fun tidyAfter(next: com.example.notiftiles.v2.Layout) {
+        val h = history ?: return
+        h.apply(next.reflowBelow(gap = Prefs.freeGap(this).toFloat()))
+        draw()
+        afterLaid { neatNow(false) }
     }
 
     private fun shapeNoOf(key: String): Int? = when (key) {
