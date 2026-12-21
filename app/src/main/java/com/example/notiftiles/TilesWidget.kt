@@ -2128,7 +2128,7 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
         val rv = RemoteViews(ctx.packageName, R.layout.widget_tile)
         rv.setColorStateList(R.id.tile_root, "setBackgroundTintList", ColorStateList.valueOf(bg))
         Look.setText(rv, ctx, R.id.appname, Feed.label(ctx, pkg), 11f * Prefs.partSize(ctx, "tapp") / 100f, false)
-        rv.setTextColor(R.id.appname, Prefs.partColor(ctx, "tapp").let { if (it != 0) it else if (listLook) mix(fg, appColor, 0.65f) else Feed.alpha(fg, 0xCC) })
+        rv.setTextColor(R.id.appname, Prefs.partColor(ctx, "tapp").let { if (it != 0) it else Feed.alpha(fg, 0xCC) })
         Look.setText(rv, ctx, R.id.title, "Shortcut", 13f * Prefs.partSize(ctx, "ttitle") / 100f, true)
         rv.setTextColor(R.id.title, Prefs.partColor(ctx, "ttitle").let { if (it != 0) it else fg })
         Look.setText(rv, ctx, R.id.text, "Tap to open", 12f * Prefs.partSize(ctx, "ttext") / 100f, false)
@@ -2145,12 +2145,8 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
     private fun compactView(tile: Tile, bg: Int, fg: Int): RemoteViews {
         val sbn = tile.sbn
         val rv = RemoteViews(ctx.packageName, R.layout.widget_tile_row)
-        rv.setColorStateList(R.id.tile_root, "setBackgroundTintList", ColorStateList.valueOf(if (listLook) mix(bg, appColor, 0.22f) else bg))
-        val time = if (listLook) newestTime(tile) else ""
-        // One app header per group; the other rows of the group only show their time
-        val head = if (listLook && joined && !isFirst) time
-            else Feed.label(ctx, pkg) + (if (time.isEmpty()) "" else " · $time")
-        Look.setText(rv, ctx, R.id.appname, head, 11f * Prefs.partSize(ctx, "tapp") / 100f, false)
+        rv.setColorStateList(R.id.tile_root, "setBackgroundTintList", ColorStateList.valueOf(bg))
+        Look.setText(rv, ctx, R.id.appname, Feed.label(ctx, sbn.packageName), 11f * Prefs.partSize(ctx, "tapp") / 100f, false)
         rv.setTextColor(R.id.appname, Prefs.partColor(ctx, "tapp").let { if (it != 0) it else Feed.alpha(fg, 0xCC) })
         // The newest words of the tile. One tile per chat: its lines run oldest to newest, so the newest is the last (the compact row used to
         // show the oldest of the recent lines). One tile per app: the lines are newest chat first, so the first. A time stamp "[10:30] " in
@@ -2220,9 +2216,13 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
             rv.setViewVisibility(R.id.divider, if (!joined || isLast) View.GONE else View.VISIBLE)
             rv.setInt(R.id.divider, "setBackgroundColor", Feed.alpha(fg, 0x40))
         }
-        rv.setColorStateList(R.id.tile_root, "setBackgroundTintList", ColorStateList.valueOf(bg))
-        Look.setText(rv, ctx, R.id.appname, Feed.label(ctx, sbn.packageName), 11f * Prefs.partSize(ctx, "tapp") / 100f, false)
-        rv.setTextColor(R.id.appname, Prefs.partColor(ctx, "tapp").let { if (it != 0) it else Feed.alpha(fg, 0xCC) })
+        rv.setColorStateList(R.id.tile_root, "setBackgroundTintList", ColorStateList.valueOf(if (listLook) mix(bg, appColor, 0.22f) else bg))
+        // One app header per group; the other rows of the group only show their time
+        val time = if (listLook) newestTime(tile) else ""
+        val header = if (listLook && joined && !isFirst) time
+            else Feed.label(ctx, pkg) + (if (time.isEmpty()) "" else " · $time")
+        Look.setText(rv, ctx, R.id.appname, header, 11f * Prefs.partSize(ctx, "tapp") / 100f, false)
+        rv.setTextColor(R.id.appname, Prefs.partColor(ctx, "tapp").let { if (it != 0) it else if (listLook) mix(fg, appColor, 0.65f) else Feed.alpha(fg, 0xCC) })
         Look.setText(rv, ctx, R.id.cnt, tile.count.toString(), 11f, true)
         rv.setTextColor(R.id.cnt, bg)
         rv.setColorStateList(R.id.cnt, "setBackgroundTintList", ColorStateList.valueOf(fg))
