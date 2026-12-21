@@ -2037,15 +2037,51 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
     }
 
     /** The newest words of a tile for the list look: two lines (one tile per chat: its lines run oldest to newest; one tile per app: newest first). */
+    /** A colour for each app: its usual one for the common apps, otherwise a fixed pick by package name. */
+    private fun appColor(pkg: String): Int = when {
+        pkg == "com.google.android.gm" -> 0xFFD93025.toInt()
+        pkg == "com.facebook.orca" -> 0xFF8E44EC.toInt()
+        pkg.startsWith("com.facebook") -> 0xFF1877F2.toInt()
+        pkg.startsWith("com.instagram") -> 0xFFE1306C.toInt()
+        pkg.startsWith("com.whatsapp") -> 0xFF25A859.toInt()
+        pkg.contains("messaging") || pkg.contains("mms") -> 0xFF00939C.toInt()
+        else -> intArrayOf(0xFFE8710A.toInt(), 0xFF5C6BC0.toInt(), 0xFF00897B.toInt(), 0xFFAD1457.toInt(), 0xFF7CB342.toInt())[(pkg.hashCode() and 0x7FFFFFFF) % 5]
+    }
+
+    /** Blends [part] of [over] into [base], keeping the see-through level of [base]. */
+    private fun mix(base: Int, over: Int, part: Float): Int {
+        fun ch(shift: Int) = (((base shr shift) and 0xFF) * (1 - part) + ((over shr shift) and 0xFF) * part).toInt() shl shift
+        return (base and 0xFF000000.toInt()) or ch(16) or ch(8) or ch(0)
+    }
+
+    /** List look: at most two short lines, without the repeated time, sender name, "(23 hours ago)" or blank lines. */
     private fun newestLines(t: Tile): String {
-        val ls = t.text.lines().filter { it.isNotBlank() }
-        return (if (Prefs.groupMode(ctx) == 1) ls.take(2) else ls.takeLast(2)).joinToString("\n")
+        var ls = t.text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        // One long text without time stamps (an SMS): join it, so the two lines are filled instead of wasted on the greeting
+        if (ls.none { it.startsWith("[") }) return ls.joinToString(" ")
+        ls = if (Prefs.groupMode(ctx) == 1) ls.take(2) else ls.takeLast(2)
+        return ls.joinToString("\n") { shortLine(it, t.title) }
+    }
+
+    private fun shortLine(line: String, title: String): String {
+        var s = line.replaceFirst(Regex("^\\[[^\\]]*]\\s*"), "")
+            .replace(Regex("\\s*\\(\\d+ (min|minute|hour|day)s? ago\\)"), "")
+        if (title.isNotEmpty() && s.startsWith(title + ":")) s = s.substring(title.length + 1).trim()
+        return s
+    }
+
+    /** The time in front of the newest message ("" when there is none), shown once beside the app name. */
+    private fun newestTime(t: Tile): String {
+        val stamps = t.text.lines().mapNotNull { Regex("^\\[([^\\]]*)]").find(it.trim())?.groupValues?.get(1) }
+        return (if (Prefs.groupMode(ctx) == 1) stamps.firstOrNull() else stamps.lastOrNull()).orEmpty()
     }
 
     override fun onDataSetChanged() {
         shownLimit = 0
         // One tile per chat (or per app when grouped), in the chosen order; only the current page when pages are on.
-        val all = Arrange.slice(ctx, "w", Arrange.tiles(ctx, Feed.items(ctx), 4))
+        val sliced = Arrange.slice(ctx, "w", Arrange.tiles(ctx, Feed.items(ctx), 4))
+        // List look: keep the chats of one app together, apps in the order their first chat had
+        val all = if (Prefs.tileLook(ctx) == 1) sliced.groupBy { it.sbn.packageName }.values.flatten() else sliced
         val most = Prefs.maxTiles(ctx)
         tiles = if (most > 0 && Prefs.scrollMode(ctx) == 0) all.take(most) else all
         compact = TilesWidget.compactNow(ctx)
@@ -2092,7 +2128,7 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
         val rv = RemoteViews(ctx.packageName, R.layout.widget_tile)
         rv.setColorStateList(R.id.tile_root, "setBackgroundTintList", ColorStateList.valueOf(bg))
         Look.setText(rv, ctx, R.id.appname, Feed.label(ctx, pkg), 11f * Prefs.partSize(ctx, "tapp") / 100f, false)
-        rv.setTextColor(R.id.appname, Prefs.partColor(ctx, "tapp").let { if (it != 0) it else Feed.alpha(fg, 0xCC) })
+        rv.setTextColor(R.id.appname, Prefs.partColor(ctx, "tapp").let { if (it != 0) it else if (listLook) mix(fg, appColor, 0.65f) else Feed.alpha(fg, 0xCC) })
         Look.setText(rv, ctx, R.id.title, "Shortcut", 13f * Prefs.partSize(ctx, "ttitle") / 100f, true)
         rv.setTextColor(R.id.title, Prefs.partColor(ctx, "ttitle").let { if (it != 0) it else fg })
         Look.setText(rv, ctx, R.id.text, "Tap to open", 12f * Prefs.partSize(ctx, "ttext") / 100f, false)
@@ -2109,8 +2145,12 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
     private fun compactView(tile: Tile, bg: Int, fg: Int): RemoteViews {
         val sbn = tile.sbn
         val rv = RemoteViews(ctx.packageName, R.layout.widget_tile_row)
-        rv.setColorStateList(R.id.tile_root, "setBackgroundTintList", ColorStateList.valueOf(bg))
-        Look.setText(rv, ctx, R.id.appname, Feed.label(ctx, sbn.packageName), 11f * Prefs.partSize(ctx, "tapp") / 100f, false)
+        rv.setColorStateList(R.id.tile_root, "setBackgroundTintList", ColorStateList.valueOf(if (listLook) mix(bg, appColor, 0.22f) else bg))
+        val time = if (listLook) newestTime(tile) else ""
+        // One app header per group; the other rows of the group only show their time
+        val head = if (listLook && joined && !isFirst) time
+            else Feed.label(ctx, pkg) + (if (time.isEmpty()) "" else " · $time")
+        Look.setText(rv, ctx, R.id.appname, head, 11f * Prefs.partSize(ctx, "tapp") / 100f, false)
         rv.setTextColor(R.id.appname, Prefs.partColor(ctx, "tapp").let { if (it != 0) it else Feed.alpha(fg, 0xCC) })
         // The newest words of the tile. One tile per chat: its lines run oldest to newest, so the newest is the last (the compact row used to
         // show the oldest of the recent lines). One tile per app: the lines are newest chat first, so the first. A time stamp "[10:30] " in
@@ -2158,9 +2198,14 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
         val joined = shownLimit > 0
         val rows = if (joined) shownLimit else tiles.size + shortcuts.size
         val idx = if (endless()) -1 else position
-        val isFirst = joined && idx == 0
-        val isLast = joined && idx >= 0 && idx >= rows - 1
+        val pkg = sbn.packageName
+        val isFirst = joined && idx >= 0 && (idx == 0 || tiles.getOrNull(idx - 1)?.sbn?.packageName != pkg)
+        val isLast = joined && idx >= 0 && (idx >= rows - 1 || tiles.getOrNull(idx + 1)?.sbn?.packageName != pkg)
+        val appColor = appColor(pkg)
         if (listLook) {
+            if (android.os.Build.VERSION.SDK_INT >= 31) rv.setViewLayoutMargin(
+                R.id.tile_root, RemoteViews.MARGIN_TOP, if (isFirst && idx > 0) 6f else 0f, TypedValue.COMPLEX_UNIT_DIP
+            )
             rv.setInt(
                 R.id.tile_root, "setBackgroundResource",
                 when {

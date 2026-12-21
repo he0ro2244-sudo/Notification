@@ -1859,7 +1859,7 @@ object Prefs {
     fun setCompactAt(c: Context, v: Int) = sp(c).edit().putInt("scr_compact", v.coerceIn(0, 50)).apply()
 
     /** 0 = boxes (as before, now packed tightly), 1 = a list: full-width rows with thin lines between them. */
-    fun tileLook(c: Context): Int = sp(c).getInt("tile_look", 0).coerceIn(0, 1)
+    fun tileLook(c: Context): Int = sp(c).getInt("tile_look", 1).coerceIn(0, 1)
     fun setTileLook(c: Context, v: Int) = sp(c).edit().putInt("tile_look", v.coerceIn(0, 1)).apply()
 
     // ---- Messages hidden one by one (the small x on a message row) ----
