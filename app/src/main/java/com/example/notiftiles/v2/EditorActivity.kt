@@ -228,7 +228,7 @@ class EditorActivity : Activity() {
         val shapes = org.json.JSONArray()
         for (n in shapesOn()) shapes.put(org.json.JSONArray(listOf(n, Prefs.shapeIconSize(this, n), Prefs.shapeTidyGap(this, n))))
         val parts = org.json.JSONArray()
-        for (k in shapesOn().flatMap { n -> listOf(shapeSizeKey(n)) + Prefs.shapeParts(this, n).mapNotNull { PanelEdit.scaleKeyOf(it) } })
+        for (k in shapesOn().flatMap { n -> listOf(shapeSizeKey(n)) + Prefs.shapeParts(this, n).map { partScaleKey(it) } })
             parts.put(org.json.JSONArray(listOf(k, Prefs.itemScale(this, k), Prefs.itemW(this, k), Prefs.itemH(this, k))))
         val old = sizeSteps()
         val next = org.json.JSONArray()
@@ -262,19 +262,19 @@ class EditorActivity : Activity() {
         draw()
     }
 
-    /** True when a merged widget, or a loose item, no longer fits across the widget. */
+    /** True only when something is really cut off: a shown part ends past the right edge, or was squeezed to no width. */
     private fun tooWide(): Boolean {
         val root = previewView ?: return false
-        val merged = shapesOn().any { n ->
-            val v = root.findViewById<View>(TilesWidget.shapeViewId(n)) ?: return@any false
-            if (!v.isShown) return@any false
-            v.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
-            val wide = v.measuredWidth > root.width
-            v.requestLayout()
-            wide
+        val rootAt = IntArray(2).also { root.getLocationInWindow(it) }
+        fun cut(v: View): Boolean {
+            if (v.visibility != View.VISIBLE) return false
+            if (v is android.view.ViewGroup) return (0 until v.childCount).any { cut(v.getChildAt(it)) }
+            val blank = v is android.widget.TextView && v.text.isNullOrBlank()
+            if (blank || v.height <= 0) return false
+            val at = IntArray(2).also { v.getLocationInWindow(it) }
+            return v.width <= 0 || at[0] - rootAt[0] + v.width > root.width + 2
         }
-        val loose = history?.current?.visibleItems?.any { isLoose(it.key) && it.right > stageW + 8f } == true
-        return merged || loose
+        return shapesOn().any { n -> root.findViewById<View>(TilesWidget.shapeViewId(n))?.let { cut(it) } == true }
     }
 
     /** Everything one step bigger or smaller: what is inside every merged shape, and the loose items. */
@@ -288,6 +288,8 @@ class EditorActivity : Activity() {
         rememberSizes()
         val step = if (percent > 100) 10 else -10
         for (n in shapesOn()) Prefs.setItemScale(this, shapeSizeKey(n), Prefs.itemScale(this, shapeSizeKey(n)) + step)
+        // Growing: close up the gaps inside merged widgets first to make room; Neat then shares out what is left
+        if (percent > 100) for (n in shapesOn()) Prefs.setShapeTidyGap(this, n, minOf(Prefs.shapeTidyGap(this, n), 4))
         var next = h.current
         for (i in h.current.visibleItems) if (isLoose(i.key)) next = next.resize(i.key, percent)
         tidyAfter(next)
@@ -304,7 +306,7 @@ class EditorActivity : Activity() {
             for (n in shapes) {
                 Prefs.setItemScale(this, shapeSizeKey(n), size)
                 Prefs.setShapeIconSize(this, n, icon)
-                for (k in Prefs.shapeParts(this, n)) PanelEdit.scaleKeyOf(k)?.let {
+                for (k in Prefs.shapeParts(this, n)) partScaleKey(k).let {
                     Prefs.setItemScale(this, it, 100)
                     Prefs.setItemW(this, it, 100)
                     Prefs.setItemH(this, it, 100)
@@ -318,7 +320,47 @@ class EditorActivity : Activity() {
             val keys = icons.map { it.key }.toSet()
             next = next.copy(items = next.items.map { if (it.key in keys) it.copy(w = side, h = side) else it })
         }
-        tidyAfter(next)
+        if (next != h.current) h.apply(next)
+        sizing = true
+        syncLeft = 2
+        TilesWidget.rebuildAll(applicationContext)
+        draw()
+        afterLaid { matchPass(3) }
+    }
+
+    private fun partScaleKey(k: String): String = PanelEdit.scaleKeyOf(k) ?: k
+
+    /**
+     * Makes every part of the merged widgets look the same height. No fixed sizes: each part is measured as drawn, the
+     * middle height of them all is the goal, and each part's own size is changed by goal / its height. A few passes,
+     * because drawing rounds the sizes.
+     */
+    private fun matchPass(left: Int) {
+        val root = previewView ?: run { sizing = false; return }
+        val seen = ArrayList<Pair<String, Int>>()
+        for (n in shapesOn()) for (k in Prefs.shapeParts(this, n)) {
+            if (k.endsWith("music") || k.endsWith("refresh") || k.endsWith("updated")) continue
+            val v = root.findViewById<View>(TilesWidget.partId(k, n)) ?: continue
+            if (!v.isShown) continue
+            val height = visibleBounds(v)?.height() ?: continue
+            if (height > 0) seen.add(partScaleKey(k) to height)
+        }
+        var changed = false
+        if (seen.size > 1) {
+            val goal = seen.map { it.second }.sorted()[seen.size / 2]
+            for ((key, height) in seen) {
+                if (kotlin.math.abs(height - goal) <= goal / 20) continue
+                val now = Prefs.itemScale(this, key)
+                Prefs.setItemScale(this, key, Math.round(now * goal.toFloat() / height))
+                if (Prefs.itemScale(this, key) != now) changed = true
+            }
+        }
+        if (changed && left > 0) {
+            syncLeft = 2
+            TilesWidget.rebuildAll(applicationContext)
+            draw()
+            afterLaid { matchPass(left - 1) }
+        } else history?.let { tidyAfter(it.current) }
     }
 
     /** Applies the new sizes, then runs Neat. Nothing is re-flowed, so items keep their rows and order. */
@@ -339,7 +381,7 @@ class EditorActivity : Activity() {
             sizing = false
             if (tooWide()) {
                 undoSize()
-                Toast.makeText(this, "Too wide for the screen, so the size was put back", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "No more room across the screen, so the size was put back", Toast.LENGTH_LONG).show()
             } else sizedLayout = history?.current
         }, 1200)
     }
@@ -898,24 +940,6 @@ class EditorActivity : Activity() {
         fun lowest(): Float = history?.current?.visibleItems?.filter { it.key != "refresh" && it.key != "updated" }?.maxOfOrNull { it.bottom } ?: 0f
         // drawn just above the first tile (the bar is 16 dp high), so it does not cover the tile's top
         bar.y = ((if (Prefs.messagesAuto(this) && lowest() > 0f) lowest() + Prefs.freeGridGap(this) else Prefs.freeGridTop(this)) - 16f).coerceAtLeast(0f) * d
-        // The editor always shows the music tile, but on the home screen it is hidden while nothing plays, and then the
-        // messages start higher. A thin line shows that place (information only: the bar above is the one to drag).
-        if (Prefs.messagesAuto(this) && Prefs.musicHideIdle(this)) {
-            val vis = history?.current?.visibleItems?.filter { it.key != "refresh" && it.key != "updated" } ?: emptyList()
-            val mu = vis.firstOrNull { it.key == "music" }
-            if (mu != null) {
-                val lowNo = vis.filter { it.key != "music" }.maxOfOrNull { if (it.y >= mu.bottom - 6f) it.bottom - mu.h else it.bottom } ?: 0f
-                if (lowNo > 0f && lowest() - lowNo > 4f) {
-                    val note = TextView(this)
-                    note.text = "\u25B2  Messages start here on the home screen when nothing is playing"
-                    note.textSize = 10f
-                    note.setTextColor(Color.WHITE)
-                    note.setBackgroundColor((Prefs.accent(this) and 0x00FFFFFF) or 0xAA000000.toInt())
-                    board.addView(note, FrameLayout.LayoutParams(-1, (14 * d).toInt()))
-                    note.y = ((lowNo + Prefs.freeGridGap(this)) - 14f).coerceAtLeast(0f) * d
-                }
-            }
-        }
         var dy = 0f
         bar.setOnTouchListener { v, e ->
             when (e.actionMasked) {
