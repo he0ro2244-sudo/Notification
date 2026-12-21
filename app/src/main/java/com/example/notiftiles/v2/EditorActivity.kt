@@ -100,6 +100,7 @@ class EditorActivity : Activity() {
                 if (on) neatNow(true)
             },
             "Trim" to { trimShapes() },
+            "Export layout" to { exportLayout() },
         )), LinearLayout.LayoutParams(0, -2, 1f))
         row2.addView(menuButton("Shape", listOf(
             "Spread +" to { spreadSelected(4) },
@@ -262,21 +263,6 @@ class EditorActivity : Activity() {
         draw()
     }
 
-    /** True only when something is really cut off: a shown part ends past the right edge, or was squeezed to no width. */
-    private fun tooWide(): Boolean {
-        val root = previewView ?: return false
-        val rootAt = IntArray(2).also { root.getLocationInWindow(it) }
-        fun cut(v: View): Boolean {
-            if (v.visibility != View.VISIBLE) return false
-            if (v is android.view.ViewGroup) return (0 until v.childCount).any { cut(v.getChildAt(it)) }
-            val blank = v is android.widget.TextView && v.text.isNullOrBlank()
-            if (blank || v.height <= 0) return false
-            val at = IntArray(2).also { v.getLocationInWindow(it) }
-            return v.width <= 0 || at[0] - rootAt[0] + v.width > root.width + 2
-        }
-        return shapesOn().any { n -> root.findViewById<View>(TilesWidget.shapeViewId(n))?.let { cut(it) } == true }
-    }
-
     /** Everything one step bigger or smaller: what is inside every merged shape, and the loose items. */
     private fun scaleAll(percent: Int) {
         val h = readyToSize() ?: return
@@ -326,6 +312,34 @@ class EditorActivity : Activity() {
         TilesWidget.rebuildAll(applicationContext)
         draw()
         afterLaid { matchPass(3) }
+    }
+
+    /**
+     * Copies the look and layout settings for the virtual-phone test. Only numbers and on/off values, plus the text of
+     * layout and merged-shape settings, so names, notes and messages are left out.
+     */
+    private fun exportLayout() {
+        fun esc(t: String) = android.text.TextUtils.htmlEncode(t)
+        val out = StringBuilder()
+        val files = java.io.File(applicationInfo.dataDir, "shared_prefs").listFiles().orEmpty()
+        for (file in files.filter { it.name.endsWith(".xml") }) {
+            val rows = StringBuilder()
+            for ((key, v) in getSharedPreferences(file.name.removeSuffix(".xml"), MODE_PRIVATE).all) {
+                if (key.any { it == '.' || it == '|' || it == ':' }) continue
+                val name = esc(key)
+                val layoutText = key == "layout" || key.startsWith("shape") || key.startsWith("merge")
+                when {
+                    v is Int -> rows.append("<int name=\"$name\" value=\"$v\" />\n")
+                    v is Boolean -> rows.append("<boolean name=\"$name\" value=\"$v\" />\n")
+                    v is Float -> rows.append("<float name=\"$name\" value=\"$v\" />\n")
+                    v is String && layoutText -> rows.append("<string name=\"$name\">${esc(v)}</string>\n")
+                }
+            }
+            if (rows.isNotEmpty()) out.append("=== ${file.name}\n<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n$rows</map>\n")
+        }
+        val clip = getSystemService(android.content.ClipboardManager::class.java)
+        clip.setPrimaryClip(android.content.ClipData.newPlainText("layout", out.toString()))
+        Toast.makeText(this, "Layout copied (${out.length} characters)", Toast.LENGTH_LONG).show()
     }
 
     private fun partScaleKey(k: String): String = PanelEdit.scaleKeyOf(k) ?: k
@@ -379,10 +393,7 @@ class EditorActivity : Activity() {
         afterLaid { neatNow(true, true) }
         board.postDelayed({
             sizing = false
-            if (tooWide()) {
-                undoSize()
-                Toast.makeText(this, "No more room across the screen, so the size was put back", Toast.LENGTH_LONG).show()
-            } else sizedLayout = history?.current
+            sizedLayout = history?.current
         }, 1200)
     }
 
