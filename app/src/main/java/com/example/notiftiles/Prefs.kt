@@ -928,12 +928,6 @@ object Prefs {
     fun markTidy(c: Context, shown: Boolean) {
         if (!shown || !freeOn(c)) return
         setTidyPending(c, true)
-        if (c is android.app.Activity && c !is com.example.notiftiles.v2.EditorActivity && !c.isFinishing) {
-            try {
-                c.startActivity(android.content.Intent(c, com.example.notiftiles.v2.EditorActivity::class.java).putExtra("auto_tidy", true))
-            } catch (e: Exception) {
-            }
-        }
     }
 
     /** Set when something was added to the widget (a shortcut circle): Move then fixes overlaps by itself once. */

@@ -1,3 +1,15 @@
+# 3.0.0-alpha66
+
+## Fixed
+- Adding something to a merged shape no longer opens Move, saves and closes by itself.
+- Files: Prefs.kt. Not compiled and not run on a phone.
+
+# 3.0.0-alpha65
+
+## Fixed
+- "Clear all" near the right edge was written one letter per line.
+- Files: TilesWidget.kt, item_clear.xml, item_mx_clear.xml. Not compiled and not run on a phone.
+
 # 3.0.0-alpha64
 
 ## Added
