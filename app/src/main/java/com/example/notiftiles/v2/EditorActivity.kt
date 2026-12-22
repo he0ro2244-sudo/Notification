@@ -266,14 +266,17 @@ class EditorActivity : Activity() {
     /** Everything one step bigger or smaller: what is inside every merged shape, and the loose items. */
     private fun scaleAll(percent: Int) {
         val h = readyToSize() ?: return
-        // All + stops at 180 so a merged widget does not grow off the screen
-        if (percent > 100 && shapesOn().any { Prefs.itemScale(this, shapeSizeKey(it)) >= 180 })
-            return Toast.makeText(this, "Already at the biggest size", Toast.LENGTH_SHORT).show()
-        if (percent < 100 && shapesOn().any { Prefs.itemScale(this, shapeSizeKey(it)) <= 60 })
-            return Toast.makeText(this, "Already at the smallest size", Toast.LENGTH_SHORT).show()
+        // Each merged widget has its own limit (60 to 180): one already there stays, and everything else still changes
+        val grow = percent > 100
+        fun next(n: Int): Int {
+            val now = Prefs.itemScale(this, shapeSizeKey(n))
+            return if (grow) maxOf(now, minOf(now + 10, 180)) else minOf(now, maxOf(now - 10, 60))
+        }
+        val shapesChange = shapesOn().any { next(it) != Prefs.itemScale(this, shapeSizeKey(it)) }
+        if (!shapesChange && h.current.visibleItems.none { isLoose(it.key) })
+            return Toast.makeText(this, if (grow) "Already at the biggest size" else "Already at the smallest size", Toast.LENGTH_SHORT).show()
         rememberSizes()
-        val step = if (percent > 100) 10 else -10
-        for (n in shapesOn()) Prefs.setItemScale(this, shapeSizeKey(n), Prefs.itemScale(this, shapeSizeKey(n)) + step)
+        for (n in shapesOn()) Prefs.setItemScale(this, shapeSizeKey(n), next(n))
         // Growing: close up the gaps inside merged widgets first to make room; Neat then shares out what is left
         if (percent > 100) for (n in shapesOn()) Prefs.setShapeTidyGap(this, n, minOf(Prefs.shapeTidyGap(this, n), 4))
         var next = h.current
