@@ -111,7 +111,7 @@ class EditorActivity : Activity() {
             "Smaller (-)" to { grow(90) },
         )), LinearLayout.LayoutParams(0, -2, 1f))
         row2.addView(button("Options") { OptionsSheet.show(this) { reloadFromPrefs() } }, LinearLayout.LayoutParams(0, -2, 1f))
-        row2.addView(button(Names.of("save", arabic)) { save(true) }, LinearLayout.LayoutParams(0, -2, 1f))
+        row2.addView(button(Names.of("save", arabic)) { save(true); Thread { com.example.notiftiles.Snapshot.restorePoint(applicationContext) }.start() }, LinearLayout.LayoutParams(0, -2, 1f))
         val bars = LinearLayout(this)
         bars.orientation = LinearLayout.VERTICAL
         // The board under the buttons runs edge to edge (the widget is that wide on the home screen); the buttons keep their margin

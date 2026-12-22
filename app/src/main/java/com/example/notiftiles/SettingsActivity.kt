@@ -1777,7 +1777,7 @@ class SettingsActivity : Activity() {
             }
             col.addView(ex)
             val im = Button(this)
-            im.text = "Import settings from a file"
+            im.text = "Restore from a restore point or file"
             im.isAllCaps = false
             im.setOnClickListener {
                 try {
@@ -2885,7 +2885,9 @@ class SettingsActivity : Activity() {
             Thread {
                 val n = try {
                     val text = contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
-                    Backup.import(applicationContext, text)
+                    if (text.contains("NotifTilesSnapshot")) {
+                        if (Snapshot.restoreText(applicationContext, text)) { TilesWidget.rebuildAll(applicationContext); 1 } else -1
+                    } else Backup.import(applicationContext, text)
                 } catch (e: Exception) {
                     -1
                 }

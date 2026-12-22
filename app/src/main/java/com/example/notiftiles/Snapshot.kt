@@ -51,7 +51,7 @@ object Snapshot {
         return o
     }
 
-    fun save(c: Context): Boolean = try {
+    private fun json(c: Context): String {
         val root = JSONObject().put("app", "NotifTilesSnapshot").put("at", System.currentTimeMillis())
         val stores = JSONObject()
         for (n in STORES) {
@@ -69,9 +69,42 @@ object Snapshot {
         val pins = JSONObject()
         File(c.filesDir, "pinned").listFiles()?.forEach { if (it.isFile) pins.put(it.name, Base64.encodeToString(it.readBytes(), Base64.NO_WRAP)) }
         root.put("pinned", pins)
+        return root.toString()
+    }
+
+    fun save(c: Context): Boolean = try {
+        val text = json(c)
+        restorePoint(c, text)
         val tmp = File(c.filesDir, "$FILE.tmp")
-        tmp.writeText(root.toString())
-        tmp.renameTo(file(c)) || run { file(c).writeText(root.toString()); tmp.delete(); true }
+        tmp.writeText(text)
+        tmp.renameTo(file(c)) || run { file(c).writeText(text); tmp.delete(); true }
+    } catch (e: Throwable) { false }
+
+    /**
+     * A dated copy of everything in Download/NotifTiles, which stays when the app's data is cleared. The newest 10 are kept
+     * (after a clear or reinstall Android no longer lets the app delete the older files; they just stay).
+     */
+    fun restorePoint(c: Context, text: String? = null): Boolean = try {
+        val store = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI
+        val stamp = java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", java.util.Locale.US).format(java.util.Date())
+        val values = android.content.ContentValues()
+        values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "restore-$stamp.json")
+        values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json")
+        values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Download/NotifTiles")
+        val uri = c.contentResolver.insert(store, values)!!
+        c.contentResolver.openOutputStream(uri)!!.use { it.write((text ?: json(c)).toByteArray()) }
+        val old = ArrayList<Long>()
+        c.contentResolver.query(store, arrayOf("_id"), "_display_name LIKE 'restore-%'", null, "_display_name DESC")?.use {
+            while (it.moveToNext()) old.add(it.getLong(0))
+        }
+        for (id in old.drop(10)) c.contentResolver.delete(android.content.ContentUris.withAppendedId(store, id), null, null)
+        true
+    } catch (e: Throwable) { false }
+
+    /** Restores a restore point picked from the phone's files. */
+    fun restoreText(c: Context, text: String): Boolean = try {
+        file(c).writeText(text)
+        restore(c)
     } catch (e: Throwable) { false }
 
     /** Puts the saved snapshot back exactly. False when nothing was saved. */
