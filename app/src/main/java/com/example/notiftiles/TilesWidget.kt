@@ -663,7 +663,7 @@ class TilesWidget : AppWidgetProvider() {
         /** Bottom (dp from the top of the widget) of the lowest visible item, from the 2.0 layout engine. Null = no measurable items yet. */
         private fun itemsBottom(ctx: Context, pos: Map<String, Prefs.FreePos>, musicOn: Boolean): Float? {
             val layout = com.example.notiftiles.v2.PrefsBridge.forWidget(ctx)
-            val items = layout.visibleItems.mapNotNull { item0 ->
+            val items = layout.visibleItems.filter { drawnNow(ctx, it.key) }.mapNotNull { item0 ->
                 // (alpha48) While the music tile is hidden, the rows that sat under it are drawn higher (closeMusicGap). The messages must start
                 // under them where they are drawn now, not where they were saved: measuring the saved places left a gap as tall as the music tile.
                 val moved = if (!musicOn) pos[item0.key]?.takeIf { it.y != item0.y } else null
@@ -681,14 +681,26 @@ class TilesWidget : AppWidgetProvider() {
             return com.example.notiftiles.v2.Layout(0f, items, messageGap = 0f).messagesTop
         }
 
+        /** True when the widget really draws this layout item now. */
+        private fun drawnNow(ctx: Context, key: String): Boolean = when {
+            key == "refresh" || key == "updated" || key == "music" -> true
+            key == "merge" -> mergeShapeOn(ctx)
+            extraShapeNo(key) >= 2 -> extraShapeOn(ctx, extraShapeNo(key))
+            else -> {
+                val ek = if (key == "maps") "w_where" else if (key in setOf("title", "count", "mic", "note", "clear", "edit", "gear")) "w_$key" else key
+                ek !in mergedExtras(ctx) && key !in mergedItems(ctx) && extraShown(ctx, ek)
+            }
+        }
+
         /**
          * Free layout: the messages start at the lowest item on show plus the space you chose (drag the "Messages start here"
          * bar in Move to choose it). The music tile counts only while it is on show, so the tiles move up when it goes and
          * down when it comes back. Null = switched off or not known yet: the saved line is used.
          */
         private fun autoGridTop(ctx: Context, pos: Map<String, Prefs.FreePos>): Float? {
-            if (!Prefs.messagesAuto(ctx)) return null
             val musicOn = Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)
+            val musicHidden = Prefs.showItem(ctx, "w_music") && !musicOn
+            if (!Prefs.messagesAuto(ctx) && !musicHidden) return null
             return itemsBottom(ctx, pos, musicOn)?.plus(Prefs.freeGridGap(ctx))
         }
 
@@ -706,7 +718,6 @@ class TilesWidget : AppWidgetProvider() {
          * tile shows again they go back to their saved places. Move never hides the music tile, so it never moves them.
          */
         private fun closeMusicGap(ctx: Context, pos: Map<String, Prefs.FreePos>): Map<String, Prefs.FreePos> {
-            if (!Prefs.messagesAuto(ctx)) return pos
             val musicOn = Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)
             if (musicOn) return pos
             val mp = pos["music"] ?: return pos
@@ -776,7 +787,7 @@ class TilesWidget : AppWidgetProvider() {
                 if (flow.isNotEmpty()) gridTop = maxOf(gridTop, flow.values.maxOf { it.second } + 56f)
             }
             // Messages start right under the last item on show (follows the music tile)
-            val auto = if (flow.isEmpty()) autoGridTop(ctx, pos) else null
+            val auto = autoGridTop(ctx, pos)?.let { a -> if (flow.isEmpty()) a else maxOf(a, flow.values.maxOf { it.second } + 56f) }
             lastAutoTop = auto ?: -1f
             if (auto != null) gridTop = auto
             // Row space (Arrange > Row space...): every row sits [rowGap] dp lower than the one above it, the messages too. Added when drawing; saved places stay.

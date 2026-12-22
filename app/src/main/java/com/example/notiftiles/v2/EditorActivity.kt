@@ -901,6 +901,18 @@ class EditorActivity : Activity() {
 
     /** Reuses the existing per-item dialog (show/hide, size, colour, emoji, animation). */
     private fun openLook(key: String) {
+        val n = shapeNoOf(key) ?: return openSheet(key)
+        // A merged shape: first pick the whole shape or one item in it, to change that one alone
+        val parts = Prefs.shapeParts(this, n).filter { TilesWidget.extraShown(this, it) }
+            .map { if (it == "w_where") "maps" else it.removePrefix("w_") }
+        val names = listOf("The whole shape") + parts.map { PanelEdit.labelOf(it) }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Change what?")
+            .setItems(names.toTypedArray()) { _, i -> openSheet(if (i == 0) key else parts[i - 1]) }
+            .show()
+    }
+
+    private fun openSheet(key: String) {
         PanelEdit.openWidget(this, key, { draw() }) {
             TilesWidget.refresh(this)
             draw()

@@ -203,6 +203,9 @@ object PanelEdit {
         }
     }
 
+    /** The name of a part, for the list shown when a merged shape is tapped. */
+    fun labelOf(key: String): String = wpart(key)?.label ?: key
+
     private val ALL_WKEYS = listOf("clock", "weather", "date", "maps", "title", "count", "mic", "note", "clear", "gear", "refresh")
 
     /** The widget parts that are switched off right now, as (key, label): the pencil's Add offers to switch them back on. */

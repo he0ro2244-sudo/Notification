@@ -1,3 +1,15 @@
+# 3.0.0-alpha71
+
+## Added
+- Tapping a merged shape in Move asks: the whole shape, or one item in it (size, shift, background, shape, and colour where the item has one).
+- Files: EditorActivity.kt, PanelEdit.kt. Not compiled and not run on a phone.
+
+# 3.0.0-alpha70
+
+## Fixed
+- Messages move up when the music tile is hidden, also with a hand-set start line or newly added items. Switched-off or empty items no longer hold them down.
+- Files: TilesWidget.kt. Not compiled and not run on a phone.
+
 # 3.0.0-alpha69
 
 ## Fixed
