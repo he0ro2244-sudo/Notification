@@ -132,6 +132,7 @@ class SettingsActivity : Activity() {
             }
             find(window.decorView)
         }
+        savedInstanceState?.getStringArrayList("open_sections")?.let { openSections.addAll(it) }
         openSections.addAll(keepOpen)
         keepOpen = emptySet()
         build()
@@ -222,6 +223,11 @@ class SettingsActivity : Activity() {
 
     private var childOpen = false
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putStringArrayList("open_sections", ArrayList(openSections))
+        super.onSaveInstanceState(outState)
+    }
+
     override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
         childOpen = true
         super.startActivityForResult(intent, requestCode, options)
@@ -230,7 +236,8 @@ class SettingsActivity : Activity() {
 
     // Leaving Settings (Home, recents) closes every section, so it always opens tidy next time.
     override fun onUserLeaveHint() {
-        openSections.clear()
+        // Not when Settings itself opens a screen (a permission, a picker): the section must still be open on return
+        if (!childOpen) openSections.clear()
         super.onUserLeaveHint()
     }
 

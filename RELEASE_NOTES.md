@@ -1,3 +1,9 @@
+# 3.0.0-alpha72
+
+## Fixed
+- A Settings section (for example Where to?) no longer folds up when Settings opens another screen or Android redraws it.
+- Files: SettingsActivity.kt. Not compiled and not run on a phone.
+
 # 3.0.0-alpha71
 
 ## Added
