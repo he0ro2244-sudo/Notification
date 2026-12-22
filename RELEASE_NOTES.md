@@ -1,3 +1,9 @@
+# 3.0.0-alpha64
+
+## Added
+- **My layout** button in Move: one tap arranges clock/weather/date/Where to?/refresh, then fast dial 1-4 and shortcuts 1-2, then note, mic, shortcuts 3-5, clear and count, then music. It empties the merged shapes and hides fast dial 5, Inbox title, pencil and gear. It saves at once. The earlier look is kept in Saved layouts as "Before My layout". Contacts, shortcuts and colours are not changed.
+- Files: EditorActivity.kt only. Not compiled and not run on a phone.
+
 # 3.0.0-alpha49
 
 ## Fixed

@@ -119,6 +119,7 @@ class EditorActivity : Activity() {
         bars.addView(row1, LinearLayout.LayoutParams(-1, -2))
         bars.addView(row2, LinearLayout.LayoutParams(-1, -2))
         bars.addView(rowAll, LinearLayout.LayoutParams(-1, -2))
+        bars.addView(button("My layout") { askMyLayout() }, LinearLayout.LayoutParams(-1, -2))
 
         val status = TextView(this)
         status.setTextColor(itemText())
@@ -1004,6 +1005,77 @@ class EditorActivity : Activity() {
             draw()
         }
         Toast.makeText(this, if (trimmed > 0) "Trimmed $trimmed shape(s). Save or Use to keep it" else "Nothing to trim", Toast.LENGTH_SHORT).show()
+    }
+
+    // ---- My layout: the arrangement the owner liked, in one tap ----
+
+    private fun askMyLayout() {
+        if (!editing) return Toast.makeText(this, "Press Preview: edit first", Toast.LENGTH_SHORT).show()
+        android.app.AlertDialog.Builder(this)
+            .setMessage("Arrange as: clock, weather, date, Where to?, refresh / fast dial 1-4, shortcuts 1-2 / note, mic, shortcuts 3-5, clear, count / music. It takes items out of merged shapes and hides fast dial 5, Inbox title, pencil and gear. It applies to the home screen at once.")
+            .setPositiveButton("Apply") { _, _ -> myLayout() }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun myLayout() {
+        if (history == null) return
+        Prefs.savePreset(this, "Before My layout")
+        LayoutStore.setKeepNeat(this, false)
+        Prefs.setMerged(this, emptySet())
+        Prefs.setMergeExtra(this, emptyList())
+        Prefs.setShapeParts(this, 3, emptyList())
+        Prefs.setShapeParts(this, 4, emptyList())
+        for (k in listOf("clock", "weather", "date", "maps", "dial")) Prefs.setShow(this, k, true)
+        for (k in listOf("w_note", "w_mic", "w_clear", "w_count", "w_music")) Prefs.setShowItem(this, k, true)
+        for (k in listOf("w_title", "w_edit", "w_gear")) Prefs.setShowItem(this, k, false)
+        Prefs.setQuickOn(this, true)
+        Prefs.setRefreshShow(this, true)
+        Prefs.setFreeOn(this, true)
+        Prefs.setFreeRefW(this, if (widgetW > 0f) widgetW else 0f)
+        syncLeft = 0
+        // First with estimated sizes, so every item is drawn; then again with the sizes really drawn
+        placeMyLayout(emptyMap())
+        afterLaid {
+            val drawn = previewView?.let { measureHome(it) }?.items?.associate { it.key to (it.w to it.h) } ?: emptyMap()
+            placeMyLayout(drawn)
+            Toast.makeText(this, "My layout applied", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun placeMyLayout(sizes: Map<String, Pair<Float, Float>>) {
+        val h = history ?: return
+        // Centre of each item across the widget, as a part of its width
+        val rows = listOf(
+            listOf("clock" to 0.08f, "weather" to 0.25f, "date" to 0.43f, "maps" to 0.70f, "refresh" to 0.91f),
+            listOf("d0" to 0.05f, "d1" to 0.24f, "d2" to 0.42f, "d3" to 0.61f, "q0" to 0.73f, "q1" to 0.87f),
+            listOf("note" to 0.06f, "mic" to 0.19f, "q2" to 0.32f, "q3" to 0.45f, "q4" to 0.57f, "clear" to 0.69f, "count" to 0.79f),
+            listOf("music" to 0.46f),
+        )
+        val width = stageW
+        val placed = ArrayList<Item>()
+        var top = 0f
+        for (row in rows) {
+            val sized = row.map { (key, at) ->
+                val (w, ht) = sizes[key] ?: PrefsBridge.defaultSize(this, key)
+                val wide = when (key) {
+                    "music" -> width * 0.87f
+                    "maps" -> width * 0.28f
+                    else -> w
+                }
+                Item(key, (width * at - wide / 2f).coerceIn(0f, maxOf(0f, width - wide)), 0f, wide, ht, true)
+            }
+            val tall = sized.maxOf { it.h }
+            placed += sized.map { it.copy(y = top + (tall - it.h) / 2f) }
+            top += tall + 6f
+        }
+        val used = placed.map { it.key }.toSet()
+        val others = h.current.items.filter { it.key !in used && !it.key.startsWith("merge") }.map { it.copy(visible = false) }
+        val next = Layout(width, placed + others, h.current.messageGap)
+        h.apply(next)
+        LayoutStore.save(this, next)
+        TilesWidget.rebuildAll(applicationContext)
+        draw()
     }
 
     private fun neatAll() {
