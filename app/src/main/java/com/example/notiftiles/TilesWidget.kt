@@ -504,7 +504,7 @@ class TilesWidget : AppWidgetProvider() {
         private val WMX_DLAYOUT = intArrayOf(R.layout.item_mx_d0, R.layout.item_mx_d1, R.layout.item_mx_d2, R.layout.item_mx_d3, R.layout.item_mx_d4)
         private val PART_ID: Map<String, Int> = MC_ID + mapOf("w_mic" to R.id.wmx_mic, "w_edit" to R.id.wmx_edit,
             "w_gear" to R.id.wmx_gear, "w_note" to R.id.wmx_note, "w_title" to R.id.wmx_title, "w_count" to R.id.wmx_count,
-            "w_clear" to R.id.wmx_clear, "w_where" to R.id.wmx_where) + (0 until Prefs.QUICK_SLOTS).associate { "q$it" to WMX_Q[it] } +
+            "w_clear" to R.id.wmx_clear, "w_where" to R.id.wmx_where, "w_refresh" to R.id.wmx_refresh) + (0 until Prefs.QUICK_SLOTS).associate { "q$it" to WMX_Q[it] } +
             (0 until Prefs.DIAL_SLOTS).associate { "d$it" to WMX_D[it] }
 
         /** The view of every part inside the SECOND shape (clock, weather and date have their own views there). */
@@ -563,6 +563,7 @@ class TilesWidget : AppWidgetProvider() {
             "w_count" -> R.layout.item_mx_count
             "w_clear" -> R.layout.item_mx_clear
             "w_where" -> R.layout.item_mx_where
+            "w_refresh" -> R.layout.item_mx_refresh
             "clock" -> R.layout.item_mx_clock
             "weather" -> R.layout.item_mx_weather
             "date" -> R.layout.item_mx_date
@@ -578,6 +579,7 @@ class TilesWidget : AppWidgetProvider() {
                 k.startsWith("d") -> { val i = k.drop(1).toIntOrNull() ?: 0; Prefs.dialNumber(ctx, i).isNotEmpty() || Prefs.dialAdd(ctx) }
                 k == "w_count" -> (Feed.items(ctx).isNotEmpty() || ignoreHideEmpty) && Prefs.showItem(ctx, k)
                 k == "w_edit" -> Prefs.editBtn(ctx)
+                k == "w_refresh" -> Prefs.refreshShow(ctx)
                 k == "w_where" -> Prefs.show(ctx, "maps")
                 k == "clock" || k == "weather" || k == "date" -> Prefs.show(ctx, k)
                 else -> Prefs.showItem(ctx, k)
@@ -775,7 +777,7 @@ class TilesWidget : AppWidgetProvider() {
                         else -> fk
                     }
                     val shownNow = when (fk) {
-                        "refresh" -> Prefs.refreshShow(ctx)
+                        "refresh" -> Prefs.refreshShow(ctx) && "w_refresh" !in mx
                         "updated" -> Weather.showUpdated(ctx) && Weather.updatedText(ctx).isNotEmpty()
                         else -> !(fk in mk || ek in mk || ek in mx) && extraShown(ctx, ek)
                     }
@@ -1278,7 +1280,7 @@ class TilesWidget : AppWidgetProvider() {
             // Once the icon has been moved with Move it is drawn at its own place (the free copy) and not in the message area
             val refreshMoved = freeNow(ctx) && (Prefs.freePos(ctx).isNotEmpty() || com.example.notiftiles.v2.PrefsBridge.forWidget(ctx).item("refresh") != null)
             rv.setViewVisibility(R.id.wrefresh, if (Prefs.refreshShow(ctx) && !refreshMoved) android.view.View.VISIBLE else android.view.View.GONE)
-            rv.setViewVisibility(R.id.wrefreshf, if (Prefs.refreshShow(ctx) && refreshMoved && !messagesPresent(ctx)) android.view.View.VISIBLE else android.view.View.GONE)
+            rv.setViewVisibility(R.id.wrefreshf, if (Prefs.refreshShow(ctx) && refreshMoved) android.view.View.VISIBLE else android.view.View.GONE)
             rv.setInt(R.id.empty, "setGravity", if (Prefs.refreshTop(ctx)) (android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL) else android.view.Gravity.CENTER)
             val rc = Prefs.partColor(ctx, "refresh").let { if (it != 0) it else if (ic != 0) ic else Feed.alpha(sub, 0x99) }
             for (rid in REFRESH_IDS) rv.setInt(rid, "setColorFilter", rc)
@@ -1644,6 +1646,7 @@ class TilesWidget : AppWidgetProvider() {
                 "w_mic" -> { emoji = Prefs.emojiOf(ctx, "mic"); size = Prefs.micSize(ctx).toFloat() * isc(ctx, "w_mic"); drawable = R.drawable.ic_mic }
                 "w_gear" -> { emoji = Prefs.emojiOf(ctx, "gear"); size = Prefs.gearSize(ctx).toFloat() * isc(ctx, "w_gear"); drawable = R.drawable.ic_gear }
                 "w_edit" -> { emoji = Prefs.emojiOf(ctx, "edit").ifEmpty { "✎" }; size = Prefs.micSize(ctx).toFloat() * isc(ctx, "w_edit"); drawable = 0 }
+                "w_refresh" -> { emoji = Prefs.emojiOf(ctx, "reset"); size = Prefs.refreshSize(ctx).toFloat() * isc(ctx, "w_refresh"); drawable = R.drawable.ic_refresh }
                 "w_note" -> { emoji = Prefs.emojiOf(ctx, "note").ifEmpty { "📝" }; size = Prefs.micSize(ctx).toFloat() * isc(ctx, "w_note"); drawable = 0 }
                 else -> {
                     emoji = if (q?.type == "pic") Prefs.quickPicEmoji(ctx, qi) else ""
@@ -1697,6 +1700,7 @@ class TilesWidget : AppWidgetProvider() {
                 "w_mic" -> PendingIntent.getActivity(ctx, 40, Intent(ctx, RecordActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
                 "w_edit" -> PendingIntent.getActivity(ctx, 70, Intent(ctx, EditMenuActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
                 "w_gear" -> PendingIntent.getActivity(ctx, 8, Intent(ctx, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("from_widget", true), flags)
+                "w_refresh" -> PendingIntent.getActivity(ctx, 11, Intent(ctx, RefreshActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
                 "w_note" -> PendingIntent.getActivity(ctx, 2, Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("key", "note:new"), flags)
                 else -> PendingIntent.getActivity(ctx, 60 + qi, Intent(ctx, QuickActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("slot", qi), flags)
             }
@@ -1824,6 +1828,7 @@ class TilesWidget : AppWidgetProvider() {
             if ("w_count" in xs) rv.setViewVisibility(R.id.count, View.GONE)
             if ("w_clear" in xs) rv.setViewVisibility(R.id.wclear, View.GONE)
             if ("w_where" in xs) for (w in W_LOC) rv.setViewVisibility(w, View.GONE)
+            if ("w_refresh" in xs) for (r in REFRESH_IDS) rv.setViewVisibility(r, View.GONE)
             for (i in 0 until Prefs.DIAL_SLOTS) if ("d$i" in xs) rv.setViewVisibility(DIAL_BOX[i], View.GONE)
         }
 

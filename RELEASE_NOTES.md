@@ -1,3 +1,16 @@
+# 3.0.0-alpha75
+
+## Added
+- Refresh can go in a merged shape, and stays visible when there are messages.
+- Same size asks what to match, with checkboxes.
+- Files: TilesWidget.kt, MergedUi.kt, Prefs.kt, EditorActivity.kt, item_mx_refresh.xml. Not compiled and not run on a phone.
+
+# 3.0.0-alpha74
+
+## Fixed
+- Same size no longer stretches items to match how tall their drawings look (huge pencil, tiny WhatsApp). It puts every item back to 100% and gives merged shapes one size.
+- Files: EditorActivity.kt. Not compiled and not run on a phone.
+
 # 3.0.0-alpha73
 
 ## Fixed

@@ -235,6 +235,7 @@ object MergedUi {
             "w_count" -> "🔢 Count"
             "w_clear" -> "🧹 Clear / Read all"
             "w_where" -> "📍 Where to?"
+            "w_refresh" -> "🔄 Refresh"
             else -> when {
                 isSlotKey(k, 'd') -> "📞 Dial ${(k[1] - '0') + 1}"
                 isSlotKey(k, 'q') -> "🔗 Shortcut ${(k[1] - '0') + 1}: ${Prefs.quick(a, k[1] - '0')?.name ?: ""}"
@@ -244,7 +245,7 @@ object MergedUi {
 
         /** Every part the extra shapes can hold, in the order they are listed. Empty shortcut slots are left out. */
         fun extraAll(): List<String> =
-            SET1 + listOf("w_mic", "w_edit", "w_gear", "w_note", "w_title", "w_count", "w_clear", "w_where") +
+            SET1 + listOf("w_mic", "w_edit", "w_gear", "w_note", "w_title", "w_count", "w_clear", "w_where", "w_refresh") +
                 (0 until Prefs.DIAL_SLOTS).map { "d$it" } +
                 (0 until Prefs.QUICK_SLOTS).filter { Prefs.quick(a, it) != null }.map { "q$it" }
 

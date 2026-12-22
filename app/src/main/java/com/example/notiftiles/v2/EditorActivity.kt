@@ -72,7 +72,7 @@ class EditorActivity : Activity() {
         // Every item at once: smaller, same size for similar ones, bigger
         val rowAll = LinearLayout(this)
         rowAll.addView(button("All \u2212") { scaleAll(90) }, LinearLayout.LayoutParams(0, -2, 1f))
-        rowAll.addView(button("Same size") { sameSizes() }, LinearLayout.LayoutParams(0, -2, 1f))
+        rowAll.addView(button("Same size") { askSameSizes() }, LinearLayout.LayoutParams(0, -2, 1f))
         rowAll.addView(button("All +") { scaleAll(110) }, LinearLayout.LayoutParams(0, -2, 1f))
         rowAll.addView(button("Undo size") { undoSize() }, LinearLayout.LayoutParams(0, -2, 1f))
         val row2 = LinearLayout(this)
@@ -294,36 +294,44 @@ class EditorActivity : Activity() {
     }
 
     /** One size for everything: every merged shape gets the same Size and icon size, and parts lose their own extra sizing. */
-    private fun sameSizes() {
+    /** "Same size" asks first which things to make the same; nothing changes until OK. */
+    private fun askSameSizes() {
+        val names = arrayOf("Fast-dial circles", "Shortcuts", "Mic, note, gear, pencil, refresh", "Text (clock, date, Where to?, Clear all...)", "Merged shapes (one size for all)")
+        val on = BooleanArray(names.size)
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Put which back to the same size?")
+            .setMultiChoiceItems(names, on) { _, i, v -> on[i] = v }
+            .setPositiveButton("OK") { _, _ -> if (on.any { it }) sameSizes(on) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun sizeGroup(k: String): Int = when {
+        k.length == 2 && k[0] == 'd' && k[1].isDigit() -> 0
+        k.length == 2 && k[0] == 'q' && k[1].isDigit() -> 1
+        k.removePrefix("w_") in setOf("mic", "note", "gear", "edit", "refresh") -> 2
+        else -> 3
+    }
+
+    private fun sameSizes(on: BooleanArray) {
         val h = readyToSize() ?: return
         rememberSizes()
         val shapes = shapesOn()
-        if (shapes.isNotEmpty()) {
+        if (on[4] && shapes.isNotEmpty()) {
             val size = shapes.map { Prefs.itemScale(this, shapeSizeKey(it)) }.sorted()[shapes.size / 2]
             val icon = shapes.map { Prefs.shapeIconSize(this, it) }.sorted()[shapes.size / 2]
             for (n in shapes) {
                 Prefs.setItemScale(this, shapeSizeKey(n), size)
                 Prefs.setShapeIconSize(this, n, icon)
-                for (k in Prefs.shapeParts(this, n)) partScaleKey(k).let {
-                    Prefs.setItemScale(this, it, 100)
-                    Prefs.setItemW(this, it, 100)
-                    Prefs.setItemH(this, it, 100)
-                }
             }
         }
-        val icons = h.current.visibleItems.filter { isLoose(it.key) && it.w <= it.h * 1.5f && it.h <= it.w * 1.5f }
-        var next = h.current
-        if (icons.size > 1) {
-            val side = icons.map { maxOf(it.w, it.h) }.sorted()[icons.size / 2]
-            val keys = icons.map { it.key }.toSet()
-            next = next.copy(items = next.items.map { if (it.key in keys) it.copy(w = side, h = side) else it })
+        for (n in shapes) for (k in Prefs.shapeParts(this, n)) if (on[sizeGroup(k)]) partScaleKey(k).let {
+            Prefs.setItemScale(this, it, 100)
+            Prefs.setItemW(this, it, 100)
+            Prefs.setItemH(this, it, 100)
         }
-        if (next != h.current) h.apply(next)
-        sizing = true
-        syncLeft = 2
-        TilesWidget.rebuildAll(applicationContext)
-        draw()
-        afterLaid { matchPass(3) }
+        for (i in h.current.visibleItems) if (isLoose(i.key) && i.key !in WIDTH_ITEMS && on[sizeGroup(i.key)]) Prefs.setItemScale(this, looseScaleKey(i.key), 100)
+        tidyAfter(h.current)
     }
 
     /**
@@ -360,49 +368,6 @@ class EditorActivity : Activity() {
 
     private fun partScaleKey(k: String): String = PanelEdit.scaleKeyOf(k) ?: k
 
-    /**
-     * Makes every part of the merged widgets look the same height. No fixed sizes: each part is measured as drawn, the
-     * middle height of them all is the goal, and each part's own size is changed by goal / its height. A few passes,
-     * because drawing rounds the sizes.
-     */
-    /** What a part is compared with in "Same size": dial circles together, icons and shortcuts together. Text is left alone. */
-    private fun matchGroup(k: String): String? = when {
-        k.length == 2 && k[0] == 'd' && k[1].isDigit() -> "dial"
-        k.length == 2 && k[0] == 'q' && k[1].isDigit() -> "icon"
-        k in setOf("w_mic", "w_note", "w_gear", "w_edit") -> "icon"
-        else -> null
-    }
-
-    private fun matchPass(left: Int) {
-        val root = previewView ?: run { sizing = false; return }
-        val seen = ArrayList<Triple<String, Int, String>>()
-        for (n in shapesOn()) for (k in Prefs.shapeParts(this, n)) {
-            if (matchGroup(k) == null) continue
-            val v = root.findViewById<View>(TilesWidget.partId(k, n)) ?: continue
-            if (!v.isShown) continue
-            val height = visibleBounds(v)?.height() ?: continue
-            if (height > 0) seen.add(Triple(partScaleKey(k), height, matchGroup(k)!!))
-        }
-        var changed = false
-        for (group in seen.groupBy { it.third }.values) {
-            if (group.size < 2) continue
-            val goal = group.map { it.second }.sorted()[group.size / 2]
-            for ((key, height, _) in group) {
-                if (kotlin.math.abs(height - goal) <= goal / 20) continue
-                val now = Prefs.itemScale(this, key)
-                Prefs.setItemScale(this, key, Math.round(now * goal.toFloat() / height))
-                if (Prefs.itemScale(this, key) != now) changed = true
-            }
-        }
-        if (changed && left > 0) {
-            syncLeft = 2
-            TilesWidget.rebuildAll(applicationContext)
-            draw()
-            afterLaid { matchPass(left - 1) }
-        } else history?.let { tidyAfter(it.current) }
-    }
-
-    /** Applies the new sizes, then runs Neat. Nothing is re-flowed, so items keep their rows and order. */
     private fun tidyAfter(next: com.example.notiftiles.v2.Layout) {
         val h = history ?: return
         if (next != h.current) h.apply(next)
