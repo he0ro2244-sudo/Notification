@@ -230,7 +230,8 @@ class EditorActivity : Activity() {
         val shapes = org.json.JSONArray()
         for (n in shapesOn()) shapes.put(org.json.JSONArray(listOf(n, Prefs.shapeIconSize(this, n), Prefs.shapeTidyGap(this, n))))
         val parts = org.json.JSONArray()
-        for (k in shapesOn().flatMap { n -> listOf(shapeSizeKey(n)) + Prefs.shapeParts(this, n).map { partScaleKey(it) } })
+        for (k in shapesOn().flatMap { n -> listOf(shapeSizeKey(n)) + Prefs.shapeParts(this, n).map { partScaleKey(it) } } +
+            layout.visibleItems.filter { isLoose(it.key) }.map { looseScaleKey(it.key) })
             parts.put(org.json.JSONArray(listOf(k, Prefs.itemScale(this, k), Prefs.itemW(this, k), Prefs.itemH(this, k))))
         val old = sizeSteps()
         val next = org.json.JSONArray()
@@ -281,7 +282,14 @@ class EditorActivity : Activity() {
         // Growing: close up the gaps inside merged widgets first to make room; Neat then shares out what is left
         if (percent > 100) for (n in shapesOn()) Prefs.setShapeTidyGap(this, n, minOf(Prefs.shapeTidyGap(this, n), 4))
         var next = h.current
-        for (i in h.current.visibleItems) if (isLoose(i.key)) next = next.resize(i.key, percent)
+        for (i in h.current.visibleItems) if (isLoose(i.key)) {
+            if (i.key in WIDTH_ITEMS) next = next.resize(i.key, percent)
+            else {
+                val k = looseScaleKey(i.key)
+                val now = Prefs.itemScale(this, k)
+                Prefs.setItemScale(this, k, if (grow) maxOf(now, minOf(now + 10, 180)) else minOf(now, maxOf(now - 10, 60)))
+            }
+        }
         tidyAfter(next)
     }
 
@@ -345,6 +353,10 @@ class EditorActivity : Activity() {
         clip.setPrimaryClip(android.content.ClipData.newPlainText("layout", out.toString()))
         Toast.makeText(this, "Layout copied (${out.length} characters)", Toast.LENGTH_LONG).show()
     }
+
+    /** The size setting of an item that sits on its own (layout key to the name shape parts use). */
+    private fun looseScaleKey(key: String): String = partScaleKey(
+        if (key == "maps") "w_where" else if (key in setOf("mic", "note", "clear", "edit", "gear")) "w_$key" else key)
 
     private fun partScaleKey(k: String): String = PanelEdit.scaleKeyOf(k) ?: k
 

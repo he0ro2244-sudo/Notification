@@ -1,3 +1,9 @@
+# 3.0.0-alpha73
+
+## Fixed
+- All - / All + changed only the editor box of items outside merged shapes, so rows broke apart. They now change the drawn size, and Undo size restores it.
+- Files: EditorActivity.kt. Not compiled and not run on a phone.
+
 # 3.0.0-alpha72
 
 ## Fixed
