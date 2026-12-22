@@ -1,3 +1,23 @@
+# 3.0.0-alpha69
+
+## Fixed
+- Arrange, Shape and Save wait while a size change is still settling.
+- Arrange > Pack now spaces items the same way as Left.
+- Files: EditorActivity.kt. Not compiled and not run on a phone.
+
+# 3.0.0-alpha68
+
+## Fixed
+- Same size made "Clear all" huge and the dial circles tiny. It now compares dials with dials and icons with icons, and leaves text alone.
+- Undo, Redo, Neat, Left and My layout wait while a size change is still settling.
+- Files: EditorActivity.kt. Not compiled and not run on a phone.
+
+# 3.0.0-alpha67
+
+## Fixed
+- Left now puts the same space (your Spacing setting) between the items of every row, and a full row stays inside the widget.
+- Files: Editing.kt, EditorActivity.kt. Not compiled and not run on a phone.
+
 # 3.0.0-alpha66
 
 ## Fixed

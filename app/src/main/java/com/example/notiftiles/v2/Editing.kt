@@ -100,14 +100,21 @@ internal fun Layout.rowsOf(insets: Map<String, Inset>, skip: Set<String> = setOf
 }
 
 /**
- * One shared left edge: every row is moved so that its first DRAWN part starts at x = 0. [insets] is the measured empty room
- * inside each box (see neat). The gaps inside a row stay as they are.
+ * One shared left edge and one gap: every row starts at x = 0 and its DRAWN parts sit [gap] apart. A row that is too wide
+ * gets a smaller gap, so nothing leaves the widget. [insets] is the measured empty room inside each box (see neat).
  */
-fun Layout.alignLeft(insets: Map<String, Inset> = emptyMap()): Layout {
+fun Layout.alignLeft(insets: Map<String, Inset> = emptyMap(), gap: Float = 0f): Layout {
     val placed = HashMap<String, Item>()
     for (row in rowsOf(insets)) {
-        val shift = row.minOf { it.x + (insets[it.key]?.l ?: 0f) }
-        for (i in row) placed[i.key] = i.copy(x = i.x - shift)
+        val line = row.sortedBy { it.x + (insets[it.key]?.l ?: 0f) }
+        fun drawn(i: Item) = i.w - (insets[i.key]?.l ?: 0f) - (insets[i.key]?.r ?: 0f)
+        val total = line.map { drawn(it) }.sum()
+        val g = if (line.size > 1) minOf(gap, (width - total) / (line.size - 1)).coerceAtLeast(0f) else 0f
+        var px = 0f
+        for (i in line) {
+            placed[i.key] = i.copy(x = px - (insets[i.key]?.l ?: 0f))
+            px += drawn(i) + g
+        }
     }
     return copy(items = items.map { placed[it.key] ?: it })
 }

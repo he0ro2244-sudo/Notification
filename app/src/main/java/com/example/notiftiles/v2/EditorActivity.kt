@@ -61,13 +61,13 @@ class EditorActivity : Activity() {
         modeBtn.setOnClickListener { editing = !editing; modeBtn.text = modeLabel(); draw() }
         val row1 = LinearLayout(this)
         row1.addView(modeBtn, LinearLayout.LayoutParams(0, -2, 1.4f))
-        row1.addView(button(Names.of("undo", arabic)) { if (sizedLayout != null && history?.current == sizedLayout) undoSize() else { history?.undo(); draw() } }, LinearLayout.LayoutParams(0, -2, 1f))
-        row1.addView(button(Names.of("redo", arabic)) { history?.redo(); draw() }, LinearLayout.LayoutParams(0, -2, 1f))
+        row1.addView(button(Names.of("undo", arabic)) { if (sizing) Unit else if (sizedLayout != null && history?.current == sizedLayout) undoSize() else { history?.undo(); draw() } }, LinearLayout.LayoutParams(0, -2, 1f))
+        row1.addView(button(Names.of("redo", arabic)) { if (!sizing) { history?.redo(); draw() } }, LinearLayout.LayoutParams(0, -2, 1f))
         // The one button: lines everything up from the real sizes of the items
-        row1.addView(button("Neat") { neatNow(true) }, LinearLayout.LayoutParams(0, -2, 1f))
+        row1.addView(button("Neat") { if (!sizing) neatNow(true) }, LinearLayout.LayoutParams(0, -2, 1f))
         // One tap: every row starts at the same left edge (the gaps inside a row stay)
         row1.addView(button("Left") {
-            leftNow()
+            if (!sizing) leftNow()
         }, LinearLayout.LayoutParams(0, -2, 1f))
         // Every item at once: smaller, same size for similar ones, bigger
         val rowAll = LinearLayout(this)
@@ -83,7 +83,7 @@ class EditorActivity : Activity() {
             "Row space..." to { askRowGap() },
             "Space" to { history?.let { it.apply(it.current.tidyRows(spaceEvenly = true, minGap = Prefs.freeGap(this).toFloat())) }; draw() },
             // Pack and Fix layout use the gap from Settings, as the old Move screen did (Fix layout never less than 6)
-            "Pack" to { history?.let { it.apply(it.current.tidyRows(spaceEvenly = false, gap = Prefs.freeGap(this).toFloat())) }; draw() },
+            "Pack" to { leftNow() },
             "Fix layout" to {
                 history?.let { h -> h.apply(h.current.reflowBelow(gap = Prefs.freeGap(this).toFloat())) }
                 draw()
@@ -111,7 +111,7 @@ class EditorActivity : Activity() {
             "Smaller (-)" to { grow(90) },
         )), LinearLayout.LayoutParams(0, -2, 1f))
         row2.addView(button("Options") { OptionsSheet.show(this) { reloadFromPrefs() } }, LinearLayout.LayoutParams(0, -2, 1f))
-        row2.addView(button(Names.of("save", arabic)) { save(true); Thread { com.example.notiftiles.Snapshot.restorePoint(applicationContext) }.start() }, LinearLayout.LayoutParams(0, -2, 1f))
+        row2.addView(button(Names.of("save", arabic)) { if (!sizing) save(true); Thread { com.example.notiftiles.Snapshot.restorePoint(applicationContext) }.start() }, LinearLayout.LayoutParams(0, -2, 1f))
         val bars = LinearLayout(this)
         bars.orientation = LinearLayout.VERTICAL
         // The board under the buttons runs edge to edge (the widget is that wide on the home screen); the buttons keep their margin
@@ -119,7 +119,7 @@ class EditorActivity : Activity() {
         bars.addView(row1, LinearLayout.LayoutParams(-1, -2))
         bars.addView(row2, LinearLayout.LayoutParams(-1, -2))
         bars.addView(rowAll, LinearLayout.LayoutParams(-1, -2))
-        bars.addView(button("My layout") { askMyLayout() }, LinearLayout.LayoutParams(-1, -2))
+        bars.addView(button("My layout") { if (!sizing) askMyLayout() }, LinearLayout.LayoutParams(-1, -2))
 
         val status = TextView(this)
         status.setTextColor(itemText())
@@ -187,7 +187,7 @@ class EditorActivity : Activity() {
         b.setOnClickListener { v ->
             val menu = android.widget.PopupMenu(this, v)
             entries.forEachIndexed { i, e -> menu.menu.add(0, i, i, e.first) }
-            menu.setOnMenuItemClickListener { item -> entries[item.itemId].second(); true }
+            menu.setOnMenuItemClickListener { item -> if (!sizing) entries[item.itemId].second(); true }
             menu.show()
         }
         return b
@@ -353,20 +353,29 @@ class EditorActivity : Activity() {
      * middle height of them all is the goal, and each part's own size is changed by goal / its height. A few passes,
      * because drawing rounds the sizes.
      */
+    /** What a part is compared with in "Same size": dial circles together, icons and shortcuts together. Text is left alone. */
+    private fun matchGroup(k: String): String? = when {
+        k.length == 2 && k[0] == 'd' && k[1].isDigit() -> "dial"
+        k.length == 2 && k[0] == 'q' && k[1].isDigit() -> "icon"
+        k in setOf("w_mic", "w_note", "w_gear", "w_edit") -> "icon"
+        else -> null
+    }
+
     private fun matchPass(left: Int) {
         val root = previewView ?: run { sizing = false; return }
-        val seen = ArrayList<Pair<String, Int>>()
+        val seen = ArrayList<Triple<String, Int, String>>()
         for (n in shapesOn()) for (k in Prefs.shapeParts(this, n)) {
-            if (k.endsWith("music") || k.endsWith("refresh") || k.endsWith("updated")) continue
+            if (matchGroup(k) == null) continue
             val v = root.findViewById<View>(TilesWidget.partId(k, n)) ?: continue
             if (!v.isShown) continue
             val height = visibleBounds(v)?.height() ?: continue
-            if (height > 0) seen.add(partScaleKey(k) to height)
+            if (height > 0) seen.add(Triple(partScaleKey(k), height, matchGroup(k)!!))
         }
         var changed = false
-        if (seen.size > 1) {
-            val goal = seen.map { it.second }.sorted()[seen.size / 2]
-            for ((key, height) in seen) {
+        for (group in seen.groupBy { it.third }.values) {
+            if (group.size < 2) continue
+            val goal = group.map { it.second }.sorted()[group.size / 2]
+            for ((key, height, _) in group) {
                 if (kotlin.math.abs(height - goal) <= goal / 20) continue
                 val now = Prefs.itemScale(this, key)
                 Prefs.setItemScale(this, key, Math.round(now * goal.toFloat() / height))
@@ -1189,10 +1198,10 @@ class EditorActivity : Activity() {
         }
         try {
             val insets = readInsets(root, h.current.visibleItems.map { it.key })
-            h.apply(h.current.alignLeft(insets))
+            h.apply(h.current.alignLeft(insets, Prefs.freeGap(this).toFloat()))
             Prefs.setFreeRefW(this, if (widgetW > 0f) widgetW else 0f)
             draw()
-            Toast.makeText(this, "Every row starts at the left edge. Press Save to keep it", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Left edge, equal spaces. Press Save to keep it", Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) {
             reportError(t)
         }
