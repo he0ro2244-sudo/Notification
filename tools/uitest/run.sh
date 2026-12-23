@@ -42,7 +42,7 @@ PY
   sleep 8
 }
 shot 1-editor
-tap "Same size"; shot 2-same-size
+tap "Same size"; tap "Shortcuts"; tap "OK"; shot 2-same-size
 tap "All +"; shot 3-all-plus
 tap "All +"; shot 4-all-plus-twice
 tap "Undo size"; shot 5-undo-size
