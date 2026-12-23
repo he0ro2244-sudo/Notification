@@ -119,7 +119,10 @@ class EditorActivity : Activity() {
         bars.addView(row1, LinearLayout.LayoutParams(-1, -2))
         bars.addView(row2, LinearLayout.LayoutParams(-1, -2))
         bars.addView(rowAll, LinearLayout.LayoutParams(-1, -2))
-        bars.addView(button("My layout") { if (!sizing) askMyLayout() }, LinearLayout.LayoutParams(-1, -2))
+        val last = LinearLayout(this)
+        last.addView(button("Smart layouts") { if (!sizing) smartLayouts() }, LinearLayout.LayoutParams(0, -2, 1f))
+        last.addView(button("My layout") { if (!sizing) askMyLayout() }, LinearLayout.LayoutParams(0, -2, 1f))
+        bars.addView(last, LinearLayout.LayoutParams(-1, -2))
 
         val status = TextView(this)
         status.setTextColor(itemText())
@@ -1005,6 +1008,139 @@ class EditorActivity : Activity() {
         Toast.makeText(this, if (trimmed > 0) "Trimmed $trimmed shape(s). Save or Use to keep it" else "Nothing to trim", Toast.LENGTH_SHORT).show()
     }
 
+    // ---- Smart layouts: measure everything, draw several choices, pick one ----
+
+    private class Choice(val name: String, val layout: com.example.notiftiles.v2.Layout, val scales: Map<String, Int>, val picture: android.graphics.Bitmap)
+
+    /** The widget drawn off screen at its own width, so it can be measured and turned into a picture. */
+    private fun drawOff(layout: com.example.notiftiles.v2.Layout): View? {
+        val view = buildPreview(FrameLayout(this), layout) ?: return null
+        val w = (stageW * d).toInt()
+        val h = (600 * d).toInt()
+        view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        view.layout(0, 0, w, h)
+        return view
+    }
+
+    /** The layout with the real drawn size of every item (width-stretched items keep their own width). */
+    private fun sized(view: View, layout: com.example.notiftiles.v2.Layout) = layout.copy(items = layout.items.map { i ->
+        val v = viewIdOf(i.key)?.let { view.findViewById<View>(it) }
+        if (!i.visible || v == null || v.visibility != View.VISIBLE || v.width <= 0 || v.height <= 0) i.copy(visible = false)
+        else i.copy(w = if (i.key in WIDTH_ITEMS) i.w else v.width / d, h = v.height / d)
+    })
+
+    private fun iconKind(key: String): Float = when {
+        key in setOf("mic", "note", "gear", "edit") -> 1f
+        key == "refresh" -> 0.9f
+        sizeGroup(key) == 0 -> 0.85f // fast-dial letters
+        sizeGroup(key) == 1 -> 1.1f // app icons look right a little bigger than the line icons
+        else -> 0f // text and boxes keep their size
+    }
+
+    /** New size settings that make the loose icons look equally big: [factor] 1 = as big as the gear. */
+    private fun balancedScales(start: com.example.notiftiles.v2.Layout, factor: Float): Map<String, Int> {
+        val view = drawOff(start) ?: return emptyMap()
+        val icons = start.visibleItems.filter { isLoose(it.key) && iconKind(it.key) > 0f }
+        val insets = readInsets(view, icons.map { it.key })
+        val seen = icons.mapNotNull { i ->
+            val v = viewIdOf(i.key)?.let { view.findViewById<View>(it) } ?: return@mapNotNull null
+            val n = insets[i.key] ?: return@mapNotNull null
+            val size = v.height / d - n.t - n.b
+            if (size > 4f) i.key to size else null
+        }.toMap()
+        val ref = seen["gear"] ?: seen.values.sorted().getOrNull(seen.size / 2) ?: return emptyMap()
+        return seen.entries.associate { (key, size) ->
+            val k = looseScaleKey(key)
+            k to Math.round(Prefs.itemScale(this, k) * ref * factor * iconKind(key) / size).coerceIn(60, 180)
+        }
+    }
+
+    private fun makeChoice(name: String, style: Style, factor: Float, gap: Float): Choice? {
+        val start = history?.current ?: return null
+        val scales = if (factor > 0f) balancedScales(start, factor) else emptyMap()
+        val before = scales.keys.associateWith { Prefs.itemScale(this, it) }
+        try {
+            for ((k, v) in scales) Prefs.setItemScale(this, k, v)
+            val first = drawOff(start) ?: return null
+            val real = sized(first, start)
+            val insets = readInsets(first, real.visibleItems.map { it.key })
+            val placed = Layout(stageW, real.items, real.messageGap).styled(style, insets, gap, gap)
+            // Hidden items keep what they had; only what is shown is moved
+            val result = start.copy(width = stageW, items = start.items.map { o -> placed.item(o.key)?.takeIf { it.visible } ?: o })
+            val view = drawOff(result) ?: return null
+            val low = result.visibleItems.maxOfOrNull { it.bottom } ?: 100f
+            val extra = PrefsBridge.rowGapDp(this) * 4f + 12f
+            val picture = android.graphics.Bitmap.createBitmap((stageW * d).toInt(), ((low + extra) * d).toInt().coerceIn(1, view.height), android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(picture)
+            canvas.drawColor(0xFF1C1A3A.toInt())
+            view.draw(canvas)
+            return Choice(name, result, scales, picture)
+        } finally {
+            for ((k, v) in before) Prefs.setItemScale(this, k, v)
+        }
+    }
+
+    private fun smartLayouts() {
+        if (readyToSize() == null) return
+        try {
+            val gap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f)
+            val choices = listOfNotNull(
+                makeChoice("Balanced columns: even icons, lined up", Style.COLUMNS, 1f, gap),
+                makeChoice("Balanced, full width", Style.SPREAD, 1f, gap),
+                makeChoice("Balanced, on the left", Style.LEFT, 1f, gap),
+                makeChoice("Balanced, centred", Style.CENTER, 1f, gap),
+                makeChoice("Big and easy to tap", Style.COLUMNS, 1.25f, gap + 4f),
+                makeChoice("Small and compact", Style.LEFT, 0.8f, gap),
+                makeChoice("My sizes, only lined up", Style.COLUMNS, 0f, gap),
+            )
+            if (choices.isEmpty()) return Toast.makeText(this, "Could not draw the choices", Toast.LENGTH_SHORT).show()
+            val list = LinearLayout(this)
+            list.orientation = LinearLayout.VERTICAL
+            val scroll = android.widget.ScrollView(this)
+            scroll.addView(list)
+            val dialog = android.app.AlertDialog.Builder(this)
+                .setTitle("Tap a layout to use and save it")
+                .setView(scroll)
+                .setNegativeButton("Cancel", null)
+                .create()
+            val pad = (12 * d).toInt()
+            for (c in choices) {
+                val label = TextView(this)
+                label.text = c.name
+                label.setPadding(pad, pad, pad, pad / 3)
+                val image = android.widget.ImageView(this)
+                image.setImageBitmap(c.picture)
+                image.adjustViewBounds = true
+                image.setPadding(pad / 2, 0, pad / 2, 0)
+                val use = View.OnClickListener { dialog.dismiss(); useChoice(c) }
+                label.setOnClickListener(use)
+                image.setOnClickListener(use)
+                list.addView(label)
+                list.addView(image, LinearLayout.LayoutParams(-1, -2))
+            }
+            dialog.show()
+        } catch (t: Throwable) {
+            reportError(t)
+        }
+    }
+
+    private fun useChoice(c: Choice) {
+        val h = history ?: return
+        rememberSizes() // "Undo size" puts both the sizes and the places back
+        // Keep neat would line the rows up again its own way, so it is switched off
+        LayoutStore.setKeepNeat(this, false)
+        for ((k, v) in c.scales) Prefs.setItemScale(this, k, v)
+        h.apply(c.layout)
+        Prefs.setFreeRefW(this, if (widgetW > 0f) widgetW else 0f)
+        LayoutStore.save(this, c.layout)
+        Prefs.setFreeOn(this, true)
+        sizedLayout = h.current
+        syncLeft = 0
+        TilesWidget.rebuildAll(applicationContext)
+        draw()
+        Toast.makeText(this, "Saved. Undo size brings the old one back", Toast.LENGTH_LONG).show()
+    }
+
     // ---- My layout: the arrangement the owner liked, in one tap ----
 
     private fun askMyLayout() {
@@ -1136,7 +1272,8 @@ class EditorActivity : Activity() {
             for (y in 0 until h) {
                 val row = y * w
                 for (x in 0 until w) {
-                    if ((px[row + x] ushr 24) != 0) {
+                    // A nearly see-through circle or plate is not seen, so it does not count
+                    if ((px[row + x] ushr 24) > 24) {
                         if (x < l) l = x
                         if (x > r) r = x
                         if (y < tp) tp = y
@@ -1190,6 +1327,14 @@ class EditorActivity : Activity() {
             h.apply(h.current.alignLeft(insets, Prefs.freeGap(this).toFloat()))
             Prefs.setFreeRefW(this, if (widgetW > 0f) widgetW else 0f)
             draw()
+            // Measure what is really drawn now and close any space still left before a row (fast dial without circles)
+            afterLaid {
+                previewView?.let { r ->
+                    val now = h.current
+                    val fixed = now.flushLeft(readInsets(r, now.visibleItems.map { it.key }))
+                    if (fixed != now) { h.replaceCurrent(fixed); draw() }
+                }
+            }
             Toast.makeText(this, "Left edge, equal spaces. Press Save to keep it", Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) {
             reportError(t)
@@ -1324,12 +1469,18 @@ class EditorActivity : Activity() {
         box.setText(PrefsBridge.rowGapDp(this).toInt().toString())
         android.app.AlertDialog.Builder(this)
             .setTitle("Space between rows (dp)")
-            .setMessage("Added between every row, on the home screen and here; the messages move down with it. 0 = none. Saved places do not change.")
+            .setMessage("Added between every row, on the home screen and here; the messages move down with it. 0 = none. OK also puts anything moved by mistake back on its row, and saves.")
             .setView(box)
             .setPositiveButton("OK") { _, _ ->
                 val v = box.text.toString().toFloatOrNull()
                 if (v != null && v in 0f..60f) {
                     PrefsBridge.setRowGapDp(this, v)
+                    history?.let { h ->
+                        val insets = previewView?.let { r -> readInsets(r, h.current.visibleItems.map { it.key }) } ?: emptyMap()
+                        h.apply(h.current.relineRows(insets, Prefs.freeGap(this).toFloat()))
+                        LayoutStore.save(this, h.current)
+                        Prefs.setFreeOn(this, true)
+                    }
                     TilesWidget.rebuildAll(applicationContext)
                     draw()
                 }

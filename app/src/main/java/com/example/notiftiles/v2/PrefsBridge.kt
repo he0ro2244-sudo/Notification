@@ -25,6 +25,19 @@ object PrefsBridge {
         c.getSharedPreferences("nt_edge", Context.MODE_PRIVATE).edit().putFloat("left", dp.coerceAtLeast(0f)).apply()
     }
 
+    /** A shortcut that was not on the widget before: find it room in its row, or give it a new row, and save. */
+    fun fitShortcut(c: Context, slot: Int) {
+        if (!Prefs.freeOn(c)) return
+        val saved = LayoutStore.load(c) ?: return
+        val key = "q$slot"
+        val (w, h) = defaultSize(c, key)
+        val twin = saved.items.firstOrNull { it.key != key && it.key.startsWith("q") && it.visible }
+        val item = Item(key, 0f, 0f, twin?.w ?: w, twin?.h ?: h, true)
+        val base = if (saved.item(key) == null) saved.copy(items = saved.items + item) else saved.replacing(key, item)
+        val room = Prefs.freeRefW(c).takeIf { it > 0f } ?: saved.width
+        LayoutStore.save(c, base.fitNew(key, { it.startsWith("q") || it.startsWith("d") }, Prefs.freeGap(c).toFloat(), room))
+    }
+
     fun load(c: Context): Layout =
         LayoutStore.load(c)?.let { withRefresh(c, tidy(c, withMusic(c, it))) } ?: legacyFree(c) ?: rows(c)
 

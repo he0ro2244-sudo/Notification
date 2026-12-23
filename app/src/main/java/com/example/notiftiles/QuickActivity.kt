@@ -676,14 +676,21 @@ class QuickActivity : Activity() {
             finish()
             return
         }
+        val wasEmpty = Prefs.quick(this, slot) == null
+        // The slot the + circle sits in already has a place
+        val wasPlus = Prefs.quickOn(this) && Prefs.quickAdd(this) && (0 until Prefs.QUICK_SLOTS).firstOrNull { Prefs.quick(this, it) == null } == slot
         Prefs.setQuick(this, slot, q)
         Prefs.setEmojiOf(this, "qpic$slot", "")
         Prefs.setQuickOn(this, true)
         PinnedPic.cleanUp(this)
         // Free layout: the next empty + circle would appear by itself and crowd the row, so it stays hidden
         if (Prefs.freeOn(this) && Prefs.keepPlusHidden(this)) Prefs.setQuickAdd(this, false)
+        if (wasEmpty && !wasPlus) com.example.notiftiles.v2.PrefsBridge.fitShortcut(this, slot)
+        // A + circle that moved on to the next empty slot needs a place too
+        if (wasPlus && Prefs.quickAdd(this)) (0 until Prefs.QUICK_SLOTS).firstOrNull { Prefs.quick(this, it) == null }
+            ?.let { com.example.notiftiles.v2.PrefsBridge.fitShortcut(this, it) }
         toast("Saved: " + q.name)
-        TilesWidget.refresh(applicationContext)
+        TilesWidget.rebuildAll(applicationContext)
         finish()
     }
 

@@ -309,3 +309,104 @@ fun Layout.rowSpace(key: String, dy: Float): Layout {
     val keys = below.map { it.key }.toSet()
     return copy(items = items.map { if (it.key in keys) it.copy(y = it.y + move) else it })
 }
+
+/**
+ * Row space, pressed again after a wrong move: puts every item back on a row and stacks the rows [gap] apart. An item belongs
+ * to a row when its drawn middle is within 0.6 of the smaller height of the row's middle, so one dragged a little up or down
+ * comes back. Items keep their x; only one that now sits on top of its neighbour is moved right.
+ */
+fun Layout.relineRows(insets: Map<String, Inset> = emptyMap(), gap: Float = 0f): Layout {
+    fun ins(i: Item) = insets[i.key] ?: Inset()
+    fun h(i: Item) = i.h - ins(i).t - ins(i).b
+    fun w(i: Item) = i.w - ins(i).l - ins(i).r
+    fun mid(i: Item) = i.y + ins(i).t + h(i) / 2f
+    val rows = ArrayList<MutableList<Item>>()
+    for (i in visibleItems.filter { it.key != "refresh" && it.key != "updated" }.sortedBy { mid(it) }) {
+        val row = rows.lastOrNull()
+        if (row != null && mid(i) - row.map { mid(it) }.average() < 0.6 * minOf(h(i), row.maxOf { h(it) })) row.add(i)
+        else rows.add(mutableListOf(i))
+    }
+    if (rows.isEmpty()) return this
+    val placed = HashMap<String, Item>()
+    var top = maxOf(0f, rows.first().minOf { it.y + ins(it).t })
+    for (row in rows) {
+        val rowH = row.maxOf { h(it) }
+        var end = Float.NEGATIVE_INFINITY
+        for (i in row.sortedBy { it.x + ins(it).l }) {
+            val left = maxOf(i.x + ins(i).l, end)
+            val fits = minOf(left, maxOf(0f, width - w(i)))
+            placed[i.key] = i.copy(x = fits - ins(i).l, y = top + (rowH - h(i)) / 2f - ins(i).t)
+            end = fits + w(i)
+        }
+        top += rowH + gap
+    }
+    return copy(items = items.map { placed[it.key] ?: it })
+}
+
+/** Left, second pass: moves each whole row so its first drawn part is exactly at the left edge. */
+fun Layout.flushLeft(insets: Map<String, Inset>): Layout {
+    val placed = HashMap<String, Item>()
+    for (row in rowsOf(insets)) {
+        val off = row.minOf { it.x + (insets[it.key]?.l ?: 0f) }
+        if (kotlin.math.abs(off) >= 0.5f) for (i in row) placed[i.key] = i.copy(x = i.x - off)
+    }
+    return copy(items = items.map { placed[it.key] ?: it })
+}
+
+/**
+ * A newly added item: it goes at the end of the last row holding items of its kind ([like]) when it fits the width;
+ * otherwise a new row is made under that row and everything below moves down. Other items keep their places.
+ */
+fun Layout.fitNew(key: String, like: (String) -> Boolean, gap: Float, room: Float = width): Layout {
+    val me = item(key) ?: return this
+    val others = copy(items = items.filter { it.key != key })
+    val rows = others.rowsOf(emptyMap())
+    val row = rows.lastOrNull { r -> r.any { like(it.key) } } ?: rows.lastOrNull()
+        ?: return replacing(key, me.copy(x = 0f, y = 0f, visible = true))
+    val end = row.maxOf { it.right }
+    val bottom = row.maxOf { it.bottom }
+    if (end + gap + me.w <= room) {
+        val middle = row.map { it.y + it.h / 2f }.average().toFloat()
+        return replacing(key, me.copy(x = end + gap, y = maxOf(0f, middle - me.h / 2f), visible = true))
+    }
+    val inRow = row.map { it.key }.toSet()
+    val moved = items.map {
+        if (it.key != key && it.key !in inRow && it.visible && it.y >= bottom - 0.5f) it.copy(y = it.y + me.h + gap) else it
+    }
+    return copy(items = moved).replacing(key, me.copy(x = 0f, y = bottom + gap, visible = true))
+}
+
+enum class Style { COLUMNS, SPREAD, LEFT, CENTER }
+
+/**
+ * Smart layouts: rows are made tidy first (a row too wide wraps), then each row is placed in the chosen [style].
+ * COLUMNS shares one grid between the rows, so items sit under each other; a wide item takes several cells.
+ */
+fun Layout.styled(style: Style, insets: Map<String, Inset>, gap: Float, rowGap: Float): Layout {
+    val base = neat(insets, gap = gap, rowGap = rowGap)
+    if (style == Style.SPREAD) return base
+    fun l(i: Item) = insets[i.key]?.l ?: 0f
+    fun w(i: Item) = i.w - l(i) - (insets[i.key]?.r ?: 0f)
+    val rows = base.rowsOf(insets).map { r -> r.sortedBy { it.x + l(it) } }
+    val columns = rows.maxOfOrNull { it.size } ?: return base
+    val cell = width / columns
+    val placed = HashMap<String, Item>()
+    for (row in rows) {
+        val total = row.map { w(it) }.sum() + gap * (row.size - 1)
+        val spans = row.map { maxOf(1, kotlin.math.ceil(w(it) / cell).toInt()) }
+        if (style == Style.COLUMNS && spans.sum() <= columns) {
+            var at = 0
+            row.forEachIndexed { n, i ->
+                placed[i.key] = i.copy(x = at * cell + (spans[n] * cell - w(i)) / 2f - l(i))
+                at += spans[n]
+            }
+        } else if (style != Style.COLUMNS) {
+            var x = if (style == Style.CENTER) maxOf(0f, (width - total) / 2f) else 0f
+            for (i in row) {
+                placed[i.key] = i.copy(x = x - l(i))
+                x += w(i) + gap
+            }
+        }
+    }
+    return base.copy(items = base.items.map { placed[it.key] ?: it })
+}

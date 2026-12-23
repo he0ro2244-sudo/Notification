@@ -1501,15 +1501,16 @@ class TilesWidget : AppWidgetProvider() {
                     val bgc = if (dc != 0) dc else st.bg(dark)
                     val letterC = Prefs.partColor(ctx, "dialletter")
                     val fgc = if (letterC != 0) letterC else if (dc != 0) Look.contrast(dc) else st.fg(dark)
-                    val picEmoji = if (q?.type == "pic") Prefs.quickPicEmoji(ctx, i) else ""
-                    val icon = if (q == null) null else if (picEmoji.isNotEmpty()) emojiBitmap(picEmoji) else if (q.type == "pic") PinnedPic.thumb(ctx, q.target) else appIconBitmap(ctx, q.pkg)
-                    val isPic = q?.type == "pic" && picEmoji.isEmpty()
+                    val picEmoji = if (q != null) Prefs.quickPicEmoji(ctx, i) else ""
+                    val own = if (q != null && picEmoji.isEmpty()) Prefs.quickIcon(ctx, i).takeIf { it.isNotEmpty() }?.let { PinnedPic.thumb(ctx, it) } else null
+                    val icon = if (q == null) null else if (picEmoji.isNotEmpty()) emojiBitmap(picEmoji) else if (own != null) own else if (q.type == "pic") PinnedPic.thumb(ctx, q.target) else appIconBitmap(ctx, q.pkg)
+                    val isPic = own != null || (q?.type == "pic" && picEmoji.isEmpty())
                     val initial = if (q == null) "+" else if (icon != null) "" else q.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "•"
                     txt(rv, ctx, Q_CIRCLE[i], initial, 18f * isc(ctx, "q$i") * psc(ctx, "quickletter"), true)
                     rv.setTextColor(Q_CIRCLE[i], fgc)
                     // "No background" for this shortcut: the shape stays in place (same size, same tap area) but is see-through
                     rv.setColorStateList(Q_CIRCLE[i], "setBackgroundTintList", ColorStateList.valueOf(if (has && Prefs.quickNoBg(ctx, i)) 0 else bgc))
-                    rv.setInt(Q_CIRCLE[i], "setBackgroundResource", shapeRes)
+                    rv.setInt(Q_CIRCLE[i], "setBackgroundResource", Prefs.quickShape(ctx, i).let { if (has && it >= 0) Look.shapeResFor(it) else shapeRes })
                     rv.setViewLayoutWidth(Q_CIRCLE[i], qw, TypedValue.COMPLEX_UNIT_DIP)
                     rv.setViewLayoutHeight(Q_CIRCLE[i], qh, TypedValue.COMPLEX_UNIT_DIP)
                     if (icon != null) {
@@ -1649,7 +1650,7 @@ class TilesWidget : AppWidgetProvider() {
                 "w_refresh" -> { emoji = Prefs.emojiOf(ctx, "reset"); size = Prefs.refreshSize(ctx).toFloat() * isc(ctx, "w_refresh"); drawable = R.drawable.ic_refresh }
                 "w_note" -> { emoji = Prefs.emojiOf(ctx, "note").ifEmpty { "📝" }; size = Prefs.micSize(ctx).toFloat() * isc(ctx, "w_note"); drawable = 0 }
                 else -> {
-                    emoji = if (q?.type == "pic") Prefs.quickPicEmoji(ctx, qi) else ""
+                    emoji = if (q != null) Prefs.quickPicEmoji(ctx, qi) else ""
                     size = Prefs.dialSize(ctx).toFloat() * (Prefs.blockScale(ctx, "quick") / 100f) * 0.62f * isc(ctx, k)
                     drawable = 0
                 }
@@ -1663,6 +1664,7 @@ class TilesWidget : AppWidgetProvider() {
             val bmp: android.graphics.Bitmap? = when {
                 emoji.isNotEmpty() -> Look.emojiBitmap(ctx, emoji, size, glyphC)
                 q == null -> null
+                Prefs.quickIcon(ctx, qi).isNotEmpty() -> PinnedPic.thumb(ctx, Prefs.quickIcon(ctx, qi)) ?: Look.emojiBitmap(ctx, letter, size, glyphC)
                 q.type == "pic" -> PinnedPic.thumb(ctx, q.target) ?: Look.emojiBitmap(ctx, letter, size, glyphC)
                 else -> appIconBitmap(ctx, q.pkg) ?: Look.emojiBitmap(ctx, letter, size, glyphC)
             }

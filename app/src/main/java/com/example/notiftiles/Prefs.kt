@@ -121,10 +121,16 @@ object Prefs {
     fun removeAppShortcut(c: Context, pkg: String, i: Int) =
         putAppShortcuts(c, pkg, appShortcuts(c, pkg).filterIndexed { k, _ -> k != i })
 
-    fun clearQuick(c: Context, i: Int) = sp(c).edit().remove("quick_$i").remove("look_emoji_qpic$i").remove("quick_nobg_$i").apply()
+    fun clearQuick(c: Context, i: Int) = sp(c).edit().remove("quick_$i").remove("look_emoji_qpic$i").remove("quick_nobg_$i").remove("quick_icon_$i").remove("quick_shape_$i").apply()
     /** A shortcut circle with no shape behind it (just the icon / picture / emoji). Off = the shape is drawn as before. */
     fun quickNoBg(c: Context, i: Int): Boolean = sp(c).getBoolean("quick_nobg_$i", false)
     fun setQuickNoBg(c: Context, i: Int, v: Boolean) { sp(c).edit().putBoolean("quick_nobg_$i", v).apply() }
+    /** Own picture for one shortcut circle (a stored picture id; empty = none). */
+    fun quickIcon(c: Context, i: Int): String = sp(c).getString("quick_icon_$i", "") ?: ""
+    fun setQuickIcon(c: Context, i: Int, id: String) { sp(c).edit().putString("quick_icon_$i", id).apply() }
+    /** Own shape for one shortcut circle; -1 = the same shape as the others. */
+    fun quickShape(c: Context, i: Int): Int = sp(c).getInt("quick_shape_$i", -1)
+    fun setQuickShape(c: Context, i: Int, v: Int) { sp(c).edit().putInt("quick_shape_$i", v).apply() }
     /** Hide the name (for example the word "Pic") under one shortcut circle; the other circles keep theirs. */
     fun quickNoName(c: Context, i: Int): Boolean = sp(c).getBoolean("quick_noname_$i", false)
     fun setQuickNoName(c: Context, i: Int, v: Boolean) { sp(c).edit().putBoolean("quick_noname_$i", v).apply() }

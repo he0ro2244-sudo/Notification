@@ -473,7 +473,7 @@ object HelperActions {
             "w_note" -> 13f * head * Prefs.partSize(c, "note") / 100f * Look.scale(c) * Look.inkFraction(Prefs.emojiOf(c, "note").ifEmpty { "N" })
             else -> {
                 val i = k.drop(1).toIntOrNull() ?: 0
-                val pe = if (Prefs.quick(c, i)?.type == "pic") Prefs.quickPicEmoji(c, i) else ""
+                val pe = Prefs.quickPicEmoji(c, i)
                 val pic = Prefs.quick(c, i)?.type == "pic" && pe.isEmpty()
                 val f = if (pic) (if (Prefs.picInside(c)) 0.72f else 0.94f) else 0.62f
                 val box = Prefs.dialSize(c) * (Prefs.blockScale(c, "quick") / 100f) * minOf(Prefs.itemW(c, k), Prefs.itemH(c, k)) / 100f * f
@@ -1419,7 +1419,9 @@ object HelperActions {
             val app = findApp(c, name) ?: return Helper.Result("I could not find an app called \"$name\" on this phone. For a screen inside an app, use the + in the shortcuts row.", false, "")
             val i = slot?.minus(1) ?: (0 until max).firstOrNull { Prefs.quick(c, it) == null }
                 ?: return Helper.Result("All $max shortcut slots are full. Say which one to replace, for example: set shortcut 2 to ${app.second}.", false, "")
+            val wasEmpty = Prefs.quick(c, i) == null
             Prefs.setQuick(c, i, Quick("app", app.second, app.first, ""))
+            if (wasEmpty) com.example.notiftiles.v2.PrefsBridge.fitShortcut(c, i)
             val wasOff = !Prefs.quickOn(c)
             if (wasOff) Prefs.setQuickOn(c, true)
             redraw(c)

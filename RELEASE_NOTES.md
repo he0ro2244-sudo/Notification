@@ -1,3 +1,23 @@
+# 3.0.0-alpha78
+
+## Added
+- Move > Smart layouts: measures the items, shows several drawn choices (arrangement and icon size), tap one to save; Undo size restores. Turns Keep neat off.
+- Files: Editing.kt, EditorActivity.kt. Not compiled as an app and not run on a phone.
+
+# 3.0.0-alpha77
+
+## Added
+- Shortcut "Look" button: normal, emoji or picture icon, own shape, background and name.
+- A newly added shortcut goes at the end of its row, or gets a new row when it does not fit.
+- Not compiled as an app and not run on a phone.
+
+# 3.0.0-alpha76
+
+## Fixed
+- Row space: pressing OK again puts items moved by mistake back on their rows, then saves.
+- Left: rows are measured a second time so the fast dial without circles reaches the left edge; nearly see-through circles are ignored.
+- Files: Editing.kt, EditorActivity.kt. Not run on a phone.
+
 # 3.0.0-alpha75
 
 ## Added

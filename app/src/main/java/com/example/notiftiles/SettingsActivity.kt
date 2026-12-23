@@ -1325,32 +1325,12 @@ class SettingsActivity : Activity() {
                 startActivity(Intent(this, QuickActivity::class.java).putExtra("slot", i).putExtra("pick", true))
             }
             row.addView(ch)
-            if (q != null && q.type == "pic") {
-                val ic = Button(this)
-                ic.isAllCaps = false
-                ic.text = "Icon"
-                ic.setOnClickListener { EmojiPicker.pickQuickPic(this, i) { applyLook(); rebuild() } }
-                row.addView(ic)
-            }
             if (q != null) {
-                val bgB = Button(this)
-                bgB.isAllCaps = false
-                bgB.text = if (Prefs.quickNoBg(this, i)) "Show bg" else "No bg"
-                bgB.setOnClickListener {
-                    Prefs.setQuickNoBg(this, i, !Prefs.quickNoBg(this, i))
-                    applyLook()
-                    rebuild()
-                }
-                row.addView(bgB)
-                val nmB = Button(this)
-                nmB.isAllCaps = false
-                nmB.text = if (Prefs.quickNoName(this, i)) "Show name" else "Hide name"
-                nmB.setOnClickListener {
-                    Prefs.setQuickNoName(this, i, !Prefs.quickNoName(this, i))
-                    applyLook()
-                    rebuild()
-                }
-                row.addView(nmB)
+                val look = Button(this)
+                look.isAllCaps = false
+                look.text = "Look"
+                look.setOnClickListener { shortcutLook(i) }
+                row.addView(look)
                 val cl = Button(this)
                 cl.isAllCaps = false
                 cl.text = "Clear"
@@ -2867,8 +2847,57 @@ class SettingsActivity : Activity() {
     }
 
     @Deprecated("Deprecated in Java")
+    /** Everything about how one shortcut circle looks: icon, shape and name. */
+    private fun shortcutLook(i: Int) {
+        val done = { TilesWidget.rebuildAll(applicationContext); applyLook(); rebuild() }
+        val names = arrayOf(
+            "Icon: normal",
+            "Icon: an emoji",
+            "Icon: a picture from the phone",
+            "Shape behind it",
+            if (Prefs.quickNoBg(this, i)) "Show the background again" else "Remove the background",
+            if (Prefs.quickNoName(this, i)) "Show the name" else "Hide the name",
+        )
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Shortcut ${i + 1}")
+            .setItems(names) { _, n ->
+                when (n) {
+                    0 -> { Prefs.setEmojiOf(this, "qpic$i", ""); Prefs.setQuickIcon(this, i, ""); PinnedPic.cleanUp(this); done() }
+                    1 -> EmojiPicker.pick(this, EmojiPicker.Slot("qpic$i", "Shortcut ${i + 1} icon", "the normal icon", EmojiPicker.PIC_CHOICES)) { done() }
+                    2 -> try {
+                        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 230 + i)
+                    } catch (e: Exception) {
+                        Toast.makeText(this, "No picture picker found", Toast.LENGTH_SHORT).show()
+                    }
+                    3 -> android.app.AlertDialog.Builder(this)
+                        .setTitle("Shape")
+                        .setItems((listOf("Same as the others") + Look.SHAPES.map { it.second }).toTypedArray()) { _, k ->
+                            Prefs.setQuickShape(this, i, k - 1); Prefs.setQuickNoBg(this, i, false); done()
+                        }
+                        .show()
+                    4 -> { Prefs.setQuickNoBg(this, i, !Prefs.quickNoBg(this, i)); done() }
+                    else -> { Prefs.setQuickNoName(this, i, !Prefs.quickNoName(this, i)); done() }
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        val picked = data?.data
+        if (requestCode >= 230 && requestCode < 230 + Prefs.QUICK_SLOTS && resultCode == RESULT_OK && picked != null) {
+            val slot = requestCode - 230
+            val id = PinnedPic.save(this, picked)
+            if (id == null) Toast.makeText(this, "Could not read that picture", Toast.LENGTH_SHORT).show() else {
+                Prefs.setEmojiOf(this, "qpic$slot", "")
+                Prefs.setQuickIcon(this, slot, id)
+                PinnedPic.cleanUp(this)
+                TilesWidget.rebuildAll(applicationContext)
+                applyLook()
+                rebuild()
+            }
+        }
         if (requestCode == REQ_VOICE && resultCode == RESULT_OK) {
             val heard = data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
             if (heard != null) {
