@@ -1,3 +1,10 @@
+# 3.0.0-alpha87
+
+## Changed
+- The flower is now an item of the main widget (Merged widgets panel). The separate "Notif Flower" widget is removed.
+- Choose the flower icon and how it opens: small circle, big circle, half circle, square, heart or grid.
+- Not compiled as an app and not run on a phone.
+
 # 3.0.0-alpha86
 
 ## Added

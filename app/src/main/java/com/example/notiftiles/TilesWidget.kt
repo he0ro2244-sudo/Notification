@@ -504,7 +504,8 @@ class TilesWidget : AppWidgetProvider() {
         private val WMX_DLAYOUT = intArrayOf(R.layout.item_mx_d0, R.layout.item_mx_d1, R.layout.item_mx_d2, R.layout.item_mx_d3, R.layout.item_mx_d4)
         private val PART_ID: Map<String, Int> = MC_ID + mapOf("w_mic" to R.id.wmx_mic, "w_edit" to R.id.wmx_edit,
             "w_gear" to R.id.wmx_gear, "w_note" to R.id.wmx_note, "w_title" to R.id.wmx_title, "w_count" to R.id.wmx_count,
-            "w_clear" to R.id.wmx_clear, "w_where" to R.id.wmx_where, "w_refresh" to R.id.wmx_refresh) + (0 until Prefs.QUICK_SLOTS).associate { "q$it" to WMX_Q[it] } +
+            "w_clear" to R.id.wmx_clear, "w_where" to R.id.wmx_where, "w_refresh" to R.id.wmx_refresh,
+            "w_flower" to R.id.wmx_flower) + (0 until Prefs.QUICK_SLOTS).associate { "q$it" to WMX_Q[it] } +
             (0 until Prefs.DIAL_SLOTS).associate { "d$it" to WMX_D[it] }
 
         /** The view of every part inside the SECOND shape (clock, weather and date have their own views there). */
@@ -564,6 +565,7 @@ class TilesWidget : AppWidgetProvider() {
             "w_clear" -> R.layout.item_mx_clear
             "w_where" -> R.layout.item_mx_where
             "w_refresh" -> R.layout.item_mx_refresh
+            "w_flower" -> R.layout.item_mx_flower
             "clock" -> R.layout.item_mx_clock
             "weather" -> R.layout.item_mx_weather
             "date" -> R.layout.item_mx_date
@@ -1650,6 +1652,7 @@ class TilesWidget : AppWidgetProvider() {
             if (k == "clock" || k == "weather" || k == "date") { setExtraTop(rv, ctx, k, id, sh); return }
             if (k == "w_title" || k == "w_count" || k == "w_clear" || k.startsWith("d")) { setExtraText(rv, ctx, k, id, sh); return }
             if (k == "w_where") { setExtraWhere(rv, ctx, id, sh); return }
+            if (k == "w_flower") { setExtraFlower(rv, ctx, id, sh); return }
             val qi = if (k.startsWith("q")) (k.drop(1).toIntOrNull() ?: 0) else -1
             val q = if (qi >= 0) Prefs.quick(ctx, qi) else null
             val emoji: String
@@ -1719,6 +1722,21 @@ class TilesWidget : AppWidgetProvider() {
                 else -> PendingIntent.getActivity(ctx, 60 + qi, Intent(ctx, QuickActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("slot", qi), flags)
             }
             rv.setOnClickPendingIntent(id, pi)
+        }
+
+        /** The flower inside a merged shape: its chosen icon and size; a tap opens the flower menu around it. */
+        private fun setExtraFlower(rv: RemoteViews, ctx: Context, id: Int, sh: Int) {
+            val size = Prefs.micSize(ctx).toFloat() * 1.4f * isc(ctx, "w_flower") * shapeK(ctx, sh)
+            rv.setImageViewBitmap(id, FlowerStyle.icon(ctx))
+            val padH = if (Prefs.shapeHoriz(ctx, sh)) 4f + Prefs.mergeGap(ctx) + Prefs.shapeGap(ctx, sh) else 0f
+            val padV = if (!Prefs.shapeHoriz(ctx, sh)) Prefs.shapeGap(ctx, sh).toFloat() else 0f
+            rv.setViewLayoutWidth(id, size.coerceAtLeast(10f) + 2f * padH, TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutHeight(id, size.coerceAtLeast(10f) + 2f * padV, TypedValue.COMPLEX_UNIT_DIP)
+            val open = Intent(ctx, FlowerActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            // Mutable, so the launcher can add where the icon sits (the flower opens around it)
+            rv.setOnClickPendingIntent(id, PendingIntent.getActivity(
+                ctx, 900, open, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         }
 
         /** The clock, the weather or the date inside the second shape: same text, colour, size and tap as the standalone ones. */

@@ -236,6 +236,7 @@ object MergedUi {
             "w_clear" -> "🧹 Clear / Read all"
             "w_where" -> "📍 Where to?"
             "w_refresh" -> "🔄 Refresh"
+            "w_flower" -> "🌸 Flower"
             else -> when {
                 isSlotKey(k, 'd') -> "📞 Dial ${(k[1] - '0') + 1}"
                 isSlotKey(k, 'q') -> "🔗 Shortcut ${(k[1] - '0') + 1}: ${Prefs.quick(a, k[1] - '0')?.name ?: ""}"
@@ -245,7 +246,7 @@ object MergedUi {
 
         /** Every part the extra shapes can hold, in the order they are listed. Empty shortcut slots are left out. */
         fun extraAll(): List<String> =
-            SET1 + listOf("w_mic", "w_edit", "w_gear", "w_note", "w_title", "w_count", "w_clear", "w_where", "w_refresh") +
+            SET1 + listOf("w_mic", "w_edit", "w_gear", "w_note", "w_title", "w_count", "w_clear", "w_where", "w_refresh", "w_flower") +
                 (0 until Prefs.DIAL_SLOTS).map { "d$it" } +
                 (0 until Prefs.QUICK_SLOTS).filter { Prefs.quick(a, it) != null }.map { "q$it" }
 
@@ -941,6 +942,11 @@ object MergedUi {
                 board.addView(cx)
                 board.addView(gap())
             }
+
+            board.addView(chip("🌸 Flower: icon and how it opens", false) {
+                FlowerMenu.show(a) { TilesWidget.refresh(a); refreshBoard() }
+            })
+            board.addView(gap())
 
             // Loose items (also the place to drop something to take it out)
             val (c3, f3) = card("Loose items", "Drop here to take an item out of a shape.", 0, null) {

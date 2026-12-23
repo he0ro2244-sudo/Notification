@@ -564,7 +564,7 @@ object Prefs {
     fun setMergeRoom(c: Context, v: Int) = sp(c).edit().putInt("lay_merge_room", v.coerceIn(0, 30)).apply()
 
     /** Icons and shortcuts that can sit in the merged shape too: the mic, pencil, gear, notes and shortcut slots. */
-    val MERGE_EXTRA_KEYS = listOf("w_mic", "w_edit", "w_gear", "w_note", "w_title", "w_count", "w_clear", "w_where", "w_refresh", "clock", "weather", "date") +
+    val MERGE_EXTRA_KEYS = listOf("w_mic", "w_edit", "w_gear", "w_note", "w_title", "w_count", "w_clear", "w_where", "w_refresh", "w_flower", "clock", "weather", "date") +
         (0 until QUICK_SLOTS).map { "q$it" } + (0 until DIAL_SLOTS).map { "d$it" }
     fun mergeExtra(c: Context): List<String> =
         (sp(c).getString("lay_merge_extra", "") ?: "").split(",").filter { it in MERGE_EXTRA_KEYS }
@@ -747,6 +747,7 @@ object Prefs {
         val wh = when {
             k == "w_mic" -> 36 to 36
             k == "w_gear" -> 34 to 34
+            k == "w_flower" -> 50 to 50
             k == "w_edit" -> 30 to 30
             k == "w_note" -> 64 to 30
             k == "w_title" -> 60 to 30

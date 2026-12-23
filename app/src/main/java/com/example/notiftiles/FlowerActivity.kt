@@ -1,12 +1,10 @@
 package com.example.notiftiles
 
 import android.app.Activity
-import android.app.AlertDialog
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.animation.OvershootInterpolator
@@ -17,7 +15,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 // The open flower: a centre button with the actions as petals around it.
-// Tap a petal = do it. Tap the centre or outside = close. Hold the centre = shape and theme.
+// Tap a petal = do it. Tap the centre or outside = close. Hold the centre = icon, opening, shape and colours.
 class FlowerActivity : Activity() {
 
     private class Petal(val glyph: String, val name: String, val run: () -> Unit)
@@ -66,20 +64,30 @@ class FlowerActivity : Activity() {
         val style = FlowerStyle.theme(this)
         val shape = Look.shapeResFor(FlowerStyle.shape(this))
         val all = petals()
-        val inner = all.take(8)
-        val outer = all.drop(8)
+        val open = FlowerStyle.openNo(this)
 
         val sw = resources.displayMetrics.widthPixels.toFloat()
-        val sh = resources.displayMetrics.heightPixels.toFloat()
-        val size = min(dp(56f), sw / 7f)
-        val r1 = size * 1.6f
-        val r2 = min(size * 2.85f, sw / 2f - size / 2f - dp(4f))
-        val reach = (if (outer.isEmpty()) r1 else r2) + size / 2f + dp(4f)
-        // Open around the icon that was pressed, pushed inwards so no petal leaves the screen
+        val sh = resources.displayMetrics.heightPixels.toFloat() - dp(48f)
+        val base = min(dp(if (open == 0) 46f else 56f), sw / 7f)
+        val raw = FlowerLayout.spots(open, all.size, base)
+
+        // The box round the centre and every bubble; shrink everything if it is larger than the screen
+        val xs = raw.map { it.x } + 0f
+        val ys = raw.map { it.y } + 0f
+        val left = xs.min() - base / 2f
+        val right = xs.max() + base / 2f
+        val top = ys.min() - base / 2f
+        val bottom = ys.max() + base / 2f
+        val edge = dp(4f)
+        val k = min(1f, min((sw - 2 * edge) / (right - left), (sh - 2 * edge) / (bottom - top)))
+        val size = base * k
+        val spots = raw.map { FlowerLayout.Spot(it.x * k, it.y * k) }
+
+        // Open around the icon that was pressed, pushed inwards so no bubble leaves the screen
         val src = intent.sourceBounds
-        fun fit(v: Float, max: Float) = if (max < 2 * reach) max / 2f else v.coerceIn(reach, max - reach)
-        val cx = fit(src?.exactCenterX() ?: (sw / 2f), sw)
-        val cy = fit(src?.exactCenterY() ?: (sh / 2f), sh - dp(48f))
+        fun fit(v: Float, low: Float, high: Float) = if (high < low) (low + high) / 2f else v.coerceIn(low, high)
+        val cx = fit(src?.exactCenterX() ?: (sw / 2f), edge - left * k, sw - edge - right * k)
+        val cy = fit(src?.exactCenterY() ?: (sh / 2f), edge - top * k, sh - edge - bottom * k)
 
         val root = FrameLayout(this)
         root.setBackgroundColor(0x99000000.toInt())
@@ -89,7 +97,7 @@ class FlowerActivity : Activity() {
             val v = TextView(this)
             v.text = text
             v.gravity = Gravity.CENTER
-            v.textSize = 20f
+            v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.36f)
             v.setTextColor(textColour)
             v.setBackgroundResource(shape)
             v.backgroundTintList = ColorStateList.valueOf(colour)
@@ -100,50 +108,33 @@ class FlowerActivity : Activity() {
             return v
         }
 
-        fun ring(items: List<Petal>, radius: Float, offset: Double, delay: Long) {
-            items.forEachIndexed { i, p ->
-                val a = 2 * Math.PI * i / items.size - Math.PI / 2 + offset
-                val v: View = bubble(p.glyph, style.petal, style.glyph)
-                v.contentDescription = p.name
-                v.setOnClickListener { p.run() }
-                v.alpha = 0f
-                v.scaleX = 0.2f
-                v.scaleY = 0.2f
-                v.rotation = -90f
-                v.animate()
-                    .translationX(cx - size / 2f + radius * cos(a).toFloat())
-                    .translationY(cy - size / 2f + radius * sin(a).toFloat())
-                    .alpha(1f).scaleX(1f).scaleY(1f).rotation(0f)
-                    .setStartDelay(delay + i * 30L).setDuration(320L)
-                    .setInterpolator(OvershootInterpolator()).start()
-            }
+        all.forEachIndexed { i, p ->
+            val v: View = bubble(p.glyph, style.petal, style.glyph)
+            v.contentDescription = p.name
+            v.setOnClickListener { p.run() }
+            v.alpha = 0f
+            v.scaleX = 0.2f
+            v.scaleY = 0.2f
+            v.rotation = -90f
+            v.animate()
+                .translationX(cx - size / 2f + spots[i].x)
+                .translationY(cy - size / 2f + spots[i].y)
+                .alpha(1f).scaleX(1f).scaleY(1f).rotation(0f)
+                .setStartDelay(i * 25L).setDuration(320L)
+                .setInterpolator(OvershootInterpolator()).start()
         }
-        ring(inner, r1, 0.0, 0L)
-        if (outer.isNotEmpty()) ring(outer, r2, Math.PI / outer.size, 150L)
 
         val centre = bubble("✕", style.centre, -1)
-        centre.contentDescription = "Close. Hold for shape and theme"
+        centre.contentDescription = "Close. Hold for flower options"
         centre.setOnClickListener { finish() }
         centre.setOnLongClickListener { customise(); true }
         setContentView(root)
     }
 
     private fun customise() {
-        AlertDialog.Builder(this)
-            .setItems(arrayOf("Petal shape", "Flower theme")) { _, w ->
-                val names = if (w == 0) Look.SHAPES.map { it.second } else FlowerStyle.THEMES.map { it.name }
-                val now = if (w == 0) FlowerStyle.shape(this) else FlowerStyle.themeNo(this)
-                AlertDialog.Builder(this)
-                    .setSingleChoiceItems(names.toTypedArray(), now) { d, n ->
-                        if (w == 0) FlowerStyle.setShape(this, n) else FlowerStyle.setTheme(this, n)
-                        val mgr = AppWidgetManager.getInstance(this)
-                        for (id in mgr.getAppWidgetIds(ComponentName(this, FlowerWidget::class.java)))
-                            FlowerWidget.draw(this, mgr, id)
-                        d.dismiss()
-                        build()
-                    }
-                    .show()
-            }
-            .show()
+        FlowerMenu.show(this) {
+            TilesWidget.refresh(this)
+            build()
+        }
     }
 }
