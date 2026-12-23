@@ -1,3 +1,9 @@
+# 3.0.0-alpha79
+
+## Changed
+- Smart layouts are now themed designs with different item order and rows, all starting at the left, with matched icon sizes and one middle line per row.
+- Not compiled as an app and not run on a phone.
+
 # 3.0.0-alpha78
 
 ## Added

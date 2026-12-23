@@ -1029,44 +1029,79 @@ class EditorActivity : Activity() {
         else i.copy(w = if (i.key in WIDTH_ITEMS) i.w else v.width / d, h = v.height / d)
     })
 
-    private fun iconKind(key: String): Float = when {
-        key in setOf("mic", "note", "gear", "edit") -> 1f
-        key == "refresh" -> 0.9f
-        sizeGroup(key) == 0 -> 0.85f // fast-dial letters
-        sizeGroup(key) == 1 -> 1.1f // app icons look right a little bigger than the line icons
-        else -> 0f // text and boxes keep their size
+    /** Visible height in dp each item should have; 0 = it keeps its size. Fixed numbers, so picking twice does not grow it. */
+    private fun targetHeight(key: String, icon: Float, clock: Float): Float = when {
+        key == "clock" -> clock
+        key in setOf("maps", "date", "weather", "clear", "count", "title") -> 0f
+        key == "refresh" -> 0f
+        sizeGroup(key) == 0 -> icon * 0.8f // fast-dial letters
+        else -> icon
     }
 
-    /** New size settings that make the loose icons look equally big: [factor] 1 = as big as the gear. */
-    private fun balancedScales(start: com.example.notiftiles.v2.Layout, factor: Float): Map<String, Int> {
+    /** New size settings that give every loose item its target height. */
+    private fun matchedScales(start: com.example.notiftiles.v2.Layout, icon: Float, clock: Float): Map<String, Int> {
         val view = drawOff(start) ?: return emptyMap()
-        val icons = start.visibleItems.filter { isLoose(it.key) && iconKind(it.key) > 0f }
-        val insets = readInsets(view, icons.map { it.key })
-        val seen = icons.mapNotNull { i ->
+        val loose = start.visibleItems.filter { isLoose(it.key) && targetHeight(it.key, icon, clock) > 0f }
+        val insets = readInsets(view, loose.map { it.key })
+        return loose.mapNotNull { i ->
             val v = viewIdOf(i.key)?.let { view.findViewById<View>(it) } ?: return@mapNotNull null
             val n = insets[i.key] ?: return@mapNotNull null
-            val size = v.height / d - n.t - n.b
-            if (size > 4f) i.key to size else null
+            val seen = v.height / d - n.t - n.b
+            if (seen <= 4f) return@mapNotNull null
+            val k = looseScaleKey(i.key)
+            k to Math.round(Prefs.itemScale(this, k) * targetHeight(i.key, icon, clock) / seen).coerceIn(60, 180)
         }.toMap()
-        val ref = seen["gear"] ?: seen.values.sorted().getOrNull(seen.size / 2) ?: return emptyMap()
-        return seen.entries.associate { (key, size) ->
-            val k = looseScaleKey(key)
-            k to Math.round(Prefs.itemScale(this, k) * ref * factor * iconKind(key) / size).coerceIn(60, 180)
-        }
     }
 
-    private fun makeChoice(name: String, style: Style, factor: Float, gap: Float): Choice? {
+    /** The order of each design: T = time and date, P = people and apps, A = tools, W = map and refresh, M = music. */
+    private fun rowsFor(order: String, keys: List<String>): List<List<String>> {
+        val time = listOf("clock", "date", "weather").filter { it in keys }
+        val people = keys.filter { sizeGroup(it) == 0 }.sorted() + keys.filter { sizeGroup(it) == 1 }.sorted()
+        val where = listOf("maps", "refresh").filter { it in keys }
+        val music = keys.filter { it == "music" }
+        val first = listOf("mic", "note").filter { it in keys }
+        val last = listOf("gear", "edit", "clear", "count").filter { it in keys }
+        val tools = first + (keys - time.toSet() - people.toSet() - where.toSet() - music.toSet() - first.toSet() - last.toSet()) + last
+        val rows = order.split(" ").map { part ->
+            part.flatMap { c ->
+                when (c) {
+                    'T' -> time
+                    'C' -> time.filter { it == "clock" }
+                    'D' -> time.filter { it != "clock" }
+                    'P' -> people
+                    'A' -> tools
+                    'W' -> where
+                    else -> music
+                }
+            }
+        }.filter { it.isNotEmpty() }
+        return if ('M' in order) rows else rows + listOfNotNull(music.takeIf { it.isNotEmpty() })
+    }
+
+    private fun makeChoice(name: String, order: String, icon: Float, clock: Float, gap: Float): Choice? {
         val start = history?.current ?: return null
-        val scales = if (factor > 0f) balancedScales(start, factor) else emptyMap()
-        val before = scales.keys.associateWith { Prefs.itemScale(this, it) }
+        val before = HashMap<String, Int>()
         try {
-            for ((k, v) in scales) Prefs.setItemScale(this, k, v)
+            val scales = HashMap<String, Int>()
+            // Twice: the second pass corrects what the first one missed
+            repeat(2) {
+                for ((k, v) in matchedScales(start, icon, clock)) {
+                    before.getOrPut(k) { Prefs.itemScale(this, k) }
+                    Prefs.setItemScale(this, k, v)
+                    scales[k] = v
+                }
+            }
             val first = drawOff(start) ?: return null
             val real = sized(first, start)
-            val insets = readInsets(first, real.visibleItems.map { it.key })
-            val placed = Layout(stageW, real.items, real.messageGap).styled(style, insets, gap, gap)
-            // Hidden items keep what they had; only what is shown is moved
-            val result = start.copy(width = stageW, items = start.items.map { o -> placed.item(o.key)?.takeIf { it.visible } ?: o })
+            val keys = real.visibleItems.map { it.key }.filter { it != "updated" }
+            val insets = readInsets(first, keys)
+            val placed = Layout(stageW, real.items, real.messageGap).themed(rowsFor(order, keys), insets, icon + 14f, gap, gap)
+            // Take away any small hand-made offset of an item, so none sits higher or lower than its row
+            val result = start.copy(width = stageW, items = start.items.map { o ->
+                val p = placed.item(o.key)?.takeIf { it.visible } ?: return@map o
+                val (nx, ny) = TilesWidget.nudgeOf(this, o.key)
+                p.copy(x = p.x - nx, y = p.y - ny)
+            })
             val view = drawOff(result) ?: return null
             val low = result.visibleItems.maxOfOrNull { it.bottom } ?: 100f
             val extra = PrefsBridge.rowGapDp(this) * 4f + 12f
@@ -1085,13 +1120,13 @@ class EditorActivity : Activity() {
         try {
             val gap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f)
             val choices = listOfNotNull(
-                makeChoice("Balanced columns: even icons, lined up", Style.COLUMNS, 1f, gap),
-                makeChoice("Balanced, full width", Style.SPREAD, 1f, gap),
-                makeChoice("Balanced, on the left", Style.LEFT, 1f, gap),
-                makeChoice("Balanced, centred", Style.CENTER, 1f, gap),
-                makeChoice("Big and easy to tap", Style.COLUMNS, 1.25f, gap + 4f),
-                makeChoice("Small and compact", Style.LEFT, 0.8f, gap),
-                makeChoice("My sizes, only lined up", Style.COLUMNS, 0f, gap),
+                makeChoice("Big clock: large time, date under it", "C D P A W", 24f, 40f, gap + 2f),
+                makeChoice("Dashboard: time, date and weather in one line", "T P A W", 24f, 22f, gap + 4f),
+                makeChoice("People first: contacts and apps on top", "P T A W", 26f, 22f, gap + 4f),
+                makeChoice("Search on top: map bar, then the day", "W T A P", 24f, 22f, gap + 2f),
+                makeChoice("Toolbar: tools on top, map at the bottom", "A C D P W", 22f, 30f, gap + 2f),
+                makeChoice("Music first", "M T P A W", 24f, 22f, gap + 2f),
+                makeChoice("Compact: fewest rows", "TW PA", 20f, 18f, gap),
             )
             if (choices.isEmpty()) return Toast.makeText(this, "Could not draw the choices", Toast.LENGTH_SHORT).show()
             val list = LinearLayout(this)

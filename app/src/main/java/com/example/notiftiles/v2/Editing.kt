@@ -376,37 +376,35 @@ fun Layout.fitNew(key: String, like: (String) -> Boolean, gap: Float, room: Floa
     return copy(items = moved).replacing(key, me.copy(x = 0f, y = bottom + gap, visible = true))
 }
 
-enum class Style { COLUMNS, SPREAD, LEFT, CENTER }
-
 /**
- * Smart layouts: rows are made tidy first (a row too wide wraps), then each row is placed in the chosen [style].
- * COLUMNS shares one grid between the rows, so items sit under each other; a wide item takes several cells.
+ * A themed design: [rows] lists the keys of each row from left to right. Every row starts at the left edge, items are
+ * centred on one middle line, and small items (icons) sit in cells [cell] wide so they line up under each other.
+ * A row too wide wraps. Keys not listed keep their places.
  */
-fun Layout.styled(style: Style, insets: Map<String, Inset>, gap: Float, rowGap: Float): Layout {
-    val base = neat(insets, gap = gap, rowGap = rowGap)
-    if (style == Style.SPREAD) return base
+fun Layout.themed(rows: List<List<String>>, insets: Map<String, Inset>, cell: Float, gap: Float, rowGap: Float): Layout {
     fun l(i: Item) = insets[i.key]?.l ?: 0f
+    fun t(i: Item) = insets[i.key]?.t ?: 0f
     fun w(i: Item) = i.w - l(i) - (insets[i.key]?.r ?: 0f)
-    val rows = base.rowsOf(insets).map { r -> r.sortedBy { it.x + l(it) } }
-    val columns = rows.maxOfOrNull { it.size } ?: return base
-    val cell = width / columns
+    fun h(i: Item) = i.h - t(i) - (insets[i.key]?.b ?: 0f)
     val placed = HashMap<String, Item>()
-    for (row in rows) {
-        val total = row.map { w(it) }.sum() + gap * (row.size - 1)
-        val spans = row.map { maxOf(1, kotlin.math.ceil(w(it) / cell).toInt()) }
-        if (style == Style.COLUMNS && spans.sum() <= columns) {
-            var at = 0
-            row.forEachIndexed { n, i ->
-                placed[i.key] = i.copy(x = at * cell + (spans[n] * cell - w(i)) / 2f - l(i))
-                at += spans[n]
-            }
-        } else if (style != Style.COLUMNS) {
-            var x = if (style == Style.CENTER) maxOf(0f, (width - total) / 2f) else 0f
-            for (i in row) {
-                placed[i.key] = i.copy(x = x - l(i))
-                x += w(i) + gap
-            }
+    var top = 0f
+    for (keys in rows) {
+        val lines = ArrayList<MutableList<Pair<Item, Float>>>()
+        var x = 0f
+        for (i in keys.mapNotNull { item(it) }.filter { it.visible }) {
+            val icon = w(i) <= cell
+            val room = if (icon) cell else w(i)
+            if (lines.isEmpty() || x + room > width + 0.5f) { lines.add(mutableListOf()); x = 0f }
+            // An icon is centred in its cell; the first one starts flush with the edge
+            val at = if (icon && x > 0f) x + (cell - w(i)) / 2f else x
+            lines.last().add(i to at)
+            x = if (icon) x + cell + gap else x + w(i) + gap * 2
+        }
+        for (line in lines) {
+            val tall = line.maxOf { h(it.first) }
+            for ((i, at) in line) placed[i.key] = i.copy(x = at - l(i), y = top + (tall - h(i)) / 2f - t(i))
+            top += tall + rowGap
         }
     }
-    return base.copy(items = base.items.map { placed[it.key] ?: it })
+    return copy(items = items.map { placed[it.key] ?: it })
 }
