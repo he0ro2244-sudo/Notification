@@ -1,3 +1,23 @@
+# 3.0.0-alpha84
+
+## Fixed
+- Free layout: message tiles start on the same left line as the items above.
+- Not compiled as an app and not run on a phone.
+
+# 3.0.0-alpha83
+
+## Added
+- Smart layouts: themes (Glass, Mono, Paper, Bloom, Music), icon order, one switch for circles, backgrounds and borders.
+
+## Fixed
+- Messages move up when the music tile is hidden or off.
+- Not compiled as an app and not run on a phone.
+
+# 3.0.0-alpha82
+
+## Fixed
+- Smart layouts: sizes are measured on the preview on screen, and an item that cannot be measured is no longer skipped. Cause of the identical previews not confirmed; not run on a phone.
+
 # 3.0.0-alpha81
 
 ## Fixed

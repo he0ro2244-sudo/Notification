@@ -704,8 +704,10 @@ class TilesWidget : AppWidgetProvider() {
         private fun autoGridTop(ctx: Context, pos: Map<String, Prefs.FreePos>): Float? {
             val musicOn = Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)
             val musicHidden = Prefs.showItem(ctx, "w_music") && !musicOn
-            if (!Prefs.messagesAuto(ctx) && !musicHidden) return null
-            return itemsBottom(ctx, pos, musicOn)?.plus(Prefs.freeGridGap(ctx))
+            // No music tile (hidden or switched off): the messages move up, also when their start was set by hand
+            if (!Prefs.messagesAuto(ctx) && musicOn) return null
+            val under = itemsBottom(ctx, pos, musicOn)?.plus(Prefs.freeGridGap(ctx)) ?: return null
+            return if (Prefs.messagesAuto(ctx) || musicHidden) under else minOf(under, Prefs.freeGridTop(ctx))
         }
 
         /** For Move: where the messages start with the music tile on show (Move always shows it). */
@@ -844,6 +846,8 @@ class TilesWidget : AppWidgetProvider() {
             }
             // The content area has an 8dp padding of its own
             rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_TOP, (gridTop - 8f).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
+            // The message tiles start on the same left line as the items above them (their own list sits 8 dp further in); the right side stays
+            rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_START, com.example.notiftiles.v2.PrefsBridge.edgeDp(ctx) - 8f, TypedValue.COMPLEX_UNIT_DIP)
         }
 
         /**

@@ -1022,13 +1022,6 @@ class EditorActivity : Activity() {
         return view
     }
 
-    /** The layout with the real drawn size of every item (width-stretched items keep their own width). */
-    private fun sized(view: View, layout: com.example.notiftiles.v2.Layout) = layout.copy(items = layout.items.map { i ->
-        val v = viewIdOf(i.key)?.let { view.findViewById<View>(it) }
-        if (!i.visible || v == null || v.visibility != View.VISIBLE || v.width <= 0 || v.height <= 0) i.copy(visible = false)
-        else i.copy(w = if (i.key in WIDTH_ITEMS) i.w else v.width / d, h = v.height / d)
-    })
-
     /** Visible height in dp each item should have; 0 = it keeps its size. Fixed numbers, so picking twice does not grow it. */
     private fun targetHeight(key: String, icon: Float, clock: Float): Float = when {
         key == "clock" -> clock
@@ -1036,21 +1029,6 @@ class EditorActivity : Activity() {
         key == "refresh" -> 0f
         sizeGroup(key) == 0 -> icon * 0.8f // fast-dial letters
         else -> icon
-    }
-
-    /** New size settings that give every loose item its target height. */
-    private fun matchedScales(start: com.example.notiftiles.v2.Layout, icon: Float, clock: Float): Map<String, Int> {
-        val view = drawOff(start) ?: return emptyMap()
-        val loose = start.visibleItems.filter { isLoose(it.key) && targetHeight(it.key, icon, clock) > 0f }
-        val insets = readInsets(view, loose.map { it.key })
-        return loose.mapNotNull { i ->
-            val v = viewIdOf(i.key)?.let { view.findViewById<View>(it) } ?: return@mapNotNull null
-            val n = insets[i.key] ?: return@mapNotNull null
-            val seen = v.height / d - n.t - n.b
-            if (seen <= 4f) return@mapNotNull null
-            val k = looseScaleKey(i.key)
-            k to Math.round(Prefs.itemScale(this, k) * targetHeight(i.key, icon, clock) / seen).coerceIn(60, 180)
-        }.toMap()
     }
 
     /** The order of each design: T = time and date, P = people and apps, A = tools, W = map and refresh, M = music. */
@@ -1061,7 +1039,9 @@ class EditorActivity : Activity() {
         val music = keys.filter { it == "music" }
         val first = listOf("mic", "note").filter { it in keys }
         val last = listOf("gear", "edit", "clear", "count").filter { it in keys }
-        val tools = first + (keys - time.toSet() - people.toSet() - where.toSet() - music.toSet() - first.toSet() - last.toSet()) + last
+        val mine = sizeStore().getString("tool_order", "")!!.split(",")
+        val tools = (first + (keys - time.toSet() - people.toSet() - where.toSet() - music.toSet() - first.toSet() - last.toSet()) + last)
+            .sortedBy { k -> mine.indexOf(k).let { if (it < 0) mine.size else it } }
         val rows = order.split(" ").map { part ->
             part.flatMap { c ->
                 when (c) {
@@ -1080,28 +1060,42 @@ class EditorActivity : Activity() {
 
     private fun makeChoice(name: String, order: String, icon: Float, clock: Float, gap: Float): Choice? {
         val start = history?.current ?: return null
+        // Measured on the preview that is on the screen. An item that cannot be measured keeps its saved size; it is never left out
+        val screen = previewView ?: return null
+        val keys = start.visibleItems.map { it.key }.filter { it != "updated" }
+        val insets = readInsets(screen, keys)
         val before = HashMap<String, Int>()
         try {
             val scales = HashMap<String, Int>()
-            // Twice: the second pass corrects what the first one missed
-            repeat(2) {
-                for ((k, v) in matchedScales(start, icon, clock)) {
-                    before.getOrPut(k) { Prefs.itemScale(this, k) }
-                    Prefs.setItemScale(this, k, v)
-                    scales[k] = v
+            val ratio = HashMap<String, Float>()
+            val real = start.copy(items = start.items.map { i ->
+                if (i.key !in keys) return@map i
+                val v = viewIdOf(i.key)?.let { screen.findViewById<View>(it) }?.takeIf { it.width > 0 && it.height > 0 }
+                var w = if (v == null || i.key in WIDTH_ITEMS) i.w else v.width / d
+                var h = if (v == null) i.h else v.height / d
+                val n = insets[i.key]
+                val want = targetHeight(i.key, icon, clock)
+                val seen = h - (n?.t ?: 0f) - (n?.b ?: 0f)
+                if (isLoose(i.key) && want > 0f && seen > 4f) {
+                    val k = looseScaleKey(i.key)
+                    val old = Prefs.itemScale(this, k)
+                    val new = Math.round(old * want / seen).coerceIn(60, 180)
+                    before[k] = old
+                    scales[k] = new
+                    ratio[i.key] = new.toFloat() / old
+                    w *= new.toFloat() / old
+                    h *= new.toFloat() / old
                 }
-            }
-            val first = drawOff(start) ?: return null
-            val real = sized(first, start)
-            val keys = real.visibleItems.map { it.key }.filter { it != "updated" }
-            val insets = readInsets(first, keys)
-            val placed = Layout(stageW, real.items, real.messageGap).themed(rowsFor(order, keys), insets, icon + 14f, gap, gap)
-            // Take away any small hand-made offset of an item, so none sits higher or lower than its row
+                i.copy(w = w, h = h)
+            })
+            val scaled = insets.mapValues { (key, n) -> val r = ratio[key] ?: 1f; Inset(n.l * r, n.t * r, n.r * r, n.b * r) }
+            val placed = Layout(stageW, real.items, real.messageGap).themed(rowsFor(order, keys), scaled, icon + 14f, gap, gap)
             val result = start.copy(width = stageW, items = start.items.map { o ->
                 val p = placed.item(o.key)?.takeIf { it.visible } ?: return@map o
                 val (nx, ny) = TilesWidget.nudgeOf(this, o.key)
                 p.copy(x = p.x - nx, y = p.y - ny)
             })
+            for ((k, v) in scales) Prefs.setItemScale(this, k, v)
             val view = drawOff(result) ?: return null
             val low = result.visibleItems.maxOfOrNull { it.bottom } ?: 100f
             val extra = PrefsBridge.rowGapDp(this) * 4f + 12f
@@ -1115,18 +1109,69 @@ class EditorActivity : Activity() {
         }
     }
 
+    /** Theme name to the shape behind its icons; -1 = no background. */
+    private val themeShapes = mapOf("Glass" to 1, "Mono" to -1, "Paper" to 1, "Bloom" to 0, "Music" to 1)
+
     private fun smartLayouts() {
         if (readyToSize() == null) return
+        val off = sizeStore().getBoolean("no_bg", false)
+        val menu = arrayOf("Themes", "Icon order", if (off) "Show circles, backgrounds and borders" else "Remove all circles, backgrounds and borders")
+        android.app.AlertDialog.Builder(this).setTitle("Smart layouts").setItems(menu) { _, n ->
+            when (n) {
+                0 -> themes()
+                1 -> iconOrder()
+                else -> { sizeStore().edit().putBoolean("no_bg", !off).apply(); backgrounds(!off); refit() }
+            }
+        }.show()
+    }
+
+    private fun iconOrder() {
+        val keys = history?.current?.visibleItems?.map { it.key }.orEmpty().filter { sizeGroup(it) != 0 && sizeGroup(it) != 1 && it !in setOf("clock", "date", "weather", "maps", "music", "updated", "refresh") }
+        val mine = sizeStore().getString("tool_order", "")!!.split(",")
+        val sorted = keys.sortedBy { k -> mine.indexOf(k).let { if (it < 0) mine.size else it } }
+        android.app.AlertDialog.Builder(this).setTitle("Tap an icon to move it first").setItems(sorted.toTypedArray()) { _, i ->
+            sizeStore().edit().putString("tool_order", (listOf(sorted[i]) + (sorted - sorted[i])).joinToString(",")).apply()
+            iconOrder()
+        }.setPositiveButton("Choose a theme") { _, _ -> themes() }.show()
+    }
+
+    /** Circles, backgrounds and the widget border of everything on show: off, or back on. */
+    private fun backgrounds(off: Boolean) {
+        for (key in history?.current?.visibleItems?.map { it.key }.orEmpty()) {
+            if (isLoose(key)) Prefs.setItemNoBg(this, looseScaleKey(key), off)
+            if (sizeGroup(key) == 1) Prefs.setQuickNoBg(this, key[1] - '0', off)
+        }
+        val store = sizeStore()
+        if (off) {
+            store.edit().putInt("border", Prefs.borderWidthOf(this, "widget")).apply()
+            Prefs.setBorderWidthOf(this, "widget", 0)
+        } else Prefs.setBorderWidthOf(this, "widget", store.getInt("border", 0))
+    }
+
+    /** Draws again, then lines the rows up with the new drawn sizes and saves. */
+    private fun refit() {
+        val h = history ?: return
+        TilesWidget.rebuildAll(applicationContext)
+        draw()
+        afterLaid {
+            previewView?.let { r ->
+                h.apply(h.current.relineRows(readInsets(r, h.current.visibleItems.map { it.key }), Prefs.freeGap(this).toFloat()))
+                LayoutStore.save(this, h.current)
+                TilesWidget.rebuildAll(applicationContext)
+                draw()
+            }
+        }
+    }
+
+    private fun themes() {
         try {
             val gap = Prefs.freeGap(this).toFloat().coerceAtLeast(6f)
             val choices = listOfNotNull(
-                makeChoice("Big clock: large time, date under it", "C D P A W", 24f, 40f, gap + 2f),
-                makeChoice("Dashboard: time, date and weather in one line", "T P A W", 24f, 22f, gap + 4f),
-                makeChoice("People first: contacts and apps on top", "P T A W", 26f, 22f, gap + 4f),
-                makeChoice("Search on top: map bar, then the day", "W T A P", 24f, 22f, gap + 2f),
-                makeChoice("Toolbar: tools on top, map at the bottom", "A C D P W", 22f, 30f, gap + 2f),
-                makeChoice("Music first", "M T P A W", 24f, 22f, gap + 2f),
-                makeChoice("Compact: fewest rows", "TW PA", 20f, 18f, gap),
+                makeChoice("Glass", "D P A W M", 24f, 22f, gap + 4f),
+                makeChoice("Mono", "C D A P W M", 24f, 40f, gap + 4f),
+                makeChoice("Paper", "W T A P M", 24f, 22f, gap + 4f),
+                makeChoice("Bloom", "P T W A M", 26f, 22f, gap + 4f),
+                makeChoice("Music", "M T P A W", 24f, 22f, gap + 2f),
             )
             if (choices.isEmpty()) return Toast.makeText(this, "Could not draw the choices", Toast.LENGTH_SHORT).show()
             val list = LinearLayout(this)
@@ -1166,6 +1211,13 @@ class EditorActivity : Activity() {
         LayoutStore.setKeepNeat(this, false)
         for ((k, v) in c.scales) Prefs.setItemScale(this, k, v)
         h.apply(c.layout)
+        val shape = themeShapes[c.name] ?: 1
+        val off = shape < 0 || sizeStore().getBoolean("no_bg", false)
+        backgrounds(off)
+        if (!off) for (key in c.layout.visibleItems.map { it.key }) {
+            if (isLoose(key)) Prefs.setItemShape(this, looseScaleKey(key), shape)
+            if (sizeGroup(key) == 1) Prefs.setQuickShape(this, key[1] - '0', shape)
+        }
         Prefs.setFreeRefW(this, if (widgetW > 0f) widgetW else 0f)
         LayoutStore.save(this, c.layout)
         Prefs.setFreeOn(this, true)
@@ -1173,7 +1225,8 @@ class EditorActivity : Activity() {
         syncLeft = 0
         TilesWidget.rebuildAll(applicationContext)
         draw()
-        Toast.makeText(this, "Saved. Undo size brings the old one back", Toast.LENGTH_LONG).show()
+        refit()
+        Toast.makeText(this, "Saved. Edit it like any layout", Toast.LENGTH_LONG).show()
     }
 
     // ---- My layout: the arrangement the owner liked, in one tap ----
