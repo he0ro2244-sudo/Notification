@@ -40,6 +40,15 @@ object FlowerStyle {
     fun openNo(c: Context) = sp(c).getInt("flower_open", 0).coerceIn(0, OPENS.size - 1)
     fun setOpen(c: Context, v: Int) = sp(c).edit().putInt("flower_open", v).apply()
 
+    // What the person ticked to be inside the flower (null = never chosen: the flower shows everything, the widget keeps it all)
+    private fun chosen(c: Context): Set<String>? = sp(c).getString("flower_inside", null)?.split(",")?.filter { it.isNotEmpty() }?.toSet()
+    fun isInside(c: Context, k: String): Boolean = chosen(c)?.contains(k) ?: (k != "w_refresh")
+    fun setInside(c: Context, v: List<String>) = sp(c).edit().putString("flower_inside", v.joinToString(",")).apply()
+
+    /** True when [k] was ticked into a flower that is on the widget: the widget then does not draw it a second time. */
+    fun takes(c: Context, k: String): Boolean = chosen(c)?.contains(k) == true && Prefs.showItem(c, "w_flower") &&
+        (1..4).any { Prefs.shapeOn(c, it) && "w_flower" in Prefs.shapeParts(c, it) }
+
     /** The picture of the flower button, in the chosen style and theme colours. */
     fun icon(c: Context): Bitmap {
         val t = theme(c)

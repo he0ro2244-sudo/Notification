@@ -575,6 +575,7 @@ class TilesWidget : AppWidgetProvider() {
         /** Whether an icon or shortcut merged into the shape is on now (its item is shown, or its shortcut is set). */
         fun extraShown(ctx: Context, k: String): Boolean =
             when {
+                FlowerStyle.takes(ctx, k) -> false
                 k.startsWith("q") -> Prefs.quick(ctx, k.drop(1).toIntOrNull() ?: -1) != null
                 // A dial circle inside a merged shape stays on when "Hide dial row" is on (that switch hides only the loose circles);
                 // an empty slot (the + circle) follows the "hide + circles" setting
@@ -1861,7 +1862,14 @@ class TilesWidget : AppWidgetProvider() {
             if ("w_clear" in xs) rv.setViewVisibility(R.id.wclear, View.GONE)
             if ("w_where" in xs) for (w in W_LOC) rv.setViewVisibility(w, View.GONE)
             if ("w_refresh" in xs) for (r in REFRESH_IDS) rv.setViewVisibility(r, View.GONE)
-            for (i in 0 until Prefs.DIAL_SLOTS) if ("d$i" in xs) rv.setViewVisibility(DIAL_BOX[i], View.GONE)
+            for (i in 0 until Prefs.DIAL_SLOTS) if ("d$i" in xs || FlowerStyle.takes(ctx, "d$i")) rv.setViewVisibility(DIAL_BOX[i], View.GONE)
+            // Items ticked into the flower are not drawn on the widget as well
+            for ((k, v) in listOf("w_mic" to R.id.wmic, "w_note" to R.id.wnote, "w_gear" to R.id.wset, "w_edit" to R.id.wedit,
+                    "w_title" to R.id.hdr_title, "w_clear" to R.id.wclear))
+                if (FlowerStyle.takes(ctx, k)) rv.setViewVisibility(v, View.GONE)
+            if (FlowerStyle.takes(ctx, "w_where")) for (w in W_LOC) rv.setViewVisibility(w, View.GONE)
+            if (FlowerStyle.takes(ctx, "w_refresh")) for (r in REFRESH_IDS) rv.setViewVisibility(r, View.GONE)
+            for (i in 0 until Prefs.QUICK_SLOTS) if (FlowerStyle.takes(ctx, "q$i")) rv.setViewVisibility(Q_BOX[i], View.GONE)
         }
 
         /** The colour extra shape n is drawn in: its own colour, else the circle colour, else the normal circle. */

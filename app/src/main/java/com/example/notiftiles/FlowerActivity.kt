@@ -35,27 +35,30 @@ class FlowerActivity : Activity() {
     private fun to(cls: Class<*>) = Intent(this, cls)
 
     private fun petals(): List<Petal> {
-        val list = mutableListOf(
-            Petal("🎤", "Record") { open(to(RecordActivity::class.java)) },
-            Petal("📝", "Note") { open(to(PanelActivity::class.java).putExtra("key", "note:new")) },
-            Petal("📥", "Inbox") { open(to(PanelActivity::class.java)) },
-            Petal("📍", "Where to?") { open(to(DestinationActivity::class.java).putExtra("exit_if_nav", true)) },
-            Petal("✎", "Edit") { open(to(EditMenuActivity::class.java)) },
-            Petal("⚙", "Settings") { open(to(SettingsActivity::class.java).putExtra("from_widget", true)) },
-            Petal("🧹", "Clear all") {
-                sendBroadcast(to(TilesWidget::class.java).setAction(TilesWidget.ACTION_CLEAR))
-                finish()
-            }
-        )
+        val list = mutableListOf<Petal>()
+        fun add(key: String, glyph: String, name: String, run: () -> Unit) {
+            if (FlowerStyle.isInside(this, key)) list += Petal(glyph, name, run)
+        }
+        add("w_mic", "🎤", "Record") { open(to(RecordActivity::class.java)) }
+        add("w_note", "📝", "Note") { open(to(PanelActivity::class.java).putExtra("key", "note:new")) }
+        add("w_title", "📥", "Inbox") { open(to(PanelActivity::class.java)) }
+        add("w_where", "📍", "Where to?") { open(to(DestinationActivity::class.java).putExtra("exit_if_nav", true)) }
+        add("w_edit", "✎", "Edit") { open(to(EditMenuActivity::class.java)) }
+        add("w_gear", "⚙", "Settings") { open(to(SettingsActivity::class.java).putExtra("from_widget", true)) }
+        add("w_clear", "🧹", "Clear all") {
+            sendBroadcast(to(TilesWidget::class.java).setAction(TilesWidget.ACTION_CLEAR))
+            finish()
+        }
+        add("w_refresh", "🔄", "Refresh") { open(to(RefreshActivity::class.java)) }
         // Only the filled slots: empty ones are added in the main widget
         for (i in 0 until Prefs.QUICK_SLOTS) {
             val q = Prefs.quick(this, i) ?: continue
-            list += Petal(q.name.take(2), q.name) { open(to(QuickActivity::class.java).putExtra("slot", i)) }
+            add("q$i", q.name.take(2), q.name) { open(to(QuickActivity::class.java).putExtra("slot", i)) }
         }
         for (i in 0 until Prefs.DIAL_SLOTS) {
             if (Prefs.dialNumber(this, i).isEmpty()) continue
             val n = Prefs.dialName(this, i).ifBlank { "Call" }
-            list += Petal(n.take(1), n) { open(to(DialActivity::class.java).putExtra("slot", i)) }
+            add("d$i", n.take(1), n) { open(to(DialActivity::class.java).putExtra("slot", i)) }
         }
         return list
     }

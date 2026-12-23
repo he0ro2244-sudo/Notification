@@ -1,3 +1,9 @@
+# 3.0.0-alpha88
+
+## Added
+- Flower > What is inside: ticked items are in the flower and leave the widget; unticked ones stay.
+- Not compiled as an app and not run on a phone.
+
 # 3.0.0-alpha87
 
 ## Changed
