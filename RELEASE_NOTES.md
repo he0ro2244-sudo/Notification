@@ -1,3 +1,8 @@
+# 3.0.0-alpha85
+
+## Fixed
+- Message tiles are no longer cut off on the left (removes the alpha84 left shift).
+
 # 3.0.0-alpha84
 
 ## Fixed

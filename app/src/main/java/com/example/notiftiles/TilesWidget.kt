@@ -846,8 +846,6 @@ class TilesWidget : AppWidgetProvider() {
             }
             // The content area has an 8dp padding of its own
             rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_TOP, (gridTop - 8f).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
-            // The message tiles start on the same left line as the items above them (their own list sits 8 dp further in); the right side stays
-            rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_START, com.example.notiftiles.v2.PrefsBridge.edgeDp(ctx) - 8f, TypedValue.COMPLEX_UNIT_DIP)
         }
 
         /**
