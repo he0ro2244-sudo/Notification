@@ -58,7 +58,11 @@ object Look {
         "4" to "Leaf",
         "5" to "Diamond",
         "6" to "Hexagon",
-        "7" to "Octagon"
+        "7" to "Octagon",
+        "8" to "Star",
+        "9" to "Heart",
+        "10" to "Blossom",
+        "11" to "Shield"
     )
 
     fun shapeRes(ctx: Context): Int = shapeResFor(Prefs.shape(ctx))
@@ -72,6 +76,10 @@ object Look {
         5 -> R.drawable.nt_shape_diamond
         6 -> R.drawable.nt_shape_hexagon
         7 -> R.drawable.nt_shape_octagon
+        8 -> R.drawable.nt_shape_star
+        9 -> R.drawable.nt_shape_heart
+        10 -> R.drawable.nt_shape_blossom
+        11 -> R.drawable.nt_shape_shield
         else -> R.drawable.nt_circle_bg
     }
 

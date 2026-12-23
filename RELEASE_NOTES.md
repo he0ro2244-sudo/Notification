@@ -1,3 +1,10 @@
+# 3.0.0-alpha86
+
+## Added
+- "Notif Flower" 1x1 widget: one icon that opens the actions in a circle. Hold the centre for petal shape and flower theme.
+- Shapes: Star, Heart, Blossom, Shield. Themes: Sakura, Galaxy, Valentine, Royal, Lotus.
+- Not compiled as an app and not run on a phone.
+
 # 3.0.0-alpha85
 
 ## Fixed

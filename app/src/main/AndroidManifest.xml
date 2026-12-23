@@ -196,6 +196,25 @@
                 android:resource="@xml/tiles_widget_info" />
         </receiver>
 
+        <activity
+            android:name=".FlowerActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <receiver
+            android:name=".FlowerWidget"
+            android:exported="true"
+            android:label="Notif Flower">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/flower_widget_info" />
+        </receiver>
+
         <service
             android:name=".RecorderTapService"
             android:exported="false"

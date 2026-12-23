@@ -79,7 +79,17 @@ object Themes {
         Theme("Ink", c(0xFFFFFFFF), c(0xFF000000), 30, c(0xFFFFFFFF), 95, c(0xFF111111),
             icon = c(0xFF111111), font = "sans-serif-medium", shape = 2, circle = c(0xFFEDEDED), bw = 1, bc = c(0xFF111111)),
         Theme("Synthwave", c(0xFF1B0B2E), c(0xFF0A0214), 55, c(0xFF1B0B2E), 94, c(0xFFFFE066),
-            icon = c(0xFFFF6AD5), font = "sans-serif-black", shape = 7, circle = c(0xFF2A1248), bw = 2, bc = c(0xFFFF6AD5))
+            icon = c(0xFFFF6AD5), font = "sans-serif-black", shape = 7, circle = c(0xFF2A1248), bw = 2, bc = c(0xFFFF6AD5)),
+        Theme("Sakura", c(0xFFFFF0F5), c(0xFF000000), 30, c(0xFFFFF0F5), 93, c(0xFFD6457A),
+            icon = c(0xFFD6457A), font = "sans-serif-medium", shape = 10, circle = c(0xFFFFDCE8), bw = 1, bc = c(0xFFD6457A)),
+        Theme("Galaxy", c(0xFF100A2A), c(0xFF000000), 55, c(0xFF100A2A), 93, c(0xFF8B9CFF),
+            icon = c(0xFF8B9CFF), font = "sans-serif-medium", shape = 8, circle = c(0xFF1D1548), bw = 1, bc = c(0xFF8B9CFF)),
+        Theme("Valentine", c(0xFF2B0810), c(0xFF000000), 55, c(0xFF2B0810), 93, c(0xFFFF5C7A),
+            icon = c(0xFFFF5C7A), font = "sans-serif-medium", shape = 9, circle = c(0xFF4A101F), bw = 1, bc = c(0xFFFF5C7A)),
+        Theme("Royal", c(0xFF0A1440), c(0xFF000000), 55, c(0xFF0A1440), 93, c(0xFFF5C542),
+            icon = c(0xFFF5C542), font = "serif", shape = 11, circle = c(0xFF152260), bw = 1, bc = c(0xFFF5C542)),
+        Theme("Lotus", c(0xFF0E2A26), c(0xFF000000), 55, c(0xFF0E2A26), 93, c(0xFFF9A8D4),
+            icon = c(0xFFF9A8D4), font = "sans-serif-medium", shape = 10, circle = c(0xFF17423C), bw = 1, bc = c(0xFFF9A8D4))
     )
 
     fun apply(c: Context, t: Theme) {
