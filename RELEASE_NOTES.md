@@ -1,3 +1,15 @@
+# 3.0.0-alpha81
+
+## Fixed
+- The message tiles no longer start under the music tile while it is showing.
+- Not compiled as an app and not run on a phone.
+
+# 3.0.0-alpha80
+
+## Changed
+- Smart layouts fill the width: rows start at the left edge and spread to the right edge.
+- Not compiled as an app and not run on a phone.
+
 # 3.0.0-alpha79
 
 ## Changed

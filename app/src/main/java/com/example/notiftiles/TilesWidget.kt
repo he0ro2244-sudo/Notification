@@ -258,7 +258,7 @@ class TilesWidget : AppWidgetProvider() {
                 if (Prefs.freeOn(app)) {
                     val pos = placesNow(app)
                     val want = autoGridTop(app, pos) ?: -1f
-                    if (want != lastAutoTop) { rebuildAll(app); return }
+                    if (want != lastAutoTop || (Prefs.showItem(app, "w_music") && !musicAutoHidden(app)) != lastMusicOn) { rebuildAll(app); return }
                 }
                 val rv = RemoteViews(app.packageName, R.layout.widget_tiles)
                 renderMusic(rv, app)
@@ -652,6 +652,8 @@ class TilesWidget : AppWidgetProvider() {
 
         /** The automatic message start used by the last full draw (dp, -1 = none), to see when a partial music redraw is not enough. */
         @Volatile private var lastAutoTop = -1f
+        /** Whether the music tile was on show at the last full draw: the messages move when that changes. */
+        @Volatile private var lastMusicOn = false
 
         /** True while the music tile is hidden by "Hide the music tile when nothing is playing / while paused". Move never hides it. */
         private fun musicAutoHidden(ctx: Context): Boolean {
@@ -791,6 +793,7 @@ class TilesWidget : AppWidgetProvider() {
             // Messages start right under the last item on show (follows the music tile)
             val auto = autoGridTop(ctx, pos)?.let { a -> if (flow.isEmpty()) a else maxOf(a, flow.values.maxOf { it.second } + 56f) }
             lastAutoTop = auto ?: -1f
+            lastMusicOn = Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)
             if (auto != null) gridTop = auto
             // Row space (Arrange > Row space...): every row sits [rowGap] dp lower than the one above it, the messages too. Added when drawing; saved places stay.
             val rowGap = com.example.notiftiles.v2.PrefsBridge.rowGapDp(ctx)
@@ -803,6 +806,13 @@ class TilesWidget : AppWidgetProvider() {
                     rowExtra[it.key] = idx.coerceAtLeast(0) * rowGap
                 }
                 gridTop += (rowExtra.values.maxOrNull() ?: 0f)
+            }
+            // The messages never start on top of the music tile. Checked against where the tile is really drawn, also when the
+            // saved layout does not list it or the start was set by hand.
+            val musicPlace = pos["music"] ?: flow["music"]?.let { Prefs.FreePos(it.first, it.second, 0f) }
+            if (musicPlace != null && Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)) {
+                val tall = maxOf(Prefs.freeHeights(ctx)["music"] ?: 0f, 72f * Prefs.itemScale(ctx, "w_music") / 100f)
+                gridTop = maxOf(gridTop, musicPlace.y + Prefs.itemOffY(ctx, nudgeKey("music") ?: "w_music") + (rowExtra["music"] ?: 0f) + tall + 6f)
             }
             for ((n, key) in Prefs.FREE_KEYS.withIndex()) {
                 val id = FREE_VIEW.getValue(key)

@@ -402,7 +402,18 @@ fun Layout.themed(rows: List<List<String>>, insets: Map<String, Inset>, cell: Fl
         }
         for (line in lines) {
             val tall = line.maxOf { h(it.first) }
-            for ((i, at) in line) placed[i.key] = i.copy(x = at - l(i), y = top + (tall - h(i)) / 2f - t(i))
+            // Fill the width: three or more spread from edge to edge, two take a half each, one stays on the left
+            val free = width - line.sumOf { w(it.first).toDouble() }.toFloat()
+            var next = 0f
+            line.forEachIndexed { n, (i, at) ->
+                val spread = when {
+                    line.size >= 3 && free > 0f -> next
+                    line.size == 2 && n == 1 -> maxOf(at, minOf(width / 2f, width - w(i)))
+                    else -> at
+                }
+                next += w(i) + free / maxOf(1, line.size - 1)
+                placed[i.key] = i.copy(x = spread - l(i), y = top + (tall - h(i)) / 2f - t(i))
+            }
             top += tall + rowGap
         }
     }
