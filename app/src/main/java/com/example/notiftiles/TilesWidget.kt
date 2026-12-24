@@ -805,6 +805,24 @@ class TilesWidget : AppWidgetProvider() {
             return closeMusicGap(ctx, if (saved.isNotEmpty()) saved else Prefs.freePos(ctx))
         }
 
+        @Volatile private var gapFile: Uri? = null
+
+        /** Diagnostic: the latest gap numbers, in Downloads/notiftiles-gap.txt. */
+        private fun saveGapLine(ctx: Context, line: String) {
+            try {
+                val res = ctx.contentResolver
+                val uri = gapFile ?: res.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    android.content.ContentValues().apply {
+                        put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "notiftiles-gap.txt")
+                        put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                    }) ?: return
+                gapFile = uri
+                res.openOutputStream(uri, "wt")?.use { it.write(line.toByteArray()) }
+            } catch (e: Exception) {
+                gapFile = null
+            }
+        }
+
         /** Free layout: puts each item at its own place (dp from the top-left corner) and the message tiles under the chosen line. */
         private fun applyFree(rv: RemoteViews, ctx: Context, widgetId: Int) {
             val savedLayout = com.example.notiftiles.v2.PrefsBridge.forWidget(ctx)
@@ -917,7 +935,9 @@ class TilesWidget : AppWidgetProvider() {
             if (com.example.notiftiles.v2.PrefsBridge.preview == null && !ignoreHideEmpty) {
                 val parts = savedLayout.items.filter { it.visible && drawnNow(ctx, it.key) }
                     .joinToString(" ") { "${it.key}:y=${(pos[it.key]?.y ?: it.y).toInt()},h=${it.h.toInt()}" }
-                ActionLog.add(ctx, "gap: top=${gridTop.toInt()} auto=${auto?.toInt()} space=${Prefs.freeGridGap(ctx).toInt()} row=${rowGap.toInt()} | $parts")
+                val gapLine = "gap: top=${gridTop.toInt()} auto=${auto?.toInt()} space=${Prefs.freeGridGap(ctx).toInt()} row=${rowGap.toInt()} | $parts"
+                ActionLog.add(ctx, gapLine)
+                saveGapLine(ctx, gapLine)
             }
             // The content area has an 8dp padding of its own
             rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_TOP, (gridTop - 8f).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)

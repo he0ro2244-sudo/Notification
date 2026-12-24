@@ -1,3 +1,7 @@
+## 3.0.0-alpha124
+
+- The gap numbers are saved to Downloads/notiftiles-gap.txt.
+
 ## 3.0.0-alpha123
 
 - The log records the numbers behind the space above the messages.
