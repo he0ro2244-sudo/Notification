@@ -1457,7 +1457,9 @@ class TilesWidget : AppWidgetProvider() {
                     } else Math.round(14f * d)
                     val finalSide = maxOf(wantSide, need.sidePx)
                     val finalVert = maxOf(roomPx, need.vertPx)
-                    if (finalSide != wantSide || finalVert != roomPx) rv.setViewPadding(mid, finalSide, finalVert, finalSide, finalVert)
+                    // alpha107: with no background the left padding is invisible and only pushes the clock in; keep it small
+                    val leftSide = if (Prefs.shapeNoBg(ctx, 1)) minOf(finalSide, Math.round(6f * d)) else finalSide
+                    if (leftSide != finalSide || finalSide != wantSide || finalVert != roomPx) rv.setViewPadding(mid, leftSide, finalVert, finalSide, finalVert)
                 }
                 // alpha106: a small fixed space between Where to?, refresh, count and the other icons. alpha105 reused the
                 // clock / date spacing here, which pushed refresh to the edge of the screen.

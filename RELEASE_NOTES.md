@@ -1,3 +1,6 @@
+## 3.0.0-alpha107
+- First row with no background starts further left, in line with the icons below.
+
 ## 3.0.0-alpha106
 - Refresh sits close to Where to? again, with a small gap.
 - Music tile: a gap under the icons, and "space above the music tile" now works on the home screen.
