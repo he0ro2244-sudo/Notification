@@ -456,6 +456,14 @@ object MergedUi {
             val guides = mutableListOf<View>()
             var showInfoRef: () -> Unit = {}
             var renderRef: () -> Unit = {}
+            var zoom = 1f   // the preview is laid out at the real widget width, then scaled down to fit the dialog
+            fun widgetWidthPx(): Int {
+                val mgr = android.appwidget.AppWidgetManager.getInstance(a)
+                val w = mgr.getAppWidgetIds(android.content.ComponentName(a, TilesWidget::class.java))
+                    .map { mgr.getAppWidgetOptions(it).getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) }
+                    .maxOrNull() ?: 0
+                return if (w > 0) Math.round(w * d) else a.resources.displayMetrics.widthPixels
+            }
 
             fun clearGuides(par: ViewGroup) {
                 for (g in guides) par.removeView(g)
@@ -525,8 +533,8 @@ object MergedUi {
                                 true
                             }
                             MotionEvent.ACTION_MOVE -> {
-                                val dx = ev.rawX - downX
-                                val dy = ev.rawY - downY
+                                val dx = (ev.rawX - downX) / zoom
+                                val dy = (ev.rawY - downY) / zoom
                                 if (Math.abs(dx) > dp(4) || Math.abs(dy) > dp(4)) moved = true
                                 if (abs) {
                                     var nl = (startL + dx).toInt().coerceIn(0, dp(400))
@@ -594,7 +602,18 @@ object MergedUi {
                 val rv = TilesWidget.build(a, android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID)
                 val root: View? = try { rv.apply(a, preview) } catch (e: Exception) { null }
                 if (root != null) {
-                    preview.addView(root)
+                    val full = widgetWidthPx()
+                    preview.layoutParams = preview.layoutParams.apply { height = LinearLayout.LayoutParams.WRAP_CONTENT }
+                    preview.addView(root, FrameLayout.LayoutParams(full, FrameLayout.LayoutParams.WRAP_CONTENT))
+                    preview.post {
+                        if (preview.width <= 0 || root.parent !== preview) return@post
+                        zoom = minOf(1f, preview.width.toFloat() / full)
+                        root.pivotX = 0f
+                        root.pivotY = 0f
+                        root.scaleX = zoom
+                        root.scaleY = zoom
+                        preview.layoutParams = preview.layoutParams.apply { height = Math.round(root.height * zoom) }
+                    }
                     // A touch that starts anywhere in the preview (a Pencil, a shortcut, the empty space) must not scroll the dialog.
                     // Items get their own handler below; every other part of the preview only asks the dialog to hold still.
                     val holdScroll = View.OnTouchListener { _, ev ->
@@ -719,7 +738,7 @@ object MergedUi {
                     }
                 }
                 // v1.1.212: a line is as long as the preview is wide (it used to break at 260 dp whatever the width), so icons wrap only when they really do not fit
-                val lineLen = if (preview.width > 0) (Math.round(preview.width / d) - 24).coerceIn(150, 420) else 260
+                val lineLen = if (preview.width > 0) (Math.round(widgetWidthPx() / d) - 24).coerceIn(150, 420) else 260
                 for ((tk, p) in Prefs.tidyPlaces(a, n, items, sizes, vertical, lineLen)) Prefs.setItemPos(a, tk, p.first, p.second)
                 renderPreview()
                 if (commit) redraw()   // while a slider is dragged only the preview moves; the slider redraws the widget when released

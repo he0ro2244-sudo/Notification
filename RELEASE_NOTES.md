@@ -1,3 +1,7 @@
+## 3.0.0-alpha105
+- First shape: space between Where to?, refresh, count and other icons (they were touching).
+- Customize preview: drawn at the real widget width and scaled to fit, so nothing is squeezed or cut off.
+
 # 3.0.0-alpha104
 
 ## Fixed

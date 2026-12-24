@@ -1458,6 +1458,26 @@ class TilesWidget : AppWidgetProvider() {
                     val finalVert = maxOf(roomPx, need.vertPx)
                     if (finalSide != wantSide || finalVert != roomPx) rv.setViewPadding(mid, finalSide, finalVert, finalSide, finalVert)
                 }
+                // alpha105: Where to?, refresh, count and the other icons get the same space as clock / weather / date
+                // (they had none, so they touched each other). Free placement keeps its own saved places.
+                if (!Prefs.shapeAbs(ctx, 1)) {
+                    val dens = ctx.resources.displayMetrics.density
+                    val horizG = Prefs.mergeHoriz(ctx)
+                    val between = maxOf(6f, Prefs.mergeGap(ctx) * 2f + Prefs.shapeTidyGap(ctx, 1) - 6f)
+                    val shown = mergedItems(ctx)
+                    val top = Prefs.order(ctx).filter { it in shown }
+                    var prev: String? = null
+                    for (k in top + shown.filter { it !in top }) {
+                        val before = prev
+                        prev = k
+                        if (before == null || k in MC_ID) continue
+                        // clock / weather / date already carry half the space as padding
+                        val space = if (before in MC_ID) maxOf(0f, between - gapPx / dens) else between
+                        val id = PART_ID.getValue(k)
+                        if (horizG) rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, space + Prefs.itemOffX(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
+                        else rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, space + Prefs.itemOffY(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
+                    }
+                }
                 // Free placement: the first shape hugs its items too (the room set in Customize, a small edge)
                 if (Prefs.shapeAbs(ctx, 1)) {
                     val dd = ctx.resources.displayMetrics.density
