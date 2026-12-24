@@ -99,6 +99,7 @@ class SettingsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Prefs.swipeDefaultsOnce(this)
         scroll = ScrollView(this)
         col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
@@ -423,7 +424,8 @@ class SettingsActivity : Activity() {
                         // Switching between the normal list and the search list: build it again, keep typing.
                         scroll.post {
                             rebuild()
-                            if (now) scrollToHit(applyFilter()) else scroll.post { scroll.scrollTo(0, 0) }
+                            applyFilter()
+                            scroll.post { scroll.scrollTo(0, 0) }
                             // The box was taken out and put back by rebuild(), which closes the keyboard: focus it again and reopen the keyboard once it is laid out
                             searchBox.post {
                                 searchBox.requestFocus()
@@ -433,7 +435,8 @@ class SettingsActivity : Activity() {
                             }
                         }
                     } else if (now) {
-                        scrollToHit(applyFilter())
+                        applyFilter()
+                        scroll.scrollTo(0, 0)
                     }
                 }
             })
@@ -461,7 +464,10 @@ class SettingsActivity : Activity() {
         for (v in catViews) v.visibility = View.GONE
         var any = false
         var firstHit: View? = null
+        var helperHit: View? = null
         for (g in grps) {
+            val helper = textOf(g.header).contains("ask the helper")
+            val before = firstHit
             val headHit = textOf(g.header).contains(q)
             if (headHit && firstHit == null) firstHit = g.header
             var showRest = false
@@ -478,9 +484,10 @@ class SettingsActivity : Activity() {
             val showHead = headHit || visible > 0
             g.header.visibility = if (showHead) View.VISIBLE else View.GONE
             if (showHead) any = true
+            if (helper) { helperHit = firstHit; firstHit = before }
         }
         noResults?.visibility = if (any) View.GONE else View.VISIBLE
-        return firstHit
+        return firstHit ?: helperHit
     }
 
     /** Search: scrolls the list straight to the given match (a section title or a setting row). */

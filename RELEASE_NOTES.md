@@ -1,3 +1,12 @@
+## 3.0.0-alpha118
+
+- Swipe-through is on by default: swipes on tiles reach the launcher; tap the app or name line to open. Applied once on update.
+
+## 3.0.0-alpha117
+
+- Settings search no longer jumps while you type; press Search to jump.
+- The header count is a plain number, without a circle.
+
 ## 3.0.0-alpha116
 
 - There is now a gap under the music tile, and Smart layouts > Space below music tile works on the home screen.

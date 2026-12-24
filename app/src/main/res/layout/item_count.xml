@@ -3,7 +3,6 @@
     android:id="@+id/count"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:background="@drawable/nt_badge_bg"
     android:paddingStart="2dp"
     android:paddingTop="2dp"
     android:paddingEnd="2dp"

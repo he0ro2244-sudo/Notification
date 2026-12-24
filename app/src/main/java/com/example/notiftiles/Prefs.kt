@@ -246,7 +246,7 @@ object Prefs {
     private val NOT_TRACKED = setOf(
         "w_try", "w_has", "w_temp", "w_code", "w_day", "w_time", "w_appcode", "w_apptemp", "w_apptime", "w_upd_note", "w_upd_src", "w_upd_time",
         "w_gaptime", "weather_code", "handled", "chat_snz", "sn_until", "seen", "battery_asked", "undo_look", "loc_seen", "loc_since",
-        "dest_recent", "ui_preview", "log", "read_sigs"
+        "dest_recent", "ui_preview", "log", "read_sigs", "swipe_defaults_118"
     )
 
     fun isTrackedKey(k: String): Boolean =
@@ -1871,7 +1871,7 @@ object Prefs {
     fun setPage(c: Context, key: String, v: Int) = sp(c).edit().putInt("scr_page_$key", v).apply()
     /** Endless: pages wrap around, and the widget list repeats when you reach its end. */
     /** Swipe-through: the widget's tiles are fixed (not a scrolling list), so up / down swipes over them reach the launcher. */
-    fun swipeThrough(c: Context): Boolean = sp(c).getBoolean("scr_thru", false)
+    fun swipeThrough(c: Context): Boolean = sp(c).getBoolean("scr_thru", true)
     fun setSwipeThrough(c: Context, v: Boolean) = sp(c).edit().putBoolean("scr_thru", v).apply()
     /** Swipe-through: false = only the top line of a tile (app name and count) opens it, the rest passes swipes to the launcher; true = the whole tile opens it (a swipe starting on a tile is then taken by the widget). */
     fun swipeTapAll(c: Context): Boolean = sp(c).getBoolean("scr_tap_all", false)
@@ -1880,8 +1880,14 @@ object Prefs {
     fun setBackToTiles(c: Context, v: Boolean) = sp(c).edit().putBoolean("back_to_tiles", v).apply()
     fun setSwipeTapAll(c: Context, v: Boolean) = sp(c).edit().putBoolean("scr_tap_all", v).apply()
     /** Swipe-through: also let the name line of a tile (e.g. the sender) open it, besides the top line. */
-    fun swipeTapName(c: Context): Boolean = sp(c).getBoolean("scr_tap_name", false)
+    fun swipeTapName(c: Context): Boolean = sp(c).getBoolean("scr_tap_name", true)
     fun setSwipeTapName(c: Context, v: Boolean) = sp(c).edit().putBoolean("scr_tap_name", v).apply()
+    /** Once, after updating: swipes on tiles go to the launcher, and the top and name lines still open the message. */
+    fun swipeDefaultsOnce(c: Context) {
+        if (sp(c).getBoolean("swipe_defaults_118", false)) return
+        sp(c).edit().putBoolean("scr_thru", true).putBoolean("scr_tap_all", false).putBoolean("scr_tap_name", true)
+            .putBoolean("swipe_defaults_118", true).apply()
+    }
     fun loop(c: Context): Boolean = sp(c).getBoolean("scr_loop", false)
     fun setLoop(c: Context, v: Boolean) = sp(c).edit().putBoolean("scr_loop", v).apply()
     /** 0 = one tile per chat (as before), 1 = one tile per app (all its chats together) */

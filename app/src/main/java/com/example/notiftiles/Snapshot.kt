@@ -21,7 +21,7 @@ object Snapshot {
     private val KEEP_NOW = setOf(
         "w_try", "w_has", "w_temp", "w_code", "w_day", "w_time", "handled", "chat_snz", "undo_look", "hist_pencil", "hist_settings",
         "h2_pencil", "h2_settings", "r2_pencil", "r2_settings", "reminders", "reminder_next", "music_last_pkg", "music_search_log",
-        "look_wp_sig", "look_wp_sig_auto"
+        "look_wp_sig", "look_wp_sig_auto", "swipe_defaults_118"
     )
 
     private fun file(c: Context) = File(c.filesDir, FILE)

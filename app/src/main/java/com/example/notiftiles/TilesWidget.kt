@@ -67,6 +67,7 @@ class TilesWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         scheduleWeather(context)
         Extras.tick(context)
+        Prefs.swipeDefaultsOnce(context)
         for (id in appWidgetIds) appWidgetManager.updateAppWidget(id, build(context, id))
         fetchWeatherAsync(context)
     }
