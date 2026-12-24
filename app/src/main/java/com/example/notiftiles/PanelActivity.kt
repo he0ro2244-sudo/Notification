@@ -1390,7 +1390,20 @@ class PanelActivity : Activity() {
                 if (k in hiddenBtns) continue
                 val before = bar.childCount
                 adders[k]?.invoke()
-                for (n in before until bar.childCount) bar.getChildAt(n).setOnLongClickListener { arrangeButton(k); true }
+                for (n in before until bar.childCount) attachDrag(bar.getChildAt(n), bar, k)
+            }
+
+            // Dropped on the row itself (between buttons or after the last one): the button goes there.
+            bar.setOnDragListener { _, e ->
+                when (e.action) {
+                    android.view.DragEvent.ACTION_DRAG_STARTED -> e.clipDescription?.hasMimeType("text/plain") == true
+                    android.view.DragEvent.ACTION_DROP -> {
+                        val dragged = e.localState as? String ?: return@setOnDragListener false
+                        dropButton(bar, dragged, e.x)
+                        true
+                    }
+                    else -> true
+                }
             }
 
             // In a sideways scroll like the shortcuts row: a long row of buttons never squeezes one into "Mar / k as / read"
@@ -1740,6 +1753,59 @@ class PanelActivity : Activity() {
     private fun toast(m: String) {
         lastToast?.cancel()
         lastToast = Toast.makeText(this, m, Toast.LENGTH_SHORT).also { it.show() }
+    }
+
+    // Long press a button under a message, then drag it along the row. Drop it on another button or the row to move it there.
+    // Dropped anywhere else, it is hidden (Settings > Message buttons shows it again).
+    private fun attachDrag(v: android.view.View, bar: LinearLayout, key: String) {
+        v.tag = key
+        v.setOnLongClickListener {
+            it.startDragAndDrop(android.content.ClipData.newPlainText("nt_btn", key), android.view.View.DragShadowBuilder(it), key, 0)
+        }
+        v.setOnDragListener { _, e ->
+            when (e.action) {
+                android.view.DragEvent.ACTION_DRAG_STARTED -> true
+                android.view.DragEvent.ACTION_DROP -> {
+                    val dragged = e.localState as? String ?: return@setOnDragListener false
+                    dropButton(bar, dragged, v.left + e.x)
+                    true
+                }
+                android.view.DragEvent.ACTION_DRAG_ENDED -> {
+                    if (e.localState == key && !e.result) hideButton(key)
+                    true
+                }
+                else -> true
+            }
+        }
+    }
+
+    // Puts the dragged button before the shown button under x (or after the last one) in the saved order.
+    private fun dropButton(bar: LinearLayout, dragged: String, x: Float) {
+        var before: String? = null
+        var lastShown: String? = null
+        for (i in 0 until bar.childCount) {
+            val c = bar.getChildAt(i)
+            val k = c.tag as? String ?: continue
+            if (k == dragged) continue
+            lastShown = k
+            if (before == null && x < c.left + c.width / 2f) before = k
+        }
+        val order = Prefs.cardBtnOrder(this).toMutableList()
+        order.remove(dragged)
+        val at = when {
+            before != null -> order.indexOf(before)
+            lastShown != null -> order.indexOf(lastShown) + 1
+            else -> order.size
+        }
+        order.add(at, dragged)
+        Prefs.setCardBtnAuto(this, false)
+        Prefs.setCardBtnOrder(this, order)
+        recreate()
+    }
+
+    private fun hideButton(key: String) {
+        Prefs.setCardBtnHidden(this, Prefs.cardBtnHidden(this) + key)
+        recreate()
     }
 
     private fun arrangeButton(key: String) {
