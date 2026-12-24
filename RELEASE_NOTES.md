@@ -1,3 +1,7 @@
+## 3.0.0-alpha106
+- Refresh sits close to Where to? again, with a small gap.
+- Music tile: a gap under the icons, and "space above the music tile" now works on the home screen.
+
 ## 3.0.0-alpha105
 - First shape: space between Where to?, refresh, count and other icons (they were touching).
 - Customize preview: drawn at the real widget width and scaled to fit, so nothing is squeezed or cut off.

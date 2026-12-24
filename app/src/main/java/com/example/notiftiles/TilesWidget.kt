@@ -747,7 +747,8 @@ class TilesWidget : AppWidgetProvider() {
             val musicHidden = Prefs.showItem(ctx, "w_music") && !musicOn
             // No music tile (hidden or switched off): the messages move up, also when their start was set by hand
             if (musicSlot(ctx) && !musicAutoHidden(ctx))
-                return itemsBottom(ctx, pos, false)?.plus(Prefs.musicGapAbove(ctx))
+                // alpha106: a real gap under the icons (was -6), plus your own "space above the music tile"
+                return itemsBottom(ctx, pos, false)?.plus(6f + Prefs.musicSpaceAbove(ctx))
             if (!Prefs.messagesAuto(ctx) && musicOn) return null
             val under = itemsBottom(ctx, pos, musicOn)?.plus(Prefs.freeGridGap(ctx)) ?: return null
             return if (Prefs.messagesAuto(ctx) || musicHidden) under else minOf(under, Prefs.freeGridTop(ctx))
@@ -1458,24 +1459,21 @@ class TilesWidget : AppWidgetProvider() {
                     val finalVert = maxOf(roomPx, need.vertPx)
                     if (finalSide != wantSide || finalVert != roomPx) rv.setViewPadding(mid, finalSide, finalVert, finalSide, finalVert)
                 }
-                // alpha105: Where to?, refresh, count and the other icons get the same space as clock / weather / date
-                // (they had none, so they touched each other). Free placement keeps its own saved places.
+                // alpha106: a small fixed space between Where to?, refresh, count and the other icons. alpha105 reused the
+                // clock / date spacing here, which pushed refresh to the edge of the screen.
                 if (!Prefs.shapeAbs(ctx, 1)) {
-                    val dens = ctx.resources.displayMetrics.density
                     val horizG = Prefs.mergeHoriz(ctx)
-                    val between = maxOf(6f, Prefs.mergeGap(ctx) * 2f + Prefs.shapeTidyGap(ctx, 1) - 6f)
                     val shown = mergedItems(ctx)
                     val top = Prefs.order(ctx).filter { it in shown }
                     var prev: String? = null
                     for (k in top + shown.filter { it !in top }) {
                         val before = prev
                         prev = k
-                        if (before == null || k in MC_ID) continue
-                        // clock / weather / date already carry half the space as padding
-                        val space = if (before in MC_ID) maxOf(0f, between - gapPx / dens) else between
+                        // next to clock / weather / date their own padding already gives the space
+                        if (before == null || k in MC_ID || before in MC_ID) continue
                         val id = PART_ID.getValue(k)
-                        if (horizG) rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, space + Prefs.itemOffX(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
-                        else rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, space + Prefs.itemOffY(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
+                        if (horizG) rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, 8f + Prefs.itemOffX(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
+                        else rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, 8f + Prefs.itemOffY(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
                     }
                 }
                 // Free placement: the first shape hugs its items too (the room set in Customize, a small edge)
