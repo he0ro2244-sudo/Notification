@@ -1,3 +1,7 @@
+## 3.0.0-alpha120
+
+- No circle behind the count inside a merged shape.
+
 ## 3.0.0-alpha119
 
 - Swipe-through: the hidden scrolling list can no longer come back over the tiles.

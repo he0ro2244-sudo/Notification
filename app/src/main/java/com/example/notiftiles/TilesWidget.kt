@@ -1864,8 +1864,7 @@ class TilesWidget : AppWidgetProvider() {
                 k == "w_count" -> {
                     txt(rv, ctx, id, Feed.items(ctx).size.toString(), 12f * isc(ctx, "w_count") * shapeK(ctx, sh), true)
                     rv.setTextColor(id, Prefs.partColor(ctx, "count").let { if (it != 0) it else 0xFFFFFFFF.toInt() })
-                    rv.setInt(id, "setBackgroundResource", R.drawable.nt_circle_bg)
-                    rv.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(Prefs.accent(ctx)))
+                    rv.setInt(id, "setBackgroundResource", 0) // a plain number, no circle
                     val open = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 0, open, flags))
                 }
