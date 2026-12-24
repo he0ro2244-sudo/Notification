@@ -1,3 +1,19 @@
+# 3.0.0-alpha92
+
+## Changed
+- Each theme also picks a flower button picture.
+
+## Fixed
+- Flower menu changes now redraw the whole widget.
+- Undo and saved layouts include the flower settings.
+- Not compiled as an app and not run on a phone.
+
+# 3.0.0-alpha91
+
+## Fixed
+- The music tile keeps its own colour; themes do not change it.
+- Tried to stop the music tile covering messages (not reproduced, not run on a phone).
+
 # 3.0.0-alpha90
 
 ## Changed

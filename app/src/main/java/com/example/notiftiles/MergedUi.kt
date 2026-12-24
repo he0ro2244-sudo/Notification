@@ -944,7 +944,7 @@ object MergedUi {
             }
 
             board.addView(chip("🌸 Flower: inside, icon, opening", false) {
-                FlowerMenu.show(a) { TilesWidget.refresh(a); refreshBoard() }
+                FlowerMenu.show(a) { TilesWidget.rebuildAll(a.applicationContext); refreshBoard() }
             })
             board.addView(gap())
 

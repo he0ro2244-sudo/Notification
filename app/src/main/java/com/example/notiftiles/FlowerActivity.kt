@@ -136,7 +136,7 @@ class FlowerActivity : Activity() {
 
     private fun customise() {
         FlowerMenu.show(this) {
-            TilesWidget.refresh(this)
+            TilesWidget.rebuildAll(applicationContext)
             build()
         }
     }

@@ -121,6 +121,8 @@ object Themes {
         }
         // The flower: same shape, and colours that match
         FlowerStyle.setShape(c, t.shape)
+        // Each theme also has its own flower button; themes next to each other in the list never share one
+        FlowerStyle.setIcon(c, LIST.indexOfFirst { it.name == t.name }.coerceAtLeast(0) % FlowerStyle.ICONS.size)
         FlowerStyle.setFollow(c, true)
         FlowerStyle.setCentre(c, t.accent)
     }

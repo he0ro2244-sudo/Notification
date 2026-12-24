@@ -194,7 +194,7 @@ object Prefs {
     private const val HIST_MAX = 25
 
     /** Keys that make up "the look": tracked for undo, copied into saved layouts. The one-step Move undo copy is not part of it. */
-    fun isLookKey(k: String) = (k.startsWith("look_") || k.startsWith("lay_") || k.startsWith("free_") || k == "quick_on") && !k.startsWith("free_prev_") && !k.startsWith("card_btn_use_")
+    fun isLookKey(k: String) = (k.startsWith("look_") || k.startsWith("lay_") || k.startsWith("free_") || k.startsWith("flower_") || k == "quick_on") && !k.startsWith("free_prev_") && !k.startsWith("card_btn_use_")
 
     /** The same settings always give the same text (keys sorted), so two copies can be compared. */
     fun snapshotJson(c: Context): String {

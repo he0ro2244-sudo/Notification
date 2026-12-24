@@ -797,8 +797,10 @@ class TilesWidget : AppWidgetProvider() {
             }
             // Messages start right under the last item on show (follows the music tile)
             val auto = autoGridTop(ctx, pos)?.let { a -> if (flow.isEmpty()) a else maxOf(a, flow.values.maxOf { it.second } + 56f) }
-            lastAutoTop = auto ?: -1f
-            lastMusicOn = Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)
+            if (com.example.notiftiles.v2.PrefsBridge.preview == null && !ignoreHideEmpty) {
+                lastAutoTop = auto ?: -1f
+                lastMusicOn = Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)
+            }
             if (auto != null) gridTop = auto
             // Row space (Arrange > Row space...): every row sits [rowGap] dp lower than the one above it, the messages too. Added when drawing; saved places stay.
             val rowGap = com.example.notiftiles.v2.PrefsBridge.rowGapDp(ctx)
@@ -816,7 +818,7 @@ class TilesWidget : AppWidgetProvider() {
             // saved layout does not list it or the start was set by hand.
             val musicPlace = pos["music"] ?: flow["music"]?.let { Prefs.FreePos(it.first, it.second, 0f) }
             if (musicPlace != null && Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)) {
-                val tall = maxOf(Prefs.freeHeights(ctx)["music"] ?: 0f, 72f * Prefs.itemScale(ctx, "w_music") / 100f)
+                val tall = maxOf(Prefs.freeHeights(ctx)["music"] ?: 0f, 84f * Prefs.itemScale(ctx, "w_music") / 100f * ctx.resources.configuration.fontScale.coerceAtLeast(1f))
                 gridTop = maxOf(gridTop, musicPlace.y + Prefs.itemOffY(ctx, nudgeKey("music") ?: "w_music") + (rowExtra["music"] ?: 0f) + tall + 6f)
             }
             for ((n, key) in Prefs.FREE_KEYS.withIndex()) {
@@ -1177,8 +1179,8 @@ class TilesWidget : AppWidgetProvider() {
             val on = Prefs.showItem(ctx, "w_music") && !idleGone
             rv.setViewVisibility(R.id.wmusic, if (on) View.VISIBLE else View.GONE)
             if (!on) return
-            val circ = Prefs.circleColor(ctx)
-            val baseTint = Prefs.musicBgColor(ctx).let { if (it != 0) it else if (circ != 0) circ else ctx.getColor(R.color.nt_circle) }
+            val chosenBg = Prefs.musicBgColor(ctx)
+            val baseTint = if (chosenBg != 0) chosenBg else ctx.getColor(R.color.nt_circle)
             val tint = ((android.graphics.Color.alpha(baseTint) * Prefs.musicBgAlpha(ctx) / 100) shl 24) or (baseTint and 0xFFFFFF)
             val own = Prefs.partColor(ctx, "music")
             val bgOn = Prefs.musicBg(ctx)
@@ -1186,7 +1188,7 @@ class TilesWidget : AppWidgetProvider() {
             // With no background of its own and a see-through widget the text sits on the wallpaper: light text on a dark wallpaper, dark on a light one
             val wallDark = if (!bgOn && Prefs.widgetAlpha(ctx) < 50) try { WallpaperTheme.isDark(ctx) } catch (e: Throwable) { null } else null
             val onWall = if (wallDark == null) 0 else if (wallDark) 0xFFF2F2F5.toInt() else 0xFF1B1B1F.toInt()
-            val ink = if (own != 0) own else if (onWall != 0) onWall else if (!bgOn) Look.contrast(Prefs.widgetBgArgb(ctx)) else if (circ != 0) Look.contrast(circ) else ctx.getColor(R.color.nt_text)
+            val ink = if (own != 0) own else if (onWall != 0) onWall else if (!bgOn) Look.contrast(Prefs.widgetBgArgb(ctx)) else if (chosenBg != 0) Look.contrast(chosenBg) else ctx.getColor(R.color.nt_text)
             rv.setColorStateList(R.id.wmusic, "setBackgroundTintList", ColorStateList.valueOf(if (bgOn) tint else 0))
             val k = isc(ctx, "w_music") * psc(ctx, "music")
             // alpha22: in free layout the width saved/stretched in the editor (applyFree) decides; the fixed 190 dp used to be set here
