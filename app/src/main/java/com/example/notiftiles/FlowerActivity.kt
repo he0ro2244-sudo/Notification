@@ -118,18 +118,37 @@ class FlowerActivity : Activity() {
                 v.background = null
                 v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.55f)
             }
+            // The icon or letters with the theme's touch; a hidden circle stays hidden
+            val family = ThemeArt.family(this)
+            if (family.isNotEmpty()) {
+                v.text = ""
+                v.foreground = android.graphics.drawable.BitmapDrawable(resources,
+                    ThemeArt.art(this, p.glyph, if (bare) -1 else style.glyph, !bare))
+            }
             v.contentDescription = p.name
             v.setOnClickListener { p.run() }
             v.alpha = 0f
             v.scaleX = 0.2f
             v.scaleY = 0.2f
             v.rotation = -90f
-            v.animate()
+            // Each theme opens in its own way
+            var time = 320L
+            var motion: android.view.animation.Interpolator = OvershootInterpolator()
+            when (family) {
+                "coffee" -> { v.rotation = -180f; time = 520L; motion = android.view.animation.DecelerateInterpolator(2f) } // milk swirl
+                "ocean" -> { v.rotation = 0f; v.translationY = cy + dp(120f); time = 560L } // bubbles rise
+                "forest" -> { v.rotation = -35f; time = 500L; motion = OvershootInterpolator(4f) } // leaves sway
+                "night" -> { v.rotation = 0f; v.scaleX = 1.8f; v.scaleY = 1.8f; time = 600L; motion = android.view.animation.DecelerateInterpolator() } // stars appear
+                "neon" -> { v.rotation = 0f; time = 160L; motion = android.view.animation.LinearInterpolator() } // quick switch on
+                "gold" -> { v.rotation = 0f; v.rotationY = -180f; time = 480L } // coin flip
+                "candy" -> { time = 650L; motion = android.view.animation.BounceInterpolator() }
+            }
+            v.animate().rotationY(0f)
                 .translationX(cx - size / 2f + spots[i].x)
                 .translationY(cy - size / 2f + spots[i].y)
                 .alpha(1f).scaleX(1f).scaleY(1f).rotation(0f)
-                .setStartDelay(i * 25L).setDuration(320L)
-                .setInterpolator(OvershootInterpolator()).start()
+                .setStartDelay(i * 25L).setDuration(time)
+                .setInterpolator(motion).start()
         }
 
         val centre = bubble("✕", style.centre, -1)

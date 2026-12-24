@@ -60,13 +60,13 @@ object FlowerStyle {
         "Berry" to "🫐", "Lemon" to "🍋", "Ice" to "❄️", "Autumn" to "🍁", "Space" to "🚀", "Melon" to "🍉")
     private val ORDER = listOf("w_mic", "w_note", "w_title", "w_where", "w_edit", "w_gear", "w_clear", "w_refresh")
     private val SETS = listOf(
-        "Coffee Peach Olive Plum Cherry" to "☕ 🍪 🧺 🥐 🥄 🫖 🧽 🔄",
-        "Ocean Teal Sky Sand" to "🐬 🐚 ⚓ 🧭 🐠 🛟 🌊 🌀",
-        "Forest Mint Rose Lavender Sakura Lotus" to "🐦 🍃 🌷 🗺️ 🌱 🐞 🍂 🦋",
-        "Midnight AMOLED Galaxy Aurora" to "📡 🌠 🛰️ 🚀 🔭 🪐 ☄️ 🌀",
-        "Neon Cyber Synthwave Slate Graphite" to "🎧 💾 📥 📍 ⌨️ 🕹️ ⚡ 🔁",
-        "Gold Royal Crimson Ember Valentine" to "🎙️ 📜 💌 🏰 🪶 👑 🔥 ♻️",
-        "Candy" to "🍭 🍬 🧁 🍩 🖍️ 🍫 ✨ 🎡")
+        "Coffee Peach Olive Plum Cherry" to "🎙️ 🧾 🛎️ 📍 ✏️ ⚙️ 🧽 🫖",
+        "Ocean Teal Sky Sand" to "🎙️ 📝 📬 🧭 ✏️ ⚙️ 🌊 🌀",
+        "Forest Mint Rose Lavender Sakura Lotus" to "🎙️ 📝 📬 🗺️ ✏️ ⚙️ 🍂 🔄",
+        "Midnight AMOLED Galaxy Aurora" to "🎙️ 📝 📬 🔭 ✏️ ⚙️ ☄️ 🌀",
+        "Neon Cyber Synthwave Slate Graphite" to "🎤 💾 📥 📍 ⌨️ ⚙️ ⚡ 🔁",
+        "Gold Royal Crimson Ember Valentine" to "🎙️ 📜 💌 📍 🪶 ⚙️ 🧹 ♻️",
+        "Candy" to "🎤 📝 📬 📍 🖍️ ⚙️ ✨ 🔄")
     fun pictures(c: Context): String = sp(c).getString("flower_pics", "") ?: ""
     fun setPictures(c: Context, theme: String) = sp(c).edit().putString("flower_pics", theme).apply()
     private fun themePicture(c: Context, k: String): String {
@@ -160,6 +160,8 @@ object FlowerStyle {
                 cv.drawRoundRect(44f, 82f, 148f, 110f, 14f, 14f, p)
             }
         }
+        // The theme's touch on the flower button too
+        cv.save(); cv.scale(1.2f, 1.2f); ThemeArt.accent(c, cv, false); cv.restore()
         return b
     }
 }

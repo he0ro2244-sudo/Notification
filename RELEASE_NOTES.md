@@ -1,3 +1,11 @@
+## 3.0.0-alpha131
+
+- Each flower theme adds its own touch to icons and letters and opens in its own way. Hidden circles stay hidden.
+
+## 3.0.0-alpha130
+
+- Flower theme icons show what each button does; the recorder is a microphone.
+
 ## 3.0.0-alpha129
 
 - Neat spreads a merged shape that is alone in its row to the widget width.
