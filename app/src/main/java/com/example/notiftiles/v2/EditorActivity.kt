@@ -295,7 +295,7 @@ class EditorActivity : Activity() {
 
     private fun widthSlider() {
         val key = selected ?: return Toast.makeText(this, "Tap an item first", Toast.LENGTH_SHORT).show()
-        val me = h.current.item(key)
+        val me = history?.current?.item(key)
         if (me == null || key !in WIDTH_ITEMS) return Toast.makeText(this, "This item has no width setting: use Size", Toast.LENGTH_SHORT).show()
         askSlider("Width (press Save to keep it)", 24, stageW.toInt().coerceAtLeast(100), me.w.toInt(), " dp") { v ->
             val now = history?.current?.item(key)?.w
