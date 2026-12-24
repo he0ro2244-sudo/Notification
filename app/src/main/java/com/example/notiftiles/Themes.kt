@@ -159,6 +159,8 @@ object Themes {
         Prefs.setCards(c, card, cardInk)
         Prefs.setMusicBgColor(c, when { t.circle == 0 -> 0; t.name == "Coffee" -> 0xFF4A2C1A.toInt(); else -> t.circle })
         Feed.useTheme(c)
+        // No icons beside Inbox, Clear all and Note, and none left over from an earlier theme
+        for (k in listOf("inbox", "clear", "note", "mic", "edit", "reset")) for (key in listOf(k, k + "_e")) Prefs.setEmojiOf(c, key, "")
         if (wasOff) Prefs.setNoCircles(c, true)
     }
 

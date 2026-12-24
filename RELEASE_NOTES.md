@@ -1,3 +1,7 @@
+## 3.0.0-alpha132
+
+- Choosing a theme removes the icons beside Inbox, Clear all and Note, including ones left from Candy.
+
 ## 3.0.0-alpha131
 
 - Each flower theme adds its own touch to icons and letters and opens in its own way. Hidden circles stay hidden.
