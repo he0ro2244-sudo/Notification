@@ -226,7 +226,7 @@ class TilesWidget : AppWidgetProvider() {
                 val mgr = AppWidgetManager.getInstance(app)
                 val ids = mgr.getAppWidgetIds(ComponentName(app, TilesWidget::class.java))
                 if (ids.isEmpty()) return
-                val rv = RemoteViews(app.packageName, R.layout.widget_tiles)
+                val rv = RemoteViews(app.packageName, tilesLayout(app))
                 rv.setTextViewText(id, label)
                 rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, buttonSp(app, id, label) * 1.3f)
                 for (w in ids) mgr.partiallyUpdateAppWidget(w, rv)
@@ -241,7 +241,7 @@ class TilesWidget : AppWidgetProvider() {
             try {
                 val mgr = AppWidgetManager.getInstance(app)
                 val ids = mgr.getAppWidgetIds(ComponentName(app, TilesWidget::class.java))
-                val rv = RemoteViews(app.packageName, R.layout.widget_tiles)
+                val rv = RemoteViews(app.packageName, tilesLayout(app))
                 rv.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, buttonSp(app, id, label) * scale)
                 for (w in ids) mgr.partiallyUpdateAppWidget(w, rv)
             } catch (e: Throwable) {
@@ -261,7 +261,7 @@ class TilesWidget : AppWidgetProvider() {
                     val want = autoGridTop(app, pos) ?: -1f
                     if (want != lastAutoTop || (Prefs.showItem(app, "w_music") && !musicAutoHidden(app)) != lastMusicOn) { rebuildAll(app); return }
                 }
-                val rv = RemoteViews(app.packageName, R.layout.widget_tiles)
+                val rv = RemoteViews(app.packageName, tilesLayout(app))
                 renderMusic(rv, app)
                 for (w in ids) mgr.partiallyUpdateAppWidget(w, rv)
             } catch (e: Throwable) {
@@ -349,7 +349,7 @@ class TilesWidget : AppWidgetProvider() {
             Prefs.refreshInShape1Once(ctx)
             Prefs.unhideButtonsOnce(ctx)
             Feed.useTheme(ctx)
-            val rv = RemoteViews(ctx.packageName, R.layout.widget_tiles)
+            val rv = RemoteViews(ctx.packageName, tilesLayout(ctx))
             // The sections above the tiles are added in the order chosen in Arrange (they must exist before anything below is set on them).
             // Clear first: the widget host re-applies these steps on every refresh and would otherwise stack a second copy.
             rv.removeAllViews(R.id.blocks)
@@ -1080,7 +1080,7 @@ class TilesWidget : AppWidgetProvider() {
          * drawn in their normal look again.
          */
         fun aliveFrame(ctx: Context, act: Map<String, Alive.Ev>, rest: Set<String>): RemoteViews {
-            val rv = RemoteViews(ctx.packageName, R.layout.widget_tiles)
+            val rv = RemoteViews(ctx.packageName, tilesLayout(ctx))
             val noMsg = Feed.items(ctx).isEmpty()
             val hsc = bs(ctx, "head")
             val ic = Prefs.iconColor(ctx)
@@ -1294,6 +1294,10 @@ class TilesWidget : AppWidgetProvider() {
                     PendingIntent.getActivity(ctx, 214, appSearch ?: Intent(ctx, MusicSearchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), fl))
             }
         }
+
+        /** Every full and partial draw must use the same layout, or the launcher rebuilds the widget from the wrong one. */
+        private fun tilesLayout(ctx: Context): Int =
+            if (Prefs.swipeThrough(ctx)) R.layout.widget_tiles_fixed else R.layout.widget_tiles
 
         private fun setDynamic(rv: RemoteViews, ctx: Context) {
             setCount(rv, ctx)
@@ -2134,7 +2138,7 @@ class TilesWidget : AppWidgetProvider() {
                 val want = autoGridTop(ctx, placesNow(ctx)) ?: -1f
                 if (want != lastAutoTop || (Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)) != lastMusicOn) { rebuildAll(ctx); return }
             }
-            val rv = RemoteViews(ctx.packageName, R.layout.widget_tiles)
+            val rv = RemoteViews(ctx.packageName, tilesLayout(ctx))
             setDynamic(rv, ctx)
             rv.setInt(R.id.grid, "setNumColumns", if (columnsNow(ctx) == 1) 1 else 2)
             if (Prefs.swipeThrough(ctx)) {
@@ -2154,7 +2158,7 @@ class TilesWidget : AppWidgetProvider() {
                 val app = ctx.applicationContext
                 Thread {
                     Weather.fetch(app)
-                    val r2 = RemoteViews(app.packageName, R.layout.widget_tiles)
+                    val r2 = RemoteViews(app.packageName, tilesLayout(app))
                     setWeather(r2, app)
                     for (id in ids) mgr.partiallyUpdateAppWidget(id, r2)
                 }.start()

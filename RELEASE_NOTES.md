@@ -1,3 +1,7 @@
+## 3.0.0-alpha121
+
+- Swipe-through uses a layout with no list in it, so the launcher can take swipes over the widget.
+
 ## 3.0.0-alpha120
 
 - No circle behind the count inside a merged shape.
