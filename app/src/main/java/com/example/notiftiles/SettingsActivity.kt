@@ -102,6 +102,8 @@ class SettingsActivity : Activity() {
         scroll = ScrollView(this)
         col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
+        // Takes the focus when a text box gives it up, so Android does not hand it to the first box and jump to the top
+        col.isFocusableInTouchMode = true
         col.setPadding(dp(16), dp(16), dp(16), dp(32))
         scroll.addView(col)
         live = LivePreview(this)
@@ -262,6 +264,7 @@ class SettingsActivity : Activity() {
         // While you type, the search box itself is never taken out of the screen (taking it out closes the keyboard):
         // everything else is rebuilt around it and the views that belong above it are moved back in front of it.
         val keepBox = searchBox.hasFocus() && searchBox.parent === col
+        if (!keepBox && col.focusedChild != null) col.requestFocus()
         if (keepBox) {
             for (i in col.childCount - 1 downTo 0) if (col.getChildAt(i) !== searchBox) col.removeViewAt(i)
         } else col.removeAllViews()
@@ -403,8 +406,8 @@ class SettingsActivity : Activity() {
             setOnFocusChangeListener { _, has -> if (has) { editing = false; live.hideNow() } }
             setOnEditorActionListener { v, _, _ ->
                 // Search pressed: go straight to the first setting that matches
+                col.requestFocus()
                 scrollToHit(applyFilter())
-                v.clearFocus()
                 (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
                     .hideSoftInputFromWindow(v.windowToken, 0)
                 true

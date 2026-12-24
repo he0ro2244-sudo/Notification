@@ -1,3 +1,7 @@
+## 3.0.0-alpha114
+
+- Settings no longer jumps to the top after pressing Search or making a helper change.
+
 ## 3.0.0-alpha113
 
 - Save (Settings or editor) makes a dated full backup (newest 30 kept). Restore lists them by date and time.
