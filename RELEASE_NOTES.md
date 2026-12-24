@@ -1,3 +1,9 @@
+# 3.0.0-alpha101
+
+## Changed
+- Smart layouts: "Space above music tile (dp)" and "Space below music tile (dp)" are number boxes now, not fixed presets. Above is measured from the lowest item above the tile; below is the gap to the messages (was a fixed 6 dp).
+- Not compiled as an app and not run on a phone.
+
 # 3.0.0-alpha100
 
 ## Changed

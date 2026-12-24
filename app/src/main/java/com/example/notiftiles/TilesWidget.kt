@@ -856,9 +856,19 @@ class TilesWidget : AppWidgetProvider() {
             // The messages never start on top of the music tile. Checked against where the tile is really drawn, also when the
             // saved layout does not list it or the start was set by hand.
             val musicPlace = pos["music"] ?: flow["music"]?.let { Prefs.FreePos(it.first, it.second, 0f) }
+            // Space above the music tile: it moves down until the lowest item above it is this far above it.
+            if (musicPlace != null && !musicSlot(ctx) && Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)) {
+                val heights = Prefs.freeHeights(ctx)
+                val aboveBottom = pos.filter { (k, v) -> k != "music" && v.y < musicPlace.y }
+                    .maxOfOrNull { (k, v) -> v.y + (heights[k] ?: 0f) }
+                if (aboveBottom != null) {
+                    val wanted = aboveBottom + Prefs.musicSpaceAbove(ctx) - musicPlace.y - Prefs.itemOffY(ctx, nudgeKey("music") ?: "w_music")
+                    rowExtra["music"] = maxOf(rowExtra["music"] ?: 0f, wanted)
+                }
+            }
             if (musicPlace != null && !musicSlot(ctx) && Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)) {
                 val tall = maxOf(Prefs.freeHeights(ctx)["music"] ?: 0f, 84f * Prefs.itemScale(ctx, "w_music") / 100f * ctx.resources.configuration.fontScale.coerceAtLeast(1f))
-                gridTop = maxOf(gridTop, musicPlace.y + Prefs.itemOffY(ctx, nudgeKey("music") ?: "w_music") + (rowExtra["music"] ?: 0f) + tall + 6f)
+                gridTop = maxOf(gridTop, musicPlace.y + Prefs.itemOffY(ctx, nudgeKey("music") ?: "w_music") + (rowExtra["music"] ?: 0f) + tall + Prefs.musicSpaceBelow(ctx))
             }
             for ((n, key) in Prefs.FREE_KEYS.withIndex()) {
                 val id = FREE_VIEW.getValue(key)

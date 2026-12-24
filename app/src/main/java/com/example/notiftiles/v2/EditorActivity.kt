@@ -1112,12 +1112,28 @@ class EditorActivity : Activity() {
     /** Theme name to the shape behind its icons; -1 = no background. */
     private val themeShapes = mapOf("Glass" to 1, "Mono" to -1, "Paper" to 1, "Bloom" to 0, "Music" to 1)
 
+    private fun askMusicSpace(above: Boolean) {
+        val field = android.widget.EditText(this)
+        field.inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+        field.setText((if (above) Prefs.musicSpaceAbove(this) else Prefs.musicSpaceBelow(this)).toString())
+        android.app.AlertDialog.Builder(this)
+            .setTitle(if (above) "Space above music tile (dp)" else "Space below music tile (dp)")
+            .setView(field)
+            .setPositiveButton("Set") { _, _ ->
+                val v = field.text.toString().toFloatOrNull() ?: return@setPositiveButton
+                if (above) Prefs.setMusicSpaceAbove(this, v) else Prefs.setMusicSpaceBelow(this, v)
+                TilesWidget.rebuildAll(applicationContext)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     private fun smartLayouts() {
         if (readyToSize() == null) return
         val off = Prefs.noCircles(this) || sizeStore().getBoolean("no_bg", false)
         val menu = arrayOf("Themes", "Icon order", if (off) "Keep circles and shapes (show them again)" else "Remove circles and shapes",
             if (com.example.notiftiles.FlowerStyle.noBubbles(this)) "Keep flower circles" else "Remove flower circles",
-            "Space above music tile")
+            "Space above music tile (dp)", "Space below music tile (dp)")
         android.app.AlertDialog.Builder(this).setTitle("Smart layouts").setItems(menu) { _, n ->
             when (n) {
                 0 -> themes()
@@ -1126,11 +1142,7 @@ class EditorActivity : Activity() {
                     com.example.notiftiles.FlowerStyle.setNoBubbles(this, !com.example.notiftiles.FlowerStyle.noBubbles(this))
                     TilesWidget.rebuildAll(applicationContext)
                 }
-                4 -> android.app.AlertDialog.Builder(this).setTitle("Space above music tile")
-                    .setItems(arrayOf("None", "Small", "Medium", "Large")) { _, g ->
-                        Prefs.setMusicGapAbove(this, floatArrayOf(-14f, -6f, 4f, 16f)[g])
-                        TilesWidget.rebuildAll(applicationContext)
-                    }.show()
+                4, 5 -> askMusicSpace(n == 4)
                 2 -> {
                     Prefs.setNoCircles(this, !off)
                     sizeStore().edit().putBoolean("no_bg", !off).apply()

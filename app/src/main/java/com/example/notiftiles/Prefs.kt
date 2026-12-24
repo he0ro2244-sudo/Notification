@@ -1330,6 +1330,12 @@ object Prefs {
     fun storedCircle(c: Context): Int = sp(c).getInt("look_circle", 0)
     fun musicGapAbove(c: Context): Float = sp(c).getFloat("look_musicgap", -6f)
     fun setMusicGapAbove(c: Context, v: Float) = sp(c).edit().putFloat("look_musicgap", v).apply()
+    /** Space (dp) between the lowest item above the music tile and the tile. Smart layouts > Space above music tile. */
+    fun musicSpaceAbove(c: Context): Float = sp(c).getFloat("look_music_above", 0f)
+    fun setMusicSpaceAbove(c: Context, v: Float) = sp(c).edit().putFloat("look_music_above", v).apply()
+    /** Space (dp) between the music tile and the messages under it. Smart layouts > Space below music tile. */
+    fun musicSpaceBelow(c: Context): Float = sp(c).getFloat("look_music_below", 6f)
+    fun setMusicSpaceBelow(c: Context, v: Float) = sp(c).edit().putFloat("look_music_below", v).apply()
     fun cardBg(c: Context): Int = sp(c).getInt("look_cardbg", 0)
     fun cardInk(c: Context): Int = sp(c).getInt("look_cardink", 0)
     fun setCards(c: Context, bg: Int, ink: Int) = sp(c).edit().putInt("look_cardbg", bg).putInt("look_cardink", ink).apply()
