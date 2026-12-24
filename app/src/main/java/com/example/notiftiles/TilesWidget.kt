@@ -857,7 +857,9 @@ class TilesWidget : AppWidgetProvider() {
             if (rowGap > 0f) {
                 var idx = -1
                 var rowBottom = Float.NEGATIVE_INFINITY
-                for (it in savedLayout.items.filter { i -> i.visible }.sortedBy { i -> i.y }) {
+                // Only rows drawn now count: a hidden music tile (or an item not on show) must not push the messages down
+                val musicGone = !Prefs.showItem(ctx, "w_music") || musicAutoHidden(ctx)
+                for (it in savedLayout.items.filter { i -> i.visible && i.key != "refresh" && i.key != "updated" && drawnNow(ctx, i.key) && !(i.key == "music" && musicGone) }.sortedBy { i -> i.y }) {
                     if (it.y < rowBottom - 0.5f) rowBottom = maxOf(rowBottom, it.bottom) else { idx++; rowBottom = it.bottom }
                     rowExtra[it.key] = idx.coerceAtLeast(0) * rowGap
                 }

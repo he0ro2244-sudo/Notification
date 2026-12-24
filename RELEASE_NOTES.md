@@ -1,3 +1,7 @@
+## 3.0.0-alpha122
+
+- With Row space on, a hidden music tile no longer leaves a gap above the messages.
+
 ## 3.0.0-alpha121
 
 - Swipe-through uses a layout with no list in it, so the launcher can take swipes over the widget.
