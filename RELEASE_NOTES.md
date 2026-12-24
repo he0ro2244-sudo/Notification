@@ -1,3 +1,6 @@
+## 3.0.0-alpha108
+- Clock and weather closer together; first row sits slightly in from the left edge.
+
 ## 3.0.0-alpha107
 - First row with no background starts further left, in line with the icons below.
 

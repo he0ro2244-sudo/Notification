@@ -1412,6 +1412,17 @@ class TilesWidget : AppWidgetProvider() {
                     rv.setInt(pid, "setMinHeight", perPart)
                     rv.setTextViewTextSize(pid, TypedValue.COMPLEX_UNIT_SP, (if (pid == R.id.wmc_date) 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_merge") * psc(ctx, "merge"))
                 }
+                // alpha108: clock and weather sit close together (the other spaces stay as you set them)
+                if (Prefs.mergeHoriz(ctx) && !Prefs.shapeAbs(ctx, 1)) {
+                    val near = minOf(gapPx, Math.round(3 * ctx.resources.displayMetrics.density))
+                    val shownNow = mergedItems(ctx)
+                    val topNow = Prefs.order(ctx).filter { it in shownNow }
+                    for ((a, b) in topNow.zipWithNext()) {
+                        if (setOf(a, b) != setOf("clock", "weather")) continue
+                        rv.setViewPadding(MC_ID.getValue(a), gapPx, 0, near, 0)
+                        rv.setViewPadding(MC_ID.getValue(b), near, 0, gapPx, 0)
+                    }
+                }
                 // Each part of the first shape: its own shape and its place (right and down), as in the other shapes
                 for ((idx, k) in mergeKeys(ctx).filter { it in mergedItems(ctx) }.withIndex()) applyItemLook(rv, ctx, k, PART_ID.getValue(k), 1, idx)
                 // Icons, shortcuts and dial circles in the first shape: the same look as in the other shapes
@@ -1458,7 +1469,7 @@ class TilesWidget : AppWidgetProvider() {
                     val finalSide = maxOf(wantSide, need.sidePx)
                     val finalVert = maxOf(roomPx, need.vertPx)
                     // alpha107: with no background the left padding is invisible and only pushes the clock in; keep it small
-                    val leftSide = if (Prefs.shapeNoBg(ctx, 1)) minOf(finalSide, Math.round(6f * d)) else finalSide
+                    val leftSide = if (Prefs.shapeNoBg(ctx, 1)) minOf(finalSide, Math.round(10f * d)) else finalSide
                     if (leftSide != finalSide || finalSide != wantSide || finalVert != roomPx) rv.setViewPadding(mid, leftSide, finalVert, finalSide, finalVert)
                 }
                 // alpha106: a small fixed space between Where to?, refresh, count and the other icons. alpha105 reused the
