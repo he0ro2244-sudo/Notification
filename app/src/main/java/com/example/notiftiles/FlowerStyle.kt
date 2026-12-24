@@ -25,7 +25,8 @@ object FlowerStyle {
         Look("Snow", c(0xFFFFFFFF), c(0xFF3B82F6), c(0xFF111827))
     )
 
-    val ICONS = listOf("Flower", "Flower (8 petals)", "Dot", "Star", "Heart", "Grid of dots", "Plus")
+    val ICONS = listOf("Flower", "Flower (8 petals)", "Dot", "Star", "Heart", "Grid of dots", "Plus", "Theme picture")
+    const val THEME_ICON = 7
     val OPENS = listOf("Small circle", "Big circle", "Half circle", "Square", "Heart", "Grid")
 
     // Kept with the other settings, so backup and restore include them
@@ -48,10 +49,38 @@ object FlowerStyle {
     // The picture on one bubble: the person's own, else the widget's emoji for that item, else the usual one
     fun ownGlyph(c: Context, k: String): String = sp(c).getString("flower_glyph_$k", "") ?: ""
     fun setOwnGlyph(c: Context, k: String, v: String) = sp(c).edit().putString("flower_glyph_$k", v).apply()
+    // Pictures that belong to the theme: the flower button, and the bubbles for
+    // record, note, inbox, where to, edit, settings, clear all, refresh
+    private val BUTTON = mapOf("Auto" to "🌸", "Midnight" to "🌙", "Ocean" to "🐚", "Forest" to "🌲", "Sunset" to "🌅",
+        "Rose" to "🌹", "Light" to "💡", "AMOLED" to "🌑", "Lavender" to "🪻", "Mint" to "🌿", "Coffee" to "☕",
+        "Neon" to "⚡", "Candy" to "🍭", "Slate" to "🪨", "Crimson" to "🔥", "Gold" to "👑", "Sky" to "☁️",
+        "Sand Ice" to "🏖️", "Cyber" to "🤖", "Aurora Space" to "🌌", "Cherry Berry Lemon Melon" to "🍒", "Graphite" to "✏️", "Ember" to "🌋",
+        "Plum" to "🍇", "Olive" to "🫒", "Teal" to "🐬", "Peach" to "🍑", "Paper" to "📜", "Ink" to "🖋️",
+        "Synthwave" to "🕹️", "Sakura" to "🌸", "Galaxy" to "🪐", "Valentine" to "💝", "Royal" to "⚜️", "Lotus Autumn" to "🪷",
+        "Berry" to "🫐", "Lemon" to "🍋", "Ice" to "❄️", "Autumn" to "🍁", "Space" to "🚀", "Melon" to "🍉")
+    private val ORDER = listOf("w_mic", "w_note", "w_title", "w_where", "w_edit", "w_gear", "w_clear", "w_refresh")
+    private val SETS = listOf(
+        "Coffee Peach Olive Plum Cherry" to "☕ 🍪 🧺 🥐 🥄 🫖 🧽 🔄",
+        "Ocean Teal Sky Sand" to "🐬 🐚 ⚓ 🧭 🐠 🛟 🌊 🌀",
+        "Forest Mint Rose Lavender Sakura Lotus" to "🐦 🍃 🌷 🗺️ 🌱 🐞 🍂 🦋",
+        "Midnight AMOLED Galaxy Aurora" to "📡 🌠 🛰️ 🚀 🔭 🪐 ☄️ 🌀",
+        "Neon Cyber Synthwave Slate Graphite" to "🎧 💾 📥 📍 ⌨️ 🕹️ ⚡ 🔁",
+        "Gold Royal Crimson Ember Valentine" to "🎙️ 📜 💌 🏰 🪶 👑 🔥 ♻️",
+        "Candy" to "🍭 🍬 🧁 🍩 🖍️ 🍫 ✨ 🎡")
+    fun pictures(c: Context): String = sp(c).getString("flower_pics", "") ?: ""
+    fun setPictures(c: Context, theme: String) = sp(c).edit().putString("flower_pics", theme).apply()
+    private fun themePicture(c: Context, k: String): String {
+        val name = pictures(c)
+        val set = SETS.firstOrNull { name in it.first.split(" ") } ?: return ""
+        return set.second.split(" ").getOrElse(ORDER.indexOf(k)) { "" }
+    }
+    fun noBubbles(c: Context) = sp(c).getBoolean("flower_nobubbles", false) || Prefs.noCircles(c)
+    fun setNoBubbles(c: Context, v: Boolean) = sp(c).edit().putBoolean("flower_nobubbles", v).apply()
+
     fun glyph(c: Context, k: String, usual: String): String {
         val widgetKey = mapOf("w_mic" to "mic", "w_note" to "note", "w_clear" to "clear", "w_edit" to "edit",
             "w_gear" to "gear", "w_where" to "pin")[k]
-        return ownGlyph(c, k).ifEmpty { widgetKey?.let { Prefs.emojiOf(c, it) }.orEmpty().ifEmpty { usual } }
+        return ownGlyph(c, k).ifEmpty { themePicture(c, k) }.ifEmpty { widgetKey?.let { Prefs.emojiOf(c, it) }.orEmpty().ifEmpty { usual } }
     }
     fun shape(c: Context) = sp(c).getInt("flower_shape", 0)
     fun setShape(c: Context, v: Int) = sp(c).edit().putInt("flower_shape", v).apply()
@@ -115,6 +144,14 @@ object FlowerStyle {
             5 -> for (x in 0 until 3) for (y in 0 until 3) {
                 p.color = if (x == 1 && y == 1) t.centre else t.petal
                 dot(36f + 60f * x, 36f + 60f * y, 24f)
+            }
+            THEME_ICON -> {
+                val e = BUTTON[pictures(c)] ?: "🌸"
+                p.textSize = 150f
+                p.textAlign = Paint.Align.CENTER
+                p.color = t.petal
+                val fm = p.fontMetrics
+                cv.drawText(e, 96f, 96f - (fm.ascent + fm.descent) / 2f, p)
             }
             else -> {
                 dot(96f, 96f, 88f)

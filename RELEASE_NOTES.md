@@ -1,3 +1,20 @@
+# 3.0.0-alpha94
+
+## Changed
+- Themes colour the widget text and count badge; six new themes.
+- Music tile sits directly above the messages (free layout).
+- Invisible merged shapes no longer add padding.
+- Hold a button under a message to move or hide it.
+- Not compiled as an app and not run on a phone.
+
+# 3.0.0-alpha93
+
+## Changed
+- Edit menu: one switch removes every circle and shape; themes do not bring them back.
+- A theme also sets font, letter colour, the flower picture and (most themes) the pictures inside.
+- Flower: circles behind the pictures can be switched off.
+- Not compiled as an app and not run on a phone.
+
 # 3.0.0-alpha92
 
 ## Changed

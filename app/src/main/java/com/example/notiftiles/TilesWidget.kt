@@ -481,9 +481,13 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         /** Free layout: adds every item to the canvas (the views are placed by applyFree). */
+        private fun musicSlot(ctx: Context): Boolean =
+            com.example.notiftiles.v2.PrefsBridge.preview == null && !ignoreHideEmpty && Prefs.showItem(ctx, "w_music")
+
         private fun addFree(rv: RemoteViews, ctx: Context) {
+            rv.removeAllViews(R.id.musicslot)
             // v1.1.269: the count is added last so it is drawn on top of every other item and cannot hide behind one
-            for (key in Prefs.FREE_KEYS.filter { it != "count" } + Prefs.FREE_KEYS.filter { it == "count" }) rv.addView(R.id.canvas,
+            for (key in Prefs.FREE_KEYS.filter { it != "count" } + Prefs.FREE_KEYS.filter { it == "count" }) rv.addView(if (key == "music" && musicSlot(ctx)) R.id.musicslot else R.id.canvas,
                 when (key) {
                     "merge" -> mergeLayout(ctx)
                     "merge2" -> extraShapeLayout(ctx, 2) // the second shape (mic, pencil, notes, Pic ...) is an item of its own here
@@ -705,7 +709,7 @@ class TilesWidget : AppWidgetProvider() {
          * down when it comes back. Null = switched off or not known yet: the saved line is used.
          */
         private fun autoGridTop(ctx: Context, pos: Map<String, Prefs.FreePos>): Float? {
-            val musicOn = Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)
+            val musicOn = !musicSlot(ctx) && Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)
             val musicHidden = Prefs.showItem(ctx, "w_music") && !musicOn
             // No music tile (hidden or switched off): the messages move up, also when their start was set by hand
             if (!Prefs.messagesAuto(ctx) && musicOn) return null
@@ -728,7 +732,7 @@ class TilesWidget : AppWidgetProvider() {
          */
         private fun closeMusicGap(ctx: Context, pos: Map<String, Prefs.FreePos>): Map<String, Prefs.FreePos> {
             val musicOn = Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)
-            if (musicOn) return pos
+            if (musicOn && !musicSlot(ctx)) return pos
             val mp = pos["music"] ?: return pos
             val hs = Prefs.freeHeights(ctx)
             val mh = hs["music"] ?: return pos
@@ -817,7 +821,7 @@ class TilesWidget : AppWidgetProvider() {
             // The messages never start on top of the music tile. Checked against where the tile is really drawn, also when the
             // saved layout does not list it or the start was set by hand.
             val musicPlace = pos["music"] ?: flow["music"]?.let { Prefs.FreePos(it.first, it.second, 0f) }
-            if (musicPlace != null && Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)) {
+            if (musicPlace != null && !musicSlot(ctx) && Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)) {
                 val tall = maxOf(Prefs.freeHeights(ctx)["music"] ?: 0f, 84f * Prefs.itemScale(ctx, "w_music") / 100f * ctx.resources.configuration.fontScale.coerceAtLeast(1f))
                 gridTop = maxOf(gridTop, musicPlace.y + Prefs.itemOffY(ctx, nudgeKey("music") ?: "w_music") + (rowExtra["music"] ?: 0f) + tall + 6f)
             }
@@ -839,7 +843,7 @@ class TilesWidget : AppWidgetProvider() {
                 val nx = if (nk != null) Prefs.itemOffX(ctx, nk) else 0
                 val ny = if (nk != null) Prefs.itemOffY(ctx, nk) else 0
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx + com.example.notiftiles.v2.PrefsBridge.edgeDp(ctx)), TypedValue.COMPLEX_UNIT_DIP)
-                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (y + ny + (rowExtra[key] ?: 0f)).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (if (key == "music" && musicSlot(ctx)) 0f else (y + ny + (rowExtra[key] ?: 0f)).coerceAtLeast(0f)), TypedValue.COMPLEX_UNIT_DIP)
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 // Merged shapes are not in this list: a shape hugs its parts. A saved width (often only an estimate) cut off the parts that did not fit
                 val sizedItems = setOf("maps", "music", "title", "count")
@@ -1957,7 +1961,7 @@ class TilesWidget : AppWidgetProvider() {
                     else rv.setInt(mid, "setBackgroundColor", 0)
                 } else rv.setColorStateList(mid, "setBackgroundTintList", ColorStateList.valueOf(tintOf(shapeBg(ctx, n), Prefs.shapeAlpha(ctx, n))))
                 // Shapes with corners or slanted sides (diamond, hexagon, octagon, teardrop, leaf) need a little more room so the circles stay inside
-                val cornered = shapeNo in 3..7
+                val cornered = shapeNo in 3..7 && !Prefs.shapeNoBg(ctx, n) // an invisible shape needs no extra room
                 val room = Prefs.shapeRoom(ctx, n)
                 // Free placement: the shape hugs its items, so it only gets the room set in Customize and a small edge
                 val side = Math.round((if (Prefs.shapeAbs(ctx, n)) maxOf(4, room, if (cornered) 14 else 0) else maxOf(14, room, if (cornered) 22 else 0)) * d)

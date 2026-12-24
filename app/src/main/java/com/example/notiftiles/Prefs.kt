@@ -123,7 +123,7 @@ object Prefs {
 
     fun clearQuick(c: Context, i: Int) = sp(c).edit().remove("quick_$i").remove("look_emoji_qpic$i").remove("quick_nobg_$i").remove("quick_icon_$i").remove("quick_shape_$i").apply()
     /** A shortcut circle with no shape behind it (just the icon / picture / emoji). Off = the shape is drawn as before. */
-    fun quickNoBg(c: Context, i: Int): Boolean = sp(c).getBoolean("quick_nobg_$i", false)
+    fun quickNoBg(c: Context, i: Int): Boolean = if (noCircles(c)) true else sp(c).getBoolean("quick_nobg_$i", false)
     fun setQuickNoBg(c: Context, i: Int, v: Boolean) { sp(c).edit().putBoolean("quick_nobg_$i", v).apply() }
     /** Own picture for one shortcut circle (a stored picture id; empty = none). */
     fun quickIcon(c: Context, i: Int): String = sp(c).getString("quick_icon_$i", "") ?: ""
@@ -695,7 +695,7 @@ object Prefs {
     fun shapeAlpha(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "alpha", 100).coerceIn(0, 100)
     fun setShapeAlpha(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "alpha", v.coerceIn(0, 100)).apply()
     /** No background at all: the parts stay where they are, the shape is not drawn. */
-    fun shapeNoBg(c: Context, n: Int): Boolean = sp(c).getBoolean(shapePfx(n) + "nobg", true)
+    fun shapeNoBg(c: Context, n: Int): Boolean = if (noCircles(c)) true else sp(c).getBoolean(shapePfx(n) + "nobg", true)
     fun setShapeNoBg(c: Context, n: Int, v: Boolean) = sp(c).edit().putBoolean(shapePfx(n) + "nobg", v).apply()
     fun shapeRoom(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "room", 0).coerceIn(0, 30)
     fun setShapeRoom(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "room", v.coerceIn(0, 30)).apply()
@@ -800,7 +800,7 @@ object Prefs {
     fun itemShape(c: Context, k: String): Int = sp(c).getInt("lay_ishape_$k", -1).let { if (it in 0..11) it else -1 }
     fun setItemShape(c: Context, k: String, v: Int) = sp(c).edit().putInt("lay_ishape_$k", if (v in 0..11) v else -1).apply()
     /** No background behind one item inside a merged shape: only its icon, text or circle shows (its shape is not drawn). */
-    fun itemNoBg(c: Context, k: String): Boolean = sp(c).getBoolean("lay_inobg_$k", false)
+    fun itemNoBg(c: Context, k: String): Boolean = if (noCircles(c)) true else sp(c).getBoolean("lay_inobg_$k", false)
     fun setItemNoBg(c: Context, k: String, v: Boolean) = sp(c).edit().putBoolean("lay_inobg_$k", v).apply()
     /** Shift of one item from its normal place, dp: minus = left / up, plus = right / down (0 = its normal place). Works for loose items and inside merged shapes (not in free placement inside a shape: Move places those). */
     fun itemOffX(c: Context, k: String): Int = sp(c).getInt("lay_ioff_${k}_x", 0).coerceIn(-30, 40)
@@ -1312,16 +1312,18 @@ object Prefs {
     fun setTextAutoSig(c: Context, v: String) = sp(c).edit().putString("look_wp_sig_auto", v).apply()
     /** The text colour the widget really uses: the automatic one while Auto is on, else the picked one (0 = theme default). */
     fun textColorEff(c: Context): Int = if (textAuto(c)) WallpaperTheme.autoInk(c) else textColor(c)
-    fun circleColor(c: Context): Int = sp(c).getInt("look_circle", 0)
+    fun circleColor(c: Context): Int = if (noCircles(c)) DIAL_NO_CIRCLE else sp(c).getInt("look_circle", 0)
     fun setCircleColor(c: Context, v: Int) = sp(c).edit().putInt("look_circle", v).apply()
     // Each fast-dial circle can have its own background and text colour (0 = automatic)
     /** A circle colour that cannot be seen (alpha 1 of 255): the fast-dial circle is gone but its letter stays. */
     const val DIAL_NO_CIRCLE = 0x01000000
-    fun dialCircleOf(c: Context, i: Int): Int = sp(c).getInt("look_dialc_$i", 0)
+    fun noCircles(c: Context): Boolean = sp(c).getBoolean("look_nocircles", false)
+    fun setNoCircles(c: Context, v: Boolean) = sp(c).edit().putBoolean("look_nocircles", v).apply()
+    fun dialCircleOf(c: Context, i: Int): Int = if (noCircles(c)) DIAL_NO_CIRCLE else sp(c).getInt("look_dialc_$i", 0)
     fun setDialCircleOf(c: Context, i: Int, v: Int) = sp(c).edit().putInt("look_dialc_$i", v).apply()
     fun dialTextOf(c: Context, i: Int): Int = sp(c).getInt("look_dialt_$i", 0)
     fun setDialTextOf(c: Context, i: Int, v: Int) = sp(c).edit().putInt("look_dialt_$i", v).apply()
-    fun dialCircle(c: Context): Int = sp(c).getInt("look_dialcircle", 0)
+    fun dialCircle(c: Context): Int = if (noCircles(c)) DIAL_NO_CIRCLE else sp(c).getInt("look_dialcircle", 0)
     fun setDialCircle(c: Context, v: Int) = sp(c).edit().putInt("look_dialcircle", v).apply()
     fun squareShape(c: Context): Boolean = sp(c).getBoolean("look_square", false)
     // Shape of the clock / weather / date / fast-dial shapes: index into Look.SHAPES (old Round / Rounded square choice is kept)

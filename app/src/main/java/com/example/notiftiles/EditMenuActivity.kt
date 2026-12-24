@@ -64,7 +64,13 @@ class EditMenuActivity : Activity() {
         col.addView(choice("Saved layouts", "Save the widget as it looks now under a name, and load it again later.") {
             showLayouts()
         })
-        col.addView(choice("Themes", "Shape and colour of all circles and the flower. Undo is below.") {
+        col.addView(choice(if (Prefs.noCircles(this)) "Circles and shapes: OFF" else "Circles and shapes: ON",
+            "Tap to remove every circle and shape, or bring them back. A theme does not change this.") {
+            Prefs.setNoCircles(this, !Prefs.noCircles(this))
+            TilesWidget.rebuildAll(applicationContext)
+            recreate()
+        })
+        col.addView(choice("Themes", "Circle shape and colour, font, letter colour and flower pictures. Undo is below.") {
             showThemes()
         })
         col.addView(choice("Emoji icons", "Put an emoji on the Notes, Mic, Reset, Clear all and Pencil buttons.") {

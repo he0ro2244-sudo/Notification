@@ -27,11 +27,23 @@
         android:layout_height="wrap_content"
         android:orientation="vertical" />
 
-    <FrameLayout
+    <LinearLayout
         android:id="@+id/gridwrap"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/musicslot"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
 
         <LinearLayout
             android:id="@+id/tilelist"
@@ -94,6 +106,7 @@
                 android:visibility="gone" />
         </LinearLayout>
     </FrameLayout>
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/pagebar"

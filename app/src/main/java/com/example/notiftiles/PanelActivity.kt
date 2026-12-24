@@ -1387,7 +1387,10 @@ class PanelActivity : Activity() {
             }
             val hiddenBtns = Prefs.cardBtnHidden(this)
             for (k in Prefs.cardBtnOrder(this)) {
-                if (k !in hiddenBtns) adders[k]?.invoke()
+                if (k in hiddenBtns) continue
+                val before = bar.childCount
+                adders[k]?.invoke()
+                for (n in before until bar.childCount) bar.getChildAt(n).setOnLongClickListener { arrangeButton(k); true }
             }
 
             // In a sideways scroll like the shortcuts row: a long row of buttons never squeezes one into "Mar / k as / read"
@@ -1737,5 +1740,26 @@ class PanelActivity : Activity() {
     private fun toast(m: String) {
         lastToast?.cancel()
         lastToast = Toast.makeText(this, m, Toast.LENGTH_SHORT).also { it.show() }
+    }
+
+    private fun arrangeButton(key: String) {
+        android.app.AlertDialog.Builder(this)
+            .setTitle(Prefs.CARD_BTNS.first { it.first == key }.second)
+            .setItems(arrayOf("Move left", "Move right", "Move to start", "Hide")) { _, w ->
+                if (w == 3) Prefs.setCardBtnHidden(this, Prefs.cardBtnHidden(this) + key)
+                else {
+                    val order = Prefs.cardBtnOrder(this).toMutableList()
+                    val shown = order.filter { it !in Prefs.cardBtnHidden(this) }
+                    val at = shown.indexOf(key)
+                    val to = when (w) { 0 -> at - 1; 1 -> at + 1; else -> 0 }.coerceIn(0, shown.size - 1)
+                    val target = order.indexOf(shown[to])
+                    order.remove(key)
+                    order.add(target, key)
+                    Prefs.setCardBtnAuto(this, false)
+                    Prefs.setCardBtnOrder(this, order)
+                }
+                recreate()
+            }
+            .show()
     }
 }

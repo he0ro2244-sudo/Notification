@@ -89,15 +89,29 @@ object Themes {
         Theme("Royal", c(0xFF0A1440), c(0xFF000000), 55, c(0xFF0A1440), 93, c(0xFFF5C542),
             icon = c(0xFFF5C542), font = "serif", shape = 11, circle = c(0xFF152260), bw = 1, bc = c(0xFFF5C542)),
         Theme("Lotus", c(0xFF0E2A26), c(0xFF000000), 55, c(0xFF0E2A26), 93, c(0xFFF9A8D4),
-            icon = c(0xFFF9A8D4), font = "sans-serif-medium", shape = 10, circle = c(0xFF17423C), bw = 1, bc = c(0xFFF9A8D4))
+            icon = c(0xFFF9A8D4), font = "sans-serif-medium", shape = 10, circle = c(0xFF17423C), bw = 1, bc = c(0xFFF9A8D4)),
+        Theme("Berry", c(0xFF2B0A2E), c(0xFF000000), 55, c(0xFF2B0A2E), 93, c(0xFFE879F9),
+            icon = c(0xFFE879F9), font = "sans-serif-medium", shape = 3, circle = c(0xFF2B0A2E), bw = 1, bc = c(0xFFE879F9)),
+        Theme("Lemon", c(0xFF2A2606), c(0xFF000000), 55, c(0xFF2A2606), 93, c(0xFFFACC15),
+            icon = c(0xFFFACC15), font = "sans-serif-medium", shape = 1, circle = c(0xFF2A2606), bw = 1, bc = c(0xFFFACC15)),
+        Theme("Ice", c(0xFF082433), c(0xFF000000), 55, c(0xFF082433), 93, c(0xFF7DD3FC),
+            icon = c(0xFF7DD3FC), font = "sans-serif-medium", shape = 6, circle = c(0xFF082433), bw = 1, bc = c(0xFF7DD3FC)),
+        Theme("Autumn", c(0xFF2E1A0B), c(0xFF000000), 55, c(0xFF2E1A0B), 93, c(0xFFEA8A3C),
+            icon = c(0xFFEA8A3C), font = "sans-serif-medium", shape = 4, circle = c(0xFF2E1A0B), bw = 1, bc = c(0xFFEA8A3C)),
+        Theme("Space", c(0xFF060818), c(0xFF000000), 55, c(0xFF060818), 93, c(0xFF818CF8),
+            icon = c(0xFF818CF8), font = "sans-serif-medium", shape = 8, circle = c(0xFF060818), bw = 1, bc = c(0xFF818CF8)),
+        Theme("Melon", c(0xFF0F2A1B), c(0xFF000000), 55, c(0xFF0F2A1B), 93, c(0xFFFB7185),
+            icon = c(0xFFFB7185), font = "sans-serif-medium", shape = 9, circle = c(0xFF0F2A1B), bw = 1, bc = c(0xFFFB7185))
     )
 
     /**
-     * A theme changes only the shape and colour of the circles, but of all of them: clock row, fast dial,
-     * shortcuts, merged shapes and the flower. Fonts, icons, borders, backgrounds and positions stay, and a
-     * circle that was removed is not brought back.
+     * A theme changes the shape and colour of all circles, the font, the letter colour and the flower's
+     * pictures. Borders, backgrounds and positions stay, and a removed circle is not brought back.
      */
     fun apply(c: Context, t: Theme) {
+        // Read what is stored, not what the "circles off" switch reports
+        val wasOff = Prefs.noCircles(c)
+        if (wasOff) Prefs.setNoCircles(c, false)
         fun removed(v: Int) = v != 0 && (v ushr 24) < 0x10
         // A good share of the theme's accent, so the change can be seen also with its darker or paler circles
         fun mix(a: Int, b: Int): Int {
@@ -121,10 +135,24 @@ object Themes {
         }
         // The flower: same shape, and colours that match
         FlowerStyle.setShape(c, t.shape)
-        // Each theme also has its own flower button; themes next to each other in the list never share one
-        FlowerStyle.setIcon(c, LIST.indexOfFirst { it.name == t.name }.coerceAtLeast(0) % FlowerStyle.ICONS.size)
+        FlowerStyle.setIcon(c, FlowerStyle.THEME_ICON)
         FlowerStyle.setFollow(c, true)
         FlowerStyle.setCentre(c, t.accent)
+        FlowerStyle.setPictures(c, t.name)
+        // Letters: the theme's own font, and a tint of its colour that stays readable on the circle
+        Prefs.setFontFamily(c, t.font)
+        val dark = circle == 0 || (((circle ushr 16) and 255) * 299 + ((circle ushr 8) and 255) * 587 + (circle and 255) * 114) < 140000
+        val ink = if (t.circle == 0) 0 else mix(if (dark || removed(Prefs.dialCircle(c)) || wasOff) -1 else 0xFF000000.toInt(), t.accent)
+        Prefs.setPartColor(c, "dialletter", ink)
+        for (i in 0 until Prefs.DIAL_SLOTS) Prefs.setDialTextOf(c, i, 0)
+        Prefs.setAccent(c, t.accent) // the count badge and buttons
+        // Widget text: light on a see-through widget (wallpaper behind), else readable on the widget colour
+        val onDark = Prefs.widgetAlpha(c) < 50 || Look.contrast(Prefs.widgetBgArgb(c)) == -1
+        val text = if (t.circle == 0) 0 else mix(if (onDark) -1 else 0xFF000000.toInt(), t.accent)
+        for (k in listOf("clock", "date", "weather", "where", "title", "clear", "note", "dialnames", "quicknames",
+                "mic", "gear", "edit", "refresh", "updated")) Prefs.setPartColor(c, k, text)
+        Prefs.setPartColor(c, "count", 0)
+        if (wasOff) Prefs.setNoCircles(c, true)
     }
 
     /** Switches to the day or night theme when the time of day calls for it (only when the change is due). */

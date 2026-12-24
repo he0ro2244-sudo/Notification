@@ -13,13 +13,19 @@ object FlowerMenu {
             "Flower icon: " + FlowerStyle.ICONS[FlowerStyle.iconNo(a)],
             "Opens as: " + FlowerStyle.OPENS[FlowerStyle.openNo(a)],
             "Bubble shape",
-            "Colours: " + if (FlowerStyle.follows(a)) "Match widget theme" else FlowerStyle.theme(a).name
+            "Colours: " + if (FlowerStyle.follows(a)) "Match widget theme" else FlowerStyle.theme(a).name,
+            "Circles behind pictures: " + if (FlowerStyle.noBubbles(a)) "Off" else "On"
         )
         AlertDialog.Builder(a)
             .setTitle("Flower")
             .setItems(rows) { _, row ->
                 if (row == 0) { inside(a, changed); return@setItems }
                 if (row == 1) { pictures(a, changed); return@setItems }
+                if (row == 6) {
+                    FlowerStyle.setNoBubbles(a, !FlowerStyle.noBubbles(a))
+                    changed()
+                    return@setItems
+                }
                 val w = row - 2
                 val names = when (w) {
                     0 -> FlowerStyle.ICONS
@@ -78,7 +84,7 @@ object FlowerMenu {
                         FlowerStyle.setOwnGlyph(a, key, box.text.toString().trim())
                         changed()
                     }
-                    .setNeutralButton("Usual one") { _, _ ->
+                    .setNeutralButton("Theme or usual") { _, _ ->
                         FlowerStyle.setOwnGlyph(a, key, "")
                         changed()
                     }

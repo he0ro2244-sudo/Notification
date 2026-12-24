@@ -112,7 +112,12 @@ class FlowerActivity : Activity() {
         }
 
         all.forEachIndexed { i, p ->
-            val v: View = bubble(p.glyph, style.petal, style.glyph)
+            val bare = FlowerStyle.noBubbles(this)
+            val v: TextView = bubble(p.glyph, style.petal, if (bare) -1 else style.glyph)
+            if (bare) {
+                v.background = null
+                v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.55f)
+            }
             v.contentDescription = p.name
             v.setOnClickListener { p.run() }
             v.alpha = 0f
