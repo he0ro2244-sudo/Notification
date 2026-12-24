@@ -37,7 +37,7 @@ class FlowerActivity : Activity() {
     private fun petals(): List<Petal> {
         val list = mutableListOf<Petal>()
         fun add(key: String, glyph: String, name: String, run: () -> Unit) {
-            if (FlowerStyle.isInside(this, key)) list += Petal(glyph, name, run)
+            if (FlowerStyle.isInside(this, key)) list += Petal(FlowerStyle.glyph(this, key, glyph), name, run)
         }
         add("w_mic", "🎤", "Record") { open(to(RecordActivity::class.java)) }
         add("w_note", "📝", "Note") { open(to(PanelActivity::class.java).putExtra("key", "note:new")) }

@@ -1,3 +1,16 @@
+# 3.0.0-alpha90
+
+## Changed
+- A theme sets shape and a stronger colour on all circles, including ones with their own, and on the flower.
+- Flower: change the picture on each bubble; colours can match the widget theme.
+- Not compiled as an app and not run on a phone.
+
+# 3.0.0-alpha89
+
+## Changed
+- A theme (also the day / night switch) changes only circle shape and colour. Removed circles stay removed.
+- Not compiled as an app and not run on a phone.
+
 # 3.0.0-alpha88
 
 ## Added

@@ -92,35 +92,37 @@ object Themes {
             icon = c(0xFFF9A8D4), font = "sans-serif-medium", shape = 10, circle = c(0xFF17423C), bw = 1, bc = c(0xFFF9A8D4))
     )
 
+    /**
+     * A theme changes only the shape and colour of the circles, but of all of them: clock row, fast dial,
+     * shortcuts, merged shapes and the flower. Fonts, icons, borders, backgrounds and positions stay, and a
+     * circle that was removed is not brought back.
+     */
     fun apply(c: Context, t: Theme) {
-        // A background the person made see-through on purpose stays see-through: a theme brings its colours,
-        // not a background back (also for the automatic day / night switch).
-        val keepPanel = Prefs.panelBg(c).let { it != 0 && (it ushr 24) < 0x10 }   // panel colour with (almost) no opacity
-        val keepShadow = Prefs.scrimAlpha(c) == 0                                  // no shadow behind the panel
-        val keepWidget = Prefs.widgetAlpha(c) <= 5                                 // widget background opacity at (almost) 0
-        if (!keepPanel) Prefs.setPanelBg(c, t.panel)
-        Prefs.setScrimColor(c, t.scrim)
-        if (!keepShadow) Prefs.setScrimAlpha(c, t.scrimA)
-        Prefs.setWidgetBg(c, t.widget)
-        if (!keepWidget) Prefs.setWidgetAlpha(c, t.widgetA)
-        Prefs.setAccent(c, t.accent)
-        // The theme also sets icons, font, shape, circles and borders
-        Prefs.setIconColor(c, t.icon)
-        Prefs.setFontFamily(c, t.font)
-        Prefs.setShape(c, t.shape)
-        Prefs.setCircleColor(c, t.circle)
-        Prefs.setDialCircle(c, t.circle)
-        Prefs.setBorderWidth(c, t.bw)
-        Prefs.setBorderColor(c, t.bc)
-        Prefs.clearBorderParts(c)
-        // themes that bring their own emoji set the note, mic, reset, clear all and pencil icons
-        t.emoji?.let { e ->
-            val keys = listOf("note", "mic", "reset", "clear", "edit")
-            for ((i, k) in keys.withIndex()) Prefs.setEmojiOf(c, k, e.getOrElse(i) { "" })
+        fun removed(v: Int) = v != 0 && (v ushr 24) < 0x10
+        // A good share of the theme's accent, so the change can be seen also with its darker or paler circles
+        fun mix(a: Int, b: Int): Int {
+            fun part(s: Int) = (((a ushr s) and 255) * 6 + ((b ushr s) and 255) * 4) / 10
+            return (255 shl 24) or (part(16) shl 16) or (part(8) shl 8) or part(0)
         }
-        // own colours of the icon parts would hide the theme icon colour, so they go back to automatic
-        for (k in listOf("mic", "clear", "gear", "refresh")) Prefs.setPartColor(c, k, 0)
-        for (g in listOf("clear", "gear")) Prefs.setGrpColor(c, g, 0)
+        val circle = if (t.circle == 0) 0 else mix(t.circle, t.accent)
+        Prefs.setShape(c, t.shape)
+        Prefs.setMergeShape(c, -1)
+        for (n in 1..4) Prefs.setShapeShape(c, n, t.shape)
+        if (!removed(Prefs.circleColor(c))) Prefs.setCircleColor(c, circle)
+        if (!removed(Prefs.dialCircle(c))) Prefs.setDialCircle(c, circle)
+        // Circles that had their own shape or colour follow the theme too
+        for (i in 0 until Prefs.DIAL_SLOTS) {
+            if (!removed(Prefs.dialCircleOf(c, i))) Prefs.setDialCircleOf(c, i, 0)
+            Prefs.setItemShape(c, "d$i", -1)
+        }
+        for (i in 0 until Prefs.QUICK_SLOTS) {
+            Prefs.setQuickShape(c, i, -1)
+            Prefs.setItemShape(c, "q$i", -1)
+        }
+        // The flower: same shape, and colours that match
+        FlowerStyle.setShape(c, t.shape)
+        FlowerStyle.setFollow(c, true)
+        FlowerStyle.setCentre(c, t.accent)
     }
 
     /** Switches to the day or night theme when the time of day calls for it (only when the change is due). */

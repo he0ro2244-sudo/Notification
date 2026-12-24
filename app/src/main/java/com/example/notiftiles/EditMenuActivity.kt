@@ -64,7 +64,7 @@ class EditMenuActivity : Activity() {
         col.addView(choice("Saved layouts", "Save the widget as it looks now under a name, and load it again later.") {
             showLayouts()
         })
-        col.addView(choice("Themes", "Pick a ready-made look: colours, icons, font, shape and borders. Undo is below.") {
+        col.addView(choice("Themes", "Shape and colour of all circles and the flower. Undo is below.") {
             showThemes()
         })
         col.addView(choice("Emoji icons", "Put an emoji on the Notes, Mic, Reset, Clear all and Pencil buttons.") {

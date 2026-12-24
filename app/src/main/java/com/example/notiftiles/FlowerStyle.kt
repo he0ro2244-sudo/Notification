@@ -31,8 +31,28 @@ object FlowerStyle {
     // Kept with the other settings, so backup and restore include them
     private fun sp(c: Context) = c.getSharedPreferences("nt", Context.MODE_PRIVATE)
     fun themeNo(c: Context) = sp(c).getInt("flower_theme", 0).coerceIn(0, THEMES.size - 1)
-    fun theme(c: Context) = THEMES[themeNo(c)]
-    fun setTheme(c: Context, v: Int) = sp(c).edit().putInt("flower_theme", v).apply()
+    fun follows(c: Context) = sp(c).getBoolean("flower_follow", false)
+    fun setFollow(c: Context, v: Boolean) = sp(c).edit().putBoolean("flower_follow", v).apply()
+    fun setCentre(c: Context, v: Int) = sp(c).edit().putInt("flower_centre", v).apply()
+    // "Match widget theme": bubbles in the widget's circle colour, the centre in its accent
+    fun theme(c: Context): Look {
+        if (!follows(c)) return THEMES[themeNo(c)]
+        val accent = sp(c).getInt("flower_centre", Prefs.accent(c)) or 0xFF000000.toInt()
+        val circle = Prefs.circleColor(c)
+        val petal = if ((circle ushr 24) < 0x10) accent else circle
+        val light = Color.red(petal) * 299 + Color.green(petal) * 587 + Color.blue(petal) * 114 > 150000
+        return Look("Widget theme", petal, accent, if (light) Color.BLACK else Color.WHITE)
+    }
+    fun setTheme(c: Context, v: Int) = sp(c).edit().putInt("flower_theme", v).putBoolean("flower_follow", false).apply()
+
+    // The picture on one bubble: the person's own, else the widget's emoji for that item, else the usual one
+    fun ownGlyph(c: Context, k: String): String = sp(c).getString("flower_glyph_$k", "") ?: ""
+    fun setOwnGlyph(c: Context, k: String, v: String) = sp(c).edit().putString("flower_glyph_$k", v).apply()
+    fun glyph(c: Context, k: String, usual: String): String {
+        val widgetKey = mapOf("w_mic" to "mic", "w_note" to "note", "w_clear" to "clear", "w_edit" to "edit",
+            "w_gear" to "gear", "w_where" to "pin")[k]
+        return ownGlyph(c, k).ifEmpty { widgetKey?.let { Prefs.emojiOf(c, it) }.orEmpty().ifEmpty { usual } }
+    }
     fun shape(c: Context) = sp(c).getInt("flower_shape", 0)
     fun setShape(c: Context, v: Int) = sp(c).edit().putInt("flower_shape", v).apply()
     fun iconNo(c: Context) = sp(c).getInt("flower_icon", 0).coerceIn(0, ICONS.size - 1)

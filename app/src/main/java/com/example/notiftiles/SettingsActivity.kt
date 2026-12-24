@@ -829,7 +829,7 @@ class SettingsActivity : Activity() {
         col.addView(title("Accent colour (buttons, badge)", 16f, 20))
         col.addView(swatchRow(accents, Prefs.accent(this)) { Prefs.setAccent(this, it); applyLook(); rebuild() })
         col.addView(title("Icons & Clear all colour (mic, settings, refresh)", 16f, 20))
-        col.addView(hint("Themes set this too. Auto = the normal grey. A colour picked for one part under Text colour per part still wins."))
+        col.addView(hint("Auto = the normal grey. A colour picked for one part under Text colour per part still wins."))
         col.addView(swatchRow(intArrayOf(0) + accents, Prefs.iconColor(this)) { Prefs.setIconColor(this, it); applyLook(); rebuild() })
 
         // ---- Emoji icons
