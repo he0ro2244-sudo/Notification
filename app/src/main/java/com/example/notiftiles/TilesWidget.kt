@@ -488,6 +488,7 @@ class TilesWidget : AppWidgetProvider() {
             setDynamic(rv, ctx)
             hideMergedParts(rv, ctx)
             for (n in 2..4) renderExtraShape(rv, ctx, n)
+            if (free) followItems(rv, ctx, id)
             return rv
         }
 
@@ -758,7 +759,9 @@ class TilesWidget : AppWidgetProvider() {
                 // alpha106: a real gap under the icons (was -6), plus your own "space above the music tile"
                 return itemsBottom(ctx, pos, false)?.plus(6f + Prefs.musicSpaceAbove(ctx))
             if (!Prefs.messagesAuto(ctx) && musicOn) return null
-            val under = itemsBottom(ctx, pos, musicOn)?.plus(Prefs.freeGridGap(ctx)) ?: return null
+            // Music tile hidden: the messages take its place under the icons, without the space set for when it is on show
+            val space = if (musicHidden) 6f + Prefs.musicSpaceAbove(ctx) else Prefs.freeGridGap(ctx)
+            val under = itemsBottom(ctx, pos, musicOn)?.plus(space) ?: return null
             return if (Prefs.messagesAuto(ctx) || musicHidden) under else minOf(under, Prefs.freeGridTop(ctx))
         }
 
@@ -805,21 +808,45 @@ class TilesWidget : AppWidgetProvider() {
             return closeMusicGap(ctx, if (saved.isNotEmpty()) saved else Prefs.freePos(ctx))
         }
 
-        @Volatile private var gapFile: Uri? = null
+        /** The message margin (dp) from the last measured draw, so a partial redraw keeps it. */
+        @Volatile private var measuredTop: Float? = null
 
-        /** Diagnostic: the latest gap numbers, in Downloads/notiftiles-gap.txt. */
-        private fun saveGapLine(ctx: Context, line: String) {
+        /** Lays the widget out off screen and starts the messages under the lowest thing really drawn on the canvas. */
+        private fun followItems(rv: RemoteViews, ctx: Context, widgetId: Int) {
+            measuredTop = null
+            if (com.example.notiftiles.v2.PrefsBridge.preview != null || ignoreHideEmpty) return
+            val musicUsed = Prefs.showItem(ctx, "w_music")
+            if (!musicUsed && !Prefs.messagesAuto(ctx)) return // the line set by hand stays
             try {
-                val res = ctx.contentResolver
-                val uri = gapFile ?: res.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                    android.content.ContentValues().apply {
-                        put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "notiftiles-gap.txt")
-                        put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain")
-                    }) ?: return
-                gapFile = uri
-                res.openOutputStream(uri, "wt")?.use { it.write(line.toByteArray()) }
+                val dm = ctx.resources.displayMetrics
+                val widthDp = Prefs.widgetRealW(ctx).takeIf { it > 0f }
+                    ?: AppWidgetManager.getInstance(ctx).getAppWidgetOptions(widgetId)
+                        .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).toFloat()
+                if (widthDp <= 0f) return
+                val w = (widthDp * dm.density).toInt()
+                val h = (1000 * dm.density).toInt()
+                val root = rv.apply(ctx.applicationContext, android.widget.FrameLayout(ctx.applicationContext))
+                root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+                root.layout(0, 0, w, h)
+                val canvas = root.findViewById<android.view.ViewGroup>(R.id.canvas) ?: return
+                fun lowest(v: View, top: Int): Int {
+                    if (v.visibility != View.VISIBLE || v.alpha == 0f || v.id == R.id.wrefresh || v.id == R.id.wupdated) return 0
+                    val y = top + v.top
+                    if (v !is android.view.ViewGroup) return if (v.height > 0) y + v.height else 0
+                    var best = 0
+                    for (i in 0 until v.childCount) best = maxOf(best, lowest(v.getChildAt(i), y))
+                    return best
+                }
+                var bottom = 0
+                for (i in 0 until canvas.childCount) bottom = maxOf(bottom, lowest(canvas.getChildAt(i), 0))
+                if (bottom <= 0) return
+                val space = if (musicUsed) 6f + Prefs.musicSpaceAbove(ctx) else Prefs.freeGridGap(ctx)
+                // The content area has an 8dp padding of its own
+                measuredTop = (bottom / dm.density + space - 8f).coerceAtLeast(0f)
+                measuredTop?.let { rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_TOP, it, TypedValue.COMPLEX_UNIT_DIP) }
             } catch (e: Exception) {
-                gapFile = null
+                ActionLog.add(ctx, "measure failed: " + e.message)
             }
         }
 
@@ -931,14 +958,6 @@ class TilesWidget : AppWidgetProvider() {
             // The gap under the music tile. In its own slot the tiles follow it directly, so the gap is the slot's bottom padding.
             val under = if (musicSlot(ctx) && !musicAutoHidden(ctx)) Prefs.musicSpaceBelow(ctx).coerceAtLeast(0f) else 0f
             rv.setViewPadding(R.id.musicslot, 0, 0, 0, (under * ctx.resources.displayMetrics.density).toInt())
-            // Diagnostic: the numbers behind the space above the messages
-            if (com.example.notiftiles.v2.PrefsBridge.preview == null && !ignoreHideEmpty) {
-                val parts = savedLayout.items.filter { it.visible && drawnNow(ctx, it.key) }
-                    .joinToString(" ") { "${it.key}:y=${(pos[it.key]?.y ?: it.y).toInt()},h=${it.h.toInt()}" }
-                val gapLine = "gap: top=${gridTop.toInt()} auto=${auto?.toInt()} space=${Prefs.freeGridGap(ctx).toInt()} row=${rowGap.toInt()} | $parts"
-                ActionLog.add(ctx, gapLine)
-                saveGapLine(ctx, gapLine)
-            }
             // The content area has an 8dp padding of its own
             rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_TOP, (gridTop - 8f).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
         }
@@ -2168,6 +2187,7 @@ class TilesWidget : AppWidgetProvider() {
             }
             val rv = RemoteViews(ctx.packageName, tilesLayout(ctx))
             setDynamic(rv, ctx)
+            measuredTop?.let { rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_TOP, it, TypedValue.COMPLEX_UNIT_DIP) }
             rv.setInt(R.id.grid, "setNumColumns", if (columnsNow(ctx) == 1) 1 else 2)
             if (Prefs.swipeThrough(ctx)) {
                 rv.setViewVisibility(R.id.gridbox, View.GONE)

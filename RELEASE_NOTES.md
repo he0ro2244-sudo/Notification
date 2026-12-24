@@ -1,3 +1,11 @@
+## 3.0.0-alpha126
+
+- The messages start under the items as measured on each full redraw, not from saved sizes.
+
+## 3.0.0-alpha125
+
+- When the music tile is hidden, the messages move up under the icons by themselves.
+
 ## 3.0.0-alpha124
 
 - The gap numbers are saved to Downloads/notiftiles-gap.txt.
