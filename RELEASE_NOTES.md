@@ -1,3 +1,9 @@
+# 3.0.0-alpha100
+
+## Changed
+- The refresh icon moves into merged widget 1 (clock, weather, date) once, so it always shows there. Move can still take it out.
+- Not compiled as an app and not run on a phone.
+
 # 3.0.0-alpha99
 
 ## Changed

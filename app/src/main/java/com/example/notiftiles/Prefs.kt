@@ -681,6 +681,14 @@ object Prefs {
         if (shapeParts(c, 1).contains("w_count") || (1..4).any { "w_count" in shapeParts(c, it) }) putInShape(c, "w_count", 0)
     }
 
+    /** alpha100: once only, puts the refresh icon into merged widget 1 (clock, weather, date), so it always shows there. Move can still take it out. */
+    fun refreshInShape1Once(c: Context) {
+        if (sp(c).getBoolean("mig_refresh_shape1_100", false)) return
+        sp(c).edit().putBoolean("mig_refresh_shape1_100", true).apply()
+        setRefreshShow(c, true)
+        putInShape(c, "w_refresh", 1)
+    }
+
     private fun insertAt(list: List<String>, k: String, before: String?): List<String> {
         val i = if (before != null) list.indexOf(before) else -1
         return if (i >= 0) list.toMutableList().apply { add(i, k) } else list + k
