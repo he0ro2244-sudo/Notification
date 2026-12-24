@@ -44,7 +44,7 @@ class FlowerActivity : Activity() {
         add("w_title", "📥", "Inbox") { open(to(PanelActivity::class.java)) }
         add("w_where", "📍", "Where to?") { open(to(DestinationActivity::class.java).putExtra("exit_if_nav", true)) }
         add("w_edit", "✎", "Edit") { open(to(EditMenuActivity::class.java)) }
-        add("w_gear", "⚙", "Settings") { open(to(SettingsActivity::class.java).putExtra("from_widget", true)) }
+        add("w_gear", "⚙", "Settings") { open(to(SettingsActivity::class.java).putExtra("from_widget", true).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)) }
         add("w_clear", "🧹", "Clear all") {
             sendBroadcast(to(TilesWidget::class.java).setAction(TilesWidget.ACTION_CLEAR))
             finish()

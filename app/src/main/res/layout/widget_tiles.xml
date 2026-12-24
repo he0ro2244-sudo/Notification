@@ -60,6 +60,12 @@
             android:visibility="gone" />
 
         <!-- One column: a real list. A grid can draw a tall row over the next one. -->
+        <!-- The box is what gets hidden: a list with an empty view makes itself visible again when its data changes -->
+        <FrameLayout
+            android:id="@+id/onebox"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone">
         <ListView
             android:id="@+id/onecol"
             android:layout_width="match_parent"
@@ -68,8 +74,15 @@
             android:dividerHeight="6dp"
             android:listSelector="@android:color/transparent"
             android:scrollbars="none"
-            android:visibility="gone" />
+            />
+        </FrameLayout>
 
+        <!-- The box is what gets hidden: a list with an empty view makes itself visible again when its data changes -->
+        <FrameLayout
+            android:id="@+id/gridbox"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="visible">
         <GridView
             android:id="@+id/grid"
             android:layout_width="match_parent"
@@ -80,6 +93,7 @@
             android:scrollbars="none"
             android:stretchMode="columnWidth"
             android:verticalSpacing="6dp" />
+        </FrameLayout>
 
         <LinearLayout
             android:id="@+id/empty"

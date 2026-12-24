@@ -1,3 +1,10 @@
+## 3.0.0-alpha119
+
+- Swipe-through: the hidden scrolling list can no longer come back over the tiles.
+- Music gap is redrawn when the tile comes or goes.
+- Settings from the widget or flower opens Settings, not the editor.
+- Header count never has a circle.
+
 ## 3.0.0-alpha118
 
 - Swipe-through is on by default: swipes on tiles reach the launcher; tap the app or name line to open. Applied once on update.

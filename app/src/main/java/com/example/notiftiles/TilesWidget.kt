@@ -375,14 +375,14 @@ class TilesWidget : AppWidgetProvider() {
             svc.data = Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME))
             if (Prefs.swipeThrough(ctx)) {
                 // No scrolling list at all in this mode: even an empty list can take an up / down swipe away from the launcher
-                rv.setViewVisibility(R.id.grid, View.GONE)
-                rv.setViewVisibility(R.id.onecol, View.GONE)
+                rv.setViewVisibility(R.id.gridbox, View.GONE)
+                rv.setViewVisibility(R.id.onebox, View.GONE)
             } else {
                 val one = columnsNow(ctx) == 1
                 rv.setRemoteAdapter(R.id.grid, svc)
                 rv.setRemoteAdapter(R.id.onecol, svc)
-                rv.setViewVisibility(R.id.grid, if (one) View.GONE else View.VISIBLE)
-                rv.setViewVisibility(R.id.onecol, if (one) View.VISIBLE else View.GONE)
+                rv.setViewVisibility(R.id.gridbox, if (one) View.GONE else View.VISIBLE)
+                rv.setViewVisibility(R.id.onebox, if (one) View.VISIBLE else View.GONE)
             }
             if (Prefs.swipeThrough(ctx)) {
                 // Swipe-through: the list stays empty (it would take up / down swipes away from the launcher) and the
@@ -457,7 +457,7 @@ class TilesWidget : AppWidgetProvider() {
             val clock = Intent(ctx, OpenClockActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             clickAll(rv, W_CLOCK + intArrayOf(R.id.wmc_clock), PendingIntent.getActivity(ctx, 6, clock, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             mapsIcon(rv, ctx)
-            val look = Intent(ctx, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("from_widget", true)
+            val look = Intent(ctx, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("from_widget", true)
             rv.setOnClickPendingIntent(
                 R.id.wset,
                 PendingIntent.getActivity(ctx, 8, look, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -1797,7 +1797,7 @@ class TilesWidget : AppWidgetProvider() {
             val pi = when (k) {
                 "w_mic" -> PendingIntent.getActivity(ctx, 40, Intent(ctx, RecordActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
                 "w_edit" -> PendingIntent.getActivity(ctx, 70, Intent(ctx, EditMenuActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
-                "w_gear" -> PendingIntent.getActivity(ctx, 8, Intent(ctx, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("from_widget", true), flags)
+                "w_gear" -> PendingIntent.getActivity(ctx, 8, Intent(ctx, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("from_widget", true), flags)
                 "w_refresh" -> PendingIntent.getActivity(ctx, 11, Intent(ctx, RefreshActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
                 "w_note" -> PendingIntent.getActivity(ctx, 2, Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("key", "note:new"), flags)
                 else -> PendingIntent.getActivity(ctx, 60 + qi, Intent(ctx, QuickActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("slot", qi), flags)
@@ -2101,7 +2101,7 @@ class TilesWidget : AppWidgetProvider() {
             val ms = Prefs.micSize(ctx).toFloat() * bs(ctx, "head") * isc(ctx, "w_mic")
             rv.setViewLayoutWidth(R.id.wmic, ms + 12f, TypedValue.COMPLEX_UNIT_DIP)
             rv.setViewLayoutHeight(R.id.wmic, ms + 4f, TypedValue.COMPLEX_UNIT_DIP)
-            rv.setColorStateList(R.id.count, "setBackgroundTintList", ColorStateList.valueOf(accent))
+            rv.setInt(R.id.count, "setBackgroundResource", 0) // a plain number, no circle
         }
 
         private fun setCount(rv: RemoteViews, ctx: Context) {
@@ -2130,12 +2130,20 @@ class TilesWidget : AppWidgetProvider() {
             val mgr = AppWidgetManager.getInstance(ctx)
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, TilesWidget::class.java))
             if (ids.isEmpty()) return
+            // The music tile appeared or went away: the gaps and message tiles must move too
+            if (Prefs.freeOn(ctx)) {
+                val want = autoGridTop(ctx, placesNow(ctx)) ?: -1f
+                if (want != lastAutoTop || (Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)) != lastMusicOn) { rebuildAll(ctx); return }
+            }
             val rv = RemoteViews(ctx.packageName, R.layout.widget_tiles)
             setDynamic(rv, ctx)
             rv.setInt(R.id.grid, "setNumColumns", if (columnsNow(ctx) == 1) 1 else 2)
-            if (!Prefs.swipeThrough(ctx)) {
-                rv.setViewVisibility(R.id.grid, if (columnsNow(ctx) == 1) View.GONE else View.VISIBLE)
-                rv.setViewVisibility(R.id.onecol, if (columnsNow(ctx) == 1) View.VISIBLE else View.GONE)
+            if (Prefs.swipeThrough(ctx)) {
+                rv.setViewVisibility(R.id.gridbox, View.GONE)
+                rv.setViewVisibility(R.id.onebox, View.GONE)
+            } else {
+                rv.setViewVisibility(R.id.gridbox, if (columnsNow(ctx) == 1) View.GONE else View.VISIBLE)
+                rv.setViewVisibility(R.id.onebox, if (columnsNow(ctx) == 1) View.VISIBLE else View.GONE)
             }
             // The count (and the other texts) inside the merged shapes are drawn there, not by setDynamic: redraw them too, or they keep the old number
             hideMergedParts(rv, ctx)
