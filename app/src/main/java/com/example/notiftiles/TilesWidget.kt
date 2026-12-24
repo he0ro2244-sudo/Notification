@@ -346,6 +346,7 @@ class TilesWidget : AppWidgetProvider() {
         private fun buildNow(ctx: Context, id: Int): RemoteViews {
             Prefs.countLooseOnce(ctx)
             Prefs.refreshInShape1Once(ctx)
+            Prefs.unhideButtonsOnce(ctx)
             Feed.useTheme(ctx)
             val rv = RemoteViews(ctx.packageName, R.layout.widget_tiles)
             // The sections above the tiles are added in the order chosen in Arrange (they must exist before anything below is set on them).

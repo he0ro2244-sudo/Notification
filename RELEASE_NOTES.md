@@ -1,3 +1,9 @@
+# 3.0.0-alpha104
+
+## Fixed
+- Message buttons that a drag had hidden come back once (Settings > Message buttons can hide them again).
+- Not compiled as an app and not run on a phone.
+
 # 3.0.0-alpha103
 
 ## Changed

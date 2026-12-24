@@ -681,6 +681,13 @@ object Prefs {
         if (shapeParts(c, 1).contains("w_count") || (1..4).any { "w_count" in shapeParts(c, it) }) putInShape(c, "w_count", 0)
     }
 
+    /** alpha104: once only, shows every message button again (the earlier drag hid them). The user can hide them again in Settings. */
+    fun unhideButtonsOnce(c: Context) {
+        if (sp(c).getBoolean("mig_unhide_btns_104", false)) return
+        sp(c).edit().putBoolean("mig_unhide_btns_104", true).apply()
+        sp(c).edit().remove("card_btn_hidden").apply()
+    }
+
     /** alpha100: once only, puts the refresh icon into merged widget 1 (clock, weather, date), so it always shows there. Move can still take it out. */
     fun refreshInShape1Once(c: Context) {
         if (sp(c).getBoolean("mig_refresh_shape1_100", false)) return
