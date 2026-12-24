@@ -1,3 +1,11 @@
+## 3.0.0-alpha116
+
+- There is now a gap under the music tile, and Smart layouts > Space below music tile works on the home screen.
+
+## 3.0.0-alpha115
+
+- One-column tiles use a list, so tiles should no longer draw over each other.
+
 ## 3.0.0-alpha114
 
 - Settings no longer jumps to the top after pressing Search or making a helper change.

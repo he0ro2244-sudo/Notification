@@ -375,10 +375,13 @@ class TilesWidget : AppWidgetProvider() {
             if (Prefs.swipeThrough(ctx)) {
                 // No scrolling list at all in this mode: even an empty list can take an up / down swipe away from the launcher
                 rv.setViewVisibility(R.id.grid, View.GONE)
+                rv.setViewVisibility(R.id.onecol, View.GONE)
             } else {
-                rv.setViewVisibility(R.id.grid, View.VISIBLE)
+                val one = columnsNow(ctx) == 1
                 rv.setRemoteAdapter(R.id.grid, svc)
-                rv.setInt(R.id.grid, "setNumColumns", if (columnsNow(ctx) == 1) 1 else 2)
+                rv.setRemoteAdapter(R.id.onecol, svc)
+                rv.setViewVisibility(R.id.grid, if (one) View.GONE else View.VISIBLE)
+                rv.setViewVisibility(R.id.onecol, if (one) View.VISIBLE else View.GONE)
             }
             if (Prefs.swipeThrough(ctx)) {
                 // Swipe-through: the list stays empty (it would take up / down swipes away from the launcher) and the
@@ -386,7 +389,7 @@ class TilesWidget : AppWidgetProvider() {
                 rv.setEmptyView(R.id.grid, R.id.nodata)
                 rv.setViewVisibility(R.id.tilelist, View.VISIBLE)
             } else {
-                rv.setEmptyView(R.id.grid, R.id.empty)
+                rv.setEmptyView(if (columnsNow(ctx) == 1) R.id.onecol else R.id.grid, R.id.empty)
                 rv.removeAllViews(R.id.tilelist)
                 rv.setViewVisibility(R.id.tilelist, View.GONE)
             }
@@ -426,6 +429,10 @@ class TilesWidget : AppWidgetProvider() {
             val template = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             rv.setPendingIntentTemplate(
                 R.id.grid,
+                PendingIntent.getActivity(ctx, 1, template, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            )
+            rv.setPendingIntentTemplate(
+                R.id.onecol,
                 PendingIntent.getActivity(ctx, 1, template, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             )
             for (i in 0 until Prefs.DIAL_SLOTS) {
@@ -900,6 +907,9 @@ class TilesWidget : AppWidgetProvider() {
                 // A shape near the right edge gets the same extra room, so "Clear all" is not squeezed into one letter per line
                 if (key == "count" || key.startsWith("merge")) rv.setViewLayoutMargin(id, RemoteViews.MARGIN_END, -80f, TypedValue.COMPLEX_UNIT_DIP)
             }
+            // The gap under the music tile. In its own slot the tiles follow it directly, so the gap is the slot's bottom padding.
+            val under = if (musicSlot(ctx) && !musicAutoHidden(ctx)) Prefs.musicSpaceBelow(ctx).coerceAtLeast(0f) else 0f
+            rv.setViewPadding(R.id.musicslot, 0, 0, 0, (under * ctx.resources.displayMetrics.density).toInt())
             // The content area has an 8dp padding of its own
             rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_TOP, (gridTop - 8f).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
         }
@@ -1156,6 +1166,7 @@ class TilesWidget : AppWidgetProvider() {
             if (ids.isEmpty()) return
             for (id in ids) mgr.updateAppWidget(id, build(ctx, id))
             mgr.notifyAppWidgetViewDataChanged(ids, R.id.grid)
+            mgr.notifyAppWidgetViewDataChanged(ids, R.id.onecol)
         }
 
         private fun bgImage(rv: RemoteViews, ctx: Context, viewId: Int, kind: String) {
@@ -2121,11 +2132,16 @@ class TilesWidget : AppWidgetProvider() {
             val rv = RemoteViews(ctx.packageName, R.layout.widget_tiles)
             setDynamic(rv, ctx)
             rv.setInt(R.id.grid, "setNumColumns", if (columnsNow(ctx) == 1) 1 else 2)
+            if (!Prefs.swipeThrough(ctx)) {
+                rv.setViewVisibility(R.id.grid, if (columnsNow(ctx) == 1) View.GONE else View.VISIBLE)
+                rv.setViewVisibility(R.id.onecol, if (columnsNow(ctx) == 1) View.VISIBLE else View.GONE)
+            }
             // The count (and the other texts) inside the merged shapes are drawn there, not by setDynamic: redraw them too, or they keep the old number
             hideMergedParts(rv, ctx)
             for (n in 2..4) renderExtraShape(rv, ctx, n)
             for (id in ids) mgr.partiallyUpdateAppWidget(id, rv)
             mgr.notifyAppWidgetViewDataChanged(ids, R.id.grid)
+            mgr.notifyAppWidgetViewDataChanged(ids, R.id.onecol)
             if (Weather.stale(ctx)) {
                 val app = ctx.applicationContext
                 Thread {

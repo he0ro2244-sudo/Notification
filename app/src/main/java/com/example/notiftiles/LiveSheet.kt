@@ -49,6 +49,7 @@ object LiveSheet {
                 val heightDp = (if (hMax > 0) hMax else hMin).coerceAtLeast(260)
                 val s = 0.6f
                 v.findViewById<View>(R.id.grid)?.visibility = View.INVISIBLE
+                v.findViewById<View>(R.id.onecol)?.visibility = View.INVISIBLE
                 v.pivotX = dp(widthDp.toFloat()) / 2f
                 v.pivotY = 0f
                 v.scaleX = s; v.scaleY = s

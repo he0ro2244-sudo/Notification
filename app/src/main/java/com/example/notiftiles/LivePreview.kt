@@ -223,6 +223,7 @@ class LivePreview(private val act: Activity) {
             sFull = when (mode) { 1 -> 0.5f; 2 -> 0.75f; else -> 1f }
             sMini = sFull   // hidden, not scaled: it just slides away
             view.findViewById<View>(R.id.grid)?.visibility = View.INVISIBLE
+            view.findViewById<View>(R.id.onecol)?.visibility = View.INVISIBLE
             view.pivotX = dp(widthDp.toFloat()) / 2f
             view.pivotY = 0f
             box.addView(view, FrameLayout.LayoutParams(dp(widthDp.toFloat()), dp(heightDp.toFloat()), Gravity.CENTER_HORIZONTAL))

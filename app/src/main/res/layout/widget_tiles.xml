@@ -59,6 +59,17 @@
             android:layout_height="0dp"
             android:visibility="gone" />
 
+        <!-- One column: a real list. A grid can draw a tall row over the next one. -->
+        <ListView
+            android:id="@+id/onecol"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:divider="@android:color/transparent"
+            android:dividerHeight="6dp"
+            android:listSelector="@android:color/transparent"
+            android:scrollbars="none"
+            android:visibility="gone" />
+
         <GridView
             android:id="@+id/grid"
             android:layout_width="match_parent"
