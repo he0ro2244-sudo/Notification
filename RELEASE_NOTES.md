@@ -1,3 +1,15 @@
+# 3.0.0-alpha99
+
+## Changed
+- The space between the music tile and the messages has no fixed value in the code any more. Only the setting (Move > Smart layouts) decides it, and it can go below 8 dp.
+- Not compiled as an app and not run on a phone.
+
+# 3.0.0-alpha98
+
+## Changed
+- Buttons under a message (Snooze, Mute chat, Open, ...): long press one, then drag it along the row. Drop it on another button or on the row to move it there. Dropped anywhere else, it is hidden; Settings > Message buttons shows it again.
+- Not compiled as an app and not run on a phone.
+
 # 3.0.0-alpha97
 
 ## Changed

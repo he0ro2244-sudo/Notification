@@ -745,7 +745,7 @@ class TilesWidget : AppWidgetProvider() {
             val musicHidden = Prefs.showItem(ctx, "w_music") && !musicOn
             // No music tile (hidden or switched off): the messages move up, also when their start was set by hand
             if (musicSlot(ctx) && !musicAutoHidden(ctx))
-                return itemsBottom(ctx, pos, false)?.plus(Prefs.musicGapAbove(ctx))?.coerceAtLeast(8f)
+                return itemsBottom(ctx, pos, false)?.plus(Prefs.musicGapAbove(ctx))
             if (!Prefs.messagesAuto(ctx) && musicOn) return null
             val under = itemsBottom(ctx, pos, musicOn)?.plus(Prefs.freeGridGap(ctx)) ?: return null
             return if (Prefs.messagesAuto(ctx) || musicHidden) under else minOf(under, Prefs.freeGridTop(ctx))
@@ -881,8 +881,6 @@ class TilesWidget : AppWidgetProvider() {
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 // Merged shapes are not in this list: a shape hugs its parts. A saved width (often only an estimate) cut off the parts that did not fit
                 val sizedItems = setOf("maps", "music", "title")
-                // A gap between the music tile and the messages under it (it goes with the tile when the tile is hidden)
-                if (key == "music" && musicSlot(ctx)) rv.setViewLayoutMargin(id, RemoteViews.MARGIN_BOTTOM, 8f, TypedValue.COMPLEX_UNIT_DIP)
                 if (p != null && p.w > 0f && key in sizedItems) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
                 // v1.1.263: the count sits near the right edge, so its room (widget width minus its place) was too small and "18" wrapped
                 // into "1" over "8" (and was squeezed to nothing in Move). A negative end margin gives it room to stay on one line.
