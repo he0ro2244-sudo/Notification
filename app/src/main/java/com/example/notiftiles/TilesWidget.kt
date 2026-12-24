@@ -1412,17 +1412,6 @@ class TilesWidget : AppWidgetProvider() {
                     rv.setInt(pid, "setMinHeight", perPart)
                     rv.setTextViewTextSize(pid, TypedValue.COMPLEX_UNIT_SP, (if (pid == R.id.wmc_date) 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_merge") * psc(ctx, "merge"))
                 }
-                // alpha108: clock and weather sit close together (the other spaces stay as you set them)
-                if (Prefs.mergeHoriz(ctx) && !Prefs.shapeAbs(ctx, 1)) {
-                    val near = minOf(gapPx, Math.round(3 * ctx.resources.displayMetrics.density))
-                    val shownNow = mergedItems(ctx)
-                    val topNow = Prefs.order(ctx).filter { it in shownNow }
-                    for ((a, b) in topNow.zipWithNext()) {
-                        if (setOf(a, b) != setOf("clock", "weather")) continue
-                        rv.setViewPadding(MC_ID.getValue(a), gapPx, 0, near, 0)
-                        rv.setViewPadding(MC_ID.getValue(b), near, 0, gapPx, 0)
-                    }
-                }
                 // Each part of the first shape: its own shape and its place (right and down), as in the other shapes
                 for ((idx, k) in mergeKeys(ctx).filter { it in mergedItems(ctx) }.withIndex()) applyItemLook(rv, ctx, k, PART_ID.getValue(k), 1, idx)
                 // Icons, shortcuts and dial circles in the first shape: the same look as in the other shapes
@@ -1469,24 +1458,20 @@ class TilesWidget : AppWidgetProvider() {
                     val finalSide = maxOf(wantSide, need.sidePx)
                     val finalVert = maxOf(roomPx, need.vertPx)
                     // alpha107: with no background the left padding is invisible and only pushes the clock in; keep it small
-                    val leftSide = if (Prefs.shapeNoBg(ctx, 1)) minOf(finalSide, Math.round(10f * d)) else finalSide
-                    if (leftSide != finalSide || finalSide != wantSide || finalVert != roomPx) rv.setViewPadding(mid, leftSide, finalVert, finalSide, finalVert)
+                    val leftSide = if (Prefs.shapeNoBg(ctx, 1)) roomPx else finalSide
+                    val rightSide = if (Prefs.shapeNoBg(ctx, 1)) roomPx else finalSide
+                    rv.setViewPadding(mid, leftSide, finalVert, rightSide, finalVert)
                 }
-                // alpha106: a small fixed space between Where to?, refresh, count and the other icons. alpha105 reused the
-                // clock / date spacing here, which pushed refresh to the edge of the screen.
-                if (!Prefs.shapeAbs(ctx, 1)) {
-                    val horizG = Prefs.mergeHoriz(ctx)
+                // alpha109: one rule for every item in the first shape: the space between neighbours is exactly
+                // "Space between items", with nothing before the first one.
+                if (!Prefs.shapeAbs(ctx, 1) && Prefs.mergeHoriz(ctx)) {
+                    val between = Prefs.shapeTidyGap(ctx, 1) + Prefs.mergeGap(ctx) * 2f
                     val shown = mergedItems(ctx)
                     val top = Prefs.order(ctx).filter { it in shown }
-                    var prev: String? = null
-                    for (k in top + shown.filter { it !in top }) {
-                        val before = prev
-                        prev = k
-                        // next to clock / weather / date their own padding already gives the space
-                        if (before == null || k in MC_ID || before in MC_ID) continue
+                    for ((i, k) in (top + shown.filter { it !in top }).withIndex()) {
                         val id = PART_ID.getValue(k)
-                        if (horizG) rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, 8f + Prefs.itemOffX(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
-                        else rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, 8f + Prefs.itemOffY(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
+                        rv.setViewPadding(id, 0, 0, 0, 0)
+                        rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (if (i == 0) 0f else between) + Prefs.itemOffX(ctx, k), TypedValue.COMPLEX_UNIT_DIP)
                     }
                 }
                 // Free placement: the first shape hugs its items too (the room set in Customize, a small edge)

@@ -1,3 +1,12 @@
+## 3.0.0-alpha111
+- Editor: All size is a slider in the toolbar; left space, widget width, row space and music space use sliders instead of typed numbers.
+
+## 3.0.0-alpha110
+- Editor: sliders for size, space between parts and width instead of fixed +/- steps.
+
+## 3.0.0-alpha109
+- First shape: "Space between items" now sets every space equally; no hidden left padding when there is no background.
+
 ## 3.0.0-alpha108
 - Clock and weather closer together; first row sits slightly in from the left edge.
 

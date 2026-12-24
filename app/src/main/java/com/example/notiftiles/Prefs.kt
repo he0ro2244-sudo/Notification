@@ -728,8 +728,8 @@ object Prefs {
     fun setShapeRight(c: Context, n: Int, v: Boolean) = sp(c).edit().putBoolean(shapePfx(n) + "right", v).apply()
     fun setShapeGap(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "gap", v.coerceIn(0, 30)).apply()
     /** Space (dp) between the items' boxes when Tidy up lines up the items of shape n in Customize. 6 = as before. */
-    fun shapeTidyGap(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "tidygap", 6).coerceIn(0, 40)
-    fun setShapeTidyGap(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "tidygap", v.coerceIn(0, 40)).apply()
+    fun shapeTidyGap(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "tidygap", 6).coerceIn(0, 80)
+    fun setShapeTidyGap(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "tidygap", v.coerceIn(0, 80)).apply()
     /** Colour of the icons and text inside the shape: 0 = automatic. */
     fun shapeIconColor(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "icolor", 0)
     fun setShapeIconColor(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "icolor", v).apply()

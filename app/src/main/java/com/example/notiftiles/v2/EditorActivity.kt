@@ -71,9 +71,8 @@ class EditorActivity : Activity() {
         }, LinearLayout.LayoutParams(0, -2, 1f))
         // Every item at once: smaller, same size for similar ones, bigger
         val rowAll = LinearLayout(this)
-        rowAll.addView(button("All \u2212") { scaleAll(90) }, LinearLayout.LayoutParams(0, -2, 1f))
+        rowAll.addView(allSizeBar(), LinearLayout.LayoutParams(0, -2, 2f))
         rowAll.addView(button("Same size") { askSameSizes() }, LinearLayout.LayoutParams(0, -2, 1f))
-        rowAll.addView(button("All +") { scaleAll(110) }, LinearLayout.LayoutParams(0, -2, 1f))
         rowAll.addView(button("Undo size") { undoSize() }, LinearLayout.LayoutParams(0, -2, 1f))
         val row2 = LinearLayout(this)
         row2.addView(menuButton("Arrange", listOf(
@@ -103,12 +102,9 @@ class EditorActivity : Activity() {
             "Export layout" to { exportLayout() },
         )), LinearLayout.LayoutParams(0, -2, 1f))
         row2.addView(menuButton("Shape", listOf(
-            "Spread +" to { spreadSelected(4) },
-            "Spread -" to { spreadSelected(-4) },
-            "Wider \u2194 (+)" to { widenSelected(1) },
-            "Narrower \u2194 (-)" to { widenSelected(-1) },
-            "Bigger (+)" to { grow(110) },
-            "Smaller (-)" to { grow(90) },
+            "Space between parts..." to { spaceSlider() },
+            "Width..." to { widthSlider() },
+            "Size of this item..." to { val k = selected; if (k == null) Toast.makeText(this, "Tap an item first", Toast.LENGTH_SHORT).show() else sizeSlider(k) },
         )), LinearLayout.LayoutParams(0, -2, 1f))
         row2.addView(button("Options") { OptionsSheet.show(this) { reloadFromPrefs() } }, LinearLayout.LayoutParams(0, -2, 1f))
         row2.addView(button(Names.of("save", arabic)) { if (!sizing) save(true); Thread { com.example.notiftiles.Snapshot.restorePoint(applicationContext) }.start() }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -167,7 +163,7 @@ class EditorActivity : Activity() {
         val under = if (low != null) " Messages start under: ${low.key} (${low.bottom.toInt()} dp)." else ""
         val ref = Prefs.freeRefW(this)
         val widths = " Widget ${widgetW.toInt()} dp (Arrange > Widget width), places made for ${if (ref > 0f) ref.toInt().toString() else "this width"} dp."
-        return "Editing: $source. Drag an item to move it; tap one to change its look. Tap a merged shape, then drag the corner arrow (or Spread +/-) to put space between its parts. Save stores the layout; Use also turns on free layout, so the home screen shows it.$under$widths"
+        return "Editing: $source. Drag an item to move it; tap one to change its look. Tap a merged shape, then drag the corner arrow (or Shape > Space between parts) to put space between its parts. Save stores the layout; Use also turns on free layout, so the home screen shows it.$under$widths"
     }
 
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
@@ -194,6 +190,117 @@ class EditorActivity : Activity() {
             menu.show()
         }
         return b
+    }
+
+    /** A slider at the bottom of the screen, so the preview stays in sight. The change is applied when the finger lifts. */
+    private fun askSlider(title: String, min: Int, max: Int, now: Int, unit: String, apply: (Int) -> Unit) {
+        val label = TextView(this)
+        val bar = android.widget.SeekBar(this)
+        bar.max = max - min
+        bar.progress = now.coerceIn(min, max) - min
+        label.text = "${bar.progress + min}$unit"
+        label.gravity = android.view.Gravity.CENTER
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding((16 * d).toInt(), (8 * d).toInt(), (16 * d).toInt(), 0)
+        box.addView(label)
+        box.addView(bar, LinearLayout.LayoutParams(-1, -2))
+        bar.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(b: android.widget.SeekBar, p: Int, fromUser: Boolean) { label.text = "${p + min}$unit" }
+            override fun onStartTrackingTouch(b: android.widget.SeekBar) {}
+            override fun onStopTrackingTouch(b: android.widget.SeekBar) {
+                try { apply(b.progress + min) } catch (t: Throwable) { reportError(t) }
+            }
+        })
+        val dialog = android.app.AlertDialog.Builder(this).setTitle(title).setView(box).setPositiveButton("Done", null).show()
+        dialog.window?.setGravity(android.view.Gravity.BOTTOM)
+        dialog.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+    }
+
+    /** "All size" as a slider in the toolbar: it applies when the finger lifts, then goes back to the middle. */
+    private fun allSizeBar(): android.view.View {
+        val label = TextView(this)
+        label.text = "All size 100%"
+        label.gravity = android.view.Gravity.CENTER
+        label.setTextColor(Color.WHITE)
+        val bar = android.widget.SeekBar(this)
+        bar.max = 100
+        bar.progress = 50
+        bar.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(b: android.widget.SeekBar, p: Int, fromUser: Boolean) { label.text = "All size ${p + 50}%" }
+            override fun onStartTrackingTouch(b: android.widget.SeekBar) {}
+            override fun onStopTrackingTouch(b: android.widget.SeekBar) {
+                try {
+                    val percent = b.progress + 50
+                    val start = readyToSize()?.current
+                    if (start != null && percent != 100) {
+                        rememberSizes()
+                        val keys = shapesOn().map { shapeSizeKey(it) } + start.visibleItems.filter { isLoose(it.key) }.map { looseScaleKey(it.key) }
+                        for (k in keys) Prefs.setItemScale(this@EditorActivity, k, Math.round(Prefs.itemScale(this@EditorActivity, k) * percent / 100f).coerceIn(60, 180))
+                        afterShapeChange("Size: $percent%")
+                    }
+                } catch (t: Throwable) { reportError(t) }
+                b.progress = 50
+            }
+        })
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.addView(label)
+        box.addView(bar, LinearLayout.LayoutParams(-1, -2))
+        return box
+    }
+
+    /** Size of one item, or of everything when [key] is null. Percent of the sizes the slider started from. */
+    private fun sizeSlider(key: String?) {
+        val start = readyToSize()?.current ?: return
+        val shape = key?.let { shapeNoOf(it) }
+        if (key != null && shape == null) {
+            // a single item: its box is resized, like the old Bigger / Smaller
+            var last = 100
+            askSlider("Size of this item", 50, 200, 100, "%") { v ->
+                history?.let { it.apply(it.current.resize(key, Math.round(v * 100f / last))) }
+                last = v
+                draw()
+            }
+            return
+        }
+        val keys = if (shape != null) listOf(shapeSizeKey(shape))
+        else shapesOn().map { shapeSizeKey(it) } + start.visibleItems.filter { isLoose(it.key) }.map { looseScaleKey(it.key) }
+        val before = keys.associateWith { Prefs.itemScale(this, it) }
+        var remembered = false
+        askSlider(if (key == null) "Size of everything" else "Size of this shape", 50, 150, 100, "%") { v ->
+            if (!remembered) { rememberSizes(); remembered = true }
+            for ((k, now) in before) Prefs.setItemScale(this, k, Math.round(now * v / 100f).coerceIn(60, 180))
+            afterShapeChange("Size: $v%")
+        }
+    }
+
+    private fun spaceSlider() {
+        val n = selected?.let { shapeNoOf(it) }
+            ?: return Toast.makeText(this, "Tap a merged shape first", Toast.LENGTH_SHORT).show()
+        if (Prefs.shapeAbs(this, n)) {
+            // Free placement: stretch the places from where they were when the slider opened
+            val start = Prefs.shapeParts(this, n).mapIndexed { i, k -> k to Prefs.itemPos(this, k, i) }
+            askSlider("Spread of the parts", 50, 200, 100, "%") { v ->
+                for ((k, p) in start) Prefs.setItemPos(this, k, Math.round(p.first * v / 100f), Math.round(p.second * v / 100f))
+                afterShapeChange("Parts spread: $v%")
+            }
+        } else {
+            askSlider("Space between parts", 0, 80, Prefs.shapeTidyGap(this, n), " dp") { v ->
+                Prefs.setShapeTidyGap(this, n, v)
+                afterShapeChange("Space between the parts: $v dp")
+            }
+        }
+    }
+
+    private fun widthSlider() {
+        val key = selected ?: return Toast.makeText(this, "Tap an item first", Toast.LENGTH_SHORT).show()
+        val me = h.current.item(key)
+        if (me == null || key !in WIDTH_ITEMS) return Toast.makeText(this, "This item has no width setting: use Size", Toast.LENGTH_SHORT).show()
+        askSlider("Width (press Save to keep it)", 24, stageW.toInt().coerceAtLeast(100), me.w.toInt(), " dp") { v ->
+            val now = history?.current?.item(key)?.w
+            if (now != null) widenBy(key, v - now)
+        }
     }
 
     private fun grow(percent: Int) {
@@ -413,7 +520,7 @@ class EditorActivity : Activity() {
             afterShapeChange("Parts spread out")
             return
         }
-        val next = (Prefs.shapeTidyGap(this, n) + delta).coerceIn(0, 40)
+        val next = (Prefs.shapeTidyGap(this, n) + delta).coerceIn(0, 80)
         Prefs.setShapeTidyGap(this, n, next)
         afterShapeChange("Space between the parts: $next dp")
     }
@@ -523,7 +630,7 @@ class EditorActivity : Activity() {
         // Side by side: the width is shared between the parts; one under the other: the height is
         val per = (if (shapeIsHoriz(n)) dx else dy) / shapePartCount(n)
         val now = Prefs.shapeTidyGap(this, n)
-        val next = (now + Math.round(per)).coerceIn(0, 40)
+        val next = (now + Math.round(per)).coerceIn(0, 80)
         if (next == now) return
         Prefs.setShapeTidyGap(this, n, next)
         afterShapeChange("Space between the parts: $next dp")
@@ -1113,19 +1220,12 @@ class EditorActivity : Activity() {
     private val themeShapes = mapOf("Glass" to 1, "Mono" to -1, "Paper" to 1, "Bloom" to 0, "Music" to 1)
 
     private fun askMusicSpace(above: Boolean) {
-        val field = android.widget.EditText(this)
-        field.inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
-        field.setText((if (above) Prefs.musicSpaceAbove(this) else Prefs.musicSpaceBelow(this)).toString())
-        android.app.AlertDialog.Builder(this)
-            .setTitle(if (above) "Space above music tile (dp)" else "Space below music tile (dp)")
-            .setView(field)
-            .setPositiveButton("Set") { _, _ ->
-                val v = field.text.toString().toFloatOrNull() ?: return@setPositiveButton
-                if (above) Prefs.setMusicSpaceAbove(this, v) else Prefs.setMusicSpaceBelow(this, v)
-                TilesWidget.rebuildAll(applicationContext)
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
+        val now = if (above) Prefs.musicSpaceAbove(this) else Prefs.musicSpaceBelow(this)
+        askSlider(if (above) "Space above music tile" else "Space below music tile", -20, 60, now.toInt(), " dp") { v ->
+            if (above) Prefs.setMusicSpaceAbove(this, v.toFloat()) else Prefs.setMusicSpaceBelow(this, v.toFloat())
+            TilesWidget.rebuildAll(applicationContext)
+            draw()
+        }
     }
 
     private fun smartLayouts() {
@@ -1580,70 +1680,34 @@ class EditorActivity : Activity() {
     /** A small space at the left of everything, so items do not touch the screen edge when the launcher's Padding is off. */
     /** Space between all rows, set once (like Left space): each row is drawn this much lower than the one above. */
     private fun askRowGap() {
-        val box = android.widget.EditText(this)
-        box.inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
-        box.setText(PrefsBridge.rowGapDp(this).toInt().toString())
-        android.app.AlertDialog.Builder(this)
-            .setTitle("Space between rows (dp)")
-            .setMessage("Added between every row, on the home screen and here; the messages move down with it. 0 = none. OK also puts anything moved by mistake back on its row, and saves.")
-            .setView(box)
-            .setPositiveButton("OK") { _, _ ->
-                val v = box.text.toString().toFloatOrNull()
-                if (v != null && v in 0f..60f) {
-                    PrefsBridge.setRowGapDp(this, v)
-                    history?.let { h ->
-                        val insets = previewView?.let { r -> readInsets(r, h.current.visibleItems.map { it.key }) } ?: emptyMap()
-                        h.apply(h.current.relineRows(insets, Prefs.freeGap(this).toFloat()))
-                        LayoutStore.save(this, h.current)
-                        Prefs.setFreeOn(this, true)
-                    }
-                    TilesWidget.rebuildAll(applicationContext)
-                    draw()
-                }
+        askSlider("Space between rows", 0, 60, PrefsBridge.rowGapDp(this).toInt(), " dp") { v ->
+            PrefsBridge.setRowGapDp(this, v.toFloat())
+            history?.let { h ->
+                val insets = previewView?.let { r -> readInsets(r, h.current.visibleItems.map { it.key }) } ?: emptyMap()
+                h.apply(h.current.relineRows(insets, Prefs.freeGap(this).toFloat()))
+                LayoutStore.save(this, h.current)
+                Prefs.setFreeOn(this, true)
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            TilesWidget.rebuildAll(applicationContext)
+            draw()
+        }
     }
 
     private fun askEdge() {
-        val box = android.widget.EditText(this)
-        box.inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
-        box.setText(PrefsBridge.edgeDp(this).toInt().toString())
-        android.app.AlertDialog.Builder(this)
-            .setTitle("Space at the left (dp)")
-            .setMessage("Added before every item, on the home screen and here. Launcher Padding off: try 8 so items do not touch the edge. Padding on: 0. Positions you saved do not change.")
-            .setView(box)
-            .setPositiveButton("OK") { _, _ ->
-                val v = box.text.toString().toFloatOrNull()
-                if (v != null && v in 0f..60f) {
-                    PrefsBridge.setEdgeDp(this, v)
-                    TilesWidget.rebuildAll(applicationContext)
-                    draw()
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
+        askSlider("Space at the left", 0, 60, PrefsBridge.edgeDp(this).toInt(), " dp") { v ->
+            PrefsBridge.setEdgeDp(this, v.toFloat())
+            TilesWidget.rebuildAll(applicationContext)
+            draw()
+        }
     }
 
     private fun askWidgetWidth() {
-        val box = android.widget.EditText(this)
-        box.inputType = android.text.InputType.TYPE_CLASS_NUMBER
-        box.setText(widgetW.toInt().toString())
-        android.app.AlertDialog.Builder(this)
-            .setTitle("Widget width on the home screen (dp)")
-            .setMessage("Neat spreads every row across this width. If items are cut off at the right of the home screen, use a smaller number; if the right side is empty, a bigger one.")
-            .setView(box)
-            .setPositiveButton("OK") { _, _ ->
-                val v = box.text.toString().toFloatOrNull()
-                if (v != null && v in 200f..900f) {
-                    Prefs.setWidgetRealW(this, v)
-                    TilesWidget.rebuildAll(applicationContext)
-                    draw()
-                    afterLaid { neatNow(true) }
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
+        askSlider("Widget width on the home screen", 200, 900, widgetW.toInt(), " dp") { v ->
+            Prefs.setWidgetRealW(this, v.toFloat())
+            TilesWidget.rebuildAll(applicationContext)
+            draw()
+            afterLaid { neatNow(true) }
+        }
     }
 
     private fun save(activate: Boolean) {
