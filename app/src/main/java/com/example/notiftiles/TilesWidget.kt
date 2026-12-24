@@ -913,6 +913,12 @@ class TilesWidget : AppWidgetProvider() {
             // The gap under the music tile. In its own slot the tiles follow it directly, so the gap is the slot's bottom padding.
             val under = if (musicSlot(ctx) && !musicAutoHidden(ctx)) Prefs.musicSpaceBelow(ctx).coerceAtLeast(0f) else 0f
             rv.setViewPadding(R.id.musicslot, 0, 0, 0, (under * ctx.resources.displayMetrics.density).toInt())
+            // Diagnostic: the numbers behind the space above the messages
+            if (com.example.notiftiles.v2.PrefsBridge.preview == null && !ignoreHideEmpty) {
+                val parts = savedLayout.items.filter { it.visible && drawnNow(ctx, it.key) }
+                    .joinToString(" ") { "${it.key}:y=${(pos[it.key]?.y ?: it.y).toInt()},h=${it.h.toInt()}" }
+                ActionLog.add(ctx, "gap: top=${gridTop.toInt()} auto=${auto?.toInt()} space=${Prefs.freeGridGap(ctx).toInt()} row=${rowGap.toInt()} | $parts")
+            }
             // The content area has an 8dp padding of its own
             rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_TOP, (gridTop - 8f).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
         }

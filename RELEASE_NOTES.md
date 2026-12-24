@@ -1,3 +1,7 @@
+## 3.0.0-alpha123
+
+- The log records the numbers behind the space above the messages.
+
 ## 3.0.0-alpha122
 
 - With Row space on, a hidden music tile no longer leaves a gap above the messages.
