@@ -39,7 +39,7 @@ object FlowerStyle {
     fun theme(c: Context): Look {
         if (!follows(c)) return THEMES[themeNo(c)]
         val accent = sp(c).getInt("flower_centre", Prefs.accent(c)) or 0xFF000000.toInt()
-        val circle = Prefs.circleColor(c)
+        val circle = Prefs.storedCircle(c)
         val petal = if ((circle ushr 24) < 0x10) accent else circle
         val light = Color.red(petal) * 299 + Color.green(petal) * 587 + Color.blue(petal) * 114 > 150000
         return Look("Widget theme", petal, accent, if (light) Color.BLACK else Color.WHITE)
@@ -74,7 +74,7 @@ object FlowerStyle {
         val set = SETS.firstOrNull { name in it.first.split(" ") } ?: return ""
         return set.second.split(" ").getOrElse(ORDER.indexOf(k)) { "" }
     }
-    fun noBubbles(c: Context) = sp(c).getBoolean("flower_nobubbles", false) || Prefs.noCircles(c)
+    fun noBubbles(c: Context) = sp(c).getBoolean("flower_nobubbles", false)
     fun setNoBubbles(c: Context, v: Boolean) = sp(c).edit().putBoolean("flower_nobubbles", v).apply()
 
     fun glyph(c: Context, k: String, usual: String): String {

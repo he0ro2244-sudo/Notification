@@ -1114,13 +1114,18 @@ class EditorActivity : Activity() {
 
     private fun smartLayouts() {
         if (readyToSize() == null) return
-        val off = sizeStore().getBoolean("no_bg", false)
-        val menu = arrayOf("Themes", "Icon order", if (off) "Show circles, backgrounds and borders" else "Remove all circles, backgrounds and borders")
+        val off = Prefs.noCircles(this) || sizeStore().getBoolean("no_bg", false)
+        val menu = arrayOf("Themes", "Icon order", if (off) "Keep circles and shapes (show them again)" else "Remove circles and shapes")
         android.app.AlertDialog.Builder(this).setTitle("Smart layouts").setItems(menu) { _, n ->
             when (n) {
                 0 -> themes()
                 1 -> iconOrder()
-                else -> { sizeStore().edit().putBoolean("no_bg", !off).apply(); backgrounds(!off); refit() }
+                else -> {
+                    Prefs.setNoCircles(this, !off)
+                    sizeStore().edit().putBoolean("no_bg", !off).apply()
+                    backgrounds(!off)
+                    refit()
+                }
             }
         }.show()
     }

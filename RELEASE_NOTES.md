@@ -1,3 +1,11 @@
+# 3.0.0-alpha95
+
+## Fixed
+- Gap between the music tile and the messages.
+- Move > Smart layouts: removing circles and shapes now also reaches merged shapes.
+- The flower's circles have their own switch.
+- Not compiled as an app and not run on a phone.
+
 # 3.0.0-alpha94
 
 ## Changed

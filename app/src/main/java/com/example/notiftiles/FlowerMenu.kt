@@ -14,7 +14,7 @@ object FlowerMenu {
             "Opens as: " + FlowerStyle.OPENS[FlowerStyle.openNo(a)],
             "Bubble shape",
             "Colours: " + if (FlowerStyle.follows(a)) "Match widget theme" else FlowerStyle.theme(a).name,
-            "Circles behind pictures: " + if (FlowerStyle.noBubbles(a)) "Off" else "On"
+            "Flower circles (separate from the widget): " + if (FlowerStyle.noBubbles(a)) "Off" else "On"
         )
         AlertDialog.Builder(a)
             .setTitle("Flower")

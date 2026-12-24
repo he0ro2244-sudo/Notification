@@ -1318,6 +1318,8 @@ object Prefs {
     /** A circle colour that cannot be seen (alpha 1 of 255): the fast-dial circle is gone but its letter stays. */
     const val DIAL_NO_CIRCLE = 0x01000000
     fun noCircles(c: Context): Boolean = sp(c).getBoolean("look_nocircles", false)
+    /** The saved circle colour, whether or not circles are switched off (the flower has its own switch). */
+    fun storedCircle(c: Context): Int = sp(c).getInt("look_circle", 0)
     fun setNoCircles(c: Context, v: Boolean) = sp(c).edit().putBoolean("look_nocircles", v).apply()
     fun dialCircleOf(c: Context, i: Int): Int = if (noCircles(c)) DIAL_NO_CIRCLE else sp(c).getInt("look_dialc_$i", 0)
     fun setDialCircleOf(c: Context, i: Int, v: Int) = sp(c).edit().putInt("look_dialc_$i", v).apply()

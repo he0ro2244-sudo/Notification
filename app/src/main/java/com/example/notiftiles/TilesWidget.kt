@@ -847,6 +847,8 @@ class TilesWidget : AppWidgetProvider() {
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 // Merged shapes are not in this list: a shape hugs its parts. A saved width (often only an estimate) cut off the parts that did not fit
                 val sizedItems = setOf("maps", "music", "title", "count")
+                // A gap between the music tile and the messages under it (it goes with the tile when the tile is hidden)
+                if (key == "music" && musicSlot(ctx)) rv.setViewLayoutMargin(id, RemoteViews.MARGIN_BOTTOM, 8f, TypedValue.COMPLEX_UNIT_DIP)
                 if (p != null && p.w > 0f && key in sizedItems) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
                 // v1.1.263: the count sits near the right edge, so its room (widget width minus its place) was too small and "18" wrapped
                 // into "1" over "8" (and was squeezed to nothing in Move). A negative end margin gives it room to stay on one line.
