@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same as item_clock, but the text starts at the left edge of its box (free layout: "Clock: text starts at the left edge") -->
+<TextClock android:fontFamily="sans-serif-black" xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wclock"
+    android:layout_width="50dp"
+    android:layout_height="50dp"
+    android:layout_marginStart="6dp"
+    android:background="@drawable/nt_circle_bg"
+    android:gravity="start|center_vertical"
+    android:textColor="@color/nt_text"
+    android:format12Hour="h:mm"
+    android:format24Hour="HH:mm"
+    android:textSize="14sp" />

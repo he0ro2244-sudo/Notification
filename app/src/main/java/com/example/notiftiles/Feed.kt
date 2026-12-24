@@ -31,7 +31,20 @@ object Feed {
 
     val NOTES = Style(0xFFFFE8CC, 0xFF8A4B00, 0xFF4A3016, 0xFFFFC98A)
 
-    fun style(pkg: String): Style = when {
+    @Volatile private var cards: Pair<Int, Int>? = null
+    fun useTheme(c: android.content.Context) {
+        val bg = Prefs.cardBg(c)
+        cards = if (bg == 0) null else Pair(bg, Prefs.cardInk(c))
+    }
+
+    fun style(pkg: String): Style {
+        val t = cards ?: return appStyle(pkg)
+        val bg = t.first.toLong()
+        val fg = t.second.toLong()
+        return Style(bg, fg, bg, fg)
+    }
+
+    private fun appStyle(pkg: String): Style = when {
         pkg.startsWith("com.whatsapp") -> WHATSAPP
         pkg.startsWith("com.facebook") -> FACEBOOK
         pkg.contains("dialer") || pkg.contains("incallui") || pkg.contains("telecom") ||

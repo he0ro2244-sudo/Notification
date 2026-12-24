@@ -1,3 +1,18 @@
+# 3.0.0-alpha97
+
+## Changed
+- Themes have their own shapes (12 new), message card colours, music tile colour and clock/date lettering.
+- Not compiled as an app and not run on a phone.
+
+# 3.0.0-alpha96
+
+## Fixed
+- Less space above the music tile, adjustable in Move > Smart layouts.
+- Count badge has its own size.
+- Flower circles: switch also in Smart layouts; the centre circle goes too.
+- Coffee theme asks for a handwritten font (not shown by clock, date or Arabic text).
+- Not compiled as an app and not run on a phone.
+
 # 3.0.0-alpha95
 
 ## Fixed

@@ -1115,12 +1115,23 @@ class EditorActivity : Activity() {
     private fun smartLayouts() {
         if (readyToSize() == null) return
         val off = Prefs.noCircles(this) || sizeStore().getBoolean("no_bg", false)
-        val menu = arrayOf("Themes", "Icon order", if (off) "Keep circles and shapes (show them again)" else "Remove circles and shapes")
+        val menu = arrayOf("Themes", "Icon order", if (off) "Keep circles and shapes (show them again)" else "Remove circles and shapes",
+            if (com.example.notiftiles.FlowerStyle.noBubbles(this)) "Keep flower circles" else "Remove flower circles",
+            "Space above music tile")
         android.app.AlertDialog.Builder(this).setTitle("Smart layouts").setItems(menu) { _, n ->
             when (n) {
                 0 -> themes()
                 1 -> iconOrder()
-                else -> {
+                3 -> {
+                    com.example.notiftiles.FlowerStyle.setNoBubbles(this, !com.example.notiftiles.FlowerStyle.noBubbles(this))
+                    TilesWidget.rebuildAll(applicationContext)
+                }
+                4 -> android.app.AlertDialog.Builder(this).setTitle("Space above music tile")
+                    .setItems(arrayOf("None", "Small", "Medium", "Large")) { _, g ->
+                        Prefs.setMusicGapAbove(this, floatArrayOf(-14f, -6f, 4f, 16f)[g])
+                        TilesWidget.rebuildAll(applicationContext)
+                    }.show()
+                2 -> {
                     Prefs.setNoCircles(this, !off)
                     sizeStore().edit().putBoolean("no_bg", !off).apply()
                     backgrounds(!off)

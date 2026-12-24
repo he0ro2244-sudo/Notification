@@ -133,6 +133,7 @@ class FlowerActivity : Activity() {
         }
 
         val centre = bubble("✕", style.centre, -1)
+        if (FlowerStyle.noBubbles(this)) centre.background = null
         centre.contentDescription = "Close. Hold for flower options"
         centre.setOnClickListener { finish() }
         centre.setOnLongClickListener { customise(); true }

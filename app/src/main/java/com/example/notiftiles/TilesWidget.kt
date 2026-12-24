@@ -345,6 +345,7 @@ class TilesWidget : AppWidgetProvider() {
 
         private fun buildNow(ctx: Context, id: Int): RemoteViews {
             Prefs.countLooseOnce(ctx)
+            Feed.useTheme(ctx)
             val rv = RemoteViews(ctx.packageName, R.layout.widget_tiles)
             // The sections above the tiles are added in the order chosen in Arrange (they must exist before anything below is set on them).
             // Clear first: the widget host re-applies these steps on every refresh and would otherwise stack a second copy.
@@ -484,6 +485,37 @@ class TilesWidget : AppWidgetProvider() {
         private fun musicSlot(ctx: Context): Boolean =
             com.example.notiftiles.v2.PrefsBridge.preview == null && !ignoreHideEmpty && Prefs.showItem(ctx, "w_music")
 
+        private fun lettered(ctx: Context, res: Int): Int {
+            val f = Prefs.fontFamily(ctx)
+            return when {
+            res == R.layout.item_clock && f == "casual" -> R.layout.item_clock_f_casual
+            res == R.layout.item_clock && f == "cursive" -> R.layout.item_clock_f_cursive
+            res == R.layout.item_clock && f == "monospace" -> R.layout.item_clock_f_monospace
+            res == R.layout.item_clock && f == "sans-serif-black" -> R.layout.item_clock_f_sans_serif_black
+            res == R.layout.item_clock && f == "sans-serif-condensed" -> R.layout.item_clock_f_sans_serif_condensed
+            res == R.layout.item_clock && f == "sans-serif-light" -> R.layout.item_clock_f_sans_serif_light
+            res == R.layout.item_clock && f == "sans-serif-medium" -> R.layout.item_clock_f_sans_serif_medium
+            res == R.layout.item_clock && f == "serif" -> R.layout.item_clock_f_serif
+            res == R.layout.item_clock_l && f == "casual" -> R.layout.item_clock_l_f_casual
+            res == R.layout.item_clock_l && f == "cursive" -> R.layout.item_clock_l_f_cursive
+            res == R.layout.item_clock_l && f == "monospace" -> R.layout.item_clock_l_f_monospace
+            res == R.layout.item_clock_l && f == "sans-serif-black" -> R.layout.item_clock_l_f_sans_serif_black
+            res == R.layout.item_clock_l && f == "sans-serif-condensed" -> R.layout.item_clock_l_f_sans_serif_condensed
+            res == R.layout.item_clock_l && f == "sans-serif-light" -> R.layout.item_clock_l_f_sans_serif_light
+            res == R.layout.item_clock_l && f == "sans-serif-medium" -> R.layout.item_clock_l_f_sans_serif_medium
+            res == R.layout.item_clock_l && f == "serif" -> R.layout.item_clock_l_f_serif
+            res == R.layout.item_date && f == "casual" -> R.layout.item_date_f_casual
+            res == R.layout.item_date && f == "cursive" -> R.layout.item_date_f_cursive
+            res == R.layout.item_date && f == "monospace" -> R.layout.item_date_f_monospace
+            res == R.layout.item_date && f == "sans-serif-black" -> R.layout.item_date_f_sans_serif_black
+            res == R.layout.item_date && f == "sans-serif-condensed" -> R.layout.item_date_f_sans_serif_condensed
+            res == R.layout.item_date && f == "sans-serif-light" -> R.layout.item_date_f_sans_serif_light
+            res == R.layout.item_date && f == "sans-serif-medium" -> R.layout.item_date_f_sans_serif_medium
+            res == R.layout.item_date && f == "serif" -> R.layout.item_date_f_serif
+            else -> res
+            }
+        }
+
         private fun addFree(rv: RemoteViews, ctx: Context) {
             rv.removeAllViews(R.id.musicslot)
             // v1.1.269: the count is added last so it is drawn on top of every other item and cannot hide behind one
@@ -495,8 +527,8 @@ class TilesWidget : AppWidgetProvider() {
                     "merge4" -> extraShapeLayout(ctx, 4)
                     "music" -> RemoteViews(ctx.packageName, if (Prefs.musicLeft(ctx)) (if (Prefs.musicSpread(ctx)) R.layout.item_music_ls else R.layout.item_music_l) else R.layout.item_music)
                     // The clock's text is centred in a 50 dp box, so it started about 11 dp from the left edge: start it at the edge
-                    "clock" -> RemoteViews(ctx.packageName, if (Prefs.clockLeft(ctx)) R.layout.item_clock_l else R.layout.item_clock)
-                    else -> RemoteViews(ctx.packageName, FREE_LAYOUT.getValue(key))
+                    "clock" -> RemoteViews(ctx.packageName, lettered(ctx, if (Prefs.clockLeft(ctx)) R.layout.item_clock_l else R.layout.item_clock))
+                    else -> RemoteViews(ctx.packageName, lettered(ctx, FREE_LAYOUT.getValue(key)))
                 })
         }
 
@@ -712,6 +744,8 @@ class TilesWidget : AppWidgetProvider() {
             val musicOn = !musicSlot(ctx) && Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)
             val musicHidden = Prefs.showItem(ctx, "w_music") && !musicOn
             // No music tile (hidden or switched off): the messages move up, also when their start was set by hand
+            if (musicSlot(ctx) && !musicAutoHidden(ctx))
+                return itemsBottom(ctx, pos, false)?.plus(Prefs.musicGapAbove(ctx))?.coerceAtLeast(8f)
             if (!Prefs.messagesAuto(ctx) && musicOn) return null
             val under = itemsBottom(ctx, pos, musicOn)?.plus(Prefs.freeGridGap(ctx)) ?: return null
             return if (Prefs.messagesAuto(ctx) || musicHidden) under else minOf(under, Prefs.freeGridTop(ctx))
@@ -846,7 +880,7 @@ class TilesWidget : AppWidgetProvider() {
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (if (key == "music" && musicSlot(ctx)) 0f else (y + ny + (rowExtra[key] ?: 0f)).coerceAtLeast(0f)), TypedValue.COMPLEX_UNIT_DIP)
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 // Merged shapes are not in this list: a shape hugs its parts. A saved width (often only an estimate) cut off the parts that did not fit
-                val sizedItems = setOf("maps", "music", "title", "count")
+                val sizedItems = setOf("maps", "music", "title")
                 // A gap between the music tile and the messages under it (it goes with the tile when the tile is hidden)
                 if (key == "music" && musicSlot(ctx)) rv.setViewLayoutMargin(id, RemoteViews.MARGIN_BOTTOM, 8f, TypedValue.COMPLEX_UNIT_DIP)
                 if (p != null && p.w > 0f && key in sizedItems) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
@@ -890,7 +924,7 @@ class TilesWidget : AppWidgetProvider() {
         private fun itemLayoutFor(ctx: Context, key: String): Int =
             if (key == "maps" && Prefs.whereWidth(ctx) > 0) R.layout.item_free_where
             else if (key == "music" && Prefs.musicLeft(ctx)) (if (Prefs.musicSpread(ctx)) R.layout.item_music_ls else R.layout.item_music_l)
-            else ITEM_LAYOUT.getValue(key)
+            else lettered(ctx, ITEM_LAYOUT.getValue(key))
 
         // Show the real Google Maps icon from this phone; the built-in red pin stays if Maps isn't installed.
         // Settings > Where to? > Where to? icon can change it: the Maps icon (normal), the red pin, an emoji or your own picture.
@@ -2035,6 +2069,9 @@ class TilesWidget : AppWidgetProvider() {
         private fun setCount(rv: RemoteViews, ctx: Context) {
             val n = Feed.items(ctx).size
             txt(rv, ctx, R.id.count, n.toString(), 12f * isc(ctx, "w_count"), true)
+            val countK = isc(ctx, "w_count") * ctx.resources.configuration.fontScale
+            rv.setViewLayoutWidth(R.id.count, (24f + 8f * (n.toString().length - 1)) * countK, TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewLayoutHeight(R.id.count, 22f * countK, TypedValue.COMPLEX_UNIT_DIP)
             rv.setTextColor(R.id.count, Prefs.partColor(ctx, "count").let { if (it != 0) it else 0xFFFFFFFF.toInt() })
             rv.setViewVisibility(R.id.count, if ((n > 0 || ignoreHideEmpty) && Prefs.showItem(ctx, "w_count") && "w_count" !in mergedExtras(ctx)) View.VISIBLE else View.GONE)
         }
@@ -2142,6 +2179,7 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
     }
 
     override fun onDataSetChanged() {
+        Feed.useTheme(ctx)
         shownLimit = 0
         // One tile per chat (or per app when grouped), in the chosen order; only the current page when pages are on.
         val sliced = Arrange.slice(ctx, "w", Arrange.tiles(ctx, Feed.items(ctx), 4))

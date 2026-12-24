@@ -556,7 +556,7 @@ object Prefs {
     fun setMergeGap(c: Context, v: Int) = sp(c).edit().putInt("lay_merge_gap", v).apply()
 
     /** Background shape of the merged shape: -1 = the same shape as the clock, weather and date boxes, else a number from Look.SHAPES. */
-    fun mergeShape(c: Context): Int = sp(c).getInt("lay_merge_shape", -1).let { if (it in 0..11) it else -1 }
+    fun mergeShape(c: Context): Int = sp(c).getInt("lay_merge_shape", -1).let { if (it in 0..23) it else -1 }
     fun setMergeShape(c: Context, v: Int) = sp(c).edit().putInt("lay_merge_shape", v).apply()
 
     /** Room inside the merged shape: dp between its edge and its parts (0 to 30). */
@@ -588,8 +588,8 @@ object Prefs {
 
     // ---- Merged widgets panel (Settings > Merged widgets, and the pencil > Arrange & resize) ----
     /** Look of the second shape (icons + fast dial + shortcuts). Shape: -1 = as before (round pill), else a number from Look.SHAPES. */
-    fun merge2Shape(c: Context): Int = sp(c).getInt("lay_merge2_shape", -1).let { if (it in 0..11) it else -1 }
-    fun setMerge2Shape(c: Context, v: Int) = sp(c).edit().putInt("lay_merge2_shape", if (v in 0..11) v else -1).apply()
+    fun merge2Shape(c: Context): Int = sp(c).getInt("lay_merge2_shape", -1).let { if (it in 0..23) it else -1 }
+    fun setMerge2Shape(c: Context, v: Int) = sp(c).edit().putInt("lay_merge2_shape", if (v in 0..23) v else -1).apply()
     /** Background colour of the second shape: 0 = automatic (as before). */
     fun merge2Color(c: Context): Int = sp(c).getInt("lay_merge2_color", 0)
     fun setMerge2Color(c: Context, v: Int) = sp(c).edit().putInt("lay_merge2_color", v).apply()
@@ -687,8 +687,8 @@ object Prefs {
     }
 
     /** Look of shape n: shape (-1 = as before), colour (0 = automatic), opacity in percent (0 = none), no background, room. */
-    fun shapeShape(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "shape", -1).let { if (it in 0..11) it else -1 }
-    fun setShapeShape(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "shape", if (v in 0..11) v else -1).apply()
+    fun shapeShape(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "shape", -1).let { if (it in 0..23) it else -1 }
+    fun setShapeShape(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "shape", if (v in 0..23) v else -1).apply()
     fun shapeColor(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "color", 0)
     fun setShapeColor(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "color", v).apply()
     /** Opacity in percent: 100 = solid (as before), 0 = see-through. */
@@ -797,8 +797,8 @@ object Prefs {
     fun clearItemPos(c: Context, k: String) = sp(c).edit().remove("lay_apos_${k}_x").remove("lay_apos_${k}_y").apply()
 
     /** Shape of one item inside a merged shape: -1 = its own look (as before), else a number from Look.SHAPES. */
-    fun itemShape(c: Context, k: String): Int = sp(c).getInt("lay_ishape_$k", -1).let { if (it in 0..11) it else -1 }
-    fun setItemShape(c: Context, k: String, v: Int) = sp(c).edit().putInt("lay_ishape_$k", if (v in 0..11) v else -1).apply()
+    fun itemShape(c: Context, k: String): Int = sp(c).getInt("lay_ishape_$k", -1).let { if (it in 0..23) it else -1 }
+    fun setItemShape(c: Context, k: String, v: Int) = sp(c).edit().putInt("lay_ishape_$k", if (v in 0..23) v else -1).apply()
     /** No background behind one item inside a merged shape: only its icon, text or circle shows (its shape is not drawn). */
     fun itemNoBg(c: Context, k: String): Boolean = if (noCircles(c)) true else sp(c).getBoolean("lay_inobg_$k", false)
     fun setItemNoBg(c: Context, k: String, v: Boolean) = sp(c).edit().putBoolean("lay_inobg_$k", v).apply()
@@ -1320,6 +1320,11 @@ object Prefs {
     fun noCircles(c: Context): Boolean = sp(c).getBoolean("look_nocircles", false)
     /** The saved circle colour, whether or not circles are switched off (the flower has its own switch). */
     fun storedCircle(c: Context): Int = sp(c).getInt("look_circle", 0)
+    fun musicGapAbove(c: Context): Float = sp(c).getFloat("look_musicgap", -6f)
+    fun setMusicGapAbove(c: Context, v: Float) = sp(c).edit().putFloat("look_musicgap", v).apply()
+    fun cardBg(c: Context): Int = sp(c).getInt("look_cardbg", 0)
+    fun cardInk(c: Context): Int = sp(c).getInt("look_cardink", 0)
+    fun setCards(c: Context, bg: Int, ink: Int) = sp(c).edit().putInt("look_cardbg", bg).putInt("look_cardink", ink).apply()
     fun setNoCircles(c: Context, v: Boolean) = sp(c).edit().putBoolean("look_nocircles", v).apply()
     fun dialCircleOf(c: Context, i: Int): Int = if (noCircles(c)) DIAL_NO_CIRCLE else sp(c).getInt("look_dialc_$i", 0)
     fun setDialCircleOf(c: Context, i: Int, v: Int) = sp(c).edit().putInt("look_dialc_$i", v).apply()
