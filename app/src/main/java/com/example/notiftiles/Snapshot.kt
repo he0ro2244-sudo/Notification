@@ -81,7 +81,7 @@ object Snapshot {
     } catch (e: Throwable) { false }
 
     /**
-     * A dated copy of everything in Download/NotifTiles, which stays when the app's data is cleared. The newest 10 are kept
+     * A dated copy of everything in Download/NotifTiles, which stays when the app's data is cleared. The newest 30 are kept
      * (after a clear or reinstall Android no longer lets the app delete the older files; they just stay).
      */
     fun restorePoint(c: Context, text: String? = null): Boolean = try {
@@ -97,8 +97,29 @@ object Snapshot {
         c.contentResolver.query(store, arrayOf("_id"), "_display_name LIKE 'restore-%'", null, "_display_name DESC")?.use {
             while (it.moveToNext()) old.add(it.getLong(0))
         }
-        for (id in old.drop(10)) c.contentResolver.delete(android.content.ContentUris.withAppendedId(store, id), null, null)
+        for (id in old.drop(30)) c.contentResolver.delete(android.content.ContentUris.withAppendedId(store, id), null, null)
         true
+    } catch (e: Throwable) { false }
+
+    /** The dated backups, newest first: date and time shown to the person, and where to read it. */
+    fun backups(c: Context): List<Pair<String, android.net.Uri>> = try {
+        val store = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI
+        val list = ArrayList<Pair<String, android.net.Uri>>()
+        c.contentResolver.query(store, arrayOf("_id", "_display_name"), "_display_name LIKE 'restore-%'", null, "_display_name DESC")?.use {
+            while (it.moveToNext()) {
+                val name = it.getString(1).removePrefix("restore-").substringBefore(".json")
+                val label = name.substringBefore('_') + "  " + name.substringAfter('_').replace('-', ':')
+                list.add(label to android.content.ContentUris.withAppendedId(store, it.getLong(0)))
+            }
+        }
+        list
+    } catch (e: Throwable) { emptyList() }
+
+    /** Restores one dated backup. What is on the phone now is backed up first, so a wrong pick can be undone. */
+    fun restoreBackup(c: Context, uri: android.net.Uri): Boolean = try {
+        val text = c.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }
+        restorePoint(c)
+        restoreText(c, text)
     } catch (e: Throwable) { false }
 
     /** Restores a restore point picked from the phone's files. */

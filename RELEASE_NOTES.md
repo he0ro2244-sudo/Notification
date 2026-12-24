@@ -1,3 +1,7 @@
+## 3.0.0-alpha113
+
+- Save (Settings or editor) makes a dated full backup (newest 30 kept). Restore lists them by date and time.
+
 ## 3.0.0-alpha111
 - Editor: All size is a slider in the toolbar; left space, widget width, row space and music space use sliders instead of typed numbers.
 

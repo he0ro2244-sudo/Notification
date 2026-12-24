@@ -580,21 +580,28 @@ class SettingsActivity : Activity() {
         restoreAll.isAllCaps = false
         restoreAll.text = "Restore"
         restoreAll.setOnClickListener {
-            if (!Snapshot.exists(this)) { Toast.makeText(this, "Nothing saved yet: press Save first", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
+            val list = Snapshot.backups(this)
+            if (list.isEmpty()) { Toast.makeText(this, "No backups yet: press Save first", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
             AlertDialog.Builder(this)
-                .setMessage("Put everything back exactly as it was when you pressed Save? Every setting, colour, font, place and arrangement you changed since then is undone.")
-                .setPositiveButton("Restore") { _, _ ->
-                    Thread {
-                        val ok = Snapshot.restore(applicationContext)
-                        runOnUiThread {
-                            Toast.makeText(this, if (ok) "Restored exactly as saved" else "Could not restore", Toast.LENGTH_SHORT).show()
-                            if (ok) {
-                                try { Extras.tick(applicationContext) } catch (e: Throwable) { }
-                                TilesWidget.rebuildAll(applicationContext)
-                                applyLook(); rebuild()
-                            }
+                .setTitle("Restore which backup?")
+                .setItems(list.map { it.first }.toTypedArray()) { _, i ->
+                    AlertDialog.Builder(this)
+                        .setMessage("Put everything back as it was on " + list[i].first + "? What you have now is backed up first.")
+                        .setPositiveButton("Restore") { _, _ ->
+                            Thread {
+                                val ok = Snapshot.restoreBackup(applicationContext, list[i].second)
+                                runOnUiThread {
+                                    Toast.makeText(this, if (ok) "Restored" else "Could not restore", Toast.LENGTH_SHORT).show()
+                                    if (ok) {
+                                        try { Extras.tick(applicationContext) } catch (e: Throwable) { }
+                                        TilesWidget.rebuildAll(applicationContext)
+                                        applyLook(); rebuild()
+                                    }
+                                }
+                            }.start()
                         }
-                    }.start()
+                        .setNegativeButton("Cancel", null)
+                        .show()
                 }
                 .setNegativeButton("Cancel", null)
                 .show()
