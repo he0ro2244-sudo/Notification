@@ -419,3 +419,23 @@ fun Layout.themed(rows: List<List<String>>, insets: Map<String, Inset>, cell: Fl
     }
     return copy(items = items.map { placed[it.key] ?: it })
 }
+
+/**
+ * Runs [op] on what is really drawn (each box without its empty padding, [insets]), then puts the padding back.
+ * The layout tools work from this, so invisible padding does not change the spaces.
+ */
+fun Layout.onDrawn(insets: Map<String, Inset>, op: (Layout) -> Layout): Layout {
+    val drawn = copy(items = items.map { i ->
+        val n = insets[i.key] ?: return@map i
+        i.copy(x = i.x + n.l, y = i.y + n.t, w = (i.w - n.l - n.r).coerceAtLeast(1f), h = (i.h - n.t - n.b).coerceAtLeast(1f))
+    })
+    val from = items.associateBy { it.key }
+    val mid = drawn.items.associateBy { it.key }
+    val out = op(drawn)
+    return out.copy(items = out.items.map { o ->
+        val n = insets[o.key] ?: return@map o
+        val a = from[o.key] ?: return@map o
+        val b = mid[o.key] ?: return@map o
+        o.copy(x = o.x - n.l, y = o.y - n.t, w = a.w + (o.w - b.w), h = a.h + (o.h - b.h))
+    })
+}

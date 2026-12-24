@@ -78,18 +78,21 @@ class EditorActivity : Activity() {
         row2.addView(menuButton("Arrange", listOf(
             Names.of("align", arabic) to { history?.let { it.apply(it.current.alignRows(previewView?.let { r -> readInsets(r, it.current.visibleItems.map { i -> i.key }) } ?: emptyMap())) }; draw() },
             // One tap, nothing else changes: pulls only what sticks out past the right edge back in (launcher Padding on or off; it takes 8 dp from each side)
-            "Fit (padding on/off)" to { history?.let { it.apply(it.current.fitInside(16f)) }; draw(); Toast.makeText(this, "Fitted. Press Save to keep it", Toast.LENGTH_SHORT).show() },
+            "Fit (padding on/off)" to {
+                // The right margin is the space the layout already has on the left
+                onDrawnNow { l -> l.fitInside(l.visibleItems.filter { it.key != "refresh" && it.key != "updated" }.minOfOrNull { it.x }?.coerceAtLeast(0f) ?: 0f) }
+                draw(); Toast.makeText(this, "Fitted. Press Save to keep it", Toast.LENGTH_SHORT).show() },
             "Row space..." to { askRowGap() },
-            "Space" to { history?.let { it.apply(it.current.tidyRows(spaceEvenly = true, minGap = Prefs.freeGap(this).toFloat())) }; draw() },
+            "Space" to { onDrawnNow { it.tidyRows(spaceEvenly = true, minGap = Prefs.freeGap(this).toFloat()) }; draw() },
             // Pack and Fix layout use the gap from Settings, as the old Move screen did (Fix layout never less than 6)
             "Pack" to { leftNow() },
             "Fix layout" to {
-                history?.let { h -> h.apply(h.current.reflowBelow(gap = Prefs.freeGap(this).toFloat())) }
+                onDrawnNow { it.reflowBelow(gap = Prefs.freeGap(this).toFloat()) }
                 draw()
             },
             // Fix all: separate overlaps, then pack every row from one shared left edge (like the old Fix all, without the shape tidy)
             "Fix all" to { fixAll(); draw() },
-            "Stretch to width" to { history?.let { it.apply(it.current.stretchToWidth(target = placesWidth())) }; draw() },
+            "Stretch to width" to { onDrawnNow { it.stretchToWidth(target = placesWidth()) }; draw() },
             "Widget width..." to { askWidgetWidth() },
             "Left space..." to { askEdge() },
             "Keep neat: " + (if (LayoutStore.keepNeat(this)) "on (tap to turn off)" else "off (tap to turn on)") to {
@@ -435,12 +438,37 @@ class EditorActivity : Activity() {
                 Prefs.setShapeIconSize(this, n, icon)
             }
         }
-        for (n in shapes) for (k in Prefs.shapeParts(this, n)) if (on[sizeGroup(k)]) partScaleKey(k).let {
-            Prefs.setItemScale(this, it, 100)
-            Prefs.setItemW(this, it, 100)
-            Prefs.setItemH(this, it, 100)
+        // Icons: each group gets the middle size of what is drawn now (the longer side, so a flat letter is not blown up)
+        val root = previewView
+        fun drawnSize(id: Int?): Float? {
+            val v = id?.takeIf { it != -1 }?.let { root?.findViewById<View>(it) } ?: return null
+            val b = visibleBounds(v) ?: return null
+            return maxOf(b.width(), b.height()) / d
         }
-        for (i in h.current.visibleItems) if (isLoose(i.key) && i.key !in WIDTH_ITEMS && on[sizeGroup(i.key)]) Prefs.setItemScale(this, looseScaleKey(i.key), 100)
+        class Icon(val group: Int, val scaleKey: String, val size: Float)
+        val icons = ArrayList<Icon>()
+        for (n in shapes) for (k in Prefs.shapeParts(this, n)) {
+            val g = sizeGroup(k)
+            if (!on[g]) continue
+            val size = if (g < 3) drawnSize(TilesWidget.partId(k, n)) else null
+            if (size != null) icons.add(Icon(g, partScaleKey(k), size))
+            else if (g == 3) partScaleKey(k).let { // text keeps its own sizes: back to 100 %
+                Prefs.setItemScale(this, it, 100)
+                Prefs.setItemW(this, it, 100)
+                Prefs.setItemH(this, it, 100)
+            }
+        }
+        for (i in h.current.visibleItems) {
+            val g = sizeGroup(i.key)
+            if (!isLoose(i.key) || i.key in WIDTH_ITEMS || !on[g]) continue
+            val size = if (g < 3) drawnSize(viewIdOf(i.key)) else null
+            if (size != null) icons.add(Icon(g, looseScaleKey(i.key), size))
+            else if (g == 3) Prefs.setItemScale(this, looseScaleKey(i.key), 100)
+        }
+        for ((_, group) in icons.groupBy { it.group }) {
+            val want = group.map { it.size }.sorted()[group.size / 2]
+            for (c in group) Prefs.setItemScale(this, c.scaleKey, Math.round(Prefs.itemScale(this, c.scaleKey) * want / c.size).coerceIn(60, 180))
+        }
         tidyAfter(h.current)
     }
 
@@ -1023,9 +1051,16 @@ class EditorActivity : Activity() {
 
     /** Separate overlaps, then pack every row from one shared left edge. */
     private fun fixAll() {
+        val gap = Prefs.freeGap(this).toFloat()
+        onDrawnNow { it.separated().tidyRows(spaceEvenly = false, gap = gap, startX = 0f) }
+    }
+
+    /** A layout tool run on what is drawn on the preview now (saved boxes only when nothing can be measured). */
+    private fun onDrawnNow(op: (com.example.notiftiles.v2.Layout) -> com.example.notiftiles.v2.Layout) {
         val h = history ?: return
-        val fixed = h.current.separated()
-        h.apply(fixed.tidyRows(spaceEvenly = false, gap = Prefs.freeGap(this).toFloat(), startX = 0f))
+        val insets = previewView?.takeIf { it.isLaidOut }
+            ?.let { readInsets(it, h.current.visibleItems.map { i -> i.key }) } ?: emptyMap()
+        h.apply(h.current.onDrawn(insets, op))
     }
 
     /** Actions asked for by other screens and the voice helper, with the extras the old Move screen took. */
@@ -1656,7 +1691,9 @@ class EditorActivity : Activity() {
         for (n in 1..4) {
             val key = if (n == 1) "merge" else "merge$n"
             val shape = result.item(key)?.takeIf { it.visible } ?: continue
-            if (!Prefs.shapeOn(this, n) || Prefs.shapeAbs(this, n) || !Prefs.shapeHoriz(this, n)) continue
+            if (!Prefs.shapeOn(this, n)) continue
+            val free = Prefs.shapeAbs(this, n)
+            if (!free && !shapeIsHoriz(n)) continue
             val k = shapePartCount(n)
             if (k < 2) continue
             fun ins(i: Item) = insets[i.key] ?: Inset()
@@ -1664,17 +1701,53 @@ class EditorActivity : Activity() {
             fun mid(i: Item) = i.y + ins(i).t + (i.h - ins(i).t - ins(i).b) / 2f
             val row = result.visibleItems.filter { it.key !in setOf("refresh", "updated") && kotlin.math.abs(mid(it) - mid(shape)) <= 12f }
             val others = row.filter { it.key != key }
-            if (others.isEmpty()) continue
+            // A shape alone in its row is that row: its parts spread to the whole widget width
+            val alone = others.isEmpty()
+            val extra = stageW - vw(shape)
+            if (free) {
+                if (alone && spreadFreeParts(n, extra)) any = true
+                continue
+            }
             val g0 = Prefs.shapeTidyGap(this, n)
             val parts = vw(shape) - (k - 1) * g0
             val g = (stageW - others.sumOf { vw(it).toDouble() }.toFloat() - parts) / (others.size + k - 1)
-            val next = Math.round(g).coerceIn(0, 40)
+            // Rounded down when alone, so the row never ends past the right edge
+            val next = (if (alone) g.toInt() else Math.round(g)).coerceIn(0, if (alone) 80 else 40)
             if (next != g0) {
                 Prefs.setShapeTidyGap(this, n, next)
                 any = true
             }
         }
         return any
+    }
+
+    /**
+     * Free placement, parts on one line: equal gaps between them, with [extra] dp added to the line's length (read from the
+     * drawn parts). Returns true when a part moved.
+     */
+    private fun spreadFreeParts(n: Int, extra: Float): Boolean {
+        val root = previewView ?: return false
+        class Part(val key: String, val x: Int, val y: Int, val w: Float)
+        val parts = Prefs.shapeParts(this, n).mapIndexedNotNull { i, k ->
+            if (!TilesWidget.extraShown(this, k)) return@mapIndexedNotNull null
+            val v = TilesWidget.partId(k, n).takeIf { it != -1 }?.let { root.findViewById<View>(it) }
+                ?.takeIf { it.width > 0 } ?: return false
+            val p = Prefs.itemPos(this, k, i)
+            Part(k, p.first, p.second, v.width / d)
+        }.sortedBy { it.x }
+        if (parts.size < 2 || parts.maxOf { it.y } - parts.minOf { it.y } > 12) return false
+        val span = parts.maxOf { it.x + it.w } - parts.first().x
+        val gap = ((span + extra - parts.sumOf { it.w.toDouble() }.toFloat()) / (parts.size - 1)).coerceAtLeast(0f)
+        var x = parts.first().x.toFloat()
+        var moved = false
+        for (p in parts) {
+            if (kotlin.math.abs(x - p.x) >= 2f) {
+                Prefs.setItemPos(this, p.key, x.toInt(), p.y)
+                moved = true
+            }
+            x += p.w + gap
+        }
+        return moved
     }
 
     /** A small space at the left of everything, so items do not touch the screen edge when the launcher's Padding is off. */

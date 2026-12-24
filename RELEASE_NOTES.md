@@ -1,3 +1,16 @@
+## 3.0.0-alpha129
+
+- Neat spreads a merged shape that is alone in its row to the widget width.
+
+## 3.0.0-alpha128
+
+- Same size matches the drawn icons within each group; text still goes back to 100 %.
+- Fit keeps the same margin on the right as the layout has on the left.
+
+## 3.0.0-alpha127
+
+- Space, Fix layout, Fix all, Fit and Stretch to width work from what is drawn, not from the box sizes.
+
 ## 3.0.0-alpha126
 
 - The messages start under the items as measured on each full redraw, not from saved sizes.
