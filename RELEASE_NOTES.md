@@ -1,3 +1,15 @@
+# 3.0.0-alpha103
+
+## Changed
+- Message buttons: drag removed (it never worked reliably). Long press a button again for Move left, Move right, Move to start or Hide.
+- Not compiled as an app and not run on a phone.
+
+# 3.0.0-alpha102
+
+## Fixed
+- A drag that ends off the row no longer hides the button. Hidden buttons come back only from Settings > Message buttons.
+- Not compiled as an app and not run on a phone.
+
 # 3.0.0-alpha101
 
 ## Changed
