@@ -485,6 +485,7 @@ object Look {
             img.setAlpha(Prefs.imgAlpha(ctx, "panel") * 255 / 100)
             layers.add(img)
         }
+        if (ThemeArt.family(ctx) == "coffee") layers.add(BeanDrawable(ctx.resources.displayMetrics.density))
         if (Prefs.borderPanel(ctx) && Prefs.borderWidthOf(ctx, "panel") > 0) {
             layers.add(GradientDrawable().apply {
                 setColor(0)

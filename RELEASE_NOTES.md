@@ -1,3 +1,8 @@
+## 3.0.0-alpha135
+
+- Coffee: beans on the panel, Where to?, clock, weather, date and shortcuts. A picture shortcut shows an emoji in the flower.
+- No mic in Where to?, and no Inbox title while writing a note.
+
 ## 3.0.0-alpha134
 
 - A theme colours the whole panel. Writing a note shows only Back and Inbox at the top.

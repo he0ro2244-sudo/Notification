@@ -53,7 +53,8 @@ class FlowerActivity : Activity() {
         // Only the filled slots: empty ones are added in the main widget
         for (i in 0 until Prefs.QUICK_SLOTS) {
             val q = Prefs.quick(this, i) ?: continue
-            add("q$i", q.name.take(2), q.name) { open(to(QuickActivity::class.java).putExtra("slot", i)) }
+            val face = Prefs.quickPicEmoji(this, i).ifEmpty { if (q.type == "pic") "🖼️" else q.name.take(2) }
+            add("q$i", face, q.name) { open(to(QuickActivity::class.java).putExtra("slot", i)) }
         }
         for (i in 0 until Prefs.DIAL_SLOTS) {
             if (Prefs.dialNumber(this, i).isEmpty()) continue

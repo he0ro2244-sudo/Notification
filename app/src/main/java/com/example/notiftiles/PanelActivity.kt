@@ -85,6 +85,7 @@ class PanelActivity : Activity() {
         super.onCreate(savedInstanceState)
         dark = Feed.isDark(this)
         if (Prefs.panelBg(this) != 0) dark = android.graphics.Color.luminance(Prefs.panelBg(this)) < 0.5f
+        Themes.syncPanel(this)
         cBg = Prefs.panelBgColor(this)
         cText = if (dark) 0xFFECECEF.toInt() else 0xFF1B1B1F.toInt()
         cSub = if (dark) 0xFFA8A8B0.toInt() else 0xFF5E5E66.toInt()
@@ -463,6 +464,8 @@ class PanelActivity : Activity() {
         for ((key, show) in listOf("note" to "p_note", "clear" to "p_clear", "mic" to "p_mic", "edit" to "p_edit", "refresh" to "p_refresh"))
             aliveViews[key]?.visibility = if (!writing && Prefs.showItem(this, show)) View.VISIBLE else View.GONE
         refreshInner()
+        if (writing) { title.visibility = View.GONE; badge.visibility = View.GONE }
+        else title.visibility = if (Prefs.showItem(this, "p_title")) View.VISIBLE else View.GONE
         Look.applyTree(list, this)
         PanelFx.pressAll(this, list)
         if (navChanged) {

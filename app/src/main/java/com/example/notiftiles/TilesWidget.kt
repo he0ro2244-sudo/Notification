@@ -1446,6 +1446,8 @@ class TilesWidget : AppWidgetProvider() {
                     val pc = Prefs.partColor(ctx, k)
                     if (pc != 0) rv.setTextColor(ids[slot], pc)
                 }
+                val beanRes = if (ThemeArt.family(ctx) == "coffee") R.drawable.ic_coffee_bean else 0
+                for (tid in listOf(W_CLOCK[slot], W_WEATHER[slot], W_DATE[slot]) + MC_ID.values) rv.setTextViewCompoundDrawables(tid, 0, 0, 0, beanRes)
                 val clock = W_CLOCK[slot]
                 rv.setCharSequence(clock, "setFormat12Hour", Look.span(ctx, f12, true))
                 rv.setCharSequence(clock, "setFormat24Hour", Look.span(ctx, f24, true))
@@ -1660,7 +1662,7 @@ class TilesWidget : AppWidgetProvider() {
                     rv.setViewLayoutWidth(Q_CIRCLE[i], qw, TypedValue.COMPLEX_UNIT_DIP)
                     rv.setViewLayoutHeight(Q_CIRCLE[i], qh, TypedValue.COMPLEX_UNIT_DIP)
                     if (icon != null) {
-                        rv.setImageViewBitmap(Q_ICON[i], icon)
+                        rv.setImageViewBitmap(Q_ICON[i], ThemeArt.touch(ctx, icon))
                         val iconSize = if (isPic) (if (Prefs.picInside(ctx)) qm * 0.72f else qm * 0.94f) else qm * 0.62f   // a pinned picture sits inside the shape like other icons (or fills it)
                         rv.setViewLayoutWidth(Q_ICON[i], iconSize, TypedValue.COMPLEX_UNIT_DIP)
                         rv.setViewLayoutHeight(Q_ICON[i], iconSize, TypedValue.COMPLEX_UNIT_DIP)
@@ -1821,7 +1823,7 @@ class TilesWidget : AppWidgetProvider() {
                 rv.setInt(id, "setColorFilter", 0xFFE53935.toInt())
             } else {
                 if (bmp != null) {
-                    rv.setImageViewBitmap(id, bmp)
+                    rv.setImageViewBitmap(id, if (qi >= 0) ThemeArt.touch(ctx, bmp) else bmp)
                     rv.setInt(id, "setColorFilter", 0)
                 } else if (drawable != 0) {
                     // The same picture as the standalone icon: 3D when 3D icons are on, else the flat icon in its colour

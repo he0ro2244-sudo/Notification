@@ -149,6 +149,7 @@ class DestinationActivity : Activity() {
 
     private fun showSearch() {
         if (openMapsStraight()) return
+        Themes.syncPanel(this)
         val bg = Prefs.panelBgColor(this)
         val lum = 0.299 * Color.red(bg) + 0.587 * Color.green(bg) + 0.114 * Color.blue(bg)
         fg = if (lum > 140) 0xFF111111.toInt() else 0xFFFFFFFF.toInt()
@@ -214,7 +215,7 @@ class DestinationActivity : Activity() {
             override fun afterTextChanged(s: Editable?) = onTyped(s?.toString().orEmpty())
         })
         row.addView(input, LinearLayout.LayoutParams(0, WRAP, 1f))
-        if (Prefs.voiceButton(this)) {
+        if (false) {
             val mic = TextView(this)
             mic.text = "🎤"
             mic.textSize = 22f

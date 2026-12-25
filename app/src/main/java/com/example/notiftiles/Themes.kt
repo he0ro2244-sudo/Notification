@@ -108,6 +108,20 @@ object Themes {
      * A theme changes the shape and colour of all circles, the font, the letter colour and the flower's
      * pictures. Borders, backgrounds and positions stay, and a removed circle is not brought back.
      */
+    /** Once: gives a theme picked earlier its panel colour and border. A see-through panel stays see-through. */
+    fun syncPanel(c: Context) {
+        val sp = c.getSharedPreferences("theme_sync", Context.MODE_PRIVATE)
+        if (sp.getBoolean("panel", false)) return
+        sp.edit().putBoolean("panel", true).apply()
+        if (ThemeArt.family(c) != "coffee") return
+        val name = FlowerStyle.pictures(c).ifEmpty { FlowerStyle.theme(c).name }
+        val t = LIST.firstOrNull { it.name == name } ?: return
+        if (t.panel != 0 && Prefs.panelBg(c).let { it == 0 || (it ushr 24) >= 0x10 }) {
+            Prefs.setPanelBg(c, t.panel)
+            Prefs.setBorderColor(c, t.bc)
+        }
+    }
+
     fun apply(c: Context, t: Theme) {
         // Read what is stored, not what the "circles off" switch reports
         val wasOff = Prefs.noCircles(c)

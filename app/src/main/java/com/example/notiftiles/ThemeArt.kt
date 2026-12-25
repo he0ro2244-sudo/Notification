@@ -37,7 +37,33 @@ object ThemeArt {
         val fm = p.fontMetrics
         cv.drawText(glyph, 80f, 86f - (fm.ascent + fm.descent) / 2f, p)
         accent(c, cv, ring)
+        if (family(c) == "coffee") { bean(cv, 134f, 134f, 17f) }
         return b
+    }
+
+    private fun bean(cv: Canvas, x: Float, y: Float, r: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.color = 0xFF8A5A3B.toInt()
+        cv.drawOval(x - r * 0.72f, y - r, x + r * 0.72f, y + r, p)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = r * 0.2f
+        p.color = 0xFFF3E0C7.toInt()
+        val s = Path()
+        s.moveTo(x, y - r * 0.75f)
+        s.cubicTo(x + r * 0.5f, y - r * 0.2f, x - r * 0.5f, y + r * 0.2f, x, y + r * 0.75f)
+        cv.drawPath(s, p)
+    }
+
+    /** A shortcut's picture with a small bean in its corner under a Coffee theme; unchanged otherwise. */
+    fun touch(c: Context, src: Bitmap): Bitmap {
+        if (family(c) != "coffee") return src
+        val size = maxOf(src.width, src.height).coerceAtLeast(96)
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(out)
+        val k = size * 0.9f / maxOf(src.width, src.height)
+        cv.drawBitmap(src, null, android.graphics.RectF(0f, 0f, src.width * k, src.height * k), Paint(Paint.FILTER_BITMAP_FLAG))
+        bean(cv, size * 0.83f, size * 0.83f, size * 0.15f)
+        return out
     }
 
     /** Coffee's own drawings in place of the emoji. False for anything else (letters, the person's picks). */
