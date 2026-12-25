@@ -1,3 +1,7 @@
+## 3.0.0-alpha141
+
+- An open message shows only Back at the top and appears faster.
+
 ## 3.0.0-alpha140
 
 - An open message shows no count, + Note, Clear all or mic at the top.

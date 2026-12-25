@@ -459,18 +459,22 @@ class PanelActivity : Activity() {
         val lastPageBefore = lastPage
         lastExp = expanded
         lastPage = page
-        // While a note is being written the header keeps only Back and Inbox
-        val writing = expanded?.startsWith("note:") == true
-        for ((key, show) in listOf("note" to "p_note", "clear" to "p_clear", "mic" to "p_mic", "edit" to "p_edit", "refresh" to "p_refresh"))
-            aliveViews[key]?.visibility = if (expanded == null && Prefs.showItem(this, show)) View.VISIBLE else View.GONE
+        // An open message or note keeps only Back at the top
+        val listing = expanded == null
+        // edit mode keeps hidden parts on screen, faded, so they can be switched back on
+        if (!editModeOn) for ((key, show) in listOf("title" to "p_title", "note" to "p_note", "clear" to "p_clear", "mic" to "p_mic", "edit" to "p_edit", "refresh" to "p_refresh", "gear" to "p_gear"))
+            aliveViews[key]?.visibility = if (listing && Prefs.showItem(this, show)) View.VISIBLE else View.GONE
         refreshInner()
-        // An open message or note has no count and no header buttons
         if (expanded != null) badge.visibility = View.GONE
-        if (writing) { aliveViews["title"]?.visibility = View.GONE; badge.visibility = View.GONE }
-        else aliveViews["title"]?.visibility = if (Prefs.showItem(this, "p_title")) View.VISIBLE else View.GONE
         Look.applyTree(list, this)
         PanelFx.pressAll(this, list)
-        if (navChanged) {
+        if (navChanged && expanded != null) {
+            // Opening a message: show it at once with a short fade, not the list's one-after-another rise
+            list.animate().cancel()
+            list.translationX = 0f
+            list.alpha = 0.4f
+            list.animate().alpha(1f).setStartDelay(0).setDuration(90).start()
+        } else if (navChanged) {
             if (pageDir != 0 && page != lastPageBefore) PanelFx.pageSlide(this, list, pageDir) else PanelFx.cascade(this, list)
         } else if (arrived) { arrived = false; list.getChildAt(0)?.let { PanelFx.newRow(this, it) } }
         arrived = false
