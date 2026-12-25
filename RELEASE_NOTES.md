@@ -1,3 +1,7 @@
+## 3.0.0-alpha136
+
+- Fixes the build error in the panel header.
+
 ## 3.0.0-alpha135
 
 - Coffee: beans on the panel, Where to?, clock, weather, date and shortcuts. A picture shortcut shows an emoji in the flower.

@@ -464,8 +464,8 @@ class PanelActivity : Activity() {
         for ((key, show) in listOf("note" to "p_note", "clear" to "p_clear", "mic" to "p_mic", "edit" to "p_edit", "refresh" to "p_refresh"))
             aliveViews[key]?.visibility = if (!writing && Prefs.showItem(this, show)) View.VISIBLE else View.GONE
         refreshInner()
-        if (writing) { title.visibility = View.GONE; badge.visibility = View.GONE }
-        else title.visibility = if (Prefs.showItem(this, "p_title")) View.VISIBLE else View.GONE
+        if (writing) { aliveViews["title"]?.visibility = View.GONE; badge.visibility = View.GONE }
+        else aliveViews["title"]?.visibility = if (Prefs.showItem(this, "p_title")) View.VISIBLE else View.GONE
         Look.applyTree(list, this)
         PanelFx.pressAll(this, list)
         if (navChanged) {
