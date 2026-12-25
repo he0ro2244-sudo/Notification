@@ -304,6 +304,28 @@ object Look {
         return s
     }
 
+    /** Under a Coffee theme the letters themselves run from milk foam through latte to caramel. */
+    fun coffee(ctx: Context, text: CharSequence): CharSequence {
+        if (ThemeArt.family(ctx) != "coffee") return text
+        val s = SpannableString(text)
+        // one colour for each run of the same character, so a clock or date pattern (mm, EEE) stays in one piece
+        val runs = ArrayList<IntRange>()
+        var start = 0
+        for (i in 1..s.length) {
+            if (i < s.length && s[i] == s[start]) continue
+            if (s[start].isLetterOrDigit() || s[start] == ':') runs.add(start until i)
+            start = i
+        }
+        val stops = intArrayOf(0xFFFFF4E3.toInt(), 0xFFE8B988.toInt(), 0xFFC67F4B.toInt())
+        for ((n, r) in runs.withIndex()) {
+            val t = if (runs.size < 2) 0.5f else n * (stops.size - 1f) / (runs.size - 1)
+            val k = t.toInt().coerceAtMost(stops.size - 2)
+            val colour = android.animation.ArgbEvaluator().evaluate(t - k, stops[k], stops[k + 1]) as Int
+            s.setSpan(android.text.style.ForegroundColorSpan(colour), r.first, r.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return s
+    }
+
     /** Letter case chosen in Look & colors (widget text only; never used for clock / date patterns). */
     fun caseOf(ctx: Context, text: String): String = when (Prefs.textCase(ctx)) {
         1 -> text.uppercase()

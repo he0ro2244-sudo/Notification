@@ -1,3 +1,11 @@
+## 3.0.0-alpha138
+
+- Coffee: emoji shortcuts such as the heart are repainted in coffee colours, and fast-dial letters take coffee shades.
+
+## 3.0.0-alpha137
+
+- Coffee: the clock, weather, date and Where to? letters take coffee shades in place of the beans.
+
 ## 3.0.0-alpha136
 
 - Fixes the build error in the panel header.

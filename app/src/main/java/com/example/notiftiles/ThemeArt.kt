@@ -54,6 +54,27 @@ object ThemeArt {
         cv.drawPath(s, p)
     }
 
+    /** Coffee's shade for the fast-dial letter in place [i]: cream, latte, caramel and round again. */
+    fun shade(i: Int): Int = intArrayOf(
+        0xFFFFF4E3.toInt(), 0xFFF0D2AC.toInt(), 0xFFE8B988.toInt(), 0xFFD89E6C.toInt(), 0xFFF6E2C8.toInt()
+    )[i.mod(5)]
+
+    /** An emoji repainted in coffee colours under a Coffee theme: dark parts roast, light parts milk foam. */
+    fun roast(c: Context, src: Bitmap): Bitmap {
+        if (family(c) != "coffee") return src
+        val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+        val p = Paint(Paint.FILTER_BITMAP_FLAG)
+        // brightness picks the place between roast (138, 82, 48) and foam (255, 244, 227), lifted so it shows on a dark wallpaper
+        fun row(dark: Float, light: Float): FloatArray {
+            val d = light - dark
+            return floatArrayOf(0.30f * d / 255f, 0.59f * d / 255f, 0.11f * d / 255f, 0f, dark + 0.25f * d)
+        }
+        p.colorFilter = android.graphics.ColorMatrixColorFilter(
+            row(138f, 255f) + row(82f, 244f) + row(48f, 227f) + floatArrayOf(0f, 0f, 0f, 1f, 0f))
+        Canvas(out).drawBitmap(src, 0f, 0f, p)
+        return out
+    }
+
     /** A shortcut's picture with a small bean in its corner under a Coffee theme; unchanged otherwise. */
     fun touch(c: Context, src: Bitmap): Bitmap {
         if (family(c) != "coffee") return src

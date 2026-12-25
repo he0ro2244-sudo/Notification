@@ -1082,14 +1082,14 @@ class TilesWidget : AppWidgetProvider() {
                 val tail = if (horiz && i < shown.size - 1) " \u00B7" else ""
                 when (k) {
                     "clock" -> {
-                        rv.setCharSequence(id, "setFormat12Hour", Look.span(ctx, f12 + tail, true))
-                        rv.setCharSequence(id, "setFormat24Hour", Look.span(ctx, f24 + tail, true))
+                        rv.setCharSequence(id, "setFormat12Hour", Look.coffee(ctx, Look.span(ctx, f12 + tail, true)))
+                        rv.setCharSequence(id, "setFormat24Hour", Look.coffee(ctx, Look.span(ctx, f24 + tail, true)))
                     }
                     "date" -> {
-                        rv.setCharSequence(id, "setFormat12Hour", Look.span(ctx, dateFmt + tail, true))
-                        rv.setCharSequence(id, "setFormat24Hour", Look.span(ctx, dateFmt + tail, true))
+                        rv.setCharSequence(id, "setFormat12Hour", Look.coffee(ctx, Look.span(ctx, dateFmt + tail, true)))
+                        rv.setCharSequence(id, "setFormat24Hour", Look.coffee(ctx, Look.span(ctx, dateFmt + tail, true)))
                     }
-                    else -> rv.setTextViewText(id, Look.span(ctx, Weather.text(ctx) + tail, true))
+                    else -> rv.setTextViewText(id, Look.coffee(ctx, Look.span(ctx, Weather.text(ctx) + tail, true)))
                 }
                 rv.setTextColor(id, WallpaperTheme.readable(ctx, if (whole != 0) whole else Prefs.partColor(ctx, k).let { if (it != 0) it else base }))
             }
@@ -1097,8 +1097,9 @@ class TilesWidget : AppWidgetProvider() {
 
         fun setWeather(rv: RemoteViews, ctx: Context) {
             for (w in W_WEATHER) txt(rv, ctx, w, Weather.text(ctx), 13f * isc(ctx, "w_weather") * psc(ctx, "weather"), true)
+            if (ThemeArt.family(ctx) == "coffee") for (w in W_WEATHER) rv.setTextViewText(w, Look.coffee(ctx, Look.span(ctx, Look.caseOf(ctx, Weather.text(ctx)), true)))
             mergedFormats(rv, ctx)
-            if ("weather" in Prefs.mergeExtra(ctx)) rv.setTextViewText(R.id.wmx_weather, Look.span(ctx, Weather.text(ctx), true))
+            if ("weather" in Prefs.mergeExtra(ctx)) rv.setTextViewText(R.id.wmx_weather, Look.coffee(ctx, Look.span(ctx, Weather.text(ctx), true)))
             val upd = Weather.updatedText(ctx)
             val updMoved = freeNow(ctx) && Prefs.freePos(ctx).isNotEmpty()
             val updOn = Weather.showUpdated(ctx) && upd.isNotEmpty()
@@ -1446,15 +1447,15 @@ class TilesWidget : AppWidgetProvider() {
                     val pc = Prefs.partColor(ctx, k)
                     if (pc != 0) rv.setTextColor(ids[slot], pc)
                 }
-                val beanRes = if (ThemeArt.family(ctx) == "coffee") R.drawable.ic_coffee_bean else 0
-                for (tid in listOf(W_CLOCK[slot], W_WEATHER[slot], W_DATE[slot]) + MC_ID.values) rv.setTextViewCompoundDrawables(tid, 0, 0, 0, beanRes)
+                // clears the beans an earlier version put under these
+                for (tid in listOf(W_CLOCK[slot], W_WEATHER[slot], W_DATE[slot]) + MC_ID.values) rv.setTextViewCompoundDrawables(tid, 0, 0, 0, 0)
                 val clock = W_CLOCK[slot]
-                rv.setCharSequence(clock, "setFormat12Hour", Look.span(ctx, f12, true))
-                rv.setCharSequence(clock, "setFormat24Hour", Look.span(ctx, f24, true))
+                rv.setCharSequence(clock, "setFormat12Hour", Look.coffee(ctx, Look.span(ctx, f12, true)))
+                rv.setCharSequence(clock, "setFormat24Hour", Look.coffee(ctx, Look.span(ctx, f24, true)))
                 rv.setTextViewTextSize(clock, TypedValue.COMPLEX_UNIT_SP, 14f * Look.scale(ctx) * isc(ctx, "w_clock") * psc(ctx, "clock"))
                 val date = W_DATE[slot]
-                rv.setCharSequence(date, "setFormat12Hour", Look.span(ctx, dateFmt, true))
-                rv.setCharSequence(date, "setFormat24Hour", Look.span(ctx, dateFmt, true))
+                rv.setCharSequence(date, "setFormat12Hour", Look.coffee(ctx, Look.span(ctx, dateFmt, true)))
+                rv.setCharSequence(date, "setFormat24Hour", Look.coffee(ctx, Look.span(ctx, dateFmt, true)))
                 rv.setTextViewTextSize(date, TypedValue.COMPLEX_UNIT_SP, 12f * Look.scale(ctx) * isc(ctx, "w_date") * psc(ctx, "date"))
                 // The merged shape: the chosen parts in the top-row order, one under the other (or side by side).
                 val mid = W_MERGE[slot]
@@ -1561,6 +1562,7 @@ class TilesWidget : AppWidgetProvider() {
             val wc = Prefs.partColor(ctx, "where")
             val whereColor = if (navigating) 0xFFE53935.toInt() else if (wc != 0) wc else circleSub
             for (w in W_WW) rv.setTextColor(w, whereColor)
+            if (!navigating) for (w in W_WW) rv.setTextViewText(w, Look.coffee(ctx, Look.span(ctx, Look.caseOf(ctx, whereText), false)))
 
             // ---- Fast-dial circles
             val dark = Feed.isDark(ctx)
@@ -1584,7 +1586,7 @@ class TilesWidget : AppWidgetProvider() {
                 val letterC = Prefs.partColor(ctx, "dialletter")
                 val fgc = if (ownText != 0) ownText else if (letterC != 0) letterC else autoFg
                 txt(rv, ctx, DIAL_CIRCLE[i], initial, 18f * isc(ctx, "d$i") * psc(ctx, "dialletter"), true)
-                rv.setTextColor(DIAL_CIRCLE[i], fgc)
+                rv.setTextColor(DIAL_CIRCLE[i], if (ownText == 0 && has && ThemeArt.family(ctx) == "coffee") ThemeArt.shade(i) else fgc)
                 rv.setColorStateList(DIAL_CIRCLE[i], "setBackgroundTintList", ColorStateList.valueOf(bgc))
                 rv.setInt(DIAL_CIRCLE[i], "setBackgroundResource", shapeRes)
                 rv.setViewLayoutWidth(DIAL_CIRCLE[i], dsize * isc(ctx, "d$i") * wst(ctx, "d$i"), TypedValue.COMPLEX_UNIT_DIP)
@@ -1662,7 +1664,7 @@ class TilesWidget : AppWidgetProvider() {
                     rv.setViewLayoutWidth(Q_CIRCLE[i], qw, TypedValue.COMPLEX_UNIT_DIP)
                     rv.setViewLayoutHeight(Q_CIRCLE[i], qh, TypedValue.COMPLEX_UNIT_DIP)
                     if (icon != null) {
-                        rv.setImageViewBitmap(Q_ICON[i], ThemeArt.touch(ctx, icon))
+                        rv.setImageViewBitmap(Q_ICON[i], if (picEmoji.isNotEmpty()) ThemeArt.roast(ctx, icon) else ThemeArt.touch(ctx, icon))
                         val iconSize = if (isPic) (if (Prefs.picInside(ctx)) qm * 0.72f else qm * 0.94f) else qm * 0.62f   // a pinned picture sits inside the shape like other icons (or fills it)
                         rv.setViewLayoutWidth(Q_ICON[i], iconSize, TypedValue.COMPLEX_UNIT_DIP)
                         rv.setViewLayoutHeight(Q_ICON[i], iconSize, TypedValue.COMPLEX_UNIT_DIP)
@@ -1823,7 +1825,7 @@ class TilesWidget : AppWidgetProvider() {
                 rv.setInt(id, "setColorFilter", 0xFFE53935.toInt())
             } else {
                 if (bmp != null) {
-                    rv.setImageViewBitmap(id, if (qi >= 0) ThemeArt.touch(ctx, bmp) else bmp)
+                    rv.setImageViewBitmap(id, if (qi < 0) bmp else if (emoji.isNotEmpty()) ThemeArt.roast(ctx, bmp) else ThemeArt.touch(ctx, bmp))
                     rv.setInt(id, "setColorFilter", 0)
                 } else if (drawable != 0) {
                     // The same picture as the standalone icon: 3D when 3D icons are on, else the flat icon in its colour
@@ -1888,13 +1890,13 @@ class TilesWidget : AppWidgetProvider() {
                 }
                 "date" -> {
                     val dateFmt = Prefs.DATE_FORMATS[Prefs.dateFmt(ctx)].first
-                    rv.setCharSequence(id, "setFormat12Hour", Look.span(ctx, dateFmt, true))
-                    rv.setCharSequence(id, "setFormat24Hour", Look.span(ctx, dateFmt, true))
+                    rv.setCharSequence(id, "setFormat12Hour", Look.coffee(ctx, Look.span(ctx, dateFmt, true)))
+                    rv.setCharSequence(id, "setFormat24Hour", Look.coffee(ctx, Look.span(ctx, dateFmt, true)))
                     val cal = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 7, cal, flags))
                 }
                 else -> {
-                    rv.setTextViewText(id, Look.span(ctx, Weather.text(ctx), true))
+                    rv.setTextViewText(id, Look.coffee(ctx, Look.span(ctx, Weather.text(ctx), true)))
                     rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 4, Intent(ctx, OpenWeatherActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags))
                 }
             }
@@ -1947,7 +1949,7 @@ class TilesWidget : AppWidgetProvider() {
                     val fgc = if (ownText != 0) ownText else if (letterC != 0) letterC else autoFg
                     val initial = if (name.isNotBlank()) name.trim().first().uppercaseChar().toString() else if (has) "☎" else "+"
                     txt(rv, ctx, id, initial, 18f * isc(ctx, k) * psc(ctx, "dialletter") * shapeK(ctx, sh), true)
-                    rv.setTextColor(id, fgc)
+                    rv.setTextColor(id, if (ownText == 0 && has && ThemeArt.family(ctx) == "coffee") ThemeArt.shade(i) else fgc)
                     rv.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(bgc))
                     rv.setInt(id, "setBackgroundResource", Look.shapeRes(ctx))
                     val dsize = Prefs.dialSize(ctx).toFloat() * bs(ctx, "dial")
@@ -1967,6 +1969,7 @@ class TilesWidget : AppWidgetProvider() {
             val wc = Prefs.partColor(ctx, "where")
             val whereColor = if (navigating) 0xFFE53935.toInt() else if (wc != 0) wc else ctx.getColor(R.color.nt_sub)
             rv.setTextColor(R.id.wmx_wtext, whereColor)
+            if (!navigating) rv.setTextViewText(R.id.wmx_wtext, Look.coffee(ctx, Look.span(ctx, Look.caseOf(ctx, whereText), false)))
             if (Prefs.whereGap(ctx) >= 0) rv.setViewLayoutMargin(R.id.wmx_wtext, RemoteViews.MARGIN_START, Prefs.whereGap(ctx).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
             val bmp = pinBitmap(ctx)
             if (bmp == null) rv.setImageViewResource(R.id.wmx_wpin, R.drawable.ic_pin) else rv.setImageViewBitmap(R.id.wmx_wpin, bmp)
