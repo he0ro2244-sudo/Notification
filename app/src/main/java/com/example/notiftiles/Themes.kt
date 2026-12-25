@@ -159,6 +159,9 @@ object Themes {
         Prefs.setCards(c, card, cardInk)
         Prefs.setMusicBgColor(c, when { t.circle == 0 -> 0; t.name == "Coffee" -> 0xFF4A2C1A.toInt(); else -> t.circle })
         Feed.useTheme(c)
+        // The whole panel takes the theme's colour and border (a see-through panel stays see-through)
+        if (Prefs.panelBg(c).let { it == 0 || (it ushr 24) >= 0x10 }) Prefs.setPanelBg(c, t.panel)
+        Prefs.setBorderColor(c, t.bc)
         // No icons beside Inbox, Clear all and Note, and none left over from an earlier theme
         for (k in listOf("inbox", "clear", "note", "mic", "edit", "reset")) for (key in listOf(k, k + "_e")) Prefs.setEmojiOf(c, key, "")
         if (wasOff) Prefs.setNoCircles(c, true)

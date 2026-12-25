@@ -1,3 +1,8 @@
+## 3.0.0-alpha134
+
+- A theme colours the whole panel. Writing a note shows only Back and Inbox at the top.
+- Coffee flower icons are coffee drawings, without the steam marks.
+
 ## 3.0.0-alpha132
 
 - Choosing a theme removes the icons beside Inbox, Clear all and Note, including ones left from Candy.

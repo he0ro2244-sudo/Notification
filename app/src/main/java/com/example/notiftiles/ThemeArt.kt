@@ -26,6 +26,7 @@ object ThemeArt {
     fun art(c: Context, glyph: String, colour: Int, ring: Boolean): Bitmap {
         val b = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888)
         val cv = Canvas(b)
+        if (family(c) == "coffee" && coffee(cv, glyph)) return b
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         p.color = colour
         p.textAlign = Paint.Align.CENTER
@@ -39,6 +40,84 @@ object ThemeArt {
         return b
     }
 
+    /** Coffee's own drawings in place of the emoji. False for anything else (letters, the person's picks). */
+    private fun coffee(cv: Canvas, glyph: String): Boolean {
+        val cream = 0xFFF3E0C7.toInt()
+        val caramel = 0xFFD6A77A.toInt()
+        val roast = 0xFF6F4330.toInt()
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.strokeCap = Paint.Cap.ROUND
+        p.strokeJoin = Paint.Join.ROUND
+        fun fill(v: Int) { p.style = Paint.Style.FILL; p.color = v }
+        fun line(v: Int, w: Float = 9f) { p.style = Paint.Style.STROKE; p.color = v; p.strokeWidth = w }
+        fun shape(vararg xy: Float) {
+            val s = Path()
+            s.moveTo(xy[0], xy[1])
+            for (i in 2 until xy.size step 2) s.lineTo(xy[i], xy[i + 1])
+            s.close()
+            cv.drawPath(s, p)
+        }
+        fun bean(x: Float, y: Float, r: Float) {
+            fill(roast); cv.drawOval(x - r * 0.72f, y - r, x + r * 0.72f, y + r, p)
+            line(cream, r * 0.18f)
+            val s = Path()
+            s.moveTo(x, y - r * 0.75f)
+            s.cubicTo(x + r * 0.5f, y - r * 0.2f, x - r * 0.5f, y + r * 0.2f, x, y + r * 0.75f)
+            cv.drawPath(s, p)
+        }
+        when (glyph) {
+            "🎙️" -> { // microphone with a coffee bean for its head
+                bean(80f, 62f, 46f)
+                line(cream); cv.drawArc(34f, 30f, 126f, 122f, 15f, 150f, false, p)
+                cv.drawLine(80f, 124f, 80f, 144f, p); cv.drawLine(56f, 146f, 104f, 146f, p)
+            }
+            "🧾" -> { // note paper with a cup ring on it
+                fill(cream); shape(34f, 14f, 104f, 14f, 130f, 40f, 130f, 146f, 34f, 146f)
+                fill(caramel); shape(104f, 14f, 130f, 40f, 104f, 40f)
+                line(roast, 7f)
+                cv.drawLine(50f, 52f, 100f, 52f, p); cv.drawLine(50f, 74f, 114f, 74f, p)
+                line(caramel, 7f); cv.drawArc(62f, 88f, 112f, 138f, 40f, 300f, false, p)
+            }
+            "🛎️" -> { // inbox: an envelope sealed with a bean
+                fill(cream); cv.drawRoundRect(14f, 36f, 146f, 128f, 12f, 12f, p)
+                line(roast, 7f); cv.drawLine(20f, 44f, 80f, 90f, p); cv.drawLine(140f, 44f, 80f, 90f, p)
+                bean(80f, 96f, 24f)
+            }
+            "📍" -> { // map pin holding a bean
+                fill(caramel); cv.drawCircle(80f, 62f, 48f, p); shape(38f, 85f, 122f, 85f, 80f, 150f)
+                fill(cream); cv.drawCircle(80f, 62f, 32f, p)
+                bean(80f, 62f, 25f)
+            }
+            "✏️" -> { // wooden pencil with a roasted tip
+                cv.save(); cv.rotate(45f, 80f, 80f)
+                fill(caramel); cv.drawRect(62f, 34f, 98f, 116f, p)
+                fill(roast); cv.drawRoundRect(62f, 10f, 98f, 36f, 8f, 8f, p)
+                fill(cream); shape(62f, 116f, 98f, 116f, 80f, 150f)
+                fill(roast); shape(73f, 137f, 87f, 137f, 80f, 150f)
+                cv.restore()
+            }
+            "⚙️" -> { // settings gear with a bean in the middle
+                line(caramel, 20f)
+                for (i in 0 until 8) { cv.save(); cv.rotate(i * 45f, 80f, 80f); cv.drawLine(80f, 18f, 80f, 34f, p); cv.restore() }
+                line(caramel, 18f); cv.drawCircle(80f, 80f, 42f, p)
+                bean(80f, 80f, 28f)
+            }
+            "🧽" -> { // clear all: a broom sweeping beans away
+                line(cream, 11f); cv.drawLine(136f, 16f, 86f, 74f, p)
+                fill(caramel); shape(70f, 60f, 104f, 90f, 70f, 140f, 24f, 100f)
+                line(roast, 5f); cv.drawLine(76f, 80f, 48f, 118f, p); cv.drawLine(88f, 90f, 62f, 130f, p)
+                bean(112f, 132f, 17f); bean(140f, 110f, 12f)
+            }
+            "🫖" -> { // refresh: the arrow goes round a bean
+                line(caramel, 13f); cv.drawArc(28f, 28f, 132f, 132f, 30f, 290f, false, p)
+                fill(caramel); shape(102f, 48f, 142f, 56f, 136f, 18f)
+                bean(80f, 80f, 26f)
+            }
+            else -> return false
+        }
+        return true
+    }
+
     /** Draws the theme's touch on a 160 x 160 canvas. */
     fun accent(c: Context, cv: Canvas, ring: Boolean) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -49,12 +128,7 @@ object ThemeArt {
         fun col(v: Long) { p.color = v.toInt() }
         when (family(c)) {
             "coffee" -> {
-                line(); col(0xFFF3E0C7)
-                for (x in listOf(62f, 82f, 102f)) {
-                    val s = Path()
-                    s.moveTo(x, 38f); s.cubicTo(x - 11f, 28f, x + 11f, 20f, x, 9f)
-                    cv.drawPath(s, p)
-                }
+                line()
                 if (ring) { col(0xFF8D5A3B); cv.drawArc(16f, 16f, 144f, 144f, 20f, 140f, false, p) }
             }
             "ocean" -> {

@@ -458,6 +458,10 @@ class PanelActivity : Activity() {
         val lastPageBefore = lastPage
         lastExp = expanded
         lastPage = page
+        // While a note is being written the header keeps only Back and Inbox
+        val writing = expanded?.startsWith("note:") == true
+        for ((key, show) in listOf("note" to "p_note", "clear" to "p_clear", "mic" to "p_mic", "edit" to "p_edit", "refresh" to "p_refresh"))
+            aliveViews[key]?.visibility = if (!writing && Prefs.showItem(this, show)) View.VISIBLE else View.GONE
         refreshInner()
         Look.applyTree(list, this)
         PanelFx.pressAll(this, list)
