@@ -1,3 +1,7 @@
+## 3.0.0-alpha139
+
+- Every theme except Auto and Light has its own letter shades and mark. Coffee letters are less pale.
+
 ## 3.0.0-alpha138
 
 - Coffee: emoji shortcuts such as the heart are repainted in coffee colours, and fast-dial letters take coffee shades.

@@ -3,10 +3,8 @@ package com.example.notiftiles
 import android.graphics.*
 import android.graphics.drawable.Drawable
 
-/** A few faint coffee beans along the edges of a panel, clear of the text. */
-class BeanDrawable(private val density: Float) : Drawable() {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55D6A77A }
-
+/** A few faint marks of the theme along the edges of a panel, clear of the text. */
+class BeanDrawable(private val density: Float, private val skin: Skin) : Drawable() {
     override fun draw(canvas: Canvas) {
         val b = bounds
         // x and y as fractions of the panel, then the tilt in degrees
@@ -18,7 +16,7 @@ class BeanDrawable(private val density: Float) : Drawable() {
             canvas.save()
             canvas.translate(b.left + b.width() * fx, b.top + b.height() * fy)
             canvas.rotate(deg)
-            canvas.drawOval(-5f * density, -7.5f * density, 5f * density, 7.5f * density, paint)
+            ThemeSkin.draw(canvas, skin.motif, 0f, 0f, 7.5f * density, (skin.mid and 0xFFFFFF) or 0x66000000)
             canvas.restore()
         }
     }

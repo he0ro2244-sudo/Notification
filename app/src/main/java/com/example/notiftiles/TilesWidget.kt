@@ -1097,7 +1097,7 @@ class TilesWidget : AppWidgetProvider() {
 
         fun setWeather(rv: RemoteViews, ctx: Context) {
             for (w in W_WEATHER) txt(rv, ctx, w, Weather.text(ctx), 13f * isc(ctx, "w_weather") * psc(ctx, "weather"), true)
-            if (ThemeArt.family(ctx) == "coffee") for (w in W_WEATHER) rv.setTextViewText(w, Look.coffee(ctx, Look.span(ctx, Look.caseOf(ctx, Weather.text(ctx)), true)))
+            if (ThemeSkin.of(ctx) != null) for (w in W_WEATHER) rv.setTextViewText(w, Look.coffee(ctx, Look.span(ctx, Look.caseOf(ctx, Weather.text(ctx)), true)))
             mergedFormats(rv, ctx)
             if ("weather" in Prefs.mergeExtra(ctx)) rv.setTextViewText(R.id.wmx_weather, Look.coffee(ctx, Look.span(ctx, Weather.text(ctx), true)))
             val upd = Weather.updatedText(ctx)
@@ -1586,7 +1586,7 @@ class TilesWidget : AppWidgetProvider() {
                 val letterC = Prefs.partColor(ctx, "dialletter")
                 val fgc = if (ownText != 0) ownText else if (letterC != 0) letterC else autoFg
                 txt(rv, ctx, DIAL_CIRCLE[i], initial, 18f * isc(ctx, "d$i") * psc(ctx, "dialletter"), true)
-                rv.setTextColor(DIAL_CIRCLE[i], if (ownText == 0 && has && ThemeArt.family(ctx) == "coffee") ThemeArt.shade(i) else fgc)
+                rv.setTextColor(DIAL_CIRCLE[i], if (ownText == 0 && has && ThemeSkin.of(ctx) != null) ThemeArt.shade(ctx, i) else fgc)
                 rv.setColorStateList(DIAL_CIRCLE[i], "setBackgroundTintList", ColorStateList.valueOf(bgc))
                 rv.setInt(DIAL_CIRCLE[i], "setBackgroundResource", shapeRes)
                 rv.setViewLayoutWidth(DIAL_CIRCLE[i], dsize * isc(ctx, "d$i") * wst(ctx, "d$i"), TypedValue.COMPLEX_UNIT_DIP)
@@ -1949,7 +1949,7 @@ class TilesWidget : AppWidgetProvider() {
                     val fgc = if (ownText != 0) ownText else if (letterC != 0) letterC else autoFg
                     val initial = if (name.isNotBlank()) name.trim().first().uppercaseChar().toString() else if (has) "☎" else "+"
                     txt(rv, ctx, id, initial, 18f * isc(ctx, k) * psc(ctx, "dialletter") * shapeK(ctx, sh), true)
-                    rv.setTextColor(id, if (ownText == 0 && has && ThemeArt.family(ctx) == "coffee") ThemeArt.shade(i) else fgc)
+                    rv.setTextColor(id, if (ownText == 0 && has && ThemeSkin.of(ctx) != null) ThemeArt.shade(ctx, i) else fgc)
                     rv.setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(bgc))
                     rv.setInt(id, "setBackgroundResource", Look.shapeRes(ctx))
                     val dsize = Prefs.dialSize(ctx).toFloat() * bs(ctx, "dial")
