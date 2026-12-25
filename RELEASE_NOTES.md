@@ -1,3 +1,7 @@
+## 3.0.0-alpha140
+
+- An open message shows no count, + Note, Clear all or mic at the top.
+
 ## 3.0.0-alpha139
 
 - Every theme except Auto and Light has its own letter shades and mark. Coffee letters are less pale.

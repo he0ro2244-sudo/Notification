@@ -462,8 +462,10 @@ class PanelActivity : Activity() {
         // While a note is being written the header keeps only Back and Inbox
         val writing = expanded?.startsWith("note:") == true
         for ((key, show) in listOf("note" to "p_note", "clear" to "p_clear", "mic" to "p_mic", "edit" to "p_edit", "refresh" to "p_refresh"))
-            aliveViews[key]?.visibility = if (!writing && Prefs.showItem(this, show)) View.VISIBLE else View.GONE
+            aliveViews[key]?.visibility = if (expanded == null && Prefs.showItem(this, show)) View.VISIBLE else View.GONE
         refreshInner()
+        // An open message or note has no count and no header buttons
+        if (expanded != null) badge.visibility = View.GONE
         if (writing) { aliveViews["title"]?.visibility = View.GONE; badge.visibility = View.GONE }
         else aliveViews["title"]?.visibility = if (Prefs.showItem(this, "p_title")) View.VISIBLE else View.GONE
         Look.applyTree(list, this)
