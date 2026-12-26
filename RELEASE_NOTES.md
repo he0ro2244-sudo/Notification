@@ -1,3 +1,12 @@
+## 3.0.0-alpha163
+
+- The music tile shows only while its music app is open. When that app is stopped or swiped away from Recents, the tile goes; it comes back when the app opens again. X hides it while the app stays open.
+
+## 3.0.0-alpha161
+
+- The Clear all button under the messages is the 🧹 icon only (the word is kept as its description for screen readers).
+- The music tile comes up by itself as soon as music plays. Refresh is no longer needed. X hides it until that music app is closed or Refresh is tapped.
+
 ## 3.0.0-alpha160
 
 - A Clear all button under the last message.

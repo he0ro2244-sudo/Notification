@@ -2342,7 +2342,9 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
         val chosen = Prefs.musicBgColor(ctx)
         val bg = if (chosen != 0) chosen else ctx.getColor(R.color.nt_circle)
         rv.setColorStateList(R.id.clearfooter, "setBackgroundTintList", ColorStateList.valueOf(bg))
-        rv.setTextViewText(R.id.clearfooter, "\uD83E\uDDF9  " + (if (Prefs.clearMode(ctx) == 1) "Read all" else "Clear all"))
+        // Icon only (the word is kept for screen readers as the button's description)
+        rv.setTextViewText(R.id.clearfooter, "\uD83E\uDDF9")
+        rv.setContentDescription(R.id.clearfooter, if (Prefs.clearMode(ctx) == 1) "Read all" else "Clear all")
         rv.setTextColor(R.id.clearfooter, if (chosen != 0) Look.contrast(chosen) else ctx.getColor(R.color.nt_text))
         return rv
     }

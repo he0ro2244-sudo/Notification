@@ -74,29 +74,31 @@ object Music {
     // ---- The tile is kept by you: Refresh brings it, X removes it, and it stays when the music app is closed
     private fun store(c: Context) = c.getSharedPreferences("music_tile", Context.MODE_PRIVATE)
 
-    /** What the tile shows: nothing until Refresh pinned it; then the live song, or the last one once the app is gone. */
+    /**
+     * What the tile shows: the song of a music app that is open (playing or paused). When that app is stopped or swiped
+     * away, the tile goes. X hides it while that music app stays open; once the app is gone, X is forgotten and the tile
+     * comes back the next time the app opens.
+     */
     private fun held(c: Context, live: Now?): Now? {
         val sp = store(c)
-        if (!sp.getBoolean("pinned", false)) return null
-        if (live != null) {
-            sp.edit().putString("title", live.title).putString("artist", live.artist).putString("pkg", live.pkg).apply()
-            return live
+        if (live == null) {
+            if (sp.contains("dismissed")) sp.edit().clear().apply()
+            return null
         }
-        val pkg = sp.getString("pkg", null) ?: return null
-        return Now(sp.getString("title", "").orEmpty(), sp.getString("artist", "").orEmpty(), false, pkg)
+        if (sp.getBoolean("dismissed", false)) return null
+        return live
     }
 
-    /** The Refresh button: shows the tile if something is there to play, removes a kept one if not. */
+    /** The Refresh button: brings back a tile that X hid, and redraws. */
     fun reload(c: Context) {
         nowAt = 0L
-        val there = readNow(c) != null
-        store(c).edit().clear().putBoolean("pinned", there).apply()
+        store(c).edit().clear().apply()
     }
 
-    /** The X on the tile. */
+    /** The X on the tile: hides it while the same music app stays open (see [held]). */
     fun close(c: Context) {
         nowAt = 0L
-        store(c).edit().clear().apply()
+        store(c).edit().clear().putBoolean("dismissed", true).apply()
     }
 
     /** Play or pause just tapped: the player needs a moment, so the tile believes the tap until then. */
