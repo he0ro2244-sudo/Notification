@@ -1,3 +1,7 @@
+## 3.0.0-alpha151
+
+- Perfect adds up the drawn width of each row and takes space from between the parts until it fits.
+
 ## 3.0.0-alpha150
 
 - Perfect closes up merged rows that are wider than the screen.

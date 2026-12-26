@@ -484,52 +484,50 @@ class EditorActivity : Activity() {
     }
 
     /**
-     * A merged shape wider than the screen cuts off its last parts, and Neat moves a shape only as a whole. So the space
-     * between its parts is made smaller (or, placed freely, the places are drawn in), then measured again. Then Neat.
+     * Reads the drawn layout and takes space out of any row that is too wide for the screen: the widths of everything on
+     * one line are added up (where they sit now does not matter, Neat moves them next), the space between the parts of
+     * its merged shapes is lowered by what is missing, and it is drawn and read again. Then Neat.
      */
     private fun fitShapes(pass: Int) {
         TilesWidget.rebuildAll(applicationContext)
         draw()
         afterLaid {
             val h = history ?: return@afterLaid
-            val root = previewView ?: return@afterLaid
-            val limit = (minOf(stageW, resources.displayMetrics.widthPixels / d) - 8f) * d
-            val rl = IntArray(2)
-            root.getLocationOnScreen(rl)
+            val measured = previewView?.let { measureHome(it) }
+            if (measured == null) { tidyAfter(h.current); return@afterLaid }
+            val room = minOf(stageW, resources.displayMetrics.widthPixels / d) - 16f - PrefsBridge.edgeDp(this)
+            val rows = ArrayList<ArrayList<Item>>()
+            var bottom = Float.NEGATIVE_INFINITY
+            for (i in measured.items.filter { it.key != "music" && it.key != "refresh" && it.key != "updated" }.sortedBy { it.y }) {
+                if (i.y < bottom - 0.5f) rows.last().add(i) else rows.add(arrayListOf(i))
+                bottom = maxOf(bottom, i.y + i.h)
+            }
             var changed = false
-            for (n in 1..4) {
-                val v = root.findViewById<View>(TilesWidget.shapeViewId(n)) ?: continue
-                if (v.visibility != View.VISIBLE || v.width <= 0) continue
-                val loc = IntArray(2)
-                v.getLocationOnScreen(loc)
-                // the width it wants, not the width it was squeezed into
-                val free = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-                v.measure(free, free)
-                val wants = v.measuredWidth.toFloat()
-                val over = (loc[0] - rl[0]) + wants - limit
-                if (over <= 0f || wants <= 0f) continue
-                val parts = Prefs.shapeParts(this, n)
-                if (parts.size < 2) continue
-                if (Prefs.shapeAbs(this, n)) {
-                    val k = ((wants - over) / wants).coerceIn(0.7f, 1f)
-                    parts.forEachIndexed { i, key ->
-                        val p = Prefs.itemPos(this, key, i)
-                        Prefs.setItemPos(this, key, Math.round(p.first * k), p.second)
-                    }
+            var crowded = false
+            for (row in rows) {
+                val over = row.sumOf { it.w.toDouble() }.toFloat() + Prefs.freeGap(this) * (row.size - 1) - room
+                if (over <= 0.5f) continue
+                // shapes on this line whose parts can still move closer, and how many dp one step of each gives back
+                val shapes = row.mapNotNull { shapeNoOf(it.key) }.filter { !Prefs.shapeAbs(this, it) }
+                val give = shapes.associateWith { n ->
+                    val parts = Prefs.shapeParts(this, n).size
+                    val floor = if (n == 1) 0 else 6
+                    if (Prefs.shapeTidyGap(this, n) > floor) (if (n == 1) parts - 1 else parts).coerceAtLeast(0) else 0
+                }
+                val perStep = give.values.sum()
+                if (perStep == 0) { if (row.size > 1) crowded = true; continue }
+                val cut = kotlin.math.ceil(over / perStep).toInt().coerceAtLeast(1)
+                for ((n, dp) in give) if (dp > 0) {
+                    Prefs.setShapeTidyGap(this, n, (Prefs.shapeTidyGap(this, n) - cut).coerceAtLeast(if (n == 1) 0 else 6))
                     changed = true
-                } else {
-                    val cut = kotlin.math.ceil(over / d / (parts.size - 1)).toInt()
-                    val gap = Prefs.shapeTidyGap(this, n)
-                    if (gap > 0) {
-                        Prefs.setShapeTidyGap(this, n, (gap - cut).coerceAtLeast(0))
-                        changed = true
-                    } else if (Prefs.mergeGap(this) > 0) {
-                        Prefs.setMergeGap(this, (Prefs.mergeGap(this) - (cut + 1) / 2).coerceAtLeast(0))
-                        changed = true
-                    }
                 }
             }
-            if (changed && pass < 3) fitShapes(pass + 1) else tidyAfter(h.current)
+            // nothing left to give inside the shapes: the space between the items themselves
+            if (!changed && crowded && Prefs.freeGap(this) > 8) {
+                Prefs.setFreeGap(this, 8)
+                changed = true
+            }
+            if (changed && pass < 5) fitShapes(pass + 1) else tidyAfter(h.current)
         }
     }
 
