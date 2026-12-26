@@ -32,6 +32,16 @@
             android:maxLines="1"
             android:text="Nothing playing"
             android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/wmusic_close"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="Remove music tile"
+            android:paddingStart="12dp"
+            android:paddingEnd="4dp"
+            android:text="✕"
+            android:textSize="14sp" />
     </LinearLayout>
 
     <LinearLayout

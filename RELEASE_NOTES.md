@@ -1,3 +1,8 @@
+## 3.0.0-alpha143
+
+- Music tile: spans the row, has an X, appears and reloads with Refresh, stays after the player is closed, and shows play right after pause.
+- The home widget keeps at least 10dp clear on the left.
+
 ## 3.0.0-alpha141
 
 - An open message shows only Back at the top and appears faster.

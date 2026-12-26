@@ -43,6 +43,7 @@ class TilesWidget : AppWidgetProvider() {
         if (intent.action == Music.ACTION) musicTap(context, intent.getStringExtra("cmd") ?: "")
         if (intent.action == ACTION_WEATHER) fetchWeatherAsync(context)
         if (intent.action == ACTION_REFRESH_ALL) {
+            Music.reload(context)
             // Re-count messages, redraw everything and fetch fresh weather.
             val mgr = AppWidgetManager.getInstance(context)
             val ids = mgr.getAppWidgetIds(ComponentName(context, TilesWidget::class.java))
@@ -204,12 +205,19 @@ class TilesWidget : AppWidgetProvider() {
             val app = ctx.applicationContext
             // a quick second tap replaces the steps still pending from the first
             musicUi.removeCallbacksAndMessages(null)
+            if (cmd == "close") {
+                Music.close(app)
+                refresh(app)
+                return
+            }
             if (cmd == "open") Music.openPlayer(app) else {
                 musicPress(app, cmd)
                 Music.command(app, cmd)
             }
             musicUi.postDelayed({ musicRedraw(app) }, 150)
             musicUi.postDelayed({ musicRedraw(app) }, 380)
+            // once more after the tap is no longer taken on trust: the button then shows what the player really does
+            musicUi.postDelayed({ musicRedraw(app) }, 2000)
         }
 
         /** The press: the tapped button grows at once, then settles a moment later. */
@@ -707,11 +715,11 @@ class TilesWidget : AppWidgetProvider() {
 
         /** True while the music tile is hidden by "Hide the music tile when nothing is playing / while paused". Move never hides it. */
         private fun musicAutoHidden(ctx: Context): Boolean {
-            if (ignoreHideEmpty || !Prefs.musicHideIdle(ctx) || !Access.enabled(ctx)) return false
+            if (ignoreHideEmpty || !Access.enabled(ctx)) return false
             // (alpha41) No "listener not connected" exception here: renderMusic hides the tile whenever nothing is known to play,
             // so the space it held must be given back too. Before, the tile was gone but its gap stayed and the messages started low.
             val now = try { Music.now(ctx) } catch (e: Throwable) { null }
-            return now == null || (Prefs.musicHidePaused(ctx) && !now.playing)
+            return now == null
         }
 
         /** Bottom (dp from the top of the widget) of the lowest visible item, from the 2.0 layout engine. Null = no measurable items yet. */
@@ -944,12 +952,17 @@ class TilesWidget : AppWidgetProvider() {
                 val nk = nudgeKey(key)
                 val nx = if (nk != null) Prefs.itemOffX(ctx, nk) else 0
                 val ny = if (nk != null) Prefs.itemOffY(ctx, nk) else 0
-                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx + com.example.notiftiles.v2.PrefsBridge.edgeDp(ctx)), TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx + maxOf(10f, com.example.notiftiles.v2.PrefsBridge.edgeDp(ctx))), TypedValue.COMPLEX_UNIT_DIP)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (if (key == "music" && musicSlot(ctx)) 0f else (y + ny + (rowExtra[key] ?: 0f)).coerceAtLeast(0f)), TypedValue.COMPLEX_UNIT_DIP)
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 // Merged shapes are not in this list: a shape hugs its parts. A saved width (often only an estimate) cut off the parts that did not fit
                 val sizedItems = setOf("maps", "music", "title")
                 if (p != null && p.w > 0f && key in sizedItems) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
+                // the music tile spans the row, with the same room on both sides
+                if (key == "music" && curW > 40f) {
+                    rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, 10f, TypedValue.COMPLEX_UNIT_DIP)
+                    rv.setViewLayoutWidth(id, curW - 20f, TypedValue.COMPLEX_UNIT_DIP)
+                }
                 // v1.1.263: the count sits near the right edge, so its room (widget width minus its place) was too small and "18" wrapped
                 // into "1" over "8" (and was squeezed to nothing in Move). A negative end margin gives it room to stay on one line.
                 // A shape near the right edge gets the same extra room, so "Clear all" is not squeezed into one letter per line
@@ -1286,7 +1299,7 @@ class TilesWidget : AppWidgetProvider() {
         private fun renderMusic(rv: RemoteViews, ctx: Context) {
             val now = try { Music.now(ctx) } catch (e: Throwable) { null }
             // Nothing to play: the tile is gone until music starts (Move still shows it, so it can be placed; no notification access: it stays, to say so)
-            val idleGone = (now == null || (Prefs.musicHidePaused(ctx) && !now.playing)) && Prefs.musicHideIdle(ctx) && !ignoreHideEmpty && Access.enabled(ctx)
+            val idleGone = now == null && !ignoreHideEmpty && Access.enabled(ctx)
             val on = Prefs.showItem(ctx, "w_music") && !idleGone
             rv.setViewVisibility(R.id.wmusic, if (on) View.VISIBLE else View.GONE)
             if (!on) return
@@ -1333,6 +1346,8 @@ class TilesWidget : AppWidgetProvider() {
             rv.setOnClickPendingIntent(R.id.wmusic_play, send(1, "play"))
             rv.setOnClickPendingIntent(R.id.wmusic_next, send(2, "next"))
             rv.setOnClickPendingIntent(R.id.wmusic_text, send(3, "open"))
+            rv.setTextColor(R.id.wmusic_close, ink)
+            rv.setOnClickPendingIntent(R.id.wmusic_close, send(5, "close"))
             // The search icon is hidden unless switched on (Arrange & resize > Music tile)
             val sIcon = Prefs.musicSearchIcon(ctx)
             rv.setViewVisibility(R.id.wmusic_search, if (sIcon) View.VISIBLE else View.GONE)

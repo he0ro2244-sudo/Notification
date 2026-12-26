@@ -65,11 +65,43 @@ object Music {
     fun now(c: Context): Now? {
         val t = System.currentTimeMillis()
         if (t - nowAt < 400) return nowVal
-        val v = readNow(c)
+        val v = held(c, readNow(c))
         nowVal = v
         nowAt = t
         return v
     }
+
+    // ---- The tile is kept by you: Refresh brings it, X removes it, and it stays when the music app is closed
+    private fun store(c: Context) = c.getSharedPreferences("music_tile", Context.MODE_PRIVATE)
+
+    /** What the tile shows: nothing until Refresh pinned it; then the live song, or the last one once the app is gone. */
+    private fun held(c: Context, live: Now?): Now? {
+        val sp = store(c)
+        if (!sp.getBoolean("pinned", false)) return null
+        if (live != null) {
+            sp.edit().putString("title", live.title).putString("artist", live.artist).putString("pkg", live.pkg).apply()
+            return live
+        }
+        val pkg = sp.getString("pkg", null) ?: return null
+        return Now(sp.getString("title", "").orEmpty(), sp.getString("artist", "").orEmpty(), false, pkg)
+    }
+
+    /** The Refresh button: shows the tile if something is there to play, removes a kept one if not. */
+    fun reload(c: Context) {
+        nowAt = 0L
+        val there = readNow(c) != null
+        store(c).edit().clear().putBoolean("pinned", there).apply()
+    }
+
+    /** The X on the tile. */
+    fun close(c: Context) {
+        nowAt = 0L
+        store(c).edit().clear().apply()
+    }
+
+    /** Play or pause just tapped: the player needs a moment, so the tile believes the tap until then. */
+    private var expect = false
+    private var expectUntil = 0L
 
     private fun readNow(c: Context): Now? {
         val mc = pick(sessions(c)) ?: return null
@@ -77,7 +109,7 @@ object Music {
         val title = md?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
         val artist = (md?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)).orEmpty()
         val st = mc.playbackState?.state
-        val playing = st == PlaybackState.STATE_PLAYING || st == PlaybackState.STATE_BUFFERING
+        val playing = if (System.currentTimeMillis() < expectUntil) expect else st == PlaybackState.STATE_PLAYING || st == PlaybackState.STATE_BUFFERING
         // A leftover session with no song that is not playing (a player that was opened and closed) is not music: treat it as nothing playing
         if (title.isEmpty() && !playing) return null
         return Now(title, artist, playing, mc.packageName)
@@ -122,14 +154,24 @@ object Music {
 
     /** "prev", "play" (play or pause, whichever fits) or "next". Returns false when there is nothing to control. */
     fun command(c: Context, what: String): Boolean {
-        val mc = pick(sessions(c)) ?: return false
+        val mc = pick(sessions(c))
+        if (mc == null) {
+            // the app is gone and the tile was kept: play opens it again
+            if (what == "play") openPlayer(c)
+            return false
+        }
         nowAt = 0L
         val t = mc.transportControls
         try {
             when (what) {
                 "prev" -> t.skipToPrevious()
                 "next" -> t.skipToNext()
-                else -> if (mc.playbackState?.state == PlaybackState.STATE_PLAYING) t.pause() else t.play()
+                else -> {
+                    val wasPlaying = mc.playbackState?.state == PlaybackState.STATE_PLAYING
+                    expect = !wasPlaying
+                    expectUntil = System.currentTimeMillis() + 1500
+                    if (wasPlaying) t.pause() else t.play()
+                }
             }
         } catch (e: Throwable) {
             return false
