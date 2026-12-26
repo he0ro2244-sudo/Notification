@@ -1,3 +1,7 @@
+## 3.0.0-alpha148
+
+- Home widget: a row that would run past the right edge is drawn closer together.
+
 ## 3.0.0-alpha147
 
 - Perfect and Neat no longer push the rows past the right edge. Tap Perfect again after updating.
