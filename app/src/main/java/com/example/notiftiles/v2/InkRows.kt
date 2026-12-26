@@ -20,8 +20,6 @@ object InkRows {
 
     enum class Mode { LEFT, FIT, NEAT }
 
-    private const val MIN_BETWEEN = 0f
-
     fun rows(units: List<Unit>): List<List<Unit>> {
         val out = ArrayList<ArrayList<Unit>>()
         for (u in units.sortedBy { it.middle }) {
@@ -54,49 +52,24 @@ object InkRows {
     fun arrange(units: List<Unit>, width: Float, margin: Float, mode: Mode): List<Move> {
         val all = rows(units)
         val room = width - 2 * margin
-        fun between(row: List<Unit>) = (1 until row.size).map { row[it].left - row[it - 1].right }
-        fun total(row: List<Unit>) = row.sumOf { it.span.toDouble() }.toFloat() + between(row).sum()
-        // Neat: every row with something to stretch ends where the widest row ends
-        val target = minOf(room, all.maxOfOrNull { total(it) } ?: room)
         val moves = ArrayList<Move>()
         for (row in all) {
-            // a line that is one merged shape: make the visible space between its parts equal, whatever their widths
-            val only = row.singleOrNull()
-            if (mode != Mode.LEFT && only != null && only.inner.size > 1) {
-                moves.add(even(only, if (mode == Mode.NEAT) target else minOf(only.span, room), margin))
+            if (mode == Mode.LEFT) {
+                // only the line's start moves; the spaces stay as they are
+                val shift = margin - row.first().left
+                for (u in row) moves.add(Move(u.key, u.gap, u.left + shift))
                 continue
             }
-            val gaps = row.associate { it.key to it.gap }.toMutableMap()
-            var space = between(row)
-            val spaces = row.sumOf { it.spaces }
-            // too wide: the room between two units on the line goes first, the parts' own spacing only after that
-            var over = total(row) - room
-            if (mode != Mode.LEFT && over > 0f) space = space.map { gap ->
-                val cut = minOf(over, maxOf(0f, gap - MIN_BETWEEN)).coerceAtLeast(0f)
-                over -= cut
-                gap - cut
-            }
-            val now = row.sumOf { it.span.toDouble() }.toFloat() + space.sum()
-            val want = when {
-                mode == Mode.LEFT -> now
-                mode == Mode.NEAT -> target
-                else -> minOf(now, room)
-            }
-            if (spaces > 0 && kotlin.math.abs(now - want) > 1f) {
-                // shrink rounds up (it must fit), stretch rounds down (it must not stick out)
-                val step = kotlin.math.floor((want - now) / spaces).toInt()
-                for (u in row) if (u.spaces > 0) gaps[u.key] = (u.gap + step).coerceAtLeast(u.floor)
-            }
-            val spans = row.map { it.span + (gaps.getValue(it.key) - it.gap) * it.spaces }
-            // Neat: what the whole steps left over goes between the units, so the line still ends where the others do
-            if (mode == Mode.NEAT && space.isNotEmpty()) {
-                val left = target - spans.sum() - space.sum()
-                if (left > 0f) space = space.map { it + left / space.size }
-            }
+            // every line fills side to side, with the same visible space between all its letters, icons and words
+            fun widths(u: Unit) = if (u.inner.size > 1) u.inner.sumOf { (it.right - it.left).toDouble() }.toFloat() else u.span
+            fun count(u: Unit) = if (u.inner.size > 1) u.inner.size else 1
+            val items = row.sumOf { count(it) }
+            val between = if (items > 1) maxOf(0f, (room - row.sumOf { widths(it).toDouble() }.toFloat()) / (items - 1)) else 0f
             var x = margin
-            row.forEachIndexed { i, u ->
-                moves.add(Move(u.key, gaps.getValue(u.key), x))
-                x += spans[i] + space.getOrElse(i) { 0f }
+            for (u in row) {
+                val span = widths(u) + between * (count(u) - 1)
+                moves.add(if (u.inner.size > 1) even(u, span, x) else Move(u.key, u.gap, x))
+                x += span + between
             }
         }
         if (mode == Mode.LEFT) return moves

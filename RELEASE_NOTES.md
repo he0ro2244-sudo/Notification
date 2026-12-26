@@ -1,3 +1,7 @@
+## 3.0.0-alpha157
+
+- Fit and Neat fill each row from side to side with even spaces.
+
 ## 3.0.0-alpha156
 
 - Spacing and shift limits removed from Neat, Fit and Same size.
