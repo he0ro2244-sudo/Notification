@@ -285,6 +285,20 @@ class TilesWidget : AppWidgetProvider() {
         /** The refresh icon in the message area, and its free copy (used once it has been moved with Move). */
         private val UPDATED_IDS = intArrayOf(R.id.wupdated, R.id.wupdatedf)
         private val REFRESH_IDS = intArrayOf(R.id.wrefresh, R.id.wrefreshf)
+
+        /**
+         * alpha171: the views where Clear all and Refresh were drawn by the last full build (the top row, or a merged
+         * shape, or a moved copy). Their animation plays on these, so it follows the button wherever it is.
+         */
+        private object Placed {
+            private val clearSet = java.util.Collections.synchronizedSet(LinkedHashSet<Int>())
+            private val refreshSet = java.util.Collections.synchronizedSet(LinkedHashSet<Int>())
+            fun reset() { clearSet.clear(); refreshSet.clear() }
+            fun addClear(id: Int) { clearSet.add(id) }
+            fun addRefresh(id: Int) { refreshSet.add(id) }
+            fun clearViews(): IntArray = (setOf(R.id.wclear) + clearSet).toIntArray()
+            fun refreshViews(): IntArray = (REFRESH_IDS.toSet() + refreshSet).toIntArray()
+        }
         private val DIAL_BOX = intArrayOf(R.id.dial0, R.id.dial1, R.id.dial2, R.id.dial3, R.id.dial4)
         private val Q_CIRCLE = intArrayOf(R.id.qc0, R.id.qc1, R.id.qc2, R.id.qc3, R.id.qc4)
         private val Q_ICON = intArrayOf(R.id.qi0, R.id.qi1, R.id.qi2, R.id.qi3, R.id.qi4)
@@ -353,6 +367,7 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         private fun buildNow(ctx: Context, id: Int): RemoteViews {
+            Placed.reset()
             Prefs.countLooseOnce(ctx)
             Prefs.hideWidgetClearOnce(ctx)
             Prefs.refreshInShape1Once(ctx)
@@ -1188,7 +1203,7 @@ class TilesWidget : AppWidgetProvider() {
                 if (Prefs.showItem(ctx, "w_clear")) {
                     val base = Prefs.emojiFor(ctx, "clear", noMsg)
                     val e = if (ev.f < 0) base else Alive.sweepPose(base, ev.f)
-                    txt(rv, ctx, R.id.wclear, clearText(ctx, e), 13f * hsc * isc(ctx, "w_clear") * psc(ctx, "clear"), false)
+                    for (cid in Placed.clearViews()) txt(rv, ctx, cid, clearText(ctx, e), 13f * hsc * isc(ctx, "w_clear") * psc(ctx, "clear"), false)
                 }
             }
             // Pencil: wiggles when its menu opens
@@ -1224,7 +1239,7 @@ class TilesWidget : AppWidgetProvider() {
             (act["refresh"] ?: if ("refresh" in rest) Alive.Ev(-1, 0f) else null)?.let { ev ->
                 if (Prefs.refreshShow(ctx)) {
                     val sz = Prefs.refreshSize(ctx).toFloat() * isc(ctx, "w_refresh")
-                    for (rid in REFRESH_IDS) pic(rid, Prefs.emojiOf(ctx, "reset"), R.drawable.ic_refresh, col("refresh", Feed.alpha(sub, 0x99)), sz, if (ev.f < 0) 0f else (ev.f * 40f) % 360f, 1f)
+                    for (rid in Placed.refreshViews()) pic(rid, Prefs.emojiOf(ctx, "reset"), R.drawable.ic_refresh, col("refresh", Feed.alpha(sub, 0x99)), sz, if (ev.f < 0) 0f else (ev.f * 40f) % 360f, 1f)
                 }
             }
             return rv
@@ -1426,6 +1441,7 @@ class TilesWidget : AppWidgetProvider() {
             rv.setTextColor(R.id.hdr_title, WallpaperTheme.readable(ctx, Prefs.partColor(ctx, "title").let { if (it != 0) it else main }))
             txt(rv, ctx, R.id.wnote, Look.noteLabel(ctx, noMsg), 13f * hsc * isc(ctx, "w_note") * psc(ctx, "note"), true)
             txt(rv, ctx, R.id.wclear, clearText(ctx, Prefs.emojiFor(ctx, "clear", noMsg)), 13f * hsc * isc(ctx, "w_clear") * psc(ctx, "clear"), false)
+            Placed.addClear(R.id.wclear)
             hideWord(rv, ctx, "clear", R.id.wclear)
             val ic = Prefs.iconColor(ctx)
             rv.setTextColor(R.id.wclear, Prefs.partColor(ctx, "clear").let { if (it != 0) it else if (ic != 0) ic else iconSub(ctx, sub) })
@@ -1816,6 +1832,8 @@ class TilesWidget : AppWidgetProvider() {
 
         /** One icon or shortcut inside the merged shape: its picture, its size, and the same tap as the standalone one. */
         private fun setExtraPart(rv: RemoteViews, ctx: Context, k: String, id: Int, sh: Int) {
+            if (k == "w_clear") Placed.addClear(id)
+            if (k == "w_refresh") Placed.addRefresh(id)
             if (k == "clock" || k == "weather" || k == "date") { setExtraTop(rv, ctx, k, id, sh); return }
             if (k == "w_title" || k == "w_count" || k == "w_clear" || k.startsWith("d")) { setExtraText(rv, ctx, k, id, sh); return }
             if (k == "w_where") { setExtraWhere(rv, ctx, id, sh); return }

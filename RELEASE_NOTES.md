@@ -1,3 +1,11 @@
+## 3.0.0-alpha171
+
+- The Clear all broom and the refresh turn follow the button wherever it is placed (top row, merged shape or moved copy). Clear all under the messages does not animate yet.
+
+## 3.0.0-alpha170
+
+- The Note petal in the flower plays the note writing animation before the note opens.
+
 ## 3.0.0-alpha169
 
 - The mic petal in the flower plays the mic animation before Record opens.
