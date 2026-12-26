@@ -463,19 +463,26 @@ class EditorActivity : Activity() {
             val right = list.maxOf { it.right }
             val middle = (list.minOf { it.top } + list.maxOf { it.bottom }) / 2f
             val n = shapeNoOf(key)
-            if (n == null || Prefs.shapeAbs(this, n)) InkRows.Unit(key, left, right, middle)
+            val top = list.minOf { it.top }
+            val bottom = list.maxOf { it.bottom }
+            if (n == null || Prefs.shapeAbs(this, n)) InkRows.Unit(key, left, right, middle, top = top, bottom = bottom)
             // the first shape spaces only between its parts and works down to 0; the others do nothing below 6
-            else InkRows.Unit(key, left, right, middle, list.size, Prefs.shapeTidyGap(this, n), if (n == 1) 0 else 6)
+            else InkRows.Unit(key, left, right, middle, list.size, Prefs.shapeTidyGap(this, n), if (n == 1) 0 else 6,
+                if ((if (n == 1) Prefs.mergeHoriz(this) else Prefs.shapeHoriz(this, n)) && list.size > 1) list.map { InkRows.Part(it.key, it.left, it.right, Prefs.itemOffX(this, it.key)) } else emptyList(),
+                top, bottom)
         }
         val width = minOf(stageW, resources.displayMetrics.widthPixels / d)
-        val moves = InkRows.arrange(units, width, 10f, mode)
+        val moves = InkRows.arrange(units, width, InkRows.side(units, width), mode)
         val changes = moves.mapNotNull { m ->
             val u = units.first { it.key == m.key }
             val shift = m.left - u.left
-            if (m.gap == u.gap && kotlin.math.abs(shift) < 1f) null
+            val inside = m.shifts.filter { it.value != Prefs.itemOffX(this, it.key) }
+            if (m.gap == u.gap && kotlin.math.abs(shift) < 1f && kotlin.math.abs(m.down) < 1f && inside.isEmpty()) null
             else Names.of(u.key, arabic) + ": now " + u.left.toInt() + " to " + u.right.toInt() +
                 (if (m.gap != u.gap) ", space " + u.gap + " → " + m.gap else "") +
-                (if (kotlin.math.abs(shift) >= 1f) ", moves " + kotlin.math.abs(shift).toInt() + (if (shift > 0) " right" else " left") else "")
+                (if (kotlin.math.abs(shift) >= 1f) ", moves " + kotlin.math.abs(shift).toInt() + (if (shift > 0) " right" else " left") else "") +
+                (if (kotlin.math.abs(m.down) >= 1f) ", moves " + kotlin.math.abs(m.down).toInt() + (if (m.down > 0) " down" else " up") else "") +
+                inside.entries.joinToString("") { "\n   " + Names.of(it.key, arabic) + ": shift " + Prefs.itemOffX(this, it.key) + " → " + it.value }
         }
         android.app.AlertDialog.Builder(this)
             .setTitle("Measured " + inks.size + " items, screen " + width.toInt())
@@ -492,7 +499,8 @@ class EditorActivity : Activity() {
                         // the first part of an outer shape carries half the space before it, so it moves with the space
                         if (n != 1) from += (m.gap - u.gap) / 2f
                     }
-                    next = next.replacing(m.key, item.copy(x = item.x + (m.left - from) / fitScale))
+                    for ((key, x) in m.shifts) Prefs.setItemOff(this, key, x, Prefs.itemOffY(this, key))
+                    next = next.replacing(m.key, item.copy(x = item.x + (m.left - from) / fitScale, y = item.y + m.down / fitScale))
                 }
                 if (next != h.current) h.apply(next)
                 save(true)
@@ -517,9 +525,9 @@ class EditorActivity : Activity() {
         for ((_, group) in seen.groupBy { it.group }) {
             val middle = group.map { it.size }.sorted()[group.size / 2]
             for (c in group) {
-                if (c.size <= 0f || c.size >= middle * 0.92f) continue
+                if (c.size <= 0f || c.size >= middle) continue
                 val old = Prefs.itemScale(this, c.scaleKey)
-                val wanted = Math.round(old * middle / c.size).coerceAtMost(180)
+                val wanted = Math.round(old * middle / c.size)
                 if (wanted <= old) continue
                 changes.add(c.scaleKey to wanted)
                 lines.add(c.name + ": " + old + "% → " + wanted + "%")

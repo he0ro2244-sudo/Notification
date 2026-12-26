@@ -728,8 +728,8 @@ object Prefs {
     fun setShapeRight(c: Context, n: Int, v: Boolean) = sp(c).edit().putBoolean(shapePfx(n) + "right", v).apply()
     fun setShapeGap(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "gap", v.coerceIn(0, 30)).apply()
     /** Space (dp) between the items' boxes when Tidy up lines up the items of shape n in Customize. 6 = as before. */
-    fun shapeTidyGap(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "tidygap", 6).coerceIn(0, 80)
-    fun setShapeTidyGap(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "tidygap", v.coerceIn(0, 80)).apply()
+    fun shapeTidyGap(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "tidygap", 6).coerceIn(0, 1000)
+    fun setShapeTidyGap(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "tidygap", v.coerceIn(0, 1000)).apply()
     /** Colour of the icons and text inside the shape: 0 = automatic. */
     fun shapeIconColor(c: Context, n: Int): Int = sp(c).getInt(shapePfx(n) + "icolor", 0)
     fun setShapeIconColor(c: Context, n: Int, v: Int) = sp(c).edit().putInt(shapePfx(n) + "icolor", v).apply()
@@ -818,10 +818,10 @@ object Prefs {
     fun itemNoBg(c: Context, k: String): Boolean = if (noCircles(c)) true else sp(c).getBoolean("lay_inobg_$k", false)
     fun setItemNoBg(c: Context, k: String, v: Boolean) = sp(c).edit().putBoolean("lay_inobg_$k", v).apply()
     /** Shift of one item from its normal place, dp: minus = left / up, plus = right / down (0 = its normal place). Works for loose items and inside merged shapes (not in free placement inside a shape: Move places those). */
-    fun itemOffX(c: Context, k: String): Int = sp(c).getInt("lay_ioff_${k}_x", 0).coerceIn(-30, 40)
-    fun itemOffY(c: Context, k: String): Int = sp(c).getInt("lay_ioff_${k}_y", 0).coerceIn(-30, 40)
+    fun itemOffX(c: Context, k: String): Int = sp(c).getInt("lay_ioff_${k}_x", 0).coerceIn(-1000, 1000)
+    fun itemOffY(c: Context, k: String): Int = sp(c).getInt("lay_ioff_${k}_y", 0).coerceIn(-1000, 1000)
     fun setItemOff(c: Context, k: String, x: Int, y: Int) =
-        sp(c).edit().putInt("lay_ioff_${k}_x", x.coerceIn(-30, 40)).putInt("lay_ioff_${k}_y", y.coerceIn(-30, 40)).apply()
+        sp(c).edit().putInt("lay_ioff_${k}_x", x.coerceIn(-1000, 1000)).putInt("lay_ioff_${k}_y", y.coerceIn(-1000, 1000)).apply()
 
     /** Moves an item one place earlier (dir -1) or later (dir 1) inside its shape. Shape 1 follows the top-row order. */
     fun moveInShape(c: Context, k: String, n: Int, dir: Int) {

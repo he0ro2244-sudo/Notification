@@ -1,3 +1,15 @@
+## 3.0.0-alpha156
+
+- Spacing and shift limits removed from Neat, Fit and Same size.
+
+## 3.0.0-alpha155
+
+- Neat takes the side space and the space between rows from the measured layout.
+
+## 3.0.0-alpha154
+
+- Neat and Fit even out the visible space between the letters and icons of a row.
+
 ## 3.0.0-alpha153
 
 - Fit, Neat, Left and Same size work from one measurement of the visible items, and show the changes before applying.
