@@ -65,8 +65,8 @@ class EditorActivity : Activity() {
         row1.addView(button(Names.of("redo", arabic)) { if (!sizing) { history?.redo(); draw() } }, LinearLayout.LayoutParams(0, -2, 1f))
         // The one button: lines everything up from the real sizes of the items
         row1.addView(button("Neat") { if (!sizing) neatNow(true) }, LinearLayout.LayoutParams(0, -2, 1f))
-        // Same size, spread, align, row space and left edge in one tap
-        row1.addView(button("Perfect") { if (!sizing) perfectNow() }, LinearLayout.LayoutParams(0, -2, 1.2f))
+        // Fit the saved rows inside the widget
+        row1.addView(button("Fit") { if (!sizing && readyToSize() != null) fitNow() }, LinearLayout.LayoutParams(0, -2, 1.2f))
         // One tap: every row starts at the same left edge (the gaps inside a row stay)
         row1.addView(button("Left") {
             if (!sizing) leftNow()
@@ -422,113 +422,30 @@ class EditorActivity : Activity() {
     }
 
     /**
-     * Everything at once. Sizes are read first and nothing is set to a fixed value: within each kind (round circles,
-     * buttons, text) only items smaller than the middle one are raised to it, so a size you made bigger stays. The changes
-     * are shown before anything happens; then Neat lines up and spaces what is really drawn, and saves.
+     * Works only from the saved numbers the home screen is drawn from (no measuring, no Neat): a merged row wider than
+     * the widget gets less space between its parts, anything sticking out moves in, and it is saved.
      */
-    private fun perfectNow() {
+    private fun fitNow() {
         val h = history ?: return
-        val root = previewView
-        if (!editing || root == null || !root.isLaidOut) {
-            Toast.makeText(this, "Press Preview: edit first", Toast.LENGTH_SHORT).show()
-            return
+        val width = minOf(stageW, resources.displayMetrics.widthPixels / d) - PrefsBridge.edgeDp(this)
+        val shapes = h.current.items.mapNotNull { i ->
+            val n = shapeNoOf(i.key) ?: return@mapNotNull null
+            if (Prefs.shapeAbs(this, n)) return@mapNotNull null
+            val count = Prefs.shapeParts(this, n).size
+            // the first shape spaces only between its parts; the others around every part
+            if (n == 1) Fit.Shape(i.key, count - 1, Prefs.shapeTidyGap(this, n), 0)
+            else Fit.Shape(i.key, count, Prefs.shapeTidyGap(this, n), 6)
         }
-        class Seen(val name: String, val group: Int, val scaleKey: String, val size: Float)
-        val seen = ArrayList<Seen>()
-        for (i in h.current.visibleItems) {
-            if (!isLoose(i.key) || i.key in WIDTH_ITEMS) continue
-            // fast dial and shortcuts share a row, so they are compared together
-            val group = sizeGroup(i.key).let { if (it == 1) 0 else it }
-            val key = looseScaleKey(i.key)
-            // text is compared by its size setting (words differ in height); icons and circles by what is drawn
-            val size = if (group == 3) Prefs.itemScale(this, key).toFloat() else {
-                val v = viewIdOf(i.key)?.let { root.findViewById<View>(it) } ?: continue
-                val b = visibleBounds(v) ?: continue
-                maxOf(b.width(), b.height()) / d
-            }
-            seen.add(Seen(Names.of(i.key, arabic), group, key, size))
-        }
-        val changes = ArrayList<Pair<String, Int>>()
-        val lines = ArrayList<String>()
-        for ((_, group) in seen.groupBy { it.group }) {
-            val middle = group.map { it.size }.sorted()[group.size / 2]
-            for (c in group) {
-                val old = Prefs.itemScale(this, c.scaleKey)
-                // within 8 % counts as the same size; nothing is ever made smaller
-                if (c.size <= 0f || c.size >= middle * 0.92f) continue
-                val wanted = Math.round(old * middle / c.size).coerceAtMost(180)
-                if (wanted <= old) continue
-                changes.add(c.scaleKey to wanted)
-                lines.add(c.name + ": " + old + "% → " + wanted + "%")
-            }
-        }
-        val now = seen.joinToString { it.name + " " + Prefs.itemScale(this, it.scaleKey) + "%" }
-        android.app.AlertDialog.Builder(this)
-            .setTitle("Make it perfect?")
-            .setMessage((if (now.isEmpty()) "" else "Sizes now: " + now + "\n\n") +
-                "Merged rows wider than the screen get less space between their parts.\n\n" +
-                (if (lines.isEmpty()) "No size needs to change." else "Smaller ones will grow:\n" + lines.joinToString("\n")) +
-                "\n\nThen rows, spacing and the left edge are lined up and saved.")
-            .setPositiveButton("Apply") { _, _ ->
-                if (readyToSize() != null) {
-                    Prefs.savePreset(this, "Before perfect")
-                    rememberSizes()
-                    for ((key, value) in changes) Prefs.setItemScale(this, key, value)
-                    // a Shift slider would be added a second time on top of the new place
-                    for (i in h.current.visibleItems) TilesWidget.clearNudge(this, i.key)
-                    fitShapes(0)
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    /**
-     * Reads the drawn layout and takes space out of any row that is too wide for the screen: the widths of everything on
-     * one line are added up (where they sit now does not matter, Neat moves them next), the space between the parts of
-     * its merged shapes is lowered by what is missing, and it is drawn and read again. Then Neat.
-     */
-    private fun fitShapes(pass: Int) {
-        TilesWidget.rebuildAll(applicationContext)
+        val result = Fit.fit(h.current.items, shapes, width)
+        for ((key, gap) in result.gaps) shapeNoOf(key)?.let { Prefs.setShapeTidyGap(this, it, gap) }
+        val next = h.current.copy(items = result.items)
+        if (next != h.current) h.apply(next)
+        save(true)
         draw()
-        afterLaid {
-            val h = history ?: return@afterLaid
-            val measured = previewView?.let { measureHome(it) }
-            if (measured == null) { tidyAfter(h.current); return@afterLaid }
-            val room = minOf(stageW, resources.displayMetrics.widthPixels / d) - 16f - PrefsBridge.edgeDp(this)
-            val rows = ArrayList<ArrayList<Item>>()
-            var bottom = Float.NEGATIVE_INFINITY
-            for (i in measured.items.filter { it.key != "music" && it.key != "refresh" && it.key != "updated" }.sortedBy { it.y }) {
-                if (i.y < bottom - 0.5f) rows.last().add(i) else rows.add(arrayListOf(i))
-                bottom = maxOf(bottom, i.y + i.h)
-            }
-            var changed = false
-            var crowded = false
-            for (row in rows) {
-                val over = row.sumOf { it.w.toDouble() }.toFloat() + Prefs.freeGap(this) * (row.size - 1) - room
-                if (over <= 0.5f) continue
-                // shapes on this line whose parts can still move closer, and how many dp one step of each gives back
-                val shapes = row.mapNotNull { shapeNoOf(it.key) }.filter { !Prefs.shapeAbs(this, it) }
-                val give = shapes.associateWith { n ->
-                    val parts = Prefs.shapeParts(this, n).size
-                    val floor = if (n == 1) 0 else 6
-                    if (Prefs.shapeTidyGap(this, n) > floor) (if (n == 1) parts - 1 else parts).coerceAtLeast(0) else 0
-                }
-                val perStep = give.values.sum()
-                if (perStep == 0) { if (row.size > 1) crowded = true; continue }
-                val cut = kotlin.math.ceil(over / perStep).toInt().coerceAtLeast(1)
-                for ((n, dp) in give) if (dp > 0) {
-                    Prefs.setShapeTidyGap(this, n, (Prefs.shapeTidyGap(this, n) - cut).coerceAtLeast(if (n == 1) 0 else 6))
-                    changed = true
-                }
-            }
-            // nothing left to give inside the shapes: the space between the items themselves
-            if (!changed && crowded && Prefs.freeGap(this) > 8) {
-                Prefs.setFreeGap(this, 8)
-                changed = true
-            }
-            if (changed && pass < 5) fitShapes(pass + 1) else tidyAfter(h.current)
-        }
+        val message = if (result.stillWide.isNotEmpty()) "Still too wide: take an item out of that row"
+            else if (result.gaps.isEmpty()) "Rows fit; places checked and saved"
+            else "Fitted: space between parts is now " + result.gaps.values.joinToString() + " dp"
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
     private fun sizeGroup(k: String): Int = when {

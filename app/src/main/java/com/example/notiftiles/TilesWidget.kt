@@ -935,22 +935,10 @@ class TilesWidget : AppWidgetProvider() {
                 val tall = maxOf(Prefs.freeHeights(ctx)["music"] ?: 0f, 84f * Prefs.itemScale(ctx, "w_music") / 100f * ctx.resources.configuration.fontScale.coerceAtLeast(1f))
                 gridTop = maxOf(gridTop, musicPlace.y + Prefs.itemOffY(ctx, nudgeKey("music") ?: "w_music") + (rowExtra["music"] ?: 0f) + tall + Prefs.musicSpaceBelow(ctx))
             }
-            // Nothing may run off the right edge (a shortcut's picture was cut off): when an item would, every left-to-right
-            // place is drawn in by the same share, so the order stays and only the gaps get smaller. Saved places stay.
             val edge = com.example.notiftiles.v2.PrefsBridge.edgeDp(ctx)
-            var fit = 1f
             // the launcher can report a widget wider than the screen: what can be seen is the limit
             val screenW = ctx.resources.displayMetrics.let { it.widthPixels / it.density }
             val seenW = if (curW > 40f) minOf(curW, screenW) else screenW
-            for ((key, p) in pos) {
-                if (key == "music" || key == "count" || key !in Prefs.FREE_KEYS || !drawnNow(ctx, key)) continue
-                val nk = nudgeKey(key)
-                val nx = if (nk != null) Prefs.itemOffX(ctx, nk) else 0
-                // an emoji is often drawn wider than the width last noted for it
-                val wide = maxOf(p.w * scale, 48f)
-                val room = seenW - 6f - wide - nx - edge
-                if (p.x > 0f && p.x * scale > room) fit = minOf(fit, maxOf(0.7f, room / (p.x * scale)))
-            }
             for ((n, key) in Prefs.FREE_KEYS.withIndex()) {
                 val id = FREE_VIEW.getValue(key)
                 val p = pos[key]
@@ -960,7 +948,7 @@ class TilesWidget : AppWidgetProvider() {
                 val below = if (sn >= 2 && p == null) pos.filterKeys { it != key }.values.maxOfOrNull { it.y } else null
                 // v1.1.269: a count with no saved place starts just right of the bin (first place only; it never follows the bin)
                 val binP = if (key == "count" && p == null) pos["clear"] else null
-                val x0 = if (binP != null) binP.x * scale + 36f else if (p != null) p.x * scale * fit else if (fl != null) fl.first else if (below != null) 8f else (8f + (n % 8) * 34f)
+                val x0 = if (binP != null) binP.x * scale + 36f else if (p != null) p.x * scale else if (fl != null) fl.first else if (below != null) 8f else (8f + (n % 8) * 34f)
                 // v1.1.272: the count may sit 36dp from the right edge (about its own width); it was 64dp (v1.1.264), which kept it from the far right
                 val x = if (key == "count") x0.coerceAtMost((if (moveWidthDp > 0f) minOf(moveWidthDp, seenW) else seenW) - 36f - edge).coerceAtLeast(0f) else x0
                 val y = binP?.let { it.y + 2f } ?: p?.y ?: if (fl != null) fl.second else if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)

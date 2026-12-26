@@ -1,3 +1,7 @@
+## 3.0.0-alpha152
+
+- Perfect is now Fit: it narrows merged rows from the saved numbers. The home screen no longer squeezes places on its own.
+
 ## 3.0.0-alpha151
 
 - Perfect adds up the drawn width of each row and takes space from between the parts until it fits.
