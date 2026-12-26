@@ -1096,7 +1096,7 @@ class TilesWidget : AppWidgetProvider() {
             val shown = all.filter { it in mk && it in MC_ID }
             for ((i, k) in shown.withIndex()) {
                 val id = PART_ID.getValue(k)
-                val tail = if (horiz && i < shown.size - 1) " \u00B7" else ""
+                val tail = "" // no dots between the clock, weather and date
                 when (k) {
                     "clock" -> {
                         rv.setCharSequence(id, "setFormat12Hour", Look.coffee(ctx, Look.span(ctx, f12 + tail, true)))
@@ -1526,7 +1526,7 @@ class TilesWidget : AppWidgetProvider() {
                     val shapeNo = if (Prefs.mergeShape(ctx) >= 0) Prefs.mergeShape(ctx) else Prefs.shape(ctx)
                     val parts = ArrayList<Pair<String, Float>>()
                     for ((i, k) in inShape.withIndex()) {
-                        val tail = if (horizM && i < inShape.size - 1) " \u00B7" else ""
+                        val tail = "" // no dots between the clock, weather and date
                         val sp = (if (k == "date") 12f else 13f) * Look.scale(ctx) * isc(ctx, "w_merge") * psc(ctx, "merge")
                         val txt = when (k) {
                             "clock" -> "00:00"

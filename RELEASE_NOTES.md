@@ -1,3 +1,7 @@
+## 3.0.0-alpha158
+
+- No dots between the clock, weather and date.
+
 ## 3.0.0-alpha157
 
 - Fit and Neat fill each row from side to side with even spaces.
