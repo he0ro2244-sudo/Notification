@@ -1,3 +1,15 @@
+## 3.0.0-alpha169
+
+- The mic petal in the flower plays the mic animation before Record opens.
+
+## 3.0.0-alpha168
+
+- The note writing and saved animations play again in the note box (they had been tied to the + Note button that was removed from the panel).
+
+## 3.0.0-alpha167
+
+- The weather icon is a plain symbol in the text colour (sun, cloud, umbrella, snowflake), so it shows no box behind it.
+
 ## 3.0.0-alpha166
 
 - Dropping an item on the Loose items box now works anywhere on the box, including over its items and text.

@@ -127,7 +127,10 @@ class FlowerActivity : Activity() {
                     ThemeArt.art(this, p.glyph, if (bare) -1 else style.glyph, !bare))
             }
             v.contentDescription = p.name
-            v.setOnClickListener { p.run() }
+            // alpha169: the mic petal plays the mic animation before Record opens
+            v.setOnClickListener {
+                if (p.name == "Record") { PanelFx.attach(this, root); PanelFx.mic(this, root, v) { p.run() } } else p.run()
+            }
             v.alpha = 0f
             v.scaleX = 0.2f
             v.scaleY = 0.2f
