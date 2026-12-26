@@ -1,3 +1,7 @@
+## 3.0.0-alpha164
+
+- The Inbox panel header shows Back and Settings only, plus one ✕ at the top that clears all messages (it appears only when there are messages). The mic and + Note buttons are gone from the panel.
+
 ## 3.0.0-alpha163
 
 - The music tile shows only while its music app is open. When that app is stopped or swiped away from Recents, the tile goes; it comes back when the app opens again. X hides it while the app stays open.

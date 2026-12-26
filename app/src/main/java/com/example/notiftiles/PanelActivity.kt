@@ -165,31 +165,15 @@ class PanelActivity : Activity() {
 
 
 
-        val addNote = TextView(this)
-        addNote.text = Look.noteLabel(this, noMsgs)
-        addNote.textSize = 14f
-        addNote.setTag(R.id.nt_grp, "hdr")
-        addNote.setTypeface(null, Typeface.BOLD)
-        addNote.setTextColor(Prefs.accent(this))
-        addNote.setPadding(dp(8), dp(6), dp(8), dp(6))
-        addNote.visibility = if (Prefs.showItem(this, "p_note")) View.VISIBLE else View.GONE
-        addNote.setOnClickListener {
-            Alive.go(this, "note", 2000)
-            PanelFx.writing(this, addNote, "Note")
-            if (openNotesDirect()) return@setOnClickListener
-            expanded = "note:new"
-            refresh()
-        }
-        header.addView(addNote)
-        aliveViews["note"] = addNote
-
         val clear = TextView(this)
-        clear.text = Look.withEmoji(Prefs.emojiFor(this, "clear", noMsgs), if (Prefs.clearMode(this) == 1) "Read all" else "Clear all")
-        clear.textSize = 14f
+        // One ✕ at the top: clears all messages (shown only when there are messages, see refresh)
+        clear.text = "✕"
+        clear.contentDescription = if (Prefs.clearMode(this) == 1) "Read all" else "Clear all"
+        clear.textSize = 18f
         clear.setTag(R.id.nt_grp, "clear")
         clear.setTextColor(if (Prefs.iconColor(this) != 0) Prefs.iconColor(this) else cSub)
-        clear.setPadding(dp(12), dp(10), dp(12), dp(10))
-        clear.visibility = if (Prefs.showItem(this, "p_clear")) View.VISIBLE else View.GONE
+        clear.setPadding(dp(12), dp(8), dp(12), dp(8))
+        clear.visibility = View.GONE
         clear.setOnClickListener {
             // one animation only (the chosen Clear all style): no widget broom behind it, and no list rebuild while the messages go
             clearing = true
@@ -229,10 +213,6 @@ class PanelActivity : Activity() {
             }
             header.addView(b)
             aliveViews[key] = b
-        }
-        extraBtn("mic", "p_mic", "🎤", "mic") {
-            startActivity(Intent(this, RecordActivity::class.java))
-            finish()
         }
         extraBtn("edit", "p_edit", "✎", "edit") {
             startActivity(Intent(this, EditMenuActivity::class.java))
@@ -464,8 +444,10 @@ class PanelActivity : Activity() {
         // An open message or note keeps only Back at the top
         val listing = expanded == null
         // edit mode keeps hidden parts on screen, faded, so they can be switched back on
-        if (!editModeOn) for ((key, show) in listOf("title" to "p_title", "note" to "p_note", "clear" to "p_clear", "mic" to "p_mic", "edit" to "p_edit", "refresh" to "p_refresh", "gear" to "p_gear"))
+        if (!editModeOn) for ((key, show) in listOf("title" to "p_title", "edit" to "p_edit", "refresh" to "p_refresh", "gear" to "p_gear"))
             aliveViews[key]?.visibility = if (listing && Prefs.showItem(this, show)) View.VISIBLE else View.GONE
+        if (!editModeOn) aliveViews["clear"]?.visibility =
+            if (listing && Prefs.showItem(this, "p_clear") && Feed.items(this, true).isNotEmpty()) View.VISIBLE else View.GONE
         refreshInner()
         if (expanded != null) badge.visibility = View.GONE
         Look.applyTree(list, this)
