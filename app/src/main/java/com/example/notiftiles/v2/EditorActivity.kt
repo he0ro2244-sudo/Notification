@@ -755,7 +755,7 @@ class EditorActivity : Activity() {
     }
 
     /** Items the home screen draws at their saved width (see TilesWidget sizedItems): width can be stretched without changing the height. */
-    private val WIDTH_ITEMS = setOf("music", "maps", "title", "count")
+    private val WIDTH_ITEMS = setOf("music", "maps", "title", "count", "bell")
 
     /** Stretch (or shrink) the width of an item by [dx] dp; height and content size stay. */
     private fun widenBy(key: String, dx: Float) {

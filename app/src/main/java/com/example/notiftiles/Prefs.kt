@@ -489,7 +489,7 @@ object Prefs {
 
     /** Items that can be moved. Each one sits in exactly one row: the top row ("top") or the Inbox row ("head"). */
     val TOP_ITEMS = listOf("clock", "weather", "date", "maps", "music")
-    val HEAD_ITEMS = listOf("title", "count", "mic", "note", "clear", "edit", "gear")
+    val HEAD_ITEMS = listOf("title", "count", "bell", "mic", "note", "clear", "edit", "gear")
     val ALL_ITEMS = TOP_ITEMS + HEAD_ITEMS
 
     private fun rowPref(c: Context, key: String): MutableList<String> =
@@ -511,6 +511,8 @@ object Prefs {
         val moved = s.contains("lay_row_top") || s.contains("lay_row_head")
         val top = if (moved) rowPref(c, "lay_row_top") else legacyTop(c)
         val head = (if (moved) rowPref(c, "lay_row_head") else HEAD_ITEMS.toMutableList()).filter { it !in top }.toMutableList()
+        // alpha183: a row order saved before the bell was a header item gets it right after the count
+        if ("bell" !in top && "bell" !in head) head.indexOf("count").let { if (it >= 0) head.add(it + 1, "bell") }
         // An item that is in neither row goes back to its usual row
         for (k in ALL_ITEMS) if (k !in top && k !in head) { if (k in TOP_ITEMS) top.add(k) else head.add(k) }
         return mapOf("top" to top, "head" to head)
@@ -950,7 +952,7 @@ object Prefs {
 
     /** Every item that can be placed freely: the 11 items, the merged shapes (up to four), the 5 fast-dial and the 5 shortcut circles. */
     val FREE_KEYS: List<String> = ALL_ITEMS + listOf("merge", "merge2") +
-        (0 until DIAL_SLOTS).map { "d$it" } + (0 until QUICK_SLOTS).map { "q$it" } + listOf("merge3", "merge4", "refresh", "updated", "bell")
+        (0 until DIAL_SLOTS).map { "d$it" } + (0 until QUICK_SLOTS).map { "q$it" } + listOf("merge3", "merge4", "refresh", "updated")
 
     /**
      * Something was switched ON or added in the free layout: it may now sit on top of other items. Remember that, and

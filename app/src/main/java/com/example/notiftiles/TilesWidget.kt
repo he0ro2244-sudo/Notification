@@ -20,16 +20,25 @@ class TilesWidget : AppWidgetProvider() {
         super.onReceive(context, intent)
         if (intent.action == ACTION_CLEAR) {
             Alive.go(context, "clear", 1500)
-            if (Prefs.clearMode(context) == 1) {
-                Extras.markAllRead(context)
-            } else {
-                val svc = NotifListener.instance
-                if (svc != null) {
-                    val keys = Feed.items(context).filter { it.isClearable }.map { it.key }.toTypedArray()
-                    if (keys.isNotEmpty()) Feed.cancelKeys(svc, keys.toList())
+            // Taken at the tap: a message that arrives while the broom sweeps is not cleared
+            val keys = Feed.items(context).filter { it.isClearable }.map { it.key }
+            val clearNow = {
+                if (Prefs.clearMode(context) == 1) {
+                    Extras.markAllRead(context)
+                } else {
+                    val svc = NotifListener.instance
+                    if (svc != null && keys.isNotEmpty()) Feed.cancelKeys(svc, keys)
                 }
+                refresh(context)
             }
-            refresh(context)
+            // alpha184: the button under the messages goes away with them, so its broom sweeps first
+            val sweep = intent.getBooleanExtra("footer", false) && Prefs.aliveOn(context) && Alive.chosen(context, "clear") != "off"
+            if (!sweep) clearNow() else {
+                val pending = goAsync()
+                val main = android.os.Handler(android.os.Looper.getMainLooper())
+                for (i in 0 until 4) main.postDelayed({ footerPose = Alive.sweepPose("\uD83E\uDDF9", i * 2); refresh(context) }, i * 220L)
+                main.postDelayed({ footerPose = null; try { clearNow() } finally { pending.finish() } }, 880L)
+            }
         }
         if (intent.action == ACTION_TICK) {
             Extras.tick(context)
@@ -120,6 +129,8 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         const val ACTION_CLEAR = "com.example.notiftiles.CLEAR_ALL"
+        /** The broom frame of the button under the messages while it sweeps; null = at rest. */
+        @Volatile var footerPose: String? = null
         const val ACTION_REFRESH_ALL = "com.example.notiftiles.REFRESH_ALL"
         const val ACTION_WEATHER = "com.example.notiftiles.REFRESH_WEATHER"
         const val ACTION_TICK = "com.example.notiftiles.TICK"
@@ -967,10 +978,13 @@ class TilesWidget : AppWidgetProvider() {
                 val below = if (sn >= 2 && p == null) pos.filterKeys { it != key }.values.maxOfOrNull { it.y } else null
                 // v1.1.269: a count with no saved place starts just right of the bin (first place only; it never follows the bin)
                 val binP = if (key == "count" && p == null) pos["clear"] else null
-                val x0 = if (binP != null) binP.x * scale + 36f else if (p != null) p.x * scale else if (fl != null) fl.first else if (below != null) 8f else (8f + (n % 8) * 34f)
+                // alpha183: a bell with no saved place starts right of the count (or two places right of the bin)
+                val countP = if (key == "bell" && p == null) pos["count"] else null
+                val bellNear = countP ?: if (key == "bell" && p == null) pos["clear"] else null
+                val x0 = if (bellNear != null) bellNear.x * scale + (if (countP != null) 40f else 76f) else if (binP != null) binP.x * scale + 36f else if (p != null) p.x * scale else if (fl != null) fl.first else if (below != null) 8f else (8f + (n % 8) * 34f)
                 // v1.1.272: the count may sit 36dp from the right edge (about its own width); it was 64dp (v1.1.264), which kept it from the far right
-                val x = if (key == "count") x0.coerceAtMost((if (moveWidthDp > 0f) minOf(moveWidthDp, seenW) else seenW) - 36f - edge).coerceAtLeast(0f) else x0
-                val y = binP?.let { it.y + 2f } ?: p?.y ?: if (fl != null) fl.second else if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
+                val x = if (key == "count" || key == "bell") x0.coerceAtMost((if (moveWidthDp > 0f) minOf(moveWidthDp, seenW) else seenW) - (if (key == "bell") 44f else 36f) - edge).coerceAtLeast(0f) else x0
+                val y = bellNear?.let { it.y + 2f } ?: binP?.let { it.y + 2f } ?: p?.y ?: if (fl != null) fl.second else if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
                 // "Shift" slider of the item's sheet: a few dp left / right and up / down of its saved place
                 val nk = nudgeKey(key)
                 val nx = if (nk != null) Prefs.itemOffX(ctx, nk) else 0
@@ -981,6 +995,8 @@ class TilesWidget : AppWidgetProvider() {
                 // Merged shapes are not in this list: a shape hugs its parts. A saved width (often only an estimate) cut off the parts that did not fit
                 val sizedItems = setOf("maps", "music", "title")
                 if (p != null && p.w > 0f && key in sizedItems) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
+                // alpha183: the bell takes a saved width only when it was stretched (smaller saved widths are estimates)
+                if (p != null && p.w > 44f && key == "bell") rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
                 // the music tile spans the row, with the same room on both sides
                 if (key == "music" && musicSlot(ctx)) {
                     // its own slot already has the same side space as the message tiles: fill it, no extra margin
@@ -993,7 +1009,7 @@ class TilesWidget : AppWidgetProvider() {
                 // v1.1.263: the count sits near the right edge, so its room (widget width minus its place) was too small and "18" wrapped
                 // into "1" over "8" (and was squeezed to nothing in Move). A negative end margin gives it room to stay on one line.
                 // A shape near the right edge gets the same extra room, so "Clear all" is not squeezed into one letter per line
-                if (key == "count" || key.startsWith("merge")) rv.setViewLayoutMargin(id, RemoteViews.MARGIN_END, -80f, TypedValue.COMPLEX_UNIT_DIP)
+                if (key == "count" || key == "bell" || key.startsWith("merge")) rv.setViewLayoutMargin(id, RemoteViews.MARGIN_END, -80f, TypedValue.COMPLEX_UNIT_DIP)
             }
             // The gap under the music tile. In its own slot the tiles follow it directly, so the gap is the slot's bottom padding.
             val under = if (musicSlot(ctx) && !musicAutoHidden(ctx)) Prefs.musicSpaceBelow(ctx).coerceAtLeast(0f) else 0f
@@ -1189,7 +1205,7 @@ class TilesWidget : AppWidgetProvider() {
             (act["bell"] ?: if ("bell" in rest) Alive.Ev(-1, 0f) else null)?.let { ev ->
                 val waiting = Reminders.pendingCount(ctx)
                 if (waiting > 0 && Prefs.showItem(ctx, "w_bell") && Prefs.aliveOn(ctx) && Alive.chosen(ctx, "bell") != "off") {
-                    val iconId = if (Prefs.freeOn(ctx)) R.id.bell_icon else R.id.cbell_icon
+                    val iconId = if ("w_bell" in mergedExtras(ctx)) R.id.mx_bell_icon else R.id.bell_icon
                     val deg = if (ev.f < 0) 0f else (26.0 * Math.sin(ev.p * 7.0 * Math.PI) * (1.0 - ev.p)).toFloat()
                     Alive.glyph(ctx, R.drawable.ic_bell, bellColour(ctx), 22f * isc(ctx, "w_bell"))?.let {
                         rv.setImageViewBitmap(iconId, Alive.xform(it, deg))
@@ -1333,9 +1349,9 @@ class TilesWidget : AppWidgetProvider() {
             }
             if (list.isNotEmpty()) {
                 val footer = TilesFactory(ctx).clearFooter()
-                val tap = Intent(ctx, TilesWidget::class.java).setAction(ACTION_CLEAR)
+                val tap = Intent(ctx, TilesWidget::class.java).setAction(ACTION_CLEAR).putExtra("footer", true)
                 footer.setOnClickPendingIntent(R.id.clearfooter,
-                    PendingIntent.getBroadcast(ctx, 3, tap, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+                    PendingIntent.getBroadcast(ctx, 3103, tap, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 rv.addView(R.id.tilelist, footer)
             }
         }
@@ -1409,6 +1425,7 @@ class TilesWidget : AppWidgetProvider() {
 
         private fun setDynamic(rv: RemoteViews, ctx: Context) {
             setCount(rv, ctx)
+            setBell(rv, ctx)
             if (Prefs.swipeThrough(ctx)) fixedTiles(rv, ctx)
             setWeather(rv, ctx)
             applyLayout(rv, ctx)
@@ -2058,7 +2075,7 @@ class TilesWidget : AppWidgetProvider() {
             val xs = mergedExtras(ctx)
             if ("w_title" in xs) rv.setViewVisibility(R.id.hdr_title, View.GONE)
             if ("w_count" in xs) rv.setViewVisibility(R.id.count_box, View.GONE)
-            if ("w_bell" in xs && Prefs.freeOn(ctx)) rv.setViewVisibility(R.id.bell_box, View.GONE)
+            if ("w_bell" in xs) rv.setViewVisibility(R.id.bell_box, View.GONE)
             if ("w_clear" in xs) rv.setViewVisibility(R.id.wclear, View.GONE)
             if ("w_where" in xs) for (w in W_LOC) rv.setViewVisibility(w, View.GONE)
             if ("w_refresh" in xs) for (r in REFRESH_IDS) rv.setViewVisibility(r, View.GONE)
@@ -2237,18 +2254,7 @@ class TilesWidget : AppWidgetProvider() {
             rv.setTextColor(R.id.count, Prefs.partColor(ctx, "count").let { if (it != 0) it else 0xFFFFFFFF.toInt() })
             val countShown = (n > 0 || ignoreHideEmpty) && Prefs.showItem(ctx, "w_count") && "w_count" !in mergedExtras(ctx)
             rv.setViewVisibility(R.id.count, if (countShown) View.VISIBLE else View.GONE)
-            // Classic layout: the bell sits beside the count, only while reminders wait
-            val waiting = Reminders.pendingCount(ctx)
-            val classicBell = !Prefs.freeOn(ctx) && "w_bell" !in mergedExtras(ctx) && Prefs.showItem(ctx, "w_bell") && waiting > 0
-            rv.setViewVisibility(R.id.cbell_icon, if (classicBell) View.VISIBLE else View.GONE)
-            rv.setViewVisibility(R.id.cbell_count, if (classicBell) View.VISIBLE else View.GONE)
-            if (classicBell) {
-                val k = isc(ctx, "w_bell")
-                txt(rv, ctx, R.id.cbell_count, waiting.toString(), 11f * k, true)
-                rv.setTextColor(R.id.cbell_count, bellColour(ctx))
-                Alive.glyph(ctx, R.drawable.ic_bell, bellColour(ctx), 20f * k)?.let { rv.setImageViewBitmap(R.id.cbell_icon, it) }
-            }
-            rv.setViewVisibility(R.id.count_box, if (countShown || classicBell) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.count_box, if (countShown) View.VISIBLE else View.GONE)
         }
 
         /** alpha180: the reminder bell is its own item in the free layout. It shows only while reminders wait, with how many. */
@@ -2412,7 +2418,7 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
         val bg = if (chosen != 0) chosen else ctx.getColor(R.color.nt_circle)
         rv.setColorStateList(R.id.clearfooter, "setBackgroundTintList", ColorStateList.valueOf(bg))
         // Icon only (the word is kept for screen readers as the button's description)
-        rv.setTextViewText(R.id.clearfooter, "\uD83E\uDDF9")
+        rv.setTextViewText(R.id.clearfooter, TilesWidget.footerPose ?: "\uD83E\uDDF9")
         rv.setContentDescription(R.id.clearfooter, if (Prefs.clearMode(ctx) == 1) "Read all" else "Clear all")
         rv.setTextColor(R.id.clearfooter, if (chosen != 0) Look.contrast(chosen) else ctx.getColor(R.color.nt_text))
         return rv

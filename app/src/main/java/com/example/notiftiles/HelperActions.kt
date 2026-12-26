@@ -400,7 +400,7 @@ object HelperActions {
         "Top_row" to listOf("w_clock", "w_weather", "w_date", "w_merge", "w_where"),
         "Fast_dial_circles" to (0 until Prefs.DIAL_SLOTS).map { "d$it" },
         "Shortcuts_row_circles" to (0 until Prefs.QUICK_SLOTS).map { "q$it" },
-        "Inbox_row" to listOf("w_title", "w_count", "w_mic", "w_note", "w_clear", "w_gear", "w_edit", "w_refresh")
+        "Inbox_row" to listOf("w_title", "w_count", "w_bell", "w_mic", "w_note", "w_clear", "w_gear", "w_edit", "w_refresh")
     )
     private val UP_WORDS = setOf("bigger", "larger", "wider", "taller", "increase", "enlarge", "grow", "more", "longer")
     private val DOWN_WORDS = setOf("smaller", "narrower", "shorter", "decrease", "reduce", "shrink", "less", "tinier")

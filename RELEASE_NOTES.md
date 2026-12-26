@@ -1,3 +1,14 @@
+## 3.0.0-alpha184
+
+- The Clear all broom under the messages sweeps before the messages are cleared (about one second). Animation off: it clears at once.
+
+## 3.0.0-alpha183
+
+- Fix: in the free layout the loose bell was never drawn. It now shows while reminders wait.
+- The bell is its own item in the classic header row, right after the count, and Move can reorder it.
+- A bell with no saved place starts right of the count and stays inside the right edge.
+- The bell has a width setting in the editor and is listed in the helper's Inbox row.
+
 ## 3.0.0-alpha182
 
 - The reminder bell can go into the merged shape (Arrange & resize, like the other icons).
