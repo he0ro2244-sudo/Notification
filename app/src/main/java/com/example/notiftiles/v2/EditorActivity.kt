@@ -64,17 +64,17 @@ class EditorActivity : Activity() {
         row1.addView(button(Names.of("undo", arabic)) { if (sizing) Unit else if (sizedLayout != null && history?.current == sizedLayout) undoSize() else { history?.undo(); draw() } }, LinearLayout.LayoutParams(0, -2, 1f))
         row1.addView(button(Names.of("redo", arabic)) { if (!sizing) { history?.redo(); draw() } }, LinearLayout.LayoutParams(0, -2, 1f))
         // The one button: lines everything up from the real sizes of the items
-        row1.addView(button("Neat") { if (!sizing) neatNow(true) }, LinearLayout.LayoutParams(0, -2, 1f))
+        row1.addView(button("Neat") { if (!sizing) arrangeRows(InkRows.Mode.NEAT) }, LinearLayout.LayoutParams(0, -2, 1f))
         // Fit the saved rows inside the widget
-        row1.addView(button("Fit") { if (!sizing && readyToSize() != null) fitNow() }, LinearLayout.LayoutParams(0, -2, 1.2f))
+        row1.addView(button("Fit") { if (!sizing) arrangeRows(InkRows.Mode.FIT) }, LinearLayout.LayoutParams(0, -2, 1.2f))
         // One tap: every row starts at the same left edge (the gaps inside a row stay)
         row1.addView(button("Left") {
-            if (!sizing) leftNow()
+            if (!sizing) arrangeRows(InkRows.Mode.LEFT)
         }, LinearLayout.LayoutParams(0, -2, 1f))
         // Every item at once: smaller, same size for similar ones, bigger
         val rowAll = LinearLayout(this)
         rowAll.addView(allSizeBar(), LinearLayout.LayoutParams(0, -2, 2f))
-        rowAll.addView(button("Same size") { askSameSizes() }, LinearLayout.LayoutParams(0, -2, 1f))
+        rowAll.addView(button("Same size") { if (!sizing) sameMeasured() }, LinearLayout.LayoutParams(0, -2, 1f))
         rowAll.addView(button("Undo size") { undoSize() }, LinearLayout.LayoutParams(0, -2, 1f))
         val row2 = LinearLayout(this)
         row2.addView(menuButton("Arrange", listOf(
@@ -421,31 +421,121 @@ class EditorActivity : Activity() {
             .show()
     }
 
-    /**
-     * Works only from the saved numbers the home screen is drawn from (no measuring, no Neat): a merged row wider than
-     * the widget gets less space between its parts, anything sticking out moves in, and it is saved.
-     */
-    private fun fitNow() {
-        val h = history ?: return
-        val width = minOf(stageW, resources.displayMetrics.widthPixels / d) - PrefsBridge.edgeDp(this)
-        val shapes = h.current.items.mapNotNull { i ->
-            val n = shapeNoOf(i.key) ?: return@mapNotNull null
-            if (Prefs.shapeAbs(this, n)) return@mapNotNull null
-            val count = Prefs.shapeParts(this, n).size
-            // the first shape spaces only between its parts; the others around every part
-            if (n == 1) Fit.Shape(i.key, count - 1, Prefs.shapeTidyGap(this, n), 0)
-            else Fit.Shape(i.key, count, Prefs.shapeTidyGap(this, n), 6)
+    /** One visible letter or icon as drawn in the preview, in dp from the widget's corner. */
+    private class Ink(val key: String, val shape: Int?, val left: Float, val top: Float, val right: Float, val bottom: Float)
+
+    /** The one record Fit, Neat, Left and Same size all work from: the visible edges of everything, parts of rows included. */
+    private fun measureInk(): List<Ink> {
+        val h = history ?: return emptyList()
+        val root = previewView?.takeIf { it.isLaidOut } ?: return emptyList()
+        val rl = IntArray(2)
+        root.getLocationOnScreen(rl)
+        fun ink(key: String, shape: Int?, id: Int?): Ink? {
+            val v = id?.takeIf { it > 0 }?.let { root.findViewById<View>(it) } ?: return null
+            if (!v.isShown) return null
+            val b = visibleBounds(v) ?: return null
+            val at = IntArray(2)
+            v.getLocationOnScreen(at)
+            val x = (at[0] - rl[0]).toFloat()
+            val y = (at[1] - rl[1]).toFloat()
+            return Ink(key, shape, (x + b.left) / d, (y + b.top) / d, (x + b.right) / d, (y + b.bottom) / d)
         }
-        val result = Fit.fit(h.current.items, shapes, width)
-        for ((key, gap) in result.gaps) shapeNoOf(key)?.let { Prefs.setShapeTidyGap(this, it, gap) }
-        val next = h.current.copy(items = result.items)
-        if (next != h.current) h.apply(next)
-        save(true)
-        draw()
-        val message = if (result.stillWide.isNotEmpty()) "Still too wide: take an item out of that row"
-            else if (result.gaps.isEmpty()) "Rows fit; places checked and saved"
-            else "Fitted: space between parts is now " + result.gaps.values.joinToString() + " dp"
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        val out = ArrayList<Ink>()
+        for (item in h.current.items) {
+            if (item.key == "music" || item.key == "updated") continue
+            val n = shapeNoOf(item.key)
+            if (n != null) {
+                val parts = Prefs.shapeParts(this, n).mapNotNull { ink(it, n, TilesWidget.partId(it, n)) }
+                if (parts.isNotEmpty()) out.addAll(parts) else ink(item.key, n, TilesWidget.shapeViewId(n))?.let { out.add(it) }
+            } else if (item.visible) ink(item.key, null, viewIdOf(item.key))?.let { out.add(it) }
+        }
+        return out
+    }
+
+    /** Fit, Neat and Left: measure, say what will change, then move rows and their spacing and save. */
+    private fun arrangeRows(mode: InkRows.Mode) {
+        val h = history ?: return
+        if (readyToSize() == null) return
+        val inks = measureInk()
+        if (inks.isEmpty()) return Toast.makeText(this, "Nothing could be measured", Toast.LENGTH_SHORT).show()
+        val units = inks.groupBy { i -> i.shape?.let { n -> h.current.items.first { shapeNoOf(it.key) == n }.key } ?: i.key }.map { (key, list) ->
+            val left = list.minOf { it.left }
+            val right = list.maxOf { it.right }
+            val middle = (list.minOf { it.top } + list.maxOf { it.bottom }) / 2f
+            val n = shapeNoOf(key)
+            if (n == null || Prefs.shapeAbs(this, n)) InkRows.Unit(key, left, right, middle)
+            // the first shape spaces only between its parts and works down to 0; the others do nothing below 6
+            else InkRows.Unit(key, left, right, middle, list.size, Prefs.shapeTidyGap(this, n), if (n == 1) 0 else 6)
+        }
+        val width = minOf(stageW, resources.displayMetrics.widthPixels / d)
+        val moves = InkRows.arrange(units, width, 10f, mode)
+        val changes = moves.mapNotNull { m ->
+            val u = units.first { it.key == m.key }
+            val shift = m.left - u.left
+            if (m.gap == u.gap && kotlin.math.abs(shift) < 1f) null
+            else Names.of(u.key, arabic) + ": now " + u.left.toInt() + " to " + u.right.toInt() +
+                (if (m.gap != u.gap) ", space " + u.gap + " → " + m.gap else "") +
+                (if (kotlin.math.abs(shift) >= 1f) ", moves " + kotlin.math.abs(shift).toInt() + (if (shift > 0) " right" else " left") else "")
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Measured " + inks.size + " items, screen " + width.toInt())
+            .setMessage(if (changes.isEmpty()) "Nothing needs to move." else changes.joinToString("\n"))
+            .setPositiveButton("Apply") { _, _ ->
+                var next = h.current
+                for (m in moves) {
+                    val u = units.first { it.key == m.key }
+                    val item = next.item(m.key) ?: continue
+                    val n = shapeNoOf(m.key)
+                    var from = u.left
+                    if (n != null && m.gap != u.gap) {
+                        Prefs.setShapeTidyGap(this, n, m.gap)
+                        // the first part of an outer shape carries half the space before it, so it moves with the space
+                        if (n != 1) from += (m.gap - u.gap) / 2f
+                    }
+                    next = next.replacing(m.key, item.copy(x = item.x + (m.left - from) / fitScale))
+                }
+                if (next != h.current) h.apply(next)
+                save(true)
+                draw()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    /** Same size from the same record: smaller circles and buttons grow to the middle one; nothing shrinks. */
+    private fun sameMeasured() {
+        if (readyToSize() == null) return
+        class Sized(val name: String, val group: Int, val scaleKey: String, val size: Float)
+        val seen = measureInk().mapNotNull { i ->
+            val group = sizeGroup(i.key).let { if (it == 1) 0 else it }
+            if (group == 3) return@mapNotNull null
+            val scaleKey = if (i.shape != null) partScaleKey(i.key) else looseScaleKey(i.key)
+            Sized(Names.of(i.key, arabic), group, scaleKey, maxOf(i.right - i.left, i.bottom - i.top))
+        }
+        val changes = ArrayList<Pair<String, Int>>()
+        val lines = ArrayList<String>()
+        for ((_, group) in seen.groupBy { it.group }) {
+            val middle = group.map { it.size }.sorted()[group.size / 2]
+            for (c in group) {
+                if (c.size <= 0f || c.size >= middle * 0.92f) continue
+                val old = Prefs.itemScale(this, c.scaleKey)
+                val wanted = Math.round(old * middle / c.size).coerceAtMost(180)
+                if (wanted <= old) continue
+                changes.add(c.scaleKey to wanted)
+                lines.add(c.name + ": " + old + "% → " + wanted + "%")
+            }
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Same size")
+            .setMessage(if (lines.isEmpty()) "Icons already match. Text sizes are left as you set them." else lines.joinToString("\n") + "\n\nTap Neat afterwards.")
+            .setPositiveButton("Apply") { _, _ ->
+                rememberSizes()
+                for ((key, value) in changes) Prefs.setItemScale(this, key, value)
+                TilesWidget.rebuildAll(applicationContext)
+                draw()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun sizeGroup(k: String): Int = when {

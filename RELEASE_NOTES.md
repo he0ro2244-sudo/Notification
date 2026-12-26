@@ -1,3 +1,8 @@
+## 3.0.0-alpha153
+
+- Fit, Neat, Left and Same size work from one measurement of the visible items, and show the changes before applying.
+- Fixed a build error (two objects named Rows).
+
 ## 3.0.0-alpha152
 
 - Perfect is now Fit: it narrows merged rows from the saved numbers. The home screen no longer squeezes places on its own.
