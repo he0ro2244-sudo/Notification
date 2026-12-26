@@ -23,7 +23,7 @@ object ModelAgent {
     }
 
     /** The only part names a MERGE line may use. The model turns the person's words (\"pic\", \"notes\", \"the microphone\") into these. */
-    val PARTS = setOf("clock", "weather", "date", "mic", "pencil", "notes", "gear", "title", "count", "clear", "where", "pic", "dials", "shortcuts", "icons",
+    val PARTS = setOf("clock", "weather", "date", "mic", "pencil", "notes", "gear", "title", "count", "bell", "clear", "where", "pic", "dials", "shortcuts", "icons",
         "shortcut1", "shortcut2", "shortcut3", "shortcut4", "shortcut5", "dial1", "dial2", "dial3", "dial4", "dial5")
     // A numbered one first ("fast dial 3", "shortcut 2"), then the plain words: "fast dial" / "dials" = all five circles, "shortcuts" = all the shortcuts, "icons" = mic, pencil, notes, gear
     private val PART_RE = Regex("\\b(clock|weather|date|mic|pencil|notes|gear|title|count|clear|where|pic|(?:fast\\s*)?(?:shortcut|dial)s?\\s*[1-5]|(?:fast\\s*)?dials?|shortcuts?|icons?)\\b")

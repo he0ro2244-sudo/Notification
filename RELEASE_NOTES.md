@@ -1,3 +1,25 @@
+## 3.0.0-alpha182
+
+- The reminder bell can go into the merged shape (Arrange & resize, like the other icons).
+- The bell is in the header and bottom-row lists of the v2 editor, and it can stretch to fit like the count.
+
+## 3.0.0-alpha181
+
+- The reminder bell now shows in the default (classic) widget too: beside the message count, while reminders wait. Before, it only showed in the free layout, which is off by default.
+- The bell wiggles in both layouts.
+
+## 3.0.0-alpha180
+
+- The reminder bell is its own item in the free layout. You can move it, change its size (Shift and size), and hide it in Arrange & resize. It shows only while reminders wait, with the number of them.
+- The bell is in the editor lists, the theme colours, the animation settings (Reminder bell) and the helper.
+- Not in the merged shape or the classic (non-free) layout yet.
+
+## 3.0.0-alpha178
+
+- Note: the buttons row scrolls sideways, so ☐ List, Voice and the reminder button are no longer cut off.
+- Note: a Done button saves what is typed (and sets its reminder) and closes the note.
+- A reminder is saved when you press Done or Send to notes app. Picking the time alone does not save it.
+
 ## 3.0.0-alpha177
 
 - A small bell appears beside the message count while reminders are waiting, with the number waiting. It disappears when none are waiting. It wiggles when a reminder is set or rings (Settings > Animations > Reminder bell).

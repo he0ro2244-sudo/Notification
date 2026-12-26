@@ -182,6 +182,8 @@ object PrefsBridge {
             "maps" -> (if (Prefs.whereWidth(c) > 0) Prefs.whereWidth(c).toFloat() else 210f) to 44f
             "title" -> 88f to 32f
             "count" -> 40f to 26f
+            "bell" -> 26f to 26f
+            "bell" -> 26f to 26f
             "music" -> 270f to 64f
             "merge" -> 150f to 52f
             "merge2", "merge3", "merge4" -> 112f to 48f

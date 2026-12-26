@@ -19,6 +19,7 @@ object ModelExec {
             p == "notes" -> extra.add("w_note")
             p == "title" -> extra.add("w_title")
             p == "count" -> extra.add("w_count")
+            p == "bell" -> extra.add("w_bell")
             p == "clear" -> extra.add("w_clear")
             p == "where" -> extra.add("w_where")
             p == "dials" -> for (i in 0 until Prefs.DIAL_SLOTS) extra.add("d$i")

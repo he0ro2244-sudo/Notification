@@ -177,7 +177,11 @@ object PanelFx {
     private val inks = HashMap<TextView, Ink>()
 
     /** Press Note and type: a pen draws a line under the word as you type. Call it on every key. */
+    private var writingTold = false
+
     fun writing(ctx: Context, tv: TextView, label: String, ms: Long = 1200) {
+        // alpha173 test: one message on the first keystroke, to see what the note animation sees
+        if (!writingTold) { writingTold = true; android.widget.Toast.makeText(ctx, "note anim: layer=" + (layer != null) + " style=" + st(ctx, "note") + " w=" + tv.width, android.widget.Toast.LENGTH_LONG).show() }
         val L = layer ?: return
         if (st(ctx, "note") != "ink") return
         val d = dp(ctx, 1f)

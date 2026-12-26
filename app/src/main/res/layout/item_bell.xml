@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- alpha180: the reminder bell, its own item in the free layout. Hidden until reminders wait. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/bell_box"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:visibility="gone">
+
+    <ImageView
+        android:id="@+id/bell_icon"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:contentDescription="Reminders waiting"
+        android:scaleType="fitCenter"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/bell_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="2dp"
+        android:paddingStart="2dp"
+        android:paddingEnd="2dp"
+        android:text="0"
+        android:textColor="#FFFFFF"
+        android:singleLine="true"
+        android:textSize="12sp"
+        android:visibility="gone" />
+</LinearLayout>

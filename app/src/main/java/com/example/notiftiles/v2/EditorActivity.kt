@@ -994,7 +994,7 @@ class EditorActivity : Activity() {
         }
         // An item that is marked visible in the layout but is not drawn (switched off, empty ...) must not hold the messages down:
         // the messages start under the lowest visible item, so a hidden one far down left a wide empty band.
-        val keep = setOf("refresh", "updated", "music", "count")
+        val keep = setOf("refresh", "updated", "music", "count", "bell")
         val shown = targets.filter { it.second.isShown }.map { it.first }.toSet()
         val ghosts = next.items.filter { it.visible && it.key !in keep && it.key !in shown }
         if (ghosts.isNotEmpty()) {
@@ -1294,7 +1294,7 @@ class EditorActivity : Activity() {
     /** Visible height in dp each item should have; 0 = it keeps its size. Fixed numbers, so picking twice does not grow it. */
     private fun targetHeight(key: String, icon: Float, clock: Float): Float = when {
         key == "clock" -> clock
-        key in setOf("maps", "date", "weather", "clear", "count", "title") -> 0f
+        key in setOf("maps", "date", "weather", "clear", "count", "bell", "title") -> 0f
         key == "refresh" -> 0f
         sizeGroup(key) == 0 -> icon * 0.8f // fast-dial letters
         else -> icon
@@ -1307,7 +1307,7 @@ class EditorActivity : Activity() {
         val where = listOf("maps", "refresh").filter { it in keys }
         val music = keys.filter { it == "music" }
         val first = listOf("mic", "note").filter { it in keys }
-        val last = listOf("gear", "edit", "clear", "count").filter { it in keys }
+        val last = listOf("gear", "edit", "clear", "count", "bell").filter { it in keys }
         val mine = sizeStore().getString("tool_order", "")!!.split(",")
         val tools = (first + (keys - time.toSet() - people.toSet() - where.toSet() - music.toSet() - first.toSet() - last.toSet()) + last)
             .sortedBy { k -> mine.indexOf(k).let { if (it < 0) mine.size else it } }
@@ -1539,7 +1539,7 @@ class EditorActivity : Activity() {
         Prefs.setShapeParts(this, 3, emptyList())
         Prefs.setShapeParts(this, 4, emptyList())
         for (k in listOf("clock", "weather", "date", "maps", "dial")) Prefs.setShow(this, k, true)
-        for (k in listOf("w_note", "w_mic", "w_clear", "w_count", "w_music")) Prefs.setShowItem(this, k, true)
+        for (k in listOf("w_note", "w_mic", "w_clear", "w_count", "w_bell", "w_music")) Prefs.setShowItem(this, k, true)
         for (k in listOf("w_title", "w_edit", "w_gear")) Prefs.setShowItem(this, k, false)
         Prefs.setQuickOn(this, true)
         Prefs.setRefreshShow(this, true)
@@ -1561,7 +1561,7 @@ class EditorActivity : Activity() {
         val rows = listOf(
             listOf("clock" to 0.08f, "weather" to 0.25f, "date" to 0.43f, "maps" to 0.70f, "refresh" to 0.91f),
             listOf("d0" to 0.05f, "d1" to 0.24f, "d2" to 0.42f, "d3" to 0.61f, "q0" to 0.73f, "q1" to 0.87f),
-            listOf("note" to 0.06f, "mic" to 0.19f, "q2" to 0.32f, "q3" to 0.45f, "q4" to 0.57f, "clear" to 0.69f, "count" to 0.79f),
+            listOf("note" to 0.06f, "mic" to 0.19f, "q2" to 0.32f, "q3" to 0.45f, "q4" to 0.57f, "clear" to 0.69f, "count" to 0.79f, "bell" to 0.85f),
             listOf("music" to 0.46f),
         )
         val width = stageW
@@ -1761,7 +1761,7 @@ class EditorActivity : Activity() {
                 b == null || kotlin.math.abs(b.w - m.w) > 2f || kotlin.math.abs(b.h - m.h) > 2f
             }
             if (!userAsked && !changed) return
-            val keep = setOf("refresh", "updated", "music", "count")
+            val keep = setOf("refresh", "updated", "music", "count", "bell")
             // Drawn items: real place and size. Items that are not drawn (switched off, empty) do not take room.
             val items = base.items.map { b ->
                 val m = drawn[b.key]

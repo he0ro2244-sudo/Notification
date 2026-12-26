@@ -181,7 +181,7 @@ object Helper {
         "before", "after", "left", "right", "up", "down", "undo", "redo", "change", "set", "make", "turn", "switch", "on", "off",
         "to", "into", "as", "with", "like", "same", "of", "transparent", "solid", "opaque", "text", "font", "size", "animation",
         "animations", "dark", "light", "random", "icon", "icons", "picture", "emoji", "normal", "default", "reset", "clock",
-        "weather", "date", "maps", "title", "count", "mic", "music", "note", "clear", "edit", "gear", "setting", "settings", "colour",
+        "weather", "date", "maps", "title", "count", "bell", "mic", "music", "note", "clear", "edit", "gear", "setting", "settings", "colour",
         "color", "accent", "theme", "widget", "background", "fast", "dial", "shortcut", "shape", "opacity", "through", "night", "day"
     )
 
@@ -308,7 +308,7 @@ object Helper {
 
     /** Setting words that a 3-letter typo may be meant for. */
     private val SHORT_FIX = listOf("size", "text", "font", "gap", "dial", "icon", "clock", "date", "mic", "note", "gear", "mail",
-        "inbox", "width", "height", "title", "count", "colour", "color", "wide", "tall", "shape", "theme", "fast", "border")
+        "inbox", "width", "height", "title", "count", "bell", "colour", "color", "wide", "tall", "shape", "theme", "fast", "border")
 
     /**
      * Corrects spelling mistakes in a whole typed sentence before the rules read it. A word the helper does not know is

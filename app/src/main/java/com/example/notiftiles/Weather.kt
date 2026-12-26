@@ -380,18 +380,18 @@ object Weather {
         return emoji(sh.code, sh.day) + "\n" + (sh.temp + offset(c)) + "°"
     }
 
+    /**
+     * alpha167: plain symbols (no colour emoji), so they take the text colour and show no box behind them on the widget.
+     * They are the text-style characters of the Unicode symbol block, so they do not switch to the phone's colour emoji.
+     */
     private fun emoji(code: Int, day: Boolean): String = when (code) {
-        0 -> if (day) "☀️" else "🌙"
-        1 -> if (day) "🌤️" else "🌙"
-        2 -> "⛅"
-        3 -> "☁️"
-        45, 48 -> "🌫️"
-        in 51..57 -> "🌦️"
-        in 61..67 -> "🌧️"
-        in 71..77 -> "❄️"
-        in 80..82 -> "🌦️"
-        85, 86 -> "❄️"
-        in 95..99 -> "⛈️"
-        else -> "🌡️"
+        0 -> if (day) "\u2600" else "\u263D"
+        1 -> if (day) "\u2600" else "\u263D"
+        2, 3 -> "\u2601"
+        45, 48 -> "\u2248"
+        in 51..57, in 61..67, in 80..82 -> "\u2602"
+        in 71..77, 85, 86 -> "\u2744"
+        in 95..99 -> "\u2608"
+        else -> "\u2609"
     }
 }

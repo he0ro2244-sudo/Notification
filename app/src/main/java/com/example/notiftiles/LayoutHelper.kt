@@ -13,7 +13,7 @@ object LayoutHelper {
         "date" to "date", "day" to "date", "calendar" to "date",
         "maps" to "maps", "map" to "maps", "location" to "maps",
         "title" to "title", "inbox" to "title",
-        "count" to "count", "badge" to "count",
+        "count" to "count", "badge" to "count", "bell" to "bell",
         "mic" to "mic", "microphone" to "mic", "recorder" to "mic",
         "music" to "music", "song" to "music", "player" to "music",
         "note" to "note", "notes" to "note",
@@ -177,6 +177,7 @@ object LayoutHelper {
                 "note", "notes" -> out.add("w_note")
                 "title", "inbox" -> out.add("w_title")
                 "count" -> out.add("w_count")
+                "bell" -> out.add("w_bell")
                 "clear" -> out.add("w_clear")
                 "where", "maps" -> out.add("w_where")
             }
@@ -204,6 +205,7 @@ object LayoutHelper {
         "w_note" -> "notes"
         "w_title" -> "Inbox title"
         "w_count" -> "count"
+        "w_bell" -> "bell"
         "w_clear" -> "Clear all"
         "w_where" -> "Where to?"
         else -> if (k.startsWith("d")) "fast dial ${(k.drop(1).toIntOrNull() ?: 0) + 1}" else Prefs.quick(c, k.drop(1).toIntOrNull() ?: 0)?.name ?: "shortcut"

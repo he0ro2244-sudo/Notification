@@ -135,12 +135,12 @@ class TilesWidget : AppWidgetProvider() {
         // One view per item. Each item is added into the row it sits in (top row or Inbox row), see addItems.
         val ITEM_VIEW = mapOf(
             "clock" to R.id.wclock, "weather" to R.id.wweather, "date" to R.id.wdate, "maps" to R.id.wloc,
-            "merge" to R.id.wmerge, "merge2" to R.id.wmerge2, "title" to R.id.hdr_title, "count" to R.id.count_box, "mic" to R.id.wmic,
+            "merge" to R.id.wmerge, "merge2" to R.id.wmerge2, "title" to R.id.hdr_title, "count" to R.id.count_box, "bell" to R.id.bell_box, "mic" to R.id.wmic,
             "note" to R.id.wnote, "clear" to R.id.wclear, "edit" to R.id.wedit, "gear" to R.id.wset, "music" to R.id.wmusic
         )
         private val ITEM_LAYOUT = mapOf(
             "clock" to R.layout.item_clock, "weather" to R.layout.item_weather, "date" to R.layout.item_date,
-            "maps" to R.layout.item_where, "title" to R.layout.item_title, "count" to R.layout.item_count,
+            "maps" to R.layout.item_where, "title" to R.layout.item_title, "count" to R.layout.item_count, "bell" to R.layout.item_bell,
             "mic" to R.layout.item_mic, "note" to R.layout.item_note, "clear" to R.layout.item_clear,
             "edit" to R.layout.item_edit, "gear" to R.layout.item_gear, "music" to R.layout.item_music
         )
@@ -154,7 +154,7 @@ class TilesWidget : AppWidgetProvider() {
         private val FREE_LAYOUT = mapOf(
             "clock" to R.layout.item_clock, "weather" to R.layout.item_weather, "date" to R.layout.item_date,
             "maps" to R.layout.item_free_where, "merge" to R.layout.item_merge, "merge2" to R.layout.item_merge2, "title" to R.layout.item_free_title,
-            "count" to R.layout.item_count, "mic" to R.layout.item_mic, "note" to R.layout.item_note,
+            "count" to R.layout.item_count, "bell" to R.layout.item_bell, "mic" to R.layout.item_mic, "note" to R.layout.item_note,
             "clear" to R.layout.item_clear, "edit" to R.layout.item_edit, "gear" to R.layout.item_gear, "music" to R.layout.item_music,
             "d0" to R.layout.item_dial0, "d1" to R.layout.item_dial1, "d2" to R.layout.item_dial2,
             "d3" to R.layout.item_dial3, "d4" to R.layout.item_dial4,
@@ -499,7 +499,7 @@ class TilesWidget : AppWidgetProvider() {
             clickAll(rv, W_LOC, PendingIntent.getActivity(ctx, 5, where, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             if (free) {
                 // The title and the count used to be part of the Inbox row, which opened the panel
-                clickAll(rv, intArrayOf(R.id.hdr_title, R.id.count, R.id.count_box),
+                clickAll(rv, intArrayOf(R.id.hdr_title, R.id.count, R.id.bell_box),
                     PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 applyFree(rv, ctx, id)
             }
@@ -576,7 +576,7 @@ class TilesWidget : AppWidgetProvider() {
         private val PART_ID: Map<String, Int> = MC_ID + mapOf("w_mic" to R.id.wmx_mic, "w_edit" to R.id.wmx_edit,
             "w_gear" to R.id.wmx_gear, "w_note" to R.id.wmx_note, "w_title" to R.id.wmx_title, "w_count" to R.id.wmx_count,
             "w_clear" to R.id.wmx_clear, "w_where" to R.id.wmx_where, "w_refresh" to R.id.wmx_refresh,
-            "w_flower" to R.id.wmx_flower) + (0 until Prefs.QUICK_SLOTS).associate { "q$it" to WMX_Q[it] } +
+            "w_flower" to R.id.wmx_flower, "w_bell" to R.id.wmx_bell) + (0 until Prefs.QUICK_SLOTS).associate { "q$it" to WMX_Q[it] } +
             (0 until Prefs.DIAL_SLOTS).associate { "d$it" to WMX_D[it] }
 
         /** The view of every part inside the SECOND shape (clock, weather and date have their own views there). */
@@ -630,6 +630,7 @@ class TilesWidget : AppWidgetProvider() {
             "w_mic" -> R.layout.item_mx_mic
             "w_edit" -> R.layout.item_mx_edit
             "w_gear" -> R.layout.item_mx_gear
+            "w_bell" -> R.layout.item_mx_bell
             "w_note" -> R.layout.item_mx_note
             "w_title" -> R.layout.item_mx_title
             "w_count" -> R.layout.item_mx_count
@@ -652,6 +653,7 @@ class TilesWidget : AppWidgetProvider() {
                 // an empty slot (the + circle) follows the "hide + circles" setting
                 k.startsWith("d") -> { val i = k.drop(1).toIntOrNull() ?: 0; Prefs.dialNumber(ctx, i).isNotEmpty() || Prefs.dialAdd(ctx) }
                 k == "w_count" -> (Feed.items(ctx).isNotEmpty() || ignoreHideEmpty) && Prefs.showItem(ctx, k)
+                k == "w_bell" -> Prefs.showItem(ctx, k) && Reminders.pendingCount(ctx) > 0
                 k == "w_edit" -> Prefs.editBtn(ctx)
                 k == "w_refresh" -> Prefs.refreshShow(ctx)
                 k == "w_where" -> Prefs.show(ctx, "maps")
@@ -700,7 +702,7 @@ class TilesWidget : AppWidgetProvider() {
         private fun nudgeKey(key: String): String? = when {
             key == "clock" || key == "weather" || key == "date" -> key
             key == "maps" -> "w_where"
-            key in setOf("title", "count", "mic", "note", "clear", "edit", "gear", "music") -> "w_$key"
+            key in setOf("title", "count", "bell", "mic", "note", "clear", "edit", "gear", "music") -> "w_$key"
             key.length == 2 && (key[0] == 'd' || key[0] == 'q') && key[1].isDigit() -> key
             else -> null
         }
@@ -750,6 +752,7 @@ class TilesWidget : AppWidgetProvider() {
                     "music" -> if (musicOn) item else null
                     // v1.1.264: the count is one line high. Older measurements (taken while it was squeezed and wrapped) were much taller and held the messages down.
                     "count" -> if (ignoreHideEmpty || messagesPresent(ctx)) item.copy(h = minOf(item.h, 26f)) else null
+                    "bell" -> if (Reminders.pendingCount(ctx) > 0) item.copy(h = minOf(item.h, 26f)) else null
                     // They live in the message area, so they never push the message area down.
                     "refresh", "updated" -> null
                     else -> item
@@ -765,7 +768,7 @@ class TilesWidget : AppWidgetProvider() {
             key == "merge" -> mergeShapeOn(ctx)
             extraShapeNo(key) >= 2 -> extraShapeOn(ctx, extraShapeNo(key))
             else -> {
-                val ek = if (key == "maps") "w_where" else if (key in setOf("title", "count", "mic", "note", "clear", "edit", "gear")) "w_$key" else key
+                val ek = if (key == "maps") "w_where" else if (key in setOf("title", "count", "bell", "mic", "note", "clear", "edit", "gear")) "w_$key" else key
                 ek !in mergedExtras(ctx) && key !in mergedItems(ctx) && extraShown(ctx, ek)
             }
         }
@@ -898,7 +901,7 @@ class TilesWidget : AppWidgetProvider() {
                     if (pos.containsKey(fk) || fk.startsWith("merge")) continue
                     val ek = when {
                         fk == "maps" -> "w_where"
-                        fk in setOf("title", "count", "mic", "note", "clear", "edit", "gear", "music") -> "w_$fk"
+                        fk in setOf("title", "count", "bell", "mic", "note", "clear", "edit", "gear", "music") -> "w_$fk"
                         else -> fk
                     }
                     val shownNow = when (fk) {
@@ -1185,10 +1188,11 @@ class TilesWidget : AppWidgetProvider() {
             // Bell: it wiggles when a reminder is set or rings (its own style in Settings, Animation: Off turns it off)
             (act["bell"] ?: if ("bell" in rest) Alive.Ev(-1, 0f) else null)?.let { ev ->
                 val waiting = Reminders.pendingCount(ctx)
-                if (waiting > 0 && Prefs.showItem(ctx, "w_count") && Prefs.aliveOn(ctx) && Alive.chosen(ctx, "bell") != "off") {
+                if (waiting > 0 && Prefs.showItem(ctx, "w_bell") && Prefs.aliveOn(ctx) && Alive.chosen(ctx, "bell") != "off") {
+                    val iconId = if (Prefs.freeOn(ctx)) R.id.bell_icon else R.id.cbell_icon
                     val deg = if (ev.f < 0) 0f else (26.0 * Math.sin(ev.p * 7.0 * Math.PI) * (1.0 - ev.p)).toFloat()
-                    Alive.glyph(ctx, R.drawable.ic_bell, bellColour(ctx), 18f * isc(ctx, "w_count"))?.let {
-                        rv.setImageViewBitmap(R.id.bell_icon, Alive.xform(it, deg))
+                    Alive.glyph(ctx, R.drawable.ic_bell, bellColour(ctx), 22f * isc(ctx, "w_bell"))?.let {
+                        rv.setImageViewBitmap(iconId, Alive.xform(it, deg))
                     }
                 }
             }
@@ -1845,6 +1849,7 @@ class TilesWidget : AppWidgetProvider() {
             if (k == "w_clear") Placed.addClear(id)
             if (k == "w_refresh") Placed.addRefresh(id)
             if (k == "clock" || k == "weather" || k == "date") { setExtraTop(rv, ctx, k, id, sh); return }
+            if (k == "w_bell") { if (id == R.id.wmx_bell) setBellIn(rv, ctx, R.id.wmx_bell, R.id.mx_bell_icon, R.id.mx_bell_count) else setBell(rv, ctx); return }
             if (k == "w_title" || k == "w_count" || k == "w_clear" || k.startsWith("d")) { setExtraText(rv, ctx, k, id, sh); return }
             if (k == "w_where") { setExtraWhere(rv, ctx, id, sh); return }
             if (k == "w_flower") { setExtraFlower(rv, ctx, id, sh); return }
@@ -2053,6 +2058,7 @@ class TilesWidget : AppWidgetProvider() {
             val xs = mergedExtras(ctx)
             if ("w_title" in xs) rv.setViewVisibility(R.id.hdr_title, View.GONE)
             if ("w_count" in xs) rv.setViewVisibility(R.id.count_box, View.GONE)
+            if ("w_bell" in xs && Prefs.freeOn(ctx)) rv.setViewVisibility(R.id.bell_box, View.GONE)
             if ("w_clear" in xs) rv.setViewVisibility(R.id.wclear, View.GONE)
             if ("w_where" in xs) for (w in W_LOC) rv.setViewVisibility(w, View.GONE)
             if ("w_refresh" in xs) for (r in REFRESH_IDS) rv.setViewVisibility(r, View.GONE)
@@ -2224,23 +2230,42 @@ class TilesWidget : AppWidgetProvider() {
 
         private fun setCount(rv: RemoteViews, ctx: Context) {
             val n = Feed.items(ctx).size
-            val waiting = Reminders.pendingCount(ctx)
-            val show = Prefs.showItem(ctx, "w_count") && "w_count" !in mergedExtras(ctx)
-            val countShown = (n > 0 || ignoreHideEmpty) && show
-            val bellShown = waiting > 0 && show
             txt(rv, ctx, R.id.count, n.toString(), 12f * isc(ctx, "w_count"), true)
             val countK = isc(ctx, "w_count") * ctx.resources.configuration.fontScale
             rv.setViewLayoutWidth(R.id.count, (24f + 8f * (n.toString().length - 1)) * countK, TypedValue.COMPLEX_UNIT_DIP)
             rv.setViewLayoutHeight(R.id.count, 22f * countK, TypedValue.COMPLEX_UNIT_DIP)
             rv.setTextColor(R.id.count, Prefs.partColor(ctx, "count").let { if (it != 0) it else 0xFFFFFFFF.toInt() })
+            val countShown = (n > 0 || ignoreHideEmpty) && Prefs.showItem(ctx, "w_count") && "w_count" !in mergedExtras(ctx)
             rv.setViewVisibility(R.id.count, if (countShown) View.VISIBLE else View.GONE)
-            // The bell: only while reminders are waiting, with the number of them
-            txt(rv, ctx, R.id.bell_count, waiting.toString(), 11f * isc(ctx, "w_count"), true)
-            rv.setTextColor(R.id.bell_count, bellColour(ctx))
-            rv.setViewVisibility(R.id.bell_count, if (bellShown) View.VISIBLE else View.GONE)
-            rv.setViewVisibility(R.id.bell_icon, if (bellShown) View.VISIBLE else View.GONE)
-            if (bellShown) Alive.glyph(ctx, R.drawable.ic_bell, bellColour(ctx), 18f * isc(ctx, "w_count"))?.let { rv.setImageViewBitmap(R.id.bell_icon, it) }
-            rv.setViewVisibility(R.id.count_box, if (countShown || bellShown) View.VISIBLE else View.GONE)
+            // Classic layout: the bell sits beside the count, only while reminders wait
+            val waiting = Reminders.pendingCount(ctx)
+            val classicBell = !Prefs.freeOn(ctx) && "w_bell" !in mergedExtras(ctx) && Prefs.showItem(ctx, "w_bell") && waiting > 0
+            rv.setViewVisibility(R.id.cbell_icon, if (classicBell) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.cbell_count, if (classicBell) View.VISIBLE else View.GONE)
+            if (classicBell) {
+                val k = isc(ctx, "w_bell")
+                txt(rv, ctx, R.id.cbell_count, waiting.toString(), 11f * k, true)
+                rv.setTextColor(R.id.cbell_count, bellColour(ctx))
+                Alive.glyph(ctx, R.drawable.ic_bell, bellColour(ctx), 20f * k)?.let { rv.setImageViewBitmap(R.id.cbell_icon, it) }
+            }
+            rv.setViewVisibility(R.id.count_box, if (countShown || classicBell) View.VISIBLE else View.GONE)
+        }
+
+        /** alpha180: the reminder bell is its own item in the free layout. It shows only while reminders wait, with how many. */
+        private fun setBell(rv: RemoteViews, ctx: Context) = setBellIn(rv, ctx, R.id.bell_box, R.id.bell_icon, R.id.bell_count)
+
+        /** The bell in the free layout (its own item) or inside the merged shape: the same drawing, other ids. */
+        private fun setBellIn(rv: RemoteViews, ctx: Context, root: Int, icon: Int, text: Int) {
+            val waiting = Reminders.pendingCount(ctx)
+            val on = Prefs.showItem(ctx, "w_bell") && waiting > 0
+            rv.setViewVisibility(root, if (on) View.VISIBLE else View.GONE)
+            if (!on) return
+            val k = isc(ctx, "w_bell")
+            txt(rv, ctx, text, waiting.toString(), 12f * k, true)
+            rv.setTextColor(text, bellColour(ctx))
+            rv.setViewVisibility(text, View.VISIBLE)
+            Alive.glyph(ctx, R.drawable.ic_bell, bellColour(ctx), 22f * k)?.let { rv.setImageViewBitmap(icon, it) }
+            rv.setViewVisibility(icon, View.VISIBLE)
         }
 
         /** 1 = one column (the compact list, or Tile look "List"), 2 = two columns of boxes. */

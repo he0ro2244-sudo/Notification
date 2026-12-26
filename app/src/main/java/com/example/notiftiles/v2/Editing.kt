@@ -134,7 +134,7 @@ fun Layout.reflowBelow(topKeys: Set<String> = FIX_TOP_KEYS, gap: Float = 0f): La
     val topBottom = visibleItems.filter { it.key in topKeys }.maxOfOrNull { it.bottom } ?: 0f
     var y = maxOf(group.minOf { it.y }, topBottom + gap)
     val left = 0f
-    val bottomKeys = listOf("title", "clear", "count")
+    val bottomKeys = listOf("title", "clear", "count", "bell")
     val buttonKeys = listOf("note", "mic", "edit", "gear")
     val bottom = bottomKeys.mapNotNull { k -> group.firstOrNull { it.key == k } }
     val buttons = buttonKeys.mapNotNull { k -> group.firstOrNull { it.key == k } }
@@ -285,7 +285,7 @@ fun Layout.neat(
  */
 fun Layout.fitInside(margin: Float): Layout {
     val room = (width - margin).coerceAtLeast(1f)
-    val stretchy = setOf("music", "maps", "title", "count")
+    val stretchy = setOf("music", "maps", "title", "count", "bell")
     return copy(items = items.map { i ->
         if (!i.visible || i.right <= room) i
         else if (i.key in stretchy) i.copy(w = maxOf(1f, room - maxOf(0f, i.x)))

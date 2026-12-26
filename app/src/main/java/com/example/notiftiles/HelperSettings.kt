@@ -202,6 +202,7 @@ object HelperSettings {
         Entry("grpColor.buttons", COLOUR, 0, 0, 0, "Panel colour: Buttons and reply box", listOf("panel reply buttons color", "reply buttons color", "colour of the buttons and reply box"), listOf()),
         Entry("showItem.w_title", BOOL, 0, 0, 0, "Widget: Inbox title", listOf("show inbox title", "inbox title", "get rid of the inbox title", "stop showing the inbox title", "bring back the inbox title"), listOf()),
         Entry("showItem.w_count", BOOL, 0, 0, 0, "Widget: message count badge", listOf("show message count badge", "message count badge", "get rid of the message count badge", "stop showing the message count badge", "bring back the message count badge"), listOf()),
+        Entry("showItem.w_bell", BOOL, 0, 0, 0, "Widget: reminder bell", listOf("show reminder bell", "reminder bell", "bell"), listOf()),
         Entry("showItem.w_mic", BOOL, 0, 0, 0, "Widget: mic icon", listOf("show mic icon", "mic icon", "get rid of the mic icon", "stop showing the mic icon", "bring back the mic icon"), listOf()),
         Entry("showItem.w_music", BOOL, 0, 0, 0, "Widget: music tile (song, play, search)", listOf("show music tile", "music tile", "show the music player", "get rid of the music tile", "stop showing the music tile", "bring back the music tile", "hide the music tile"), listOf()),
         Entry("musicBg", BOOL, 0, 0, 0, "Music tile background", listOf("music tile background", "music background", "show music tile background", "get rid of the music tile background", "no background on the music tile"), listOf()),
@@ -642,6 +643,7 @@ object HelperSettings {
         "previewMini" -> Prefs.store(c).getBoolean("ui_preview_mini", true)
         "showItem.w_title" -> Prefs.showItem(c, "w_title")
         "showItem.w_count" -> Prefs.showItem(c, "w_count")
+        "showItem.w_bell" -> Prefs.showItem(c, "w_bell")
         "showItem.w_mic" -> Prefs.showItem(c, "w_mic")
         "showItem.w_music" -> Prefs.showItem(c, "w_music")
         "musicBg" -> Prefs.musicBg(c)
@@ -749,6 +751,7 @@ object HelperSettings {
             "previewMini" -> { Prefs.store(c).edit().putBoolean("ui_preview_mini", v).apply() }
             "showItem.w_title" -> { Prefs.setShowItem(c, "w_title", v) }
             "showItem.w_count" -> { Prefs.setShowItem(c, "w_count", v) }
+            "showItem.w_bell" -> { Prefs.setShowItem(c, "w_bell", v) }
             "showItem.w_mic" -> { Prefs.setShowItem(c, "w_mic", v) }
             "showItem.w_music" -> { Prefs.setShowItem(c, "w_music", v) }
             "musicBg" -> { Prefs.setMusicBg(c, v) }

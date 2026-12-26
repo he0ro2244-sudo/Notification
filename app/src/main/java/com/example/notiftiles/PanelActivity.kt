@@ -22,7 +22,9 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
+import android.speech.RecognizerIntent
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -433,6 +435,35 @@ class PanelActivity : Activity() {
         }
     } catch (e: Exception) {
         System.nanoTime().toString()
+    }
+
+    // alpha175: voice input for the note box (the phone's own speech recognition)
+    private var voiceTarget: EditText? = null
+    private val REQ_VOICE = 4417
+
+    private fun startVoice(et: EditText) {
+        voiceTarget = et
+        try {
+            val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, "Say your note")
+            startActivityForResult(i, REQ_VOICE)
+        } catch (e: Exception) {
+            toast("Voice input is not available on this phone")
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_VOICE || resultCode != RESULT_OK) return
+        val said = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+        val et = voiceTarget ?: return
+        if (said.isEmpty()) return
+        val pos = et.selectionStart.coerceAtLeast(0)
+        val lead = if (pos == 0 || et.text.getOrNull(pos - 1) == ' ' || et.text.getOrNull(pos - 1) == '\n') "" else " "
+        et.text.insert(pos, lead + said)
+        et.setSelection(pos + lead.length + said.length)
     }
 
     private fun refresh() {
@@ -910,7 +941,7 @@ class PanelActivity : Activity() {
             override fun afterTextChanged(s: android.text.Editable?) {}
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {
                 Alive.go(this@PanelActivity, "note", 2200)
-                (aliveViews["note"] as? TextView)?.let { PanelFx.writing(this@PanelActivity, it, "Note") }
+                PanelFx.writing(this@PanelActivity, label, "Note") // alpha168: the note animation plays on the composer's own label
             }
         })
         et.minLines = 4
@@ -983,7 +1014,7 @@ class PanelActivity : Activity() {
                             et.setText("")
                             expanded = null
                             Alive.go(this, "note", 1200)
-                            (aliveViews["note"] as? TextView)?.let { PanelFx.saved(this, it, "Note") }
+                            PanelFx.saved(this, label, "Note") // alpha168: on the composer's own label
                             if (Alive.style(this, "note") == "off") finish()
                             else window.decorView.postDelayed({ if (!isFinishing) finish() }, Alive.t(this, 500))
                         } else {
@@ -1001,11 +1032,24 @@ class PanelActivity : Activity() {
                     et.setText("")
                     expanded = null
                     refresh()
-                    (aliveViews["note"] as? TextView)?.let { PanelFx.saved(this, it, "Note") }
+                    PanelFx.saved(this, label, "Note") // alpha168: on the composer's own label
                     Alive.go(this, "note", 1200)
                     toast("Saved")
                 }
             }
+        }, plp())
+        // alpha178: Done saves what is typed (and sets its reminder) and closes the note
+        bar.addView(pill("Done", fg, bg, false) {
+            val txt = et.text.toString().trim()
+            if (txt.isNotEmpty()) {
+                remindNow(txt)
+                if (existing == null) Prefs.addNote(this, txt) else Prefs.updateNote(this, existing.id, txt)
+                toast("Saved")
+            }
+            et.setText("")
+            expanded = null
+            refresh()
+            PanelFx.saved(this, label, "Note")
         }, plp())
         val rb = pill(remindLabel(), fg, bg, false) {
             val opts = arrayListOf("In 30 minutes", "In 1 hour", "Tomorrow 9:00", "Pick date and time\u2026")
@@ -1025,6 +1069,21 @@ class PanelActivity : Activity() {
                 .show()
         }
         remindBtn = rb
+        // alpha175: a checklist line (☐) where the cursor is, for lists such as groceries
+        bar.addView(pill("☐ List", fg, bg, false) {
+            val pos = et.selectionStart.coerceAtLeast(0)
+            val before = et.text.toString().substring(0, pos)
+            val lead = if (before.isEmpty() || before.endsWith("\n")) "" else "\n"
+            et.text.insert(pos, lead + "☐ ")
+            et.setSelection(pos + lead.length + 2)
+            PanelFx.writing(this, label, "Note")
+        }, plp())
+        // alpha175: speak the note: the phone's speech recognition writes the words in at the cursor
+        // alpha176: the app's own mic picture instead of the emoji
+        bar.addView(pill("Voice", fg, bg, false) { startVoice(et) }.also { b ->
+            b.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_mic, 0, 0, 0)
+            b.compoundDrawablePadding = dp(6)
+        }, plp())
         bar.addView(rb, plp())
         if (existing != null) {
             bar.addView(pill("Delete", fg, bg, false) {
@@ -1034,7 +1093,11 @@ class PanelActivity : Activity() {
                 refresh()
             }, plp())
         }
-        card.addView(bar)
+        // alpha178: the buttons scroll sideways when the row is wider than the screen (before, the last ones were cut off)
+        val composerScroll = HorizontalScrollView(this)
+        composerScroll.isHorizontalScrollBarEnabled = false
+        composerScroll.addView(bar, FrameLayout.LayoutParams(WRAP, WRAP))
+        card.addView(composerScroll)
 
         if (existing == null) {
             et.post {

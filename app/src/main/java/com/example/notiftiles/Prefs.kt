@@ -564,7 +564,7 @@ object Prefs {
     fun setMergeRoom(c: Context, v: Int) = sp(c).edit().putInt("lay_merge_room", v.coerceIn(0, 30)).apply()
 
     /** Icons and shortcuts that can sit in the merged shape too: the mic, pencil, gear, notes and shortcut slots. */
-    val MERGE_EXTRA_KEYS = listOf("w_mic", "w_edit", "w_gear", "w_note", "w_title", "w_count", "w_clear", "w_where", "w_refresh", "w_flower", "clock", "weather", "date") +
+    val MERGE_EXTRA_KEYS = listOf("w_mic", "w_edit", "w_gear", "w_note", "w_title", "w_count", "w_bell", "w_clear", "w_where", "w_refresh", "w_flower", "clock", "weather", "date") +
         (0 until QUICK_SLOTS).map { "q$it" } + (0 until DIAL_SLOTS).map { "d$it" }
     fun mergeExtra(c: Context): List<String> =
         (sp(c).getString("lay_merge_extra", "") ?: "").split(",").filter { it in MERGE_EXTRA_KEYS }
@@ -773,6 +773,7 @@ object Prefs {
             k == "w_note" -> 64 to 30
             k == "w_title" -> 60 to 30
             k == "w_count" -> 28 to 28
+            k == "w_bell" -> 26 to 26
             k == "w_clear" -> 118 to 30
             k == "w_where" -> 104 to 30
             k == "clock" -> 72 to 30
@@ -888,12 +889,14 @@ object Prefs {
     /** Whether an item is shown: the switch for it in Arrange & resize. */
     fun itemOn(c: Context, key: String): Boolean = when (key) {
         "title", "count", "mic", "note", "clear", "gear", "music" -> showItem(c, "w_$key")
+        "bell" -> showItem(c, "w_bell")
         "edit" -> editBtn(c)
         else -> show(c, key)
     }
 
     fun setItemOn(c: Context, key: String, v: Boolean) = when (key) {
         "title", "count", "mic", "note", "clear", "gear", "music" -> setShowItem(c, "w_$key", v)
+        "bell" -> setShowItem(c, "w_bell", v)
         "edit" -> setEditBtn(c, v)
         else -> setShow(c, key, v)
     }
@@ -947,7 +950,7 @@ object Prefs {
 
     /** Every item that can be placed freely: the 11 items, the merged shapes (up to four), the 5 fast-dial and the 5 shortcut circles. */
     val FREE_KEYS: List<String> = ALL_ITEMS + listOf("merge", "merge2") +
-        (0 until DIAL_SLOTS).map { "d$it" } + (0 until QUICK_SLOTS).map { "q$it" } + listOf("merge3", "merge4", "refresh", "updated")
+        (0 until DIAL_SLOTS).map { "d$it" } + (0 until QUICK_SLOTS).map { "q$it" } + listOf("merge3", "merge4", "refresh", "updated", "bell")
 
     /**
      * Something was switched ON or added in the free layout: it may now sit on top of other items. Remember that, and
@@ -1703,6 +1706,7 @@ object Prefs {
     val SHOW_ITEMS = listOf(
         "w_title" to "Widget: Inbox title",
         "w_count" to "Widget: message count badge",
+        "w_bell" to "Widget: reminder bell",
         "w_mic" to "Widget: mic icon",
         "w_note" to "Widget: + Note",
         "w_clear" to "Widget: Clear all / Read all",

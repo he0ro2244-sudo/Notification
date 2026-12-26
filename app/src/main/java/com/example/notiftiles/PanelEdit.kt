@@ -177,7 +177,7 @@ object PanelEdit {
 
     private fun wpart(key: String): WPart? {
         val clock = topShow("clock"); val weather = topShow("weather"); val date = topShow("date"); val maps = topShow("maps")
-        val title = hdrShow("w_title"); val count = hdrShow("w_count"); val mic = hdrShow("w_mic")
+        val title = hdrShow("w_title"); val count = hdrShow("w_count"); val bell = hdrShow("w_bell"); val mic = hdrShow("w_mic")
         val note = hdrShow("w_note"); val clear = hdrShow("w_clear"); val gear = hdrShow("w_gear")
         return when (key) {
             "clock" -> WPart("Clock", "w_clock", "clock", null, null, clock.first, clock.second)
@@ -186,6 +186,7 @@ object PanelEdit {
             "maps" -> WPart("Where to? box", "w_where", "where", "pin", null, maps.first, maps.second)
             "title" -> WPart("Inbox title", "w_title", "title", "inbox", null, title.first, title.second, "inbox_e")
             "count" -> WPart("Count badge", "w_count", "count", null, null, count.first, count.second)
+            "bell" -> WPart("Reminder bell", "w_bell", "bell", null, null, bell.first, bell.second)
             "mic" -> WPart("Mic", "w_mic", "mic", "mic", "mic", mic.first, mic.second, "mic_e")
             "note" -> WPart("+ Note", "w_note", "note", "note", "note", note.first, note.second, "note_e")
             "clear" -> WPart("Clear all", "w_clear", "clear", "clear", "clear", clear.first, clear.second, "clear_e")
@@ -206,7 +207,7 @@ object PanelEdit {
     /** The name of a part, for the list shown when a merged shape is tapped. */
     fun labelOf(key: String): String = wpart(key)?.label ?: key
 
-    private val ALL_WKEYS = listOf("clock", "weather", "date", "maps", "title", "count", "mic", "note", "clear", "gear", "refresh")
+    private val ALL_WKEYS = listOf("clock", "weather", "date", "maps", "title", "count", "bell", "mic", "note", "clear", "gear", "refresh")
 
     /** The widget parts that are switched off right now, as (key, label): the pencil's Add offers to switch them back on. */
     fun hiddenWidgetParts(act: Activity): List<Pair<String, String>> = ALL_WKEYS.mapNotNull { k ->
@@ -655,7 +656,7 @@ object PanelEdit {
         head("Top row")
         item("Clock", "clock"); item("Weather", "weather"); item("Date", "date"); item("Where to? box", "maps")
         head("Inbox row")
-        item("Inbox title", "title"); item("Count badge", "count"); item("Mic", "mic"); item("+ Note", "note")
+        item("Inbox title", "title"); item("Count badge", "count"); item("Reminder bell", "bell"); item("Mic", "mic"); item("+ Note", "note")
         item("Clear all", "clear"); item("Pencil", "edit"); item("Settings gear", "gear"); item("Refresh icon", "refresh")
         head("Circles")
         fun group(label: String, keys: List<String>) {

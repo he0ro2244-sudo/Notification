@@ -5,7 +5,7 @@ object Names {
     private val words = mapOf(
         "clock" to ("Clock" to "الساعة"), "weather" to ("Weather" to "الطقس"), "date" to ("Date" to "التاريخ"),
         "maps" to ("Where to?" to "إلى أين؟"), "music" to ("Music" to "الموسيقى"), "title" to ("Inbox" to "الوارد"),
-        "count" to ("Count" to "العدد"), "mic" to ("Mic" to "الميكروفون"), "note" to ("+ Note" to "+ ملاحظة"),
+        "count" to ("Count" to "العدد"), "bell" to ("Bell" to "الجرس"), "bell" to ("Bell" to "الجرس"), "mic" to ("Mic" to "الميكروفون"), "note" to ("+ Note" to "+ ملاحظة"),
         "clear" to ("Clear all" to "مسح الكل"), "edit" to ("Pencil" to "القلم"), "gear" to ("Settings" to "الإعدادات"),
         "refresh" to ("Refresh" to "تحديث"), "updated" to ("Updated" to "آخر تحديث"),
         "dial" to ("Contact" to "جهة اتصال"), "quick" to ("Shortcut" to "اختصار"), "merge" to ("Group" to "مجموعة"),
