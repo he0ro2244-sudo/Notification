@@ -939,13 +939,16 @@ class TilesWidget : AppWidgetProvider() {
             // place is drawn in by the same share, so the order stays and only the gaps get smaller. Saved places stay.
             val edge = com.example.notiftiles.v2.PrefsBridge.edgeDp(ctx)
             var fit = 1f
-            if (curW > 40f) for ((key, p) in pos) {
+            // the launcher can report a widget wider than the screen: what can be seen is the limit
+            val screenW = ctx.resources.displayMetrics.let { it.widthPixels / it.density }
+            val seenW = if (curW > 40f) minOf(curW, screenW) else screenW
+            for ((key, p) in pos) {
                 if (key == "music" || key == "count" || key !in Prefs.FREE_KEYS || !drawnNow(ctx, key)) continue
                 val nk = nudgeKey(key)
                 val nx = if (nk != null) Prefs.itemOffX(ctx, nk) else 0
                 // an emoji is often drawn wider than the width last noted for it
                 val wide = maxOf(p.w * scale, 48f)
-                val room = curW - 4f - wide - nx - edge
+                val room = seenW - 6f - wide - nx - edge
                 if (p.x > 0f && p.x * scale > room) fit = minOf(fit, maxOf(0.7f, room / (p.x * scale)))
             }
             for ((n, key) in Prefs.FREE_KEYS.withIndex()) {
@@ -959,7 +962,7 @@ class TilesWidget : AppWidgetProvider() {
                 val binP = if (key == "count" && p == null) pos["clear"] else null
                 val x0 = if (binP != null) binP.x * scale + 36f else if (p != null) p.x * scale * fit else if (fl != null) fl.first else if (below != null) 8f else (8f + (n % 8) * 34f)
                 // v1.1.272: the count may sit 36dp from the right edge (about its own width); it was 64dp (v1.1.264), which kept it from the far right
-                val x = if (key == "count") x0.coerceAtMost(((if (moveWidthDp > 0f) minOf(moveWidthDp, if (curW > 0f) curW else moveWidthDp) else if (curW > 0f) curW else 320f)) - 36f).coerceAtLeast(0f) else x0
+                val x = if (key == "count") x0.coerceAtMost((if (moveWidthDp > 0f) minOf(moveWidthDp, seenW) else seenW) - 36f - edge).coerceAtLeast(0f) else x0
                 val y = binP?.let { it.y + 2f } ?: p?.y ?: if (fl != null) fl.second else if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
                 // "Shift" slider of the item's sheet: a few dp left / right and up / down of its saved place
                 val nk = nudgeKey(key)

@@ -1,3 +1,7 @@
+## 3.0.0-alpha149
+
+- The widget and Perfect treat the screen width as the right limit, the count included.
+
 ## 3.0.0-alpha148
 
 - Home widget: a row that would run past the right edge is drawn closer together.

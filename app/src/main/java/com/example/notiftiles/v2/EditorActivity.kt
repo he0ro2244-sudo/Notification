@@ -1709,7 +1709,7 @@ class EditorActivity : Activity() {
             } + measured.items.filter { base.item(it.key) == null }
             val insets = readInsets(root, drawn.keys)
             val gap = Prefs.freeGap(this).toFloat()
-            val result = Layout(stageW, items, base.messageGap).neat(insets, gap = gap, rowGap = gap, left = 8f, right = stageW - 8f - PrefsBridge.edgeDp(this))
+            val result = Layout(stageW, items, base.messageGap).neat(insets, gap = gap, rowGap = gap, left = 8f, right = minOf(stageW, resources.displayMetrics.widthPixels / d) - 8f - PrefsBridge.edgeDp(this))
             // The circles of a merged shape get the same gap as the row around them
             val shapeChanged = if (shapePasses < 2) alignShapeGaps(result, insets) else false
             val before = base.items.associateBy { it.key }
