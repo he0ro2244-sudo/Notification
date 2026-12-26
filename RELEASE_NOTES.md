@@ -1,3 +1,7 @@
+## 3.0.0-alpha150
+
+- Perfect closes up merged rows that are wider than the screen.
+
 ## 3.0.0-alpha149
 
 - The widget and Perfect treat the screen width as the right limit, the count included.
