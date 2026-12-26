@@ -963,7 +963,11 @@ class TilesWidget : AppWidgetProvider() {
                 val sizedItems = setOf("maps", "music", "title")
                 if (p != null && p.w > 0f && key in sizedItems) rv.setViewLayoutWidth(id, p.w * scale, TypedValue.COMPLEX_UNIT_DIP)
                 // the music tile spans the row, with the same room on both sides
-                if (key == "music" && curW > 40f) {
+                if (key == "music" && musicSlot(ctx)) {
+                    // its own slot already has the same side space as the message tiles: fill it, no extra margin
+                    rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, 0f, TypedValue.COMPLEX_UNIT_DIP)
+                    rv.setViewLayoutWidth(id, -1f, TypedValue.COMPLEX_UNIT_PX) // -1 = the full width of the slot
+                } else if (key == "music" && curW > 40f) {
                     rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, 10f, TypedValue.COMPLEX_UNIT_DIP)
                     rv.setViewLayoutWidth(id, curW - 20f, TypedValue.COMPLEX_UNIT_DIP)
                 }
@@ -1296,6 +1300,13 @@ class TilesWidget : AppWidgetProvider() {
                     h[side] += p.second.getIntExtra("est", 100).toFloat()
                 }
                 rv.addView(R.id.tilelist, cols)
+            }
+            if (list.isNotEmpty()) {
+                val footer = TilesFactory(ctx).clearFooter()
+                val tap = Intent(ctx, TilesWidget::class.java).setAction(ACTION_CLEAR)
+                footer.setOnClickPendingIntent(R.id.clearfooter,
+                    PendingIntent.getBroadcast(ctx, 3, tap, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+                rv.addView(R.id.tilelist, footer)
             }
         }
 
@@ -2323,7 +2334,18 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
     private fun endless(): Boolean = Prefs.loop(ctx) && Prefs.scrollMode(ctx) == 0 && tiles.size >= 3
 
     override fun getCount(): Int =
-        if (Prefs.swipeThrough(ctx)) 0 else if (endless()) tiles.size * 30 else tiles.size + shortcuts.size
+        if (Prefs.swipeThrough(ctx)) 0 else if (endless()) tiles.size * 30 else tiles.size + shortcuts.size + (if (tiles.isEmpty()) 0 else 1)
+
+    /** "Clear all" under the last tile, in the music tile's colours so it follows the theme. */
+    fun clearFooter(): RemoteViews {
+        val rv = RemoteViews(ctx.packageName, R.layout.widget_clear_footer)
+        val chosen = Prefs.musicBgColor(ctx)
+        val bg = if (chosen != 0) chosen else ctx.getColor(R.color.nt_circle)
+        rv.setColorStateList(R.id.clearfooter, "setBackgroundTintList", ColorStateList.valueOf(bg))
+        rv.setTextViewText(R.id.clearfooter, "\uD83E\uDDF9  " + (if (Prefs.clearMode(ctx) == 1) "Read all" else "Clear all"))
+        rv.setTextColor(R.id.clearfooter, if (chosen != 0) Look.contrast(chosen) else ctx.getColor(R.color.nt_text))
+        return rv
+    }
 
     /** Swipe-through mode: the first [max] tiles as ready views, each with what a tap should pass to the panel. */
     fun fixedTiles(max: Int): List<Pair<RemoteViews, Intent>> {
@@ -2402,6 +2424,11 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
     }
 
     override fun getViewAt(position: Int): RemoteViews? {
+        if (!endless() && tiles.isNotEmpty() && position == tiles.size + shortcuts.size) {
+            val footer = clearFooter()
+            footer.setOnClickFillInIntent(R.id.clearfooter, Intent().putExtra("clearall", true))
+            return footer
+        }
         if (!endless() && position >= tiles.size) {
             val pkg = shortcuts.getOrNull(position - tiles.size) ?: return null
             return shortcutView(pkg)
@@ -2481,7 +2508,7 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
     }
 
     override fun getLoadingView(): RemoteViews? = null
-    override fun getViewTypeCount(): Int = 2
+    override fun getViewTypeCount(): Int = 3
     override fun getItemId(position: Int): Long {
         if (!endless() && position >= tiles.size) return ("sc" + shortcuts.getOrNull(position - tiles.size)).hashCode().toLong()
         if (tiles.isEmpty()) return position.toLong()

@@ -90,6 +90,7 @@ class PanelActivity : Activity() {
         cText = if (dark) 0xFFECECEF.toInt() else 0xFF1B1B1F.toInt()
         cSub = if (dark) 0xFFA8A8B0.toInt() else 0xFF5E5E66.toInt()
         ActionLog.add(this, "panel opened by a tap: " + (intent?.getStringExtra("key") ?: intent?.getStringExtra("launch") ?: "no message"))
+        if (intent?.getBooleanExtra("clearall", false) == true) { sendBroadcast(Intent(this, TilesWidget::class.java).setAction(TilesWidget.ACTION_CLEAR)); finish(); return }
         intent?.getStringExtra("launch")?.let { launchApp(it); finish(); return }
         expanded = intent?.getStringExtra("key")
         if (expanded == "note:new" && openNotesDirect()) expanded = null
@@ -315,6 +316,7 @@ class PanelActivity : Activity() {
         super.onNewIntent(intent)
         setIntent(intent)
         ActionLog.add(this, "panel opened by a tap: " + (intent.getStringExtra("key") ?: intent.getStringExtra("launch") ?: "no message"))
+        if (intent.getBooleanExtra("clearall", false)) { sendBroadcast(Intent(this, TilesWidget::class.java).setAction(TilesWidget.ACTION_CLEAR)); finish(); return }
         intent.getStringExtra("launch")?.let { launchApp(it); return }
         finishViewing()
         expanded = intent.getStringExtra("key")

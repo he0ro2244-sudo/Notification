@@ -1,3 +1,11 @@
+## 3.0.0-alpha160
+
+- A Clear all button under the last message.
+
+## 3.0.0-alpha159
+
+- The music tile lines up with the message tiles and no longer runs off the right side.
+
 ## 3.0.0-alpha158
 
 - No dots between the clock, weather and date.
