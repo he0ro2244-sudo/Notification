@@ -161,6 +161,13 @@ object ThemeArt {
                 fill(caramel); shape(102f, 48f, 142f, 56f, 136f, 18f)
                 bean(80f, 80f, 26f)
             }
+            "🖼️" -> { // a picture shortcut: framed hills with a bean for the sun, as big as the other drawings
+                fill(caramel); cv.drawRoundRect(16f, 24f, 144f, 136f, 14f, 14f, p)
+                fill(cream); cv.drawRect(30f, 38f, 130f, 122f, p)
+                fill(roast); shape(30f, 122f, 66f, 74f, 96f, 122f)
+                fill(caramel); shape(68f, 122f, 100f, 88f, 130f, 122f)
+                bean(106f, 62f, 17f)
+            }
             else -> return false
         }
         return true

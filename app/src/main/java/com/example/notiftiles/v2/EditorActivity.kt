@@ -65,6 +65,8 @@ class EditorActivity : Activity() {
         row1.addView(button(Names.of("redo", arabic)) { if (!sizing) { history?.redo(); draw() } }, LinearLayout.LayoutParams(0, -2, 1f))
         // The one button: lines everything up from the real sizes of the items
         row1.addView(button("Neat") { if (!sizing) neatNow(true) }, LinearLayout.LayoutParams(0, -2, 1f))
+        // Same size, spread, align, row space and left edge in one tap
+        row1.addView(button("Perfect") { if (!sizing) perfectNow() }, LinearLayout.LayoutParams(0, -2, 1.2f))
         // One tap: every row starts at the same left edge (the gaps inside a row stay)
         row1.addView(button("Left") {
             if (!sizing) leftNow()
@@ -415,6 +417,67 @@ class EditorActivity : Activity() {
             .setTitle("Put which back to the same size?")
             .setMultiChoiceItems(names, on) { _, i, v -> on[i] = v }
             .setPositiveButton("OK") { _, _ -> if (on.any { it }) sameSizes(on) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    /**
+     * Everything at once. Sizes are read first and nothing is set to a fixed value: within each kind (round circles,
+     * buttons, text) only items smaller than the middle one are raised to it, so a size you made bigger stays. The changes
+     * are shown before anything happens; then Neat lines up and spaces what is really drawn, and saves.
+     */
+    private fun perfectNow() {
+        val h = history ?: return
+        val root = previewView
+        if (!editing || root == null || !root.isLaidOut) {
+            Toast.makeText(this, "Press Preview: edit first", Toast.LENGTH_SHORT).show()
+            return
+        }
+        class Seen(val name: String, val group: Int, val scaleKey: String, val size: Float)
+        val seen = ArrayList<Seen>()
+        for (i in h.current.visibleItems) {
+            if (!isLoose(i.key) || i.key in WIDTH_ITEMS) continue
+            // fast dial and shortcuts share a row, so they are compared together
+            val group = sizeGroup(i.key).let { if (it == 1) 0 else it }
+            val key = looseScaleKey(i.key)
+            // text is compared by its size setting (words differ in height); icons and circles by what is drawn
+            val size = if (group == 3) Prefs.itemScale(this, key).toFloat() else {
+                val v = viewIdOf(i.key)?.let { root.findViewById<View>(it) } ?: continue
+                val b = visibleBounds(v) ?: continue
+                maxOf(b.width(), b.height()) / d
+            }
+            seen.add(Seen(Names.of(i.key, arabic), group, key, size))
+        }
+        val changes = ArrayList<Pair<String, Int>>()
+        val lines = ArrayList<String>()
+        for ((_, group) in seen.groupBy { it.group }) {
+            val middle = group.map { it.size }.sorted()[group.size / 2]
+            for (c in group) {
+                val old = Prefs.itemScale(this, c.scaleKey)
+                // within 8 % counts as the same size; nothing is ever made smaller
+                if (c.size <= 0f || c.size >= middle * 0.92f) continue
+                val wanted = Math.round(old * middle / c.size).coerceAtMost(180)
+                if (wanted <= old) continue
+                changes.add(c.scaleKey to wanted)
+                lines.add(c.name + ": " + old + "% → " + wanted + "%")
+            }
+        }
+        val now = seen.joinToString { it.name + " " + Prefs.itemScale(this, it.scaleKey) + "%" }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Make it perfect?")
+            .setMessage("Sizes now: " + now + "\n\n" +
+                (if (lines.isEmpty()) "No size needs to change." else "Smaller ones will grow:\n" + lines.joinToString("\n")) +
+                "\n\nThen rows, spacing and the left edge are lined up and saved.")
+            .setPositiveButton("Apply") { _, _ ->
+                if (readyToSize() != null) {
+                    Prefs.savePreset(this, "Before perfect")
+                    rememberSizes()
+                    for ((key, value) in changes) Prefs.setItemScale(this, key, value)
+                    // a Shift slider would be added a second time on top of the new place
+                    for (i in h.current.visibleItems) TilesWidget.clearNudge(this, i.key)
+                    tidyAfter(h.current)
+                }
+            }
             .setNegativeButton("Cancel", null)
             .show()
     }
@@ -1646,7 +1709,7 @@ class EditorActivity : Activity() {
             } + measured.items.filter { base.item(it.key) == null }
             val insets = readInsets(root, drawn.keys)
             val gap = Prefs.freeGap(this).toFloat()
-            val result = Layout(stageW, items, base.messageGap).neat(insets, gap = gap, rowGap = gap, left = 0f, right = stageW)
+            val result = Layout(stageW, items, base.messageGap).neat(insets, gap = gap, rowGap = gap, left = 8f, right = stageW - 8f)
             // The circles of a merged shape get the same gap as the row around them
             val shapeChanged = if (shapePasses < 2) alignShapeGaps(result, insets) else false
             val before = base.items.associateBy { it.key }

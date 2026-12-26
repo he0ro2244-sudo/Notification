@@ -1,3 +1,12 @@
+## 3.0.0-alpha146
+
+- Coffee flower: the picture shortcut is drawn like the other icons.
+
+## 3.0.0-alpha145
+
+- Editor: a Perfect button shows current sizes, only grows the smaller items, then Neat and save.
+- Neat keeps 8dp clear at both edges.
+
 ## 3.0.0-alpha143
 
 - Music tile: spans the row, has an X, appears and reloads with Refresh, stays after the player is closed, and shows play right after pause.
