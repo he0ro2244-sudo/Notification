@@ -977,6 +977,13 @@ object MergedUi {
             }
             for (k in loose) f3.addView(itemChip(k, 0))
             if (loose.isEmpty()) f3.addView(hint("Everything is inside a shape."))
+            // alpha166: every part of the box takes a drop (a chip or text under the finger would otherwise swallow it)
+            val looseDrop = dropListener({ on -> c3.alpha = if (on) 0.6f else 1f }) { k -> place(k, 0, null) }
+            fun wireDrop(v: View) {
+                v.setOnDragListener(looseDrop)
+                if (v is ViewGroup) for (i in 0 until v.childCount) wireDrop(v.getChildAt(i))
+            }
+            wireDrop(c3)
             board.addView(c3)
 
             // Quick moves for groups

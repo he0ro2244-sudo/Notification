@@ -1,3 +1,11 @@
+## 3.0.0-alpha166
+
+- Dropping an item on the Loose items box now works anywhere on the box, including over its items and text.
+
+## 3.0.0-alpha165
+
+- The Clear all button is hidden from the widget's top row, once. Settings > Show / hide parts turns it back on.
+
 ## 3.0.0-alpha164
 
 - The Inbox panel header shows Back and Settings only, plus one ✕ at the top that clears all messages (it appears only when there are messages). The mic and + Note buttons are gone from the panel.

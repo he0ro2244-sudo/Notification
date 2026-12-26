@@ -674,6 +674,12 @@ object Prefs {
         }
     }
 
+    /** alpha165: once only, hides the Clear all word-button on the widget (Settings > Show / hide parts turns it back on). */
+    fun hideWidgetClearOnce(c: Context) {
+        if (sp(c).getBoolean("mig_hide_widget_clear_165", false)) return
+        sp(c).edit().putBoolean("mig_hide_widget_clear_165", true).putBoolean("lay_item_w_clear", false).apply()
+    }
+
     /** v1.1.270: once only, takes the count out of any merged shape so it is a loose item that Move can drag on its own. */
     fun countLooseOnce(c: Context) {
         if (sp(c).getBoolean("mig_count_loose_270", false)) return

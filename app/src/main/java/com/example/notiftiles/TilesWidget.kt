@@ -354,6 +354,7 @@ class TilesWidget : AppWidgetProvider() {
 
         private fun buildNow(ctx: Context, id: Int): RemoteViews {
             Prefs.countLooseOnce(ctx)
+            Prefs.hideWidgetClearOnce(ctx)
             Prefs.refreshInShape1Once(ctx)
             Prefs.unhideButtonsOnce(ctx)
             Feed.useTheme(ctx)
