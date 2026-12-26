@@ -1,3 +1,7 @@
+## 3.0.0-alpha147
+
+- Perfect and Neat no longer push the rows past the right edge. Tap Perfect again after updating.
+
 ## 3.0.0-alpha146
 
 - Coffee flower: the picture shortcut is drawn like the other icons.
