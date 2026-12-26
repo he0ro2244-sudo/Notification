@@ -164,7 +164,7 @@ object Themes {
         val onDark = Prefs.widgetAlpha(c) < 50 || Look.contrast(Prefs.widgetBgArgb(c)) == -1
         val text = if (t.circle == 0) 0 else mix(if (onDark) -1 else 0xFF000000.toInt(), t.accent)
         for (k in listOf("clock", "date", "weather", "where", "title", "clear", "note", "dialnames", "quicknames",
-                "mic", "gear", "edit", "refresh", "updated")) Prefs.setPartColor(c, k, text)
+                "mic", "gear", "edit", "refresh", "updated", "bell")) Prefs.setPartColor(c, k, text)
         Prefs.setPartColor(c, "count", 0)
         // Message cards and the music tile in the theme's colours (Coffee: cream cards on dark roast)
         val lightTheme = Look.contrast(t.widget or 0xFF000000.toInt()) != -1

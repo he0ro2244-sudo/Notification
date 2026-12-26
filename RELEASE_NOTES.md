@@ -1,3 +1,29 @@
+## 3.0.0-alpha177
+
+- A small bell appears beside the message count while reminders are waiting, with the number waiting. It disappears when none are waiting. It wiggles when a reminder is set or rings (Settings > Animations > Reminder bell).
+- Reminders no longer post a quiet notice in the message tiles; the bell replaces it.
+- The bell takes the theme's colour.
+
+## 3.0.0-alpha176
+
+- The note's Voice button uses the app's mic picture.
+
+## 3.0.0-alpha175
+
+- Notes have a ☐ List button (adds a checkbox line at the cursor) and a 🎤 Voice button (speech is written into the note).
+
+## 3.0.0-alpha174
+
+- A saved reminder shows in the message tiles straight away (a quiet notice with its time and text). It becomes the ringing reminder when it is due. Pending reminders come back after a reboot.
+
+## 3.0.0-alpha173
+
+- Test build: shows one message on the first keystroke in a note, to find why the note writing animation does not play.
+
+## 3.0.0-alpha172
+
+- A note reminder shows in the message tiles when it rings.
+
 ## 3.0.0-alpha171
 
 - The Clear all broom and the refresh turn follow the button wherever it is placed (top row, merged shape or moved copy). Clear all under the messages does not animate yet.

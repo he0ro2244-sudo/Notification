@@ -135,7 +135,7 @@ class TilesWidget : AppWidgetProvider() {
         // One view per item. Each item is added into the row it sits in (top row or Inbox row), see addItems.
         val ITEM_VIEW = mapOf(
             "clock" to R.id.wclock, "weather" to R.id.wweather, "date" to R.id.wdate, "maps" to R.id.wloc,
-            "merge" to R.id.wmerge, "merge2" to R.id.wmerge2, "title" to R.id.hdr_title, "count" to R.id.count, "mic" to R.id.wmic,
+            "merge" to R.id.wmerge, "merge2" to R.id.wmerge2, "title" to R.id.hdr_title, "count" to R.id.count_box, "mic" to R.id.wmic,
             "note" to R.id.wnote, "clear" to R.id.wclear, "edit" to R.id.wedit, "gear" to R.id.wset, "music" to R.id.wmusic
         )
         private val ITEM_LAYOUT = mapOf(
@@ -499,7 +499,7 @@ class TilesWidget : AppWidgetProvider() {
             clickAll(rv, W_LOC, PendingIntent.getActivity(ctx, 5, where, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             if (free) {
                 // The title and the count used to be part of the Inbox row, which opened the panel
-                clickAll(rv, intArrayOf(R.id.hdr_title, R.id.count),
+                clickAll(rv, intArrayOf(R.id.hdr_title, R.id.count, R.id.count_box),
                     PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 applyFree(rv, ctx, id)
             }
@@ -1182,6 +1182,16 @@ class TilesWidget : AppWidgetProvider() {
                 }
             }
 
+            // Bell: it wiggles when a reminder is set or rings (its own style in Settings, Animation: Off turns it off)
+            (act["bell"] ?: if ("bell" in rest) Alive.Ev(-1, 0f) else null)?.let { ev ->
+                val waiting = Reminders.pendingCount(ctx)
+                if (waiting > 0 && Prefs.showItem(ctx, "w_count") && Prefs.aliveOn(ctx) && Alive.chosen(ctx, "bell") != "off") {
+                    val deg = if (ev.f < 0) 0f else (26.0 * Math.sin(ev.p * 7.0 * Math.PI) * (1.0 - ev.p)).toFloat()
+                    Alive.glyph(ctx, R.drawable.ic_bell, bellColour(ctx), 18f * isc(ctx, "w_count"))?.let {
+                        rv.setImageViewBitmap(R.id.bell_icon, Alive.xform(it, deg))
+                    }
+                }
+            }
             // Mail box (Inbox title): the flag goes up when a message arrives
             (act["inbox"] ?: if ("inbox" in rest) Alive.Ev(-1, 0f) else null)?.let { ev ->
                 if (Prefs.showItem(ctx, "w_title")) {
@@ -2042,7 +2052,7 @@ class TilesWidget : AppWidgetProvider() {
         private fun hideMergedParts(rv: RemoteViews, ctx: Context) {
             val xs = mergedExtras(ctx)
             if ("w_title" in xs) rv.setViewVisibility(R.id.hdr_title, View.GONE)
-            if ("w_count" in xs) rv.setViewVisibility(R.id.count, View.GONE)
+            if ("w_count" in xs) rv.setViewVisibility(R.id.count_box, View.GONE)
             if ("w_clear" in xs) rv.setViewVisibility(R.id.wclear, View.GONE)
             if ("w_where" in xs) for (w in W_LOC) rv.setViewVisibility(w, View.GONE)
             if ("w_refresh" in xs) for (r in REFRESH_IDS) rv.setViewVisibility(r, View.GONE)
@@ -2208,14 +2218,29 @@ class TilesWidget : AppWidgetProvider() {
             rv.setInt(R.id.count, "setBackgroundResource", 0) // a plain number, no circle
         }
 
+        /** alpha177: the bell's colour: its own colour, else the count's colour, else white. */
+        private fun bellColour(ctx: Context): Int = Prefs.partColor(ctx, "bell").let { if (it != 0) it else
+            Prefs.partColor(ctx, "count").let { c -> if (c != 0) c else 0xFFFFFFFF.toInt() } }
+
         private fun setCount(rv: RemoteViews, ctx: Context) {
             val n = Feed.items(ctx).size
+            val waiting = Reminders.pendingCount(ctx)
+            val show = Prefs.showItem(ctx, "w_count") && "w_count" !in mergedExtras(ctx)
+            val countShown = (n > 0 || ignoreHideEmpty) && show
+            val bellShown = waiting > 0 && show
             txt(rv, ctx, R.id.count, n.toString(), 12f * isc(ctx, "w_count"), true)
             val countK = isc(ctx, "w_count") * ctx.resources.configuration.fontScale
             rv.setViewLayoutWidth(R.id.count, (24f + 8f * (n.toString().length - 1)) * countK, TypedValue.COMPLEX_UNIT_DIP)
             rv.setViewLayoutHeight(R.id.count, 22f * countK, TypedValue.COMPLEX_UNIT_DIP)
             rv.setTextColor(R.id.count, Prefs.partColor(ctx, "count").let { if (it != 0) it else 0xFFFFFFFF.toInt() })
-            rv.setViewVisibility(R.id.count, if ((n > 0 || ignoreHideEmpty) && Prefs.showItem(ctx, "w_count") && "w_count" !in mergedExtras(ctx)) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.count, if (countShown) View.VISIBLE else View.GONE)
+            // The bell: only while reminders are waiting, with the number of them
+            txt(rv, ctx, R.id.bell_count, waiting.toString(), 11f * isc(ctx, "w_count"), true)
+            rv.setTextColor(R.id.bell_count, bellColour(ctx))
+            rv.setViewVisibility(R.id.bell_count, if (bellShown) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.bell_icon, if (bellShown) View.VISIBLE else View.GONE)
+            if (bellShown) Alive.glyph(ctx, R.drawable.ic_bell, bellColour(ctx), 18f * isc(ctx, "w_count"))?.let { rv.setImageViewBitmap(R.id.bell_icon, it) }
+            rv.setViewVisibility(R.id.count_box, if (countShown || bellShown) View.VISIBLE else View.GONE)
         }
 
         /** 1 = one column (the compact list, or Tile look "List"), 2 = two columns of boxes. */

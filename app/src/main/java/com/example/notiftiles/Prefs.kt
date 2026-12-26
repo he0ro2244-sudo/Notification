@@ -1244,6 +1244,7 @@ object Prefs {
         "gear" to "Widget: settings icon",
         "refresh" to "Widget: refresh icon",
         "count" to "Widget: message count number",
+        "bell" to "Widget: reminder bell (while reminders wait)",
         "edit" to "Widget: pencil (arrange) button",
         "clock" to "Widget: clock",
         "weather" to "Widget: weather",

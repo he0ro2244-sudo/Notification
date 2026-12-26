@@ -210,6 +210,8 @@ object Alive {
             listOf("squish" to "Squish and bounce back", "dim" to "Soft dim")),
         Elem("list", "Tiles appear (panel opens, page or message changes)",
             listOf("cascade" to "Rise one by one", "fade" to "Fade in")),
+        Elem("bell", "Reminder bell (when a reminder is set or rings)",
+            listOf("wiggle" to "Wiggle", "ring" to "Ring back and forth")),
         Elem("close", "Panel closes (swipe down or tap outside)",
             listOf("drop" to "Mirror the open style (follows your finger)", "fade" to "Fade out")),
     )

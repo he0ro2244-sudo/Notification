@@ -1,14 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/count"
+<!-- alpha177: the count and, while reminders wait, a small bell with its own number beside it -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/count_box"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:paddingStart="2dp"
-    android:paddingTop="2dp"
-    android:paddingEnd="2dp"
-    android:paddingBottom="2dp"
-    android:text="0"
-    android:textColor="#FFFFFF"
-    android:gravity="center"
-    android:singleLine="true"
-    android:textSize="12sp" />
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingStart="2dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="2dp"
+        android:paddingBottom="2dp"
+        android:text="0"
+        android:textColor="#FFFFFF"
+        android:gravity="center"
+        android:singleLine="true"
+        android:textSize="12sp" />
+
+    <ImageView
+        android:id="@+id/bell_icon"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginStart="4dp"
+        android:contentDescription="Reminders waiting"
+        android:scaleType="fitCenter"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/bell_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingStart="2dp"
+        android:paddingEnd="2dp"
+        android:text="0"
+        android:textColor="#FFFFFF"
+        android:singleLine="true"
+        android:textSize="11sp"
+        android:visibility="gone" />
+</LinearLayout>

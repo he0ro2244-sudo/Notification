@@ -71,12 +71,36 @@ object Reminders {
         list.add(r)
         save(c, list)
         arm(c, r)
+        bellChanged(c)
+    }
+
+    /** alpha177: how many reminders are still waiting (the bell in the widget shows this number). */
+    fun pendingCount(c: Context): Int {
+        val now = System.currentTimeMillis()
+        return load(c).count { it.at > now }
+    }
+
+    /** alpha177: the bell does not post a message any more; this clears a notice left by an older build. */
+    private fun clearOldNotice(c: Context, id: Int) {
+        try {
+            (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(8000 + id)
+        } catch (e: Exception) {
+        }
+    }
+
+    /** Bell changed: redraw the widget and let it wiggle. */
+    private fun bellChanged(c: Context) {
+        try {
+            Alive.go(c, "bell", 1600)
+            TilesWidget.refresh(c)
+        } catch (e: Exception) {
+        }
     }
 
     /** After a reboot or an update the alarms are gone: set them again (and show any that were missed). */
     fun rearm(c: Context) {
         val now = System.currentTimeMillis()
-        for (r in load(c)) if (r.at > now) arm(c, r) else fire(c, r.id)
+        for (r in load(c)) if (r.at > now) { arm(c, r); clearOldNotice(c, r.id) } else fire(c, r.id)
     }
 
     fun fire(c: Context, id: Int) {
@@ -84,6 +108,7 @@ object Reminders {
         val r = list.firstOrNull { it.id == id } ?: return
         list.remove(r)
         save(c, list)
+        bellChanged(c)
         try {
             val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
