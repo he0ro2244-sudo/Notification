@@ -1004,10 +1004,14 @@ class TilesWidget : AppWidgetProvider() {
                 if (cp != null && Prefs.showItem(ctx, "w_count") && Prefs.showItem(ctx, "w_bell") && bellNumber(ctx) > 0) {
                     val wide = if (moveWidthDp > 0f) minOf(moveWidthDp, seenW) else seenW
                     val countLeft = (cp.x * scale).coerceAtMost(wide - 36f - edge).coerceAtLeast(0f) + Prefs.itemOffX(ctx, "w_count") - (Prefs.bellGap(ctx) + 6)
+                    val countAt = countLeft.coerceAtMost(countLimit(ctx, wide))
                     val sameRow = kotlin.math.abs(cp.y - (p?.y ?: cp.y)) < 30f
-                    if (sameRow && x < countLeft + 18f) dodge = (x + nx + 28f - countLeft).coerceIn(0f, x)
+                    if (sameRow && x < countAt + 18f) dodge = (x + nx + 28f - countAt).coerceIn(0f, x)
                 }
-                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx - dodge + com.example.notiftiles.v2.PrefsBridge.edgeDp(ctx) - bellRoom), TypedValue.COMPLEX_UNIT_DIP)
+                // alpha209: count, space and bell always end inside the visible edge, whatever place was saved
+                var drawnStart = x + nx - dodge + com.example.notiftiles.v2.PrefsBridge.edgeDp(ctx) - bellRoom
+                if (key == "count" && bellRoom > 0) drawnStart = drawnStart.coerceAtMost(countLimit(ctx, if (moveWidthDp > 0f) minOf(moveWidthDp, seenW) else seenW))
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, drawnStart, TypedValue.COMPLEX_UNIT_DIP)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (if (key == "music" && musicSlot(ctx)) 0f else (y + ny + (rowExtra[key] ?: 0f)).coerceAtLeast(0f)), TypedValue.COMPLEX_UNIT_DIP)
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 // Merged shapes are not in this list: a shape hugs its parts. A saved width (often only an estimate) cut off the parts that did not fit
@@ -2284,6 +2288,10 @@ class TilesWidget : AppWidgetProvider() {
             Prefs.partColor(ctx, "count").let { c -> if (c != 0) c else 0xFFFFFFFF.toInt() } }
 
         /** alpha197: the editor shows a sample bell, so Neat, Fit and the size buttons make room for it. */
+        /** The furthest right the count may start so that the bell after it stays in sight. */
+        private fun countLimit(ctx: Context, wide: Float): Float =
+            wide - 40f - (24f + 8f * (Feed.items(ctx).size.toString().length - 1)) - (Prefs.bellGap(ctx) + 4)
+
         private fun bellNumber(ctx: Context): Int = Reminders.pendingCount(ctx).let { if (it == 0 && ignoreHideEmpty) 1 else it }
 
         private fun setCount(rv: RemoteViews, ctx: Context) {

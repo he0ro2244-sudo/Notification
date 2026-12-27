@@ -1,3 +1,7 @@
+## 3.0.0-alpha209
+
+- Fix: the bell stays inside the right edge when the space is widened.
+
 ## 3.0.0-alpha208
 
 - Build fix: renamed a duplicate function in the editor.
