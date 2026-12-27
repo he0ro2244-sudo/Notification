@@ -1,3 +1,7 @@
+## 3.0.0-alpha210
+
+- Fix: a count inside a merged shape moves left so the bell is not cut off.
+
 ## 3.0.0-alpha209
 
 - Fix: the bell stays inside the right edge when the space is widened.

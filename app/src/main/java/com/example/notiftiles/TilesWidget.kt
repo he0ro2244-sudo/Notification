@@ -2181,15 +2181,17 @@ class TilesWidget : AppWidgetProvider() {
                 val s = Prefs.itemShape(ctx, k)
                 if (s >= 0) rv.setInt(id, "setBackgroundResource", Look.shapeResFor(s))
             }
+            // alpha210: a count inside a merged shape moves left to make room for the bell and the space
+            val room = if (k == "w_count" && Prefs.showItem(ctx, "w_bell") && bellNumber(ctx) > 0) Prefs.bellGap(ctx) + 14 else 0
             if (Prefs.shapeAbs(ctx, n)) {
                 // Free placement: the part's own place inside the shape
                 val (px, py) = Prefs.itemPos(ctx, k, idx)
                 // v1.1.210: the Shift sliders (and Shift all) also work here: they add to the saved place
-                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (px + Prefs.itemOffX(ctx, k)).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (px + Prefs.itemOffX(ctx, k) - room).coerceAtLeast(0).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (py + Prefs.itemOffY(ctx, k)).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
                 return
             }
-            val x = Prefs.itemOffX(ctx, k)
+            val x = Prefs.itemOffX(ctx, k) - room
             val y = Prefs.itemOffY(ctx, k)
             if (x != 0 || y != 0) {
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, x.toFloat(), TypedValue.COMPLEX_UNIT_DIP)
