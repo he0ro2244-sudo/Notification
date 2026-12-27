@@ -1544,7 +1544,7 @@ class TilesWidget : AppWidgetProvider() {
                     rv.setInt(id, "setBackgroundResource", shapeRes)
                     rv.setTextColor(id, circleText)
                     // alpha201: the weather is never narrower than its temperature, or the degree sign wraps to its own line
-                    val least = if (ik != "w_weather") 0f else 13f * isc(ctx, ik) * psc(ctx, "weather") * Look.scale(ctx) * ctx.resources.configuration.fontScale * 3.2f
+                    val least = if (ik != "w_weather") 0f else 13f * isc(ctx, ik) * psc(ctx, "weather") * Look.scale(ctx) * ctx.resources.configuration.fontScale * 5f
                     rv.setViewLayoutWidth(id, maxOf(topSize * isc(ctx, ik) * wst(ctx, ik), least), TypedValue.COMPLEX_UNIT_DIP)
                     rv.setViewLayoutHeight(id, topSize * isc(ctx, ik) * hst(ctx, ik), TypedValue.COMPLEX_UNIT_DIP)
                 }

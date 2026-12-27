@@ -1,7 +1,7 @@
-## 3.0.0-alpha203
+## 3.0.0-alpha204
 
-- Removed the alpha202 fast dial change (it did not work).
-- Settings shows a read-only check for fast dial 1.
+- Settings: Space all rows evenly, and Undo spacing.
+- Wider weather box so the degree sign does not wrap.
 
 ## 3.0.0-alpha201
 
