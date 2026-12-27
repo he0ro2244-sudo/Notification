@@ -1159,7 +1159,9 @@ class TilesWidget : AppWidgetProvider() {
                 // parts that overlap (the count and its bell) move together
                 val units = ArrayList<MutableList<Part>>()
                 var end = -Float.MAX_VALUE
-                for (part in parts.sortedBy { it.l }) {
+                // alpha230: the bell is a small mark above the count and takes no place in the row
+                val bell = if (parts.any { it.id == R.id.wmx_count }) parts.firstOrNull { it.id == R.id.mx_cbell_box } else null
+                for (part in parts.filter { it !== bell }.sortedBy { it.l }) {
                     if (units.isEmpty() || part.l >= end) units.add(mutableListOf(part)) else units.last().add(part)
                     end = maxOf(end, part.r)
                 }
@@ -1171,22 +1173,21 @@ class TilesWidget : AppWidgetProvider() {
                     val slot = 24f * ctx.resources.displayMetrics.density
                     fun find(id: Int) = units.indexOfFirst { u -> u.any { it.id == id } }
                     fun hold(at: Int) { units.add(at, mutableListOf()); widths.add(at, slot) }
-                    if (find(R.id.wmx_count) < 0) hold(find(R.id.mx_cbell_box).let { if (it < 0) units.size else it })
+                    if (find(R.id.wmx_count) < 0) hold(units.size)
                     else widths[find(R.id.wmx_count)] = maxOf(slot, widths[find(R.id.wmx_count)])
-                    if (Prefs.showItem(ctx, "w_bell")) {
-                        val bell = find(R.id.mx_cbell_box)
-                        if (bell >= 0) widths[bell] = maxOf(slot, widths[bell])
-                        else {
-                            val count = find(R.id.wmx_count)
-                            hold(if (count >= 0) count + 1 else units.size)
-                        }
-                    }
                 }
                 val edge = minOf(side.toFloat(), maxOf(0f, (canvas.width - widths.sum()) / 2f))
                 val gap = if (units.size > 1) (canvas.width - 2 * edge - widths.sum()) / (units.size - 1) else 0f
                 var at = if (units.size > 1) edge else (canvas.width - widths[0]) / 2f
                 for ((i, u) in units.withIndex()) {
                     for (part in u) rv.setFloat(part.id, "setTranslationX", part.tx + at + (widths[i] - (u.maxOf { it.r } - u.minOf { it.l })) / 2f - u.minOf { it.l })
+                    val count = u.firstOrNull { it.id == R.id.wmx_count }
+                    if (count != null && bell != null) {
+                        val d = ctx.resources.displayMetrics.density
+                        val countRight = at + (widths[i] + (count.r - count.l)) / 2f
+                        rv.setFloat(bell.id, "setTranslationX", bell.tx + countRight - 2f * d - bell.l)
+                        rv.setFloat(bell.id, "setTranslationY", (partShift(ctx, "w_count").second - 16f) * d)
+                    }
                     at += widths[i] + gap
                 }
                 partsSpaced = true
@@ -2633,10 +2634,7 @@ class TilesWidget : AppWidgetProvider() {
         /** The bell in the free layout (its own item) or inside the merged shape: the same drawing, other ids. */
         private fun setBellIn(rv: RemoteViews, ctx: Context, root: Int, icon: Int, text: Int) {
             val waiting = bellNumber(ctx)
-            // alpha229: with auto spacing the bell in a shape stays, faint while nothing waits, so the row has no gap and does not move
-            val idle = waiting == 0 && root == R.id.mx_cbell_box && keepBell(ctx)
-            val on = Prefs.showItem(ctx, "w_bell") && (waiting > 0 || idle)
-            if (root == R.id.mx_cbell_box) rv.setFloat(root, "setAlpha", if (idle) 0.35f else 1f)
+            val on = Prefs.showItem(ctx, "w_bell") && waiting > 0
             rv.setViewVisibility(root, if (on) View.VISIBLE else View.GONE)
             if (!on) return
             val inCount = icon == R.id.cbell_icon || icon == R.id.mx_cbell_icon
@@ -2645,7 +2643,7 @@ class TilesWidget : AppWidgetProvider() {
             txt(rv, ctx, text, waiting.toString(), 9f * k, true)
             rv.setColorStateList(text, "setBackgroundTintList", ColorStateList.valueOf(bellColour(ctx)))
             rv.setTextColor(text, Look.contrast(bellColour(ctx)))
-            rv.setViewVisibility(text, if (idle) View.GONE else View.VISIBLE)
+            rv.setViewVisibility(text, View.VISIBLE)
             Alive.glyph(ctx, R.drawable.ic_bell, bellColour(ctx), (if (icon == R.id.cbell_icon || icon == R.id.mx_cbell_icon) 16f else 22f) * k)?.let { rv.setImageViewBitmap(icon, it) }
             rv.setViewVisibility(icon, View.VISIBLE)
         }
