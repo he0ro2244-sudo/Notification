@@ -1012,7 +1012,7 @@ class PanelActivity : Activity() {
         }
         val submit = { txt: String ->
             if (remindAt == 0L) sendNote(txt)
-            else if (Reminders.toClock(this, remindAt, txt)) { toast("Sent to the Clock app"); et.setText(""); finish() }
+            else if (Reminders.toClock(this, remindAt, txt)) { Reminders.add(this, remindAt, txt, true); toast("Sent to the Clock app"); et.setText(""); finish() }
             else toast("Clock did not take it. Pick a time within 24 hours")
         }
         card.addView(pill("Send to notes app", fg, bg, true) {

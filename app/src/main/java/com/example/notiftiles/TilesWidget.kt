@@ -1159,14 +1159,31 @@ class TilesWidget : AppWidgetProvider() {
                     if (units.isEmpty() || part.l >= end) units.add(mutableListOf(part)) else units.last().add(part)
                     end = maxOf(end, part.r)
                 }
+                // alpha226: the bell stays with its count
+                val bellAt = units.indexOfFirst { u -> u.any { it.id == R.id.mx_cbell_box } }
+                val countAt = units.indexOfFirst { u -> u.any { it.id == R.id.wmx_count } }
+                if (bellAt >= 0 && countAt >= 0 && bellAt != countAt) {
+                    units[countAt].addAll(units[bellAt])
+                    units.removeAt(bellAt)
+                }
                 if (units.isEmpty()) { ActionLog.add(ctx, "spacing parts: none found"); continue }
-                val widths = units.map { u -> u.maxOf { it.r } - u.minOf { it.l } }
+                val widths = units.map { u -> u.maxOf { it.r } - u.minOf { it.l } }.toMutableList()
+                // alpha226: keep the place of the count and bell while they are hidden, so the row does not move
+                val number = (1..4).firstOrNull { shapeViewId(it) == shapeId }
+                if (number != null && "w_count" in Prefs.shapeParts(ctx, number) && Prefs.showItem(ctx, "w_count")) {
+                    val store = ctx.getSharedPreferences("nt", Context.MODE_PRIVATE)
+                    val at = units.indexOfFirst { u -> u.any { it.id == R.id.wmx_count || it.id == R.id.mx_cbell_box } }
+                    if (at >= 0) store.edit().putFloat("count_room", maxOf(widths[at], 40f * ctx.resources.displayMetrics.density)).apply()
+                    else {
+                        widths.add(store.getFloat("count_room", 40f * ctx.resources.displayMetrics.density))
+                        units.add(mutableListOf())
+                    }
+                }
                 val edge = minOf(side.toFloat(), maxOf(0f, (canvas.width - widths.sum()) / 2f))
                 val gap = if (units.size > 1) (canvas.width - 2 * edge - widths.sum()) / (units.size - 1) else 0f
                 var at = if (units.size > 1) edge else (canvas.width - widths[0]) / 2f
                 for ((i, u) in units.withIndex()) {
-                    val delta = at - u.minOf { it.l }
-                    for (part in u) rv.setFloat(part.id, "setTranslationX", part.tx + delta)
+                    for (part in u) rv.setFloat(part.id, "setTranslationX", part.tx + at - u.minOf { it.l })
                     at += widths[i] + gap
                 }
                 ActionLog.add(ctx, "spacing parts: ${units.size} items, edge ${edge.toInt()}px, gap ${gap.toInt()}px")

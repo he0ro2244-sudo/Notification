@@ -1,3 +1,7 @@
+## 3.0.0-alpha226
+- The count and bell keep their place while hidden.
+- A reminder sent to the Clock app now shows on the bell.
+
 ## 3.0.0-alpha225
 - Auto spacing spaces the items inside merged shapes.
 
