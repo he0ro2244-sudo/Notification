@@ -563,11 +563,26 @@ class SettingsActivity : Activity() {
         }
     }
 
+    /** alpha203: read-only facts about fast dial 1, to find why its button is not on the widget. Changes nothing. */
+    private fun dialOneReport(): String {
+        fun yn(b: Boolean) = if (b) "yes" else "no"
+        val item = com.example.notiftiles.v2.PrefsBridge.load(this).item("d0")
+        val place = if (item == null) "none" else
+            "x=${item.x.toInt()} y=${item.y.toInt()} w=${item.w.toInt()} h=${item.h.toInt()} shown=${yn(item.visible)}"
+        val shapes = (1..4).filter { Prefs.shapeOn(this, it) && "d0" in Prefs.shapeParts(this, it) }
+        return "Fast dial 1 check: contact=${yn(Prefs.dialNumber(this, 0).isNotEmpty())}, dial row=${yn(Prefs.show(this, "dial"))}, " +
+            "in flower=${yn(FlowerStyle.takes(this, "d0"))}, in shape=${if (shapes.isEmpty()) "no" else shapes.joinToString()}, " +
+            "free=${yn(Prefs.freeOn(this))}, place: $place, shift=${Prefs.itemOffX(this, "d0")},${Prefs.itemOffY(this, "d0")}, " +
+            "widget=${Prefs.widgetRealW(this).toInt()}, size=${Prefs.itemScale(this, "d0")}, " +
+            "circle colour=${Prefs.dialCircleOf(this, 0)}, letter colour=${Prefs.dialTextOf(this, 0)}"
+    }
+
     private fun build() {
         col.addView(title("Look & colors", 22f, 0))
         try {
             val vn = packageManager.getPackageInfo(packageName, 0).versionName
             col.addView(hint("Notif Tiles version $vn"))
+            col.addView(hint(dialOneReport()))
         } catch (e: Exception) {
         }
         // One Save and one Restore for everything: settings, colours, fonts, moved / aligned / resized places, pictures

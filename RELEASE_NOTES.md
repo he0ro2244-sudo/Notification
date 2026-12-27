@@ -1,6 +1,7 @@
-## 3.0.0-alpha202
+## 3.0.0-alpha203
 
-- Fix: a fast dial with a contact comes back if it was saved as hidden.
+- Removed the alpha202 fast dial change (it did not work).
+- Settings shows a read-only check for fast dial 1.
 
 ## 3.0.0-alpha201
 
