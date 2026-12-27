@@ -31,13 +31,16 @@ class TilesWidget : AppWidgetProvider() {
                 }
                 refresh(context)
             }
-            // alpha184: the button under the messages goes away with them, so its broom sweeps first
-            val sweep = intent.getBooleanExtra("footer", false) && Prefs.aliveOn(context) && Alive.chosen(context, "clear") != "off"
-            if (!sweep) clearNow() else {
+            // alpha186: one tap under the messages: a gust blows the tiles off to the side and they are cleared
+            val wind = intent.getBooleanExtra("footer", false) && Prefs.aliveOn(context) && Alive.chosen(context, "clear") != "off"
+            if (!wind) clearNow() else {
                 val pending = goAsync()
                 val main = android.os.Handler(android.os.Looper.getMainLooper())
-                for (i in 0 until 4) main.postDelayed({ footerPose = Alive.sweepPose("\uD83E\uDDF9", i * 2); refresh(context) }, i * 220L)
-                main.postDelayed({ footerPose = null; try { clearNow() } finally { pending.finish() } }, 880L)
+                val frames = 10
+                for (i in 1..frames) main.postDelayed({ blow(context, i / frames.toFloat()) }, i * 45L)
+                main.postDelayed({ clearNow() }, frames * 45L + 20L)
+                // the empty list is in place by now: bring the area back, so new messages show
+                main.postDelayed({ try { blow(context, 0f) } finally { pending.finish() } }, frames * 45L + 600L)
             }
         }
         if (intent.action == ACTION_TICK) {
@@ -129,8 +132,6 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         const val ACTION_CLEAR = "com.example.notiftiles.CLEAR_ALL"
-        /** The broom frame of the button under the messages while it sweeps; null = at rest. */
-        @Volatile var footerPose: String? = null
         const val ACTION_REFRESH_ALL = "com.example.notiftiles.REFRESH_ALL"
         const val ACTION_WEATHER = "com.example.notiftiles.REFRESH_WEATHER"
         const val ACTION_TICK = "com.example.notiftiles.TICK"
@@ -1420,6 +1421,21 @@ class TilesWidget : AppWidgetProvider() {
         }
 
         /** Every full and partial draw must use the same layout, or the launcher rebuilds the widget from the wrong one. */
+        /** One frame of the wind over the message area: [p] 0 = at rest, 1 = blown away. */
+        fun blow(ctx: Context, p: Float) {
+            try {
+                val mgr = AppWidgetManager.getInstance(ctx)
+                val ids = mgr.getAppWidgetIds(ComponentName(ctx, TilesWidget::class.java))
+                if (ids.isEmpty()) return
+                val m = ctx.resources.displayMetrics
+                val rv = RemoteViews(ctx.packageName, tilesLayout(ctx))
+                rv.setFloat(R.id.gridwrap, "setTranslationX", p * p * m.widthPixels)   // starts gently, then gusts
+                rv.setFloat(R.id.gridwrap, "setTranslationY", kotlin.math.sin(p * 9f) * 6f * m.density * p)   // flutter
+                rv.setFloat(R.id.gridwrap, "setAlpha", 1f - p * p)
+                mgr.partiallyUpdateAppWidget(ids, rv)
+            } catch (e: Exception) { }
+        }
+
         private fun tilesLayout(ctx: Context): Int =
             if (Prefs.swipeThrough(ctx)) R.layout.widget_tiles_fixed else R.layout.widget_tiles
 
@@ -2418,7 +2434,7 @@ class TilesFactory(private val ctx: Context) : RemoteViewsService.RemoteViewsFac
         val bg = if (chosen != 0) chosen else ctx.getColor(R.color.nt_circle)
         rv.setColorStateList(R.id.clearfooter, "setBackgroundTintList", ColorStateList.valueOf(bg))
         // Icon only (the word is kept for screen readers as the button's description)
-        rv.setTextViewText(R.id.clearfooter, TilesWidget.footerPose ?: "\uD83E\uDDF9")
+        rv.setTextViewText(R.id.clearfooter, "\uD83E\uDDF9")
         rv.setContentDescription(R.id.clearfooter, if (Prefs.clearMode(ctx) == 1) "Read all" else "Clear all")
         rv.setTextColor(R.id.clearfooter, if (chosen != 0) Look.contrast(chosen) else ctx.getColor(R.color.nt_text))
         return rv

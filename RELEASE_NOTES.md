@@ -1,3 +1,11 @@
+## 3.0.0-alpha186
+
+- Clear all under the messages is one step: the tiles blow off like wind and are cleared (replaces the broom sweep of alpha184).
+
+## 3.0.0-alpha185
+
+- Note writing animation: thicker line, bigger pen, longer steps across the whole card. The test message is gone.
+
 ## 3.0.0-alpha184
 
 - The Clear all broom under the messages sweeps before the messages are cleared (about one second). Animation off: it clears at once.

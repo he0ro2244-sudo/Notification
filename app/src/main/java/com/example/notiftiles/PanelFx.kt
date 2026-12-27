@@ -177,11 +177,8 @@ object PanelFx {
     private val inks = HashMap<TextView, Ink>()
 
     /** Press Note and type: a pen draws a line under the word as you type. Call it on every key. */
-    private var writingTold = false
 
-    fun writing(ctx: Context, tv: TextView, label: String, ms: Long = 1200) {
-        // alpha173 test: one message on the first keystroke, to see what the note animation sees
-        if (!writingTold) { writingTold = true; android.widget.Toast.makeText(ctx, "note anim: layer=" + (layer != null) + " style=" + st(ctx, "note") + " w=" + tv.width, android.widget.Toast.LENGTH_LONG).show() }
+    fun writing(ctx: Context, tv: TextView, label: String, ms: Long = 2000) {
         val L = layer ?: return
         if (st(ctx, "note") != "ink") return
         val d = dp(ctx, 1f)
@@ -189,13 +186,13 @@ object PanelFx {
         val old = inks[tv]
         val live = old?.anim?.let { it.end > now } ?: false
         if (old != null && live) {
-            old.len += 7f * d
-            if (old.len > tv.width.toFloat()) old.len = 7f * d   // start a new line of ink
+            old.len += 16f * d
+            if (old.len > inkRoom(tv)) old.len = 16f * d   // start a new line of ink
             old.anim?.end = now + ms
             return
         }
         val ink = Ink(Prefs.accent(ctx))
-        ink.len = 7f * d
+        ink.len = 16f * d
         inks[tv] = ink
         val r0 = rectIn(L, tv)
         val a = FxAnim(now, now + ms, { cv, p -> drawInk(cv, ink, r0, d, p) }, null)
@@ -203,11 +200,17 @@ object PanelFx {
         L.add(a)
     }
 
+    /** How far the ink may run: the width of the card that holds the label, not only the short word. */
+    private fun inkRoom(tv: TextView): Float {
+        val card = tv.parent as? View ?: return tv.width.toFloat()
+        return (card.width - card.paddingLeft - card.paddingRight).toFloat().coerceAtLeast(tv.width.toFloat())
+    }
+
     private fun drawInk(cv: Canvas, ink: Ink, r: RectF, d: Float, p: Float) {
         val fade = 1f - seg(p, 0.82f, 1f)
         val x0 = r.left
         val y0 = r.bottom + 3f * d
-        fun waveY(x: Float) = y0 + sin((x - x0) / (3f * d)) * 1.6f * d
+        fun waveY(x: Float) = y0 + sin((x - x0) / (3f * d)) * 2.4f * d
         val path = Path()
         path.moveTo(x0, y0)
         var x = x0
@@ -216,13 +219,15 @@ object PanelFx {
             path.lineTo(x, waveY(x))
         }
         val a = (210 * fade).toInt()
-        cv.drawPath(path, paint(ink.color, a, Paint.Style.STROKE, 1.6f * d))
+        cv.drawPath(path, paint(ink.color, a, Paint.Style.STROKE, 3.2f * d))
         // the pen at the end of the line
         val tx = x0 + ink.len
         val ty = waveY(tx)
         cv.save()
         cv.translate(tx, ty)
-        cv.rotate(-35f + 9f * sin(SystemClock.uptimeMillis() / 55f))   // the pen tilts as it scribbles
+        cv.rotate(35f + 9f * sin(SystemClock.uptimeMillis() / 55f))   // the pen tilts as it scribbles
+        cv.translate(0f, -8f * d)   // the tip stays on the line at the bigger size
+        cv.scale(1.6f, 1.6f)
         cv.drawRoundRect(RectF(-2.6f * d, -16f * d, 2.6f * d, 0f), 2.6f * d, 2.6f * d, paint(ink.color, (255 * fade).toInt()))
         val nib = Path().apply { moveTo(-2.6f * d, -2f * d); lineTo(2.6f * d, -2f * d); lineTo(0f, 5f * d); close() }
         cv.drawPath(nib, paint(ink.color, (255 * fade).toInt()))
