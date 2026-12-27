@@ -1,3 +1,7 @@
+## 3.0.0-alpha191
+
+- Settings > Active reminders: lists ringing and waiting reminders, each with Remove.
+
 ## 3.0.0-alpha190
 
 - A ringing reminder has Snooze 10 min and Off, in the notification and on its tile, and stays until you use one.

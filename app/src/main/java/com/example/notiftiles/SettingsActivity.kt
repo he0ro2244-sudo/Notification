@@ -1599,6 +1599,22 @@ class SettingsActivity : Activity() {
 
         category("🛠  TOOLS", "Notes, voice recorder and Where to?")
         groupTitle("Notes, voice & maps")
+        section("Active reminders", "Reminders that are ringing or waiting: remove the ones you do not need") {
+        col.addView(title("Active reminders", 16f, 20))
+        val active = Reminders.ringing(this) + Reminders.waiting(this)
+        if (active.isEmpty()) col.addView(hint("No active reminders."))
+        for (r in active) {
+            val time = if (r.at <= System.currentTimeMillis()) "Ringing / not turned off"
+                else android.text.format.DateFormat.format("EEE d MMM, HH:mm", r.at).toString()
+            col.addView(hint("$time\n${r.text}"))
+            val remove = Button(this)
+            remove.isAllCaps = false
+            remove.text = "Remove"
+            remove.setOnClickListener { Reminders.off(this, r.id); rebuild() }
+            col.addView(remove)
+        }
+        }
+
         section("Notes", "The + Note button and your notes app") {
         // ---- Notes app
         col.addView(title("Notes", 16f, 20))
