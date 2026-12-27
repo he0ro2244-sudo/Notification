@@ -1,3 +1,16 @@
+## 3.0.0-alpha216
+
+- Editor: Push in row, Even this row and Undo row.
+
+## 3.0.0-alpha215
+
+- Neat, Fit and Left keep the spacing inside merged shapes.
+
+## 3.0.0-alpha214
+
+- Editor: Move one drags a single part of a merged shape.
+- Neat now only pulls back what sticks out. No automatic rearranging.
+
 ## 3.0.0-alpha213
 
 - Fix: the bell is measured and kept inside the right edge, loose or in a merged shape; refresh moves aside.

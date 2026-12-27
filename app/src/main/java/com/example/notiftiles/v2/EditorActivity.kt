@@ -64,13 +64,19 @@ class EditorActivity : Activity() {
         row1.addView(button(Names.of("undo", arabic)) { if (sizing) Unit else if (sizedLayout != null && history?.current == sizedLayout) undoSize() else { history?.undo(); draw() } }, LinearLayout.LayoutParams(0, -2, 1f))
         row1.addView(button(Names.of("redo", arabic)) { if (!sizing) { history?.redo(); draw() } }, LinearLayout.LayoutParams(0, -2, 1f))
         // The one button: lines everything up from the real sizes of the items
-        row1.addView(button("Neat") { if (!sizing) arrangeRows(InkRows.Mode.NEAT) }, LinearLayout.LayoutParams(0, -2, 1f))
+        row1.addView(button("Neat") { if (!sizing) arrangeRows(InkRows.Mode.FIT) }, LinearLayout.LayoutParams(0, -2, 1f))
         // Fit the saved rows inside the widget
         row1.addView(button("Fit") { if (!sizing) arrangeRows(InkRows.Mode.FIT) }, LinearLayout.LayoutParams(0, -2, 1.2f))
         // One tap: every row starts at the same left edge (the gaps inside a row stay)
         row1.addView(button("Left") {
             if (!sizing) arrangeRows(InkRows.Mode.LEFT)
         }, LinearLayout.LayoutParams(0, -2, 1f))
+        // alpha214: drag one part of a merged shape by itself. Long press puts all parts back.
+        val oneBtn = button("Push in row: off") {}
+        oneBtn.setOnClickListener { moveOne = !moveOne; oneBtn.text = if (moveOne) "Push in row: on" else "Push in row: off" }
+        oneBtn.setOnLongClickListener {
+            TilesWidget.clearPartShifts(this); TilesWidget.rebuildAll(applicationContext); draw(); true
+        }
         // Every item at once: smaller, same size for similar ones, bigger
         val rowAll = LinearLayout(this)
         rowAll.addView(allSizeBar(), LinearLayout.LayoutParams(0, -2, 2f))
@@ -120,6 +126,11 @@ class EditorActivity : Activity() {
         bars.addView(row1, LinearLayout.LayoutParams(-1, -2))
         bars.addView(row2, LinearLayout.LayoutParams(-1, -2))
         bars.addView(rowAll, LinearLayout.LayoutParams(-1, -2))
+        val pushRow = LinearLayout(this)
+        pushRow.addView(oneBtn, LinearLayout.LayoutParams(0, -2, 1.4f))
+        pushRow.addView(button("Even this row") { if (!sizing) evenRow() }, LinearLayout.LayoutParams(0, -2, 1.2f))
+        pushRow.addView(button("Undo row") { undoRowStep?.invoke(); undoRowStep = null; TilesWidget.rebuildAll(applicationContext); draw() }, LinearLayout.LayoutParams(0, -2, 1f))
+        bars.addView(pushRow, LinearLayout.LayoutParams(-1, -2))
         bars.addView(bellSpaceBar(), LinearLayout.LayoutParams(-1, -2))
         val last = LinearLayout(this)
         last.addView(button("Smart layouts") { if (!sizing) smartLayouts() }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -224,6 +235,112 @@ class EditorActivity : Activity() {
     }
 
     /** alpha212: the space between the count and the bell, as a slider always on the editor screen. */
+    private var moveOne = false
+    // alpha216: push in a row, and Even this row
+    private var dragged: Ink? = null
+    private var row: List<Ink> = emptyList()
+    private var oneX = 0f
+    private var oneY = 0f
+    private var picked: Pair<String, Int?>? = null
+    private var undoRowStep: (() -> Unit)? = null
+
+    private fun sameRow(a: Ink, b: Ink) = kotlin.math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) < maxOf(a.bottom - a.top, b.bottom - b.top) / 2
+
+    private fun viewsOf(i: Ink): List<View> {
+        val id = if (i.shape != null) TilesWidget.partId(i.key, i.shape) else viewIdOf(i.key) ?: -1
+        val ids = if (id == R.id.wmx_count) listOf(id, R.id.mx_cbell_box) else listOf(id)
+        return ids.mapNotNull { previewView?.findViewById<View>(it) }
+    }
+
+    private var bases: List<Triple<View, Float, Float>> = emptyList()
+
+    /** The drag held to what fits: not past the edge, not onto the item before it, not onto another row. */
+    private fun held(dx: Float, dy: Float): Pair<Float, Float> {
+        val me = dragged ?: return 0f to 0f
+        val line = row
+        val at = line.indexOf(me)
+        val floor = if (at > 0) line[at - 1].right else 0f
+        val x = dx.coerceIn(minOf(0f, floor - me.left), maxOf(0f, stageW - line.last().right))
+        val hits = measuredAll.any { o -> o !in line && o.left < me.right + x && o.right > me.left + x && o.top < me.bottom + dy && o.bottom > me.top + dy }
+        return x to if (hits) 0f else dy
+    }
+
+    private var measuredAll: List<Ink> = emptyList()
+
+    /** Moves each listed item by (dx, dy) dp: parts of a shape by their own shift, loose items in the layout. */
+    private fun shiftAll(moves: List<Triple<Ink, Float, Float>>) {
+        val h = history ?: return
+        val before = h.current
+        var next = before
+        for ((i, dx, dy) in moves) {
+            if (i.shape != null) TilesWidget.addPartShift(this, i.key, dx, dy)
+            else next.item(i.key)?.let { next = next.replacing(i.key, it.copy(x = it.x + dx / fitScale, y = it.y + dy)) }
+        }
+        if (next != before) h.apply(next)
+        undoRowStep = {
+            for ((i, dx, dy) in moves) if (i.shape != null) TilesWidget.addPartShift(this, i.key, -dx, -dy)
+            if (next != before && h.current == next) h.undo()
+        }
+        TilesWidget.rebuildAll(applicationContext)
+        draw()
+    }
+
+    /** "Push in row": the item under the finger and every item after it on the same row move together. */
+    private fun dragPart(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                val o = IntArray(2)
+                previewView?.getLocationOnScreen(o)
+                val px = (e.rawX - o[0]) / d
+                val py = (e.rawY - o[1]) / d
+                measuredAll = measureInk()
+                dragged = measuredAll.filter { px >= it.left - 4 && px <= it.right + 4 && py >= it.top - 4 && py <= it.bottom + 4 }
+                    .minByOrNull { (it.right - it.left) * (it.bottom - it.top) }
+                val me = dragged ?: return false
+                picked = me.key to me.shape
+                row = measuredAll.filter { it === me || sameRow(it, me) }.sortedBy { it.left }
+                bases = row.drop(row.indexOf(me)).flatMap { viewsOf(it) }.map { Triple(it, it.translationX, it.translationY) }
+                oneX = e.rawX
+                oneY = e.rawY
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val (x, y) = held((e.rawX - oneX) / d, (e.rawY - oneY) / d)
+                val mine = dragged?.let { viewsOf(it) } ?: emptyList()
+                for ((v, bx, by) in bases) {
+                    v.translationX = bx + x * d
+                    if (v in mine) v.translationY = by + y * d
+                }
+            }
+            MotionEvent.ACTION_UP -> dragged?.let { me ->
+                val (x, y) = held((e.rawX - oneX) / d, (e.rawY - oneY) / d)
+                if (kotlin.math.abs(x) >= 1f || kotlin.math.abs(y) >= 1f)
+                    shiftAll(row.drop(row.indexOf(me)).map { Triple(it, x, if (it === me) y else 0f) })
+                else Toast.makeText(this, "Picked: " + Names.of(me.key, arabic), Toast.LENGTH_SHORT).show()
+                dragged = null
+            }
+            MotionEvent.ACTION_CANCEL -> { dragged = null; draw() }
+        }
+        return true
+    }
+
+    /** Equal gaps between the items of the picked row; the first and the last stay where they are. */
+    private fun evenRow() {
+        val all = measureInk()
+        val me = all.firstOrNull { it.key == picked?.first && it.shape == picked?.second }
+            ?: return Toast.makeText(this, "Turn Push in row on and tap an item in the row first", Toast.LENGTH_LONG).show()
+        val line = all.filter { it === me || sameRow(it, me) }.sortedBy { it.left }
+        if (line.size < 3) return Toast.makeText(this, "This row needs at least 3 items", Toast.LENGTH_SHORT).show()
+        val gap = (line.last().right - line.first().left - line.sumOf { (it.right - it.left).toDouble() }.toFloat()) / (line.size - 1)
+        if (gap < 0f) return Toast.makeText(this, "They do not fit: nothing changed", Toast.LENGTH_SHORT).show()
+        var x = line.first().right + gap
+        val moves = ArrayList<Triple<Ink, Float, Float>>()
+        for (i in line.drop(1).dropLast(1)) {
+            moves.add(Triple(i, x - i.left, 0f))
+            x += i.right - i.left + gap
+        }
+        shiftAll(moves)
+    }
+
     private fun bellSpaceBar(): android.view.View {
         val label = TextView(this)
         label.text = "Space between count and bell: ${Prefs.bellGap(this)}"
@@ -493,11 +610,8 @@ class EditorActivity : Activity() {
             val n = shapeNoOf(key)
             val top = list.minOf { it.top }
             val bottom = list.maxOf { it.bottom }
-            if (n == null || Prefs.shapeAbs(this, n)) InkRows.Unit(key, left, right, middle, top = top, bottom = bottom)
-            // the first shape spaces only between its parts and works down to 0; the others do nothing below 6
-            else InkRows.Unit(key, left, right, middle, list.size, Prefs.shapeTidyGap(this, n), if (n == 1) 0 else 6,
-                if ((if (n == 1) Prefs.mergeHoriz(this) else Prefs.shapeHoriz(this, n)) && list.size > 1) list.map { InkRows.Part(it.key, it.left, it.right, Prefs.itemOffX(this, it.key)) } else emptyList(),
-                top, bottom)
+            // alpha215: a shape moves as one block, so the spacing set by hand inside it is never changed
+            InkRows.Unit(key, left, right, middle, top = top, bottom = bottom)
         }
         val width = minOf(stageW, resources.displayMetrics.widthPixels / d)
         val moves = InkRows.arrange(units, width, InkRows.side(units, width), mode)
@@ -1052,6 +1166,7 @@ class EditorActivity : Activity() {
         val slop = 8 * d
         layer.setOnTouchListener { _, e ->
             try {
+                if (moveOne) return@setOnTouchListener dragPart(e)
                 when (e.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
                         val hit = targetAt(e.rawX, e.rawY)
@@ -1671,8 +1786,7 @@ class EditorActivity : Activity() {
 
     /** Runs Neat a moment after a change, once the preview has been laid out, but only while Keep neat is on. */
     private fun neatSoon(saveToo: Boolean) {
-        if (!LayoutStore.keepNeat(this) || !editing) return
-        afterLaid { neatNow(false, saveToo) }
+        // alpha214: nothing is rearranged by itself any more; only the buttons move things
     }
 
     /** The seen part of an item, from its real pixels: text or icons that do not fill their box, and padding, do not count. */

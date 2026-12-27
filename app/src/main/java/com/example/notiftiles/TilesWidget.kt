@@ -528,8 +528,36 @@ class TilesWidget : AppWidgetProvider() {
             hideMergedParts(rv, ctx)
             for (n in 2..4) renderExtraShape(rv, ctx, n)
             if (free) followItems(rv, ctx, id)
+            moveParts(rv, ctx)
             fitBell(rv, ctx, id)
             return rv
+        }
+
+        /** alpha214: a part of a merged shape moved on its own (dp). Drawn as a translation, so the other parts stay. */
+        fun partShift(ctx: Context, k: String): Pair<Float, Float> = ctx.getSharedPreferences("nt_part", Context.MODE_PRIVATE)
+            .let { it.getFloat("x_$k", 0f) to it.getFloat("y_$k", 0f) }
+
+        fun addPartShift(ctx: Context, k: String, dx: Float, dy: Float) {
+            val (x, y) = partShift(ctx, k)
+            ctx.getSharedPreferences("nt_part", Context.MODE_PRIVATE).edit().putFloat("x_$k", x + dx).putFloat("y_$k", y + dy).apply()
+        }
+
+        fun clearPartShifts(ctx: Context) = ctx.getSharedPreferences("nt_part", Context.MODE_PRIVATE).edit().clear().apply()
+
+        fun partViews(): List<Pair<String, Int>> = PART_ID.toList() + XPART_ID.toList()
+
+        private fun moveParts(rv: RemoteViews, ctx: Context) {
+            val d = ctx.resources.displayMetrics.density
+            for ((k, id) in partViews()) {
+                val (x, y) = partShift(ctx, k)
+                if (x == 0f && y == 0f) continue
+                rv.setFloat(id, "setTranslationX", x * d)
+                rv.setFloat(id, "setTranslationY", y * d)
+                if (id == R.id.wmx_count) {
+                    rv.setFloat(R.id.mx_cbell_box, "setTranslationX", x * d)
+                    rv.setFloat(R.id.mx_cbell_box, "setTranslationY", y * d)
+                }
+            }
         }
 
         /**
@@ -569,10 +597,11 @@ class TilesWidget : AppWidgetProvider() {
                 for ((countId, bellId) in listOf(R.id.count to R.id.cbell_box, R.id.wmx_count to R.id.mx_cbell_box)) {
                     val bell = box(bellId) ?: continue
                     val count = box(countId) ?: continue
-                    val over = bell[2] - (w - margin)
+                    val own = if (countId == R.id.wmx_count) partShift(ctx, "w_count").first * dm.density else 0f
+                    val over = bell[2] + own - (w - margin)
                     if (over <= 0f) continue
-                    rv.setFloat(countId, "setTranslationX", -over)
-                    rv.setFloat(bellId, "setTranslationX", -over)
+                    rv.setFloat(countId, "setTranslationX", own - over)
+                    rv.setFloat(bellId, "setTranslationX", own - over)
                     val countLeft = count[0] - over
                     for (rid in listOf(R.id.wrefresh, R.id.wmx_refresh)) {
                         val r = box(rid) ?: continue
