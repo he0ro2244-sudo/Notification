@@ -996,7 +996,9 @@ class TilesWidget : AppWidgetProvider() {
                 val nk = nudgeKey(key)
                 val nx = if (nk != null) Prefs.itemOffX(ctx, nk) else 0
                 val ny = if (nk != null) Prefs.itemOffY(ctx, nk) else 0
-                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx + com.example.notiftiles.v2.PrefsBridge.edgeDp(ctx)), TypedValue.COMPLEX_UNIT_DIP)
+                // alpha194: the count moves a little left while the bell is beside it, so the wider gap stays on screen
+                val bellRoom = if (key == "count" && Prefs.showItem(ctx, "w_bell") && Reminders.pendingCount(ctx) > 0) 8f else 0f
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx + com.example.notiftiles.v2.PrefsBridge.edgeDp(ctx) - bellRoom).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (if (key == "music" && musicSlot(ctx)) 0f else (y + ny + (rowExtra[key] ?: 0f)).coerceAtLeast(0f)), TypedValue.COMPLEX_UNIT_DIP)
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 // Merged shapes are not in this list: a shape hugs its parts. A saved width (often only an estimate) cut off the parts that did not fit

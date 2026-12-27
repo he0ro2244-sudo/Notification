@@ -119,7 +119,8 @@ object Reminders {
                 .putExtra(android.provider.AlarmClock.EXTRA_HOUR, t.get(java.util.Calendar.HOUR_OF_DAY))
                 .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, t.get(java.util.Calendar.MINUTE))
                 .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, text)
-                .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true))
+                .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             add(c, at, text, true)
             true
         } catch (e: Exception) { false }
@@ -150,8 +151,8 @@ object Reminders {
     /** Bell changed: redraw the widget and let it wiggle. */
     private fun bellChanged(c: Context) {
         try {
+            TilesWidget.rebuildAll(c)
             Alive.go(c, "bell", 1600)
-            TilesWidget.refresh(c)
         } catch (e: Exception) {
         }
     }

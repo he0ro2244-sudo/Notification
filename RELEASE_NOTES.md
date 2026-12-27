@@ -1,3 +1,13 @@
+## 3.0.0-alpha195
+
+- Fix: the alarm was not reaching the Clock app when the note closed.
+- The whole widget redraws when a reminder is added or removed, and the bell updates at the exact minute when allowed.
+
+## 3.0.0-alpha194
+
+- More space between the count and the bell.
+- Done closes the note at once, without flashing the notes list.
+
 ## 3.0.0-alpha193
 
 - Fix: Off now stops the vibration.

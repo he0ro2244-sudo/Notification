@@ -979,7 +979,7 @@ class PanelActivity : Activity() {
                 if (Build.VERSION.SDK_INT >= 33 &&
                     checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
                 ) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 78)
-                else if (at - System.currentTimeMillis() >= 24 * 3600_000L && !Reminders.exactAllowed(this)) { toast("Turn ON Alarms & reminders for Notif Tiles so it rings at the exact minute"); Reminders.askExact(this) }
+                else if (!Reminders.exactAllowed(this)) { toast("Turn ON Alarms & reminders for Notif Tiles so it rings at the exact minute"); Reminders.askExact(this) }
             }
         }
         val pickDateTime = {
@@ -1053,11 +1053,8 @@ class PanelActivity : Activity() {
                 if (existing == null) Prefs.addNote(this, txt) else Prefs.updateNote(this, existing.id, txt)
                 toast("Saved")
             }
-            et.setText("")
-            expanded = null
-            PanelFx.saved(this, label, "Note")
-            // alpha193: Done closes the note; it does not go back to the Inbox
-            window.decorView.postDelayed({ if (!isFinishing) finish() }, Alive.t(this, 500))
+            // alpha194: close at once. The note stays open while closing, so the list is never drawn behind it
+            finish()
         }, plp())
         val rb = pill(remindLabel(), fg, bg, false) {
             val opts = arrayListOf("In 30 minutes", "In 1 hour", "Tomorrow 9:00", "Pick date and time\u2026")
