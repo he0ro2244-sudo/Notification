@@ -1601,6 +1601,20 @@ class SettingsActivity : Activity() {
         groupTitle("Notes, voice & maps")
         section("Active reminders", "Reminders that are ringing or waiting: remove the ones you do not need") {
         col.addView(title("Active reminders", 16f, 20))
+        val gapText = hint("Space between count and bell: ${Prefs.bellGap(this)}")
+        col.addView(gapText)
+        col.addView(android.widget.SeekBar(this).apply {
+            max = 20
+            progress = Prefs.bellGap(this@SettingsActivity)
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(s: android.widget.SeekBar?, v: Int, fromUser: Boolean) { gapText.text = "Space between count and bell: $v" }
+                override fun onStartTrackingTouch(s: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(s: android.widget.SeekBar) {
+                    Prefs.setBellGap(this@SettingsActivity, s.progress)
+                    TilesWidget.rebuildAll(applicationContext)
+                }
+            })
+        })
         val active = Reminders.ringing(this) + Reminders.waiting(this)
         if (active.isEmpty()) col.addView(hint("No active reminders."))
         for (r in active) {

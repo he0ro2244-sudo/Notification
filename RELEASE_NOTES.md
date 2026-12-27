@@ -1,3 +1,13 @@
+## 3.0.0-alpha197
+
+- Adjustable space between the count and the bell (Settings, Active reminders).
+- The editor shows a sample bell, and size changes apply to it.
+
+## 3.0.0-alpha196
+
+- Removed the wider count and bell spacing added in alpha194.
+- Fix: Neat resets the Shift of the items it places.
+
 ## 3.0.0-alpha195
 
 - Fix: the alarm was not reaching the Clock app when the note closed.

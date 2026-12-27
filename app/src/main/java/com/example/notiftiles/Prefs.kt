@@ -1302,6 +1302,10 @@ object Prefs {
     fun updSize(c: Context): Int = sp(c).getInt("look_upd_size", 100).coerceIn(50, 250)
     fun setUpdSize(c: Context, v: Int) = sp(c).edit().putInt("look_upd_size", v).apply()
     fun partColor(c: Context, k: String): Int = sp(c).getInt("look_pc_$k", 0)
+    /** alpha197: space between the message count and the reminder bell, in dp. */
+    fun bellGap(c: Context): Int = sp(c).getInt("bell_gap", 2).coerceIn(0, 20)
+    fun setBellGap(c: Context, v: Int) = sp(c).edit().putInt("bell_gap", v.coerceIn(0, 20)).apply()
+
     fun setPartColor(c: Context, k: String, v: Int) = sp(c).edit().putInt("look_pc_$k", v).apply()
     fun grpColor(c: Context, g: String): Int = sp(c).getInt("look_gc_$g", 0)
     fun setGrpColor(c: Context, g: String, v: Int) = sp(c).edit().putInt("look_gc_$g", v).apply()

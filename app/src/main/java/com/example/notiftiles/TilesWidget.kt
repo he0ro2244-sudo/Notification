@@ -722,6 +722,11 @@ class TilesWidget : AppWidgetProvider() {
             else -> null
         }
 
+        /** alpha196: Neat places an item exactly where it belongs, so its old Shift must not be added on top again. */
+        fun clearNudge(ctx: Context, key: String) {
+            nudgeKey(key)?.let { Prefs.setItemOff(ctx, it, 0, 0) }
+        }
+
         /** The item's Shift slider (dp right, dp down) as the widget adds it to the saved place; 0, 0 for items without one. */
         fun nudgeOf(ctx: Context, key: String): Pair<Int, Int> {
             val nk = nudgeKey(key) ?: return 0 to 0
@@ -996,9 +1001,9 @@ class TilesWidget : AppWidgetProvider() {
                 val nk = nudgeKey(key)
                 val nx = if (nk != null) Prefs.itemOffX(ctx, nk) else 0
                 val ny = if (nk != null) Prefs.itemOffY(ctx, nk) else 0
-                // alpha194: the count moves a little left while the bell is beside it, so the wider gap stays on screen
-                val bellRoom = if (key == "count" && Prefs.showItem(ctx, "w_bell") && Reminders.pendingCount(ctx) > 0) 8f else 0f
-                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx + com.example.notiftiles.v2.PrefsBridge.edgeDp(ctx) - bellRoom).coerceAtLeast(0f), TypedValue.COMPLEX_UNIT_DIP)
+                // alpha197: a wider gap moves only the count item left, so the bell stays on screen; no other item moves
+                val bellRoom = if (key == "count" && Prefs.showItem(ctx, "w_bell") && bellNumber(ctx) > 0) (Prefs.bellGap(ctx) - 2).coerceAtLeast(0) else 0
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx + com.example.notiftiles.v2.PrefsBridge.edgeDp(ctx) - bellRoom), TypedValue.COMPLEX_UNIT_DIP)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (if (key == "music" && musicSlot(ctx)) 0f else (y + ny + (rowExtra[key] ?: 0f)).coerceAtLeast(0f)), TypedValue.COMPLEX_UNIT_DIP)
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 // Merged shapes are not in this list: a shape hugs its parts. A saved width (often only an estimate) cut off the parts that did not fit
@@ -2272,6 +2277,9 @@ class TilesWidget : AppWidgetProvider() {
         private fun bellColour(ctx: Context): Int = Prefs.partColor(ctx, "bell").let { if (it != 0) it else
             Prefs.partColor(ctx, "count").let { c -> if (c != 0) c else 0xFFFFFFFF.toInt() } }
 
+        /** alpha197: the editor shows a sample bell, so Neat, Fit and the size buttons make room for it. */
+        private fun bellNumber(ctx: Context): Int = Reminders.pendingCount(ctx).let { if (it == 0 && ignoreHideEmpty) 1 else it }
+
         private fun setCount(rv: RemoteViews, ctx: Context) {
             val n = Feed.items(ctx).size
             txt(rv, ctx, R.id.count, n.toString(), 12f * isc(ctx, "w_count"), true)
@@ -2283,7 +2291,7 @@ class TilesWidget : AppWidgetProvider() {
             rv.setViewVisibility(R.id.count, if (countShown) View.VISIBLE else View.GONE)
             // alpha193: the bell is part of the count, so it is always beside it
             val inShape = "w_count" in mergedExtras(ctx)
-            val bellHere = !inShape && Prefs.showItem(ctx, "w_count") && Prefs.showItem(ctx, "w_bell") && Reminders.pendingCount(ctx) > 0
+            val bellHere = !inShape && Prefs.showItem(ctx, "w_count") && Prefs.showItem(ctx, "w_bell") && bellNumber(ctx) > 0
             if (bellHere) setBellIn(rv, ctx, R.id.cbell_box, R.id.cbell_icon, R.id.cbell_count)
             else rv.setViewVisibility(R.id.cbell_box, View.GONE)
             rv.setViewVisibility(R.id.count_box, if (countShown || bellHere) View.VISIBLE else View.GONE)
@@ -2298,11 +2306,13 @@ class TilesWidget : AppWidgetProvider() {
 
         /** The bell in the free layout (its own item) or inside the merged shape: the same drawing, other ids. */
         private fun setBellIn(rv: RemoteViews, ctx: Context, root: Int, icon: Int, text: Int) {
-            val waiting = Reminders.pendingCount(ctx)
+            val waiting = bellNumber(ctx)
             val on = Prefs.showItem(ctx, "w_bell") && waiting > 0
             rv.setViewVisibility(root, if (on) View.VISIBLE else View.GONE)
             if (!on) return
-            val k = isc(ctx, "w_bell")
+            val inCount = icon == R.id.cbell_icon || icon == R.id.mx_cbell_icon
+            if (inCount) rv.setViewLayoutMargin(root, RemoteViews.MARGIN_START, Prefs.bellGap(ctx).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
+            val k = isc(ctx, "w_bell") * (if (inCount) isc(ctx, "w_count") else 1f)
             txt(rv, ctx, text, waiting.toString(), 9f * k, true)
             rv.setColorStateList(text, "setBackgroundTintList", ColorStateList.valueOf(bellColour(ctx)))
             rv.setTextColor(text, Look.contrast(bellColour(ctx)))

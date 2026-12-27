@@ -1784,7 +1784,13 @@ class EditorActivity : Activity() {
             if (same && !shapeChanged && !saveToo && !userAsked) return
             // The places are now measured at this widget's width, so nothing is stretched any more
             Prefs.setFreeRefW(this, if (widgetW > 0f) widgetW else 0f)
+            // alpha196: the measured places already include each item's Shift. Reset it, or the widget adds it a second time
+            var cleared = false
+            if (userAsked) for (key in drawn.keys) {
+                if (TilesWidget.nudgeOf(this, key) != (0 to 0)) { TilesWidget.clearNudge(this, key); cleared = true }
+            }
             if (!same) h.apply(result)
+            if (cleared) draw()
             if (saveToo && !same) {
                 LayoutStore.save(this, result)
                 Prefs.setFreeOn(this, true)
