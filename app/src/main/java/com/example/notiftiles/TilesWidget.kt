@@ -528,7 +528,62 @@ class TilesWidget : AppWidgetProvider() {
             hideMergedParts(rv, ctx)
             for (n in 2..4) renderExtraShape(rv, ctx, n)
             if (free) followItems(rv, ctx, id)
+            fitBell(rv, ctx, id)
             return rv
+        }
+
+        /**
+         * alpha213: measures the built widget. If the bell ends past the right edge, the count and bell are pulled back by
+         * that much, and the refresh icon moves left if the count would cover it. Works loose or inside a merged shape.
+         */
+        private fun fitBell(rv: RemoteViews, ctx: Context, widgetId: Int) {
+            try {
+                val dm = ctx.resources.displayMetrics
+                val widthDp = Prefs.widgetRealW(ctx).takeIf { it > 0f }
+                    ?: AppWidgetManager.getInstance(ctx).getAppWidgetOptions(widgetId)
+                        .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).toFloat()
+                if (widthDp <= 0f) return
+                val w = (widthDp * dm.density).toInt()
+                val h = (1000 * dm.density).toInt()
+                val root = rv.apply(ctx.applicationContext, android.widget.FrameLayout(ctx.applicationContext))
+                root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+                root.layout(0, 0, w, h)
+                // left, top, right, bottom inside the widget; null when the view is not on show
+                fun box(id: Int): IntArray? {
+                    val v = root.findViewById<View>(id) ?: return null
+                    if (v.width <= 0 || v.height <= 0) return null
+                    var x = 0
+                    var y = 0
+                    var p: View = v
+                    while (p !== root) {
+                        if (p.visibility != View.VISIBLE) return null
+                        x += p.left
+                        y += p.top
+                        p = p.parent as? View ?: return null
+                    }
+                    return intArrayOf(x, y, x + v.width, y + v.height)
+                }
+                val margin = 4 * dm.density
+                val gap = 6 * dm.density
+                for ((countId, bellId) in listOf(R.id.count to R.id.cbell_box, R.id.wmx_count to R.id.mx_cbell_box)) {
+                    val bell = box(bellId) ?: continue
+                    val count = box(countId) ?: continue
+                    val over = bell[2] - (w - margin)
+                    if (over <= 0f) continue
+                    rv.setFloat(countId, "setTranslationX", -over)
+                    rv.setFloat(bellId, "setTranslationX", -over)
+                    val countLeft = count[0] - over
+                    for (rid in listOf(R.id.wrefresh, R.id.wmx_refresh)) {
+                        val r = box(rid) ?: continue
+                        val sameRow = r[1] < count[3] && r[3] > count[1]
+                        val cover = r[2] + gap - countLeft
+                        if (sameRow && r[0] < count[0] && cover > 0f) rv.setFloat(rid, "setTranslationX", -cover)
+                    }
+                }
+            } catch (e: Exception) {
+                ActionLog.add(ctx, "bell fit failed: " + e.message)
+            }
         }
 
         /** Free layout: adds every item to the canvas (the views are placed by applyFree). */
@@ -2182,7 +2237,7 @@ class TilesWidget : AppWidgetProvider() {
                 if (s >= 0) rv.setInt(id, "setBackgroundResource", Look.shapeResFor(s))
             }
             // alpha210: a count inside a merged shape moves left to make room for the bell and the space
-            val room = if (k == "w_count" && Prefs.showItem(ctx, "w_bell") && bellNumber(ctx) > 0) Prefs.bellGap(ctx) + 14 else 0
+            val room = 0 // alpha213: fitBell measures instead
             if (Prefs.shapeAbs(ctx, n)) {
                 // Free placement: the part's own place inside the shape
                 val (px, py) = Prefs.itemPos(ctx, k, idx)

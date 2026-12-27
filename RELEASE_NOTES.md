@@ -1,3 +1,7 @@
+## 3.0.0-alpha213
+
+- Fix: the bell is measured and kept inside the right edge, loose or in a merged shape; refresh moves aside.
+
 ## 3.0.0-alpha212
 
 - Editor: the space between count and bell is a slider on the editor screen.
