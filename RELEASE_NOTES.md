@@ -1,3 +1,6 @@
+## 3.0.0-alpha225
+- Auto spacing spaces the items inside merged shapes.
+
 ## 3.0.0-alpha224
 - Auto spacing runs after the widget is fully built and stays within the screen.
 

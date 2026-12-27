@@ -1070,12 +1070,24 @@ class TilesWidget : AppWidgetProvider() {
                     nextTop = top + m.height + side
                     musicDone = true
                 }
+                // alpha225: a merged shape alone in its row is opened to the full width and its parts are spaced one by one
+                val shapes = ArrayList<Int>()
                 for (row in fitted) {
                     if (!musicDone && row.minOf { u -> u.minOf { it.t } } > music!!.top + music.height / 2) placeMusic()
                     val widths = row.map { u -> u.maxOf { it.r } - u.minOf { it.l } }
                     val gap = if (row.size > 1) (avail - widths.sum()).toFloat() / (row.size - 1) else 0f
                     val rowTop = row.minOf { u -> u.minOf { it.t } }
                     val dy = if (nextTop < 0) 0 else nextTop - rowTop
+                    val only = row.singleOrNull()?.singleOrNull()
+                    if (only != null && boxes.any { it.value === only && it.key.startsWith("merge") }) {
+                        val natural = canvas.findViewById<View>(only.id).width
+                        rv.setViewLayoutWidth(only.id, maxOf(canvas.width, natural) / d, TypedValue.COMPLEX_UNIT_DIP)
+                        rv.setViewLayoutMargin(only.id, RemoteViews.MARGIN_START, 0f, TypedValue.COMPLEX_UNIT_DIP)
+                        rv.setViewLayoutMargin(only.id, RemoteViews.MARGIN_TOP, (only.top + dy) / d, TypedValue.COMPLEX_UNIT_DIP)
+                        shapes.add(only.id)
+                        nextTop = only.b + dy + side
+                        continue
+                    }
                     var at = side.toFloat()
                     for ((i, u) in row.withIndex()) {
                         val delta = at - u.minOf { it.l }
@@ -1095,8 +1107,69 @@ class TilesWidget : AppWidgetProvider() {
                     rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, margin, TypedValue.COMPLEX_UNIT_DIP)
                     rv.setViewLayoutWidth(id, canvas.width / d - 2 * margin, TypedValue.COMPLEX_UNIT_DIP)
                 }
+                if (shapes.isNotEmpty()) spaceParts(rv, ctx, shapes, w, h, side)
             } catch (e: Exception) {
                 ActionLog.add(ctx, "auto space failed: " + e.message)
+            }
+        }
+
+        /** Spaces the shown parts of each opened shape evenly between equal side margins, by moving them sideways. */
+        private fun spaceParts(rv: RemoteViews, ctx: Context, shapes: List<Int>, w: Int, h: Int, side: Int) {
+            val root = rv.apply(ctx.applicationContext, android.widget.FrameLayout(ctx.applicationContext))
+            root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+            root.layout(0, 0, w, h)
+            val canvas = root.findViewById<android.view.ViewGroup>(R.id.canvas) ?: return
+            val ids = partViews().map { it.second }.toSet() + R.id.mx_cbell_box
+            class Part(val id: Int, val l: Float, val r: Float, val tx: Float)
+            for (shapeId in shapes) {
+                val shape = canvas.findViewById<View>(shapeId) ?: continue
+                val parts = ArrayList<Part>()
+                for (id in ids) {
+                    val v = canvas.findViewById<View>(id) ?: continue
+                    if (v.width <= 0 || v.height <= 0) continue
+                    var x = 0f
+                    var p: View = v
+                    var inside = false
+                    var shown = true
+                    while (p !== canvas) {
+                        if (p.visibility != View.VISIBLE || p.alpha == 0f) shown = false
+                        if (p === shape) inside = true
+                        x += p.left + p.translationX
+                        p = p.parent as? View ?: break
+                    }
+                    if (!shown || !inside) continue
+                    val bmp = android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888)
+                    v.draw(android.graphics.Canvas(bmp))
+                    val px = IntArray(v.width * v.height)
+                    bmp.getPixels(px, 0, v.width, 0, 0, v.width, v.height)
+                    bmp.recycle()
+                    var l = v.width
+                    var r = -1
+                    for (i in px.indices) if ((px[i] ushr 24) > 40) {
+                        val col = i % v.width
+                        if (col < l) l = col
+                        if (col > r) r = col
+                    }
+                    if (r >= l) parts.add(Part(id, x + l, x + r + 1, v.translationX))
+                }
+                // parts that overlap (the count and its bell) move together
+                val units = ArrayList<MutableList<Part>>()
+                var end = -Float.MAX_VALUE
+                for (part in parts.sortedBy { it.l }) {
+                    if (units.isEmpty() || part.l >= end) units.add(mutableListOf(part)) else units.last().add(part)
+                    end = maxOf(end, part.r)
+                }
+                if (units.isEmpty()) { ActionLog.add(ctx, "spacing parts: none found"); continue }
+                val widths = units.map { u -> u.maxOf { it.r } - u.minOf { it.l } }
+                val edge = minOf(side.toFloat(), maxOf(0f, (canvas.width - widths.sum()) / 2f))
+                val gap = if (units.size > 1) (canvas.width - 2 * edge - widths.sum()) / (units.size - 1) else 0f
+                var at = if (units.size > 1) edge else (canvas.width - widths[0]) / 2f
+                for ((i, u) in units.withIndex()) {
+                    val delta = at - u.minOf { it.l }
+                    for (part in u) rv.setFloat(part.id, "setTranslationX", part.tx + delta)
+                    at += widths[i] + gap
+                }
+                ActionLog.add(ctx, "spacing parts: ${units.size} items, edge ${edge.toInt()}px, gap ${gap.toInt()}px")
             }
         }
 
