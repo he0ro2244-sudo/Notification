@@ -1,3 +1,7 @@
+## 3.0.0-alpha206
+
+- Editor: tap the count or bell to set the space between them with a slider.
+
 ## 3.0.0-alpha205
 
 - Fix: visible space between the count and the bell; the bell sits further from the right edge.

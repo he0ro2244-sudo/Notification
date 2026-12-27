@@ -1155,6 +1155,21 @@ class EditorActivity : Activity() {
     }
 
     private fun openSheet(key: String) {
+        // alpha206: the count and the bell also offer their spacing here
+        if (key != "count" && key != "bell") return openLook(key)
+        android.app.AlertDialog.Builder(this)
+            .setItems(arrayOf("Space between count and bell", "Look")) { _, which ->
+                if (which == 1) openLook(key)
+                else askSlider("Space between count and bell", 0, 20, Prefs.bellGap(this), "") { v ->
+                    Prefs.setBellGap(this, v)
+                    TilesWidget.rebuildAll(applicationContext)
+                    draw()
+                }
+            }
+            .show()
+    }
+
+    private fun openLook(key: String) {
         PanelEdit.openWidget(this, key, { draw() }) {
             TilesWidget.refresh(this)
             draw()
