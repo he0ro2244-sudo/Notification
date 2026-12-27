@@ -755,7 +755,7 @@ class TilesWidget : AppWidgetProvider() {
                 // A dial circle inside a merged shape stays on when "Hide dial row" is on (that switch hides only the loose circles);
                 // an empty slot (the + circle) follows the "hide + circles" setting
                 k.startsWith("d") -> { val i = k.drop(1).toIntOrNull() ?: 0; Prefs.dialNumber(ctx, i).isNotEmpty() || Prefs.dialAdd(ctx) }
-                k == "w_count" -> (Feed.items(ctx).isNotEmpty() || ignoreHideEmpty || (Prefs.showItem(ctx, "w_bell") && Reminders.pendingCount(ctx) > 0)) && Prefs.showItem(ctx, k)
+                k == "w_count" -> (keepBell(ctx) || Feed.items(ctx).isNotEmpty() || ignoreHideEmpty || (Prefs.showItem(ctx, "w_bell") && Reminders.pendingCount(ctx) > 0)) && Prefs.showItem(ctx, k)
                 k == "w_bell" -> Prefs.showItem(ctx, k) && !Prefs.showItem(ctx, "w_count") && Reminders.pendingCount(ctx) > 0
                 k == "w_edit" -> Prefs.editBtn(ctx)
                 k == "w_refresh" -> Prefs.refreshShow(ctx)
@@ -2341,7 +2341,7 @@ class TilesWidget : AppWidgetProvider() {
                 }
                 k == "w_count" -> {
                     txt(rv, ctx, id, Feed.items(ctx).size.toString(), 12f * isc(ctx, "w_count") * shapeK(ctx, sh), true)
-                    rv.setViewVisibility(id, if (Feed.items(ctx).isNotEmpty() || ignoreHideEmpty) View.VISIBLE else View.GONE)
+                    rv.setViewVisibility(id, if (Feed.items(ctx).isNotEmpty() || ignoreHideEmpty || keepBell(ctx)) View.VISIBLE else View.GONE)
                     if (id == R.id.wmx_count) setBellIn(rv, ctx, R.id.mx_cbell_box, R.id.mx_cbell_icon, R.id.mx_cbell_count)
                     rv.setTextColor(id, Prefs.partColor(ctx, "count").let { if (it != 0) it else 0xFFFFFFFF.toInt() })
                     rv.setInt(id, "setBackgroundResource", 0) // a plain number, no circle
@@ -2628,10 +2628,15 @@ class TilesWidget : AppWidgetProvider() {
             else setBellIn(rv, ctx, R.id.bell_box, R.id.bell_icon, R.id.bell_count)
         }
 
+        private fun keepBell(ctx: Context): Boolean = Prefs.freeOn(ctx) && Prefs.autoSpaceOn(ctx)
+
         /** The bell in the free layout (its own item) or inside the merged shape: the same drawing, other ids. */
         private fun setBellIn(rv: RemoteViews, ctx: Context, root: Int, icon: Int, text: Int) {
             val waiting = bellNumber(ctx)
-            val on = Prefs.showItem(ctx, "w_bell") && waiting > 0
+            // alpha229: with auto spacing the bell in a shape stays, faint while nothing waits, so the row has no gap and does not move
+            val idle = waiting == 0 && root == R.id.mx_cbell_box && keepBell(ctx)
+            val on = Prefs.showItem(ctx, "w_bell") && (waiting > 0 || idle)
+            if (root == R.id.mx_cbell_box) rv.setFloat(root, "setAlpha", if (idle) 0.35f else 1f)
             rv.setViewVisibility(root, if (on) View.VISIBLE else View.GONE)
             if (!on) return
             val inCount = icon == R.id.cbell_icon || icon == R.id.mx_cbell_icon
@@ -2640,7 +2645,7 @@ class TilesWidget : AppWidgetProvider() {
             txt(rv, ctx, text, waiting.toString(), 9f * k, true)
             rv.setColorStateList(text, "setBackgroundTintList", ColorStateList.valueOf(bellColour(ctx)))
             rv.setTextColor(text, Look.contrast(bellColour(ctx)))
-            rv.setViewVisibility(text, View.VISIBLE)
+            rv.setViewVisibility(text, if (idle) View.GONE else View.VISIBLE)
             Alive.glyph(ctx, R.drawable.ic_bell, bellColour(ctx), (if (icon == R.id.cbell_icon || icon == R.id.mx_cbell_icon) 16f else 22f) * k)?.let { rv.setImageViewBitmap(icon, it) }
             rv.setViewVisibility(icon, View.VISIBLE)
         }

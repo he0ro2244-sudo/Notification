@@ -1,3 +1,6 @@
+## 3.0.0-alpha229
+- With auto spacing on, the count shows 0 and a faint bell when there is nothing, so the top row has no gap.
+
 ## 3.0.0-alpha228
 - The top row no longer jumps when messages arrive or are cleared.
 
