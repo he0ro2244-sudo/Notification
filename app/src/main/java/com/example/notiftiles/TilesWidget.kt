@@ -36,11 +36,11 @@ class TilesWidget : AppWidgetProvider() {
             if (!wind) clearNow() else {
                 val pending = goAsync()
                 val main = android.os.Handler(android.os.Looper.getMainLooper())
-                val frames = 10
-                for (i in 1..frames) main.postDelayed({ blow(context, i / frames.toFloat()) }, i * 45L)
-                main.postDelayed({ clearNow() }, frames * 45L + 20L)
+                val frames = 6
+                for (i in 1..frames) main.postDelayed({ blow(context, i / frames.toFloat()) }, i * 30L)
+                main.postDelayed({ clearNow() }, frames * 30L + 10L)
                 // the empty list is in place by now: bring the area back, so new messages show
-                main.postDelayed({ try { blow(context, 0f) } finally { pending.finish() } }, frames * 45L + 600L)
+                main.postDelayed({ try { blow(context, 0f) } finally { pending.finish() } }, frames * 30L + 450L)
             }
         }
         if (intent.action == ACTION_TICK) {

@@ -1,3 +1,7 @@
+## 3.0.0-alpha192
+
+- The Clear all wind is faster (about 0.2 seconds instead of 0.45).
+
 ## 3.0.0-alpha191
 
 - Settings > Active reminders: lists ringing and waiting reminders, each with Remove.
