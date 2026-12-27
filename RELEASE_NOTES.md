@@ -1,3 +1,17 @@
+## 3.0.0-alpha190
+
+- A ringing reminder has Snooze 10 min and Off, in the notification and on its tile, and stays until you use one.
+- Tap the bell to see ringing and waiting reminders, each with Snooze and Off.
+
+## 3.0.0-alpha189
+
+- The reminder number is a small badge on the corner of the bell, not beside it.
+
+## 3.0.0-alpha188
+
+- After a reminder time is picked, the note shows only that time and Done.
+- The bell always sits next to the count (under it when there is no room on the right).
+
 ## 3.0.0-alpha187
 
 - The pen animation no longer plays when Note is tapped in the flower, only while typing.

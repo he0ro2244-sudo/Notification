@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- alpha182: the reminder bell inside the merged shape. Hidden until reminders wait. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/wmx_bell"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
     android:visibility="gone">
 
     <ImageView
@@ -13,19 +11,27 @@
         android:layout_width="22dp"
         android:layout_height="22dp"
         android:contentDescription="Reminders waiting"
+        android:layout_marginTop="3dp"
+        android:layout_marginEnd="6dp"
         android:scaleType="fitCenter"
         android:visibility="gone" />
 
+    <!-- alpha189: the number is a small badge on the bell's corner -->
     <TextView
         android:id="@+id/mx_bell_count"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="2dp"
-        android:paddingStart="2dp"
-        android:paddingEnd="2dp"
-        android:text="0"
-        android:textColor="#FFFFFF"
+        android:layout_gravity="top|end"
+        android:background="@drawable/nt_badge_bg"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:minWidth="13dp"
+        android:paddingStart="3dp"
+        android:paddingEnd="3dp"
+        android:paddingTop="1dp"
+        android:paddingBottom="1dp"
         android:singleLine="true"
-        android:textSize="12sp"
+        android:text="0"
+        android:textSize="9sp"
         android:visibility="gone" />
-</LinearLayout>
+</FrameLayout>

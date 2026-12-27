@@ -18,7 +18,9 @@ object Reminders {
     // v1.1.229: a new channel (a channel keeps its sound for life, so the old silent one is deleted): alarm ringtone at alarm volume
     private const val CHANNEL = "reminders_alarm"
     private const val OLD_CHANNEL = "reminders"
-    private const val RING_MS = 60_000L
+    const val ACTION_SNOOZE = "com.example.notiftiles.REMINDER_SNOOZE"
+    const val ACTION_OFF = "com.example.notiftiles.REMINDER_OFF"
+    const val SNOOZE_MIN = 10
 
     class Item(val id: Int, val at: Long, val text: String)
 
@@ -77,8 +79,40 @@ object Reminders {
     /** alpha177: how many reminders are still waiting (the bell in the widget shows this number). */
     fun pendingCount(c: Context): Int {
         val now = System.currentTimeMillis()
-        return load(c).count { it.at > now }
+        return load(c).count { it.at > now } + ringing(c).size
     }
+
+    fun waiting(c: Context): List<Item> = load(c).filter { it.at > System.currentTimeMillis() }.sortedBy { it.at }
+
+    /** Reminders that have rung and were not turned off yet (their notification is still there). */
+    fun ringing(c: Context): List<Item> = try {
+        (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).activeNotifications
+            .filter { it.notification.channelId == CHANNEL }
+            .map { Item(it.id - 8000, it.postTime, it.notification.extras.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString() ?: "") }
+    } catch (e: Exception) { emptyList() }
+
+    /** Turns a reminder off, whether it is ringing or still waiting. */
+    fun off(c: Context, id: Int) {
+        try { (c.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending(c, id)) } catch (e: Exception) { }
+        try { c.stopService(Intent(c, ReminderRingService::class.java)) } catch (e: Exception) { }
+        clearOldNotice(c, id)
+        save(c, load(c).filter { it.id != id })
+        bellChanged(c)
+    }
+
+    fun snooze(c: Context, id: Int, text: String) {
+        off(c, id)
+        add(c, System.currentTimeMillis() + SNOOZE_MIN * 60_000L, text)
+    }
+
+    /** The Snooze and Off buttons under a ringing reminder. */
+    fun buttons(c: Context, id: Int, text: String): List<android.app.Notification.Action> =
+        listOf(ACTION_SNOOZE to "Snooze $SNOOZE_MIN min", ACTION_OFF to "Off").mapIndexed { i, (action, label) ->
+            val pi = PendingIntent.getBroadcast(c, 10_000 + id * 2 + i,
+                Intent(c, ReminderReceiver::class.java).setAction(action).putExtra("id", id).putExtra("text", text),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            android.app.Notification.Action.Builder(null, label, pi).build()
+        }
 
     /** alpha177: the bell does not post a message any more; this clears a notice left by an older build. */
     private fun clearOldNotice(c: Context, id: Int) {
@@ -138,11 +172,11 @@ object Reminders {
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .setCategory(android.app.Notification.CATEGORY_ALARM)
-                .setTimeoutAfter(RING_MS)
+                .apply { for (b in buttons(c, id, r.text)) addAction(b) }
                 .build()
-            // Keeps ringing (like an alarm) until it is tapped or swiped away; stops by itself after a minute
-            n.flags = n.flags or android.app.Notification.FLAG_INSISTENT
+            // alpha190: it stays until Snooze, Off or a swipe; ReminderRingService does the ringing for a minute
             nm.notify(8000 + id, n)
+            bellChanged(c) // the bell stays while it is ringing
         } catch (e: Exception) {
         }
         // v1.1.257: do not trust the notification channel for sound (ColorOS often silences it): ring ourselves too
@@ -181,14 +215,11 @@ class ReminderRingService : android.app.Service() {
             val ch = NotificationChannel("reminders_ring", "Reminder ringing", NotificationManager.IMPORTANCE_LOW)
             ch.setSound(null, null)
             nm.createNotificationChannel(ch)
-            val stop = PendingIntent.getService(this, 9000 + id,
-                Intent(this, ReminderRingService::class.java).setAction("STOP"),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val n = android.app.Notification.Builder(this, "reminders_ring")
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle("Reminder ringing")
                 .setContentText(text)
-                .addAction(android.app.Notification.Action.Builder(null, "Stop", stop).build())
+                .apply { for (b in Reminders.buttons(this@ReminderRingService, id, text)) addAction(b) }
                 .build()
             startForeground(8500, n)
         } catch (e: Exception) {
@@ -249,7 +280,44 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         when (i.action) {
             Reminders.ACTION_FIRE -> Reminders.fire(c, i.getIntExtra("id", -1))
+            Reminders.ACTION_SNOOZE -> Reminders.snooze(c, i.getIntExtra("id", -1), i.getStringExtra("text") ?: "")
+            Reminders.ACTION_OFF -> Reminders.off(c, i.getIntExtra("id", -1))
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> Reminders.rearm(c)
         }
+    }
+}
+
+/** alpha190: tap the bell: the reminders that are ringing or waiting, each with Snooze and Off. */
+class ReminderActivity : android.app.Activity() {
+    override fun onCreate(state: android.os.Bundle?) {
+        super.onCreate(state)
+        show()
+    }
+
+    private fun show() {
+        val items = Reminders.ringing(this) + Reminders.waiting(this)
+        if (items.isEmpty()) { finish(); return }
+        val now = System.currentTimeMillis()
+        val rows = items.map {
+            val time = if (it.at <= now) "Now" else android.text.format.DateFormat.format("EEE d MMM, HH:mm", it.at)
+            "$time  ${it.text}"
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Reminders")
+            .setItems(rows.toTypedArray()) { _, i -> choose(items[i]) }
+            .setNegativeButton("Close") { _, _ -> finish() }
+            .setOnCancelListener { finish() }
+            .show()
+    }
+
+    private fun choose(r: Reminders.Item) {
+        android.app.AlertDialog.Builder(this)
+            .setTitle(r.text)
+            .setItems(arrayOf("Snooze ${Reminders.SNOOZE_MIN} min", "Off")) { _, i ->
+                if (i == 0) Reminders.snooze(this, r.id, r.text) else Reminders.off(this, r.id)
+                finish()
+            }
+            .setOnCancelListener { finish() }
+            .show()
     }
 }

@@ -175,6 +175,13 @@
             android:taskAffinity=""
             android:theme="@style/NtPanelTheme" />
 
+        <activity
+            android:name=".ReminderActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/NtPanelTheme" />
+
         <receiver
             android:name=".ReminderReceiver"
             android:exported="false">

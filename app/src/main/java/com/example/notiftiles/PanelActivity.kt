@@ -973,6 +973,8 @@ class PanelActivity : Activity() {
         val setRemind = { at: Long ->
             remindAt = at
             remindBtn?.text = remindLabel()
+            // alpha188: with a time picked, only the time and Done are left
+            for (tag in listOf("nt_send", "nt_list")) card.findViewWithTag<View>(tag)?.visibility = if (at != 0L) View.GONE else View.VISIBLE
             if (at != 0L) {
                 if (Build.VERSION.SDK_INT >= 33 &&
                     checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -1042,7 +1044,7 @@ class PanelActivity : Activity() {
                     toast("Saved")
                 }
             }
-        }, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(10) })
+        }.also { it.tag = "nt_send" }, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(10) })
         // alpha178: Done saves what is typed (and sets its reminder) and closes the note
         bar.addView(pill("Done", fg, bg, false) {
             val txt = et.text.toString().trim()
@@ -1082,7 +1084,7 @@ class PanelActivity : Activity() {
             et.text.insert(pos, lead + "☐ ")
             et.setSelection(pos + lead.length + 2)
             PanelFx.writing(this, label, "Note")
-        }, plp())
+        }.also { it.tag = "nt_list" }, plp())
         // alpha175: speak the note: the phone's speech recognition writes the words in at the cursor
         val mic = android.widget.ImageView(this)
         mic.setImageResource(R.drawable.ic_mic)

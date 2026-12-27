@@ -509,9 +509,12 @@ class TilesWidget : AppWidgetProvider() {
             val where = Intent(ctx, DestinationActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra("exit_if_nav", true)
             clickAll(rv, W_LOC, PendingIntent.getActivity(ctx, 5, where, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            // alpha190: the bell opens the reminders (Snooze / Off), not the Inbox
+            val bells = Intent(ctx, ReminderActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            clickAll(rv, intArrayOf(R.id.bell_box, R.id.wmx_bell), PendingIntent.getActivity(ctx, 12_000, bells, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             if (free) {
                 // The title and the count used to be part of the Inbox row, which opened the panel
-                clickAll(rv, intArrayOf(R.id.hdr_title, R.id.count, R.id.bell_box),
+                clickAll(rv, intArrayOf(R.id.hdr_title, R.id.count),
                     PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 applyFree(rv, ctx, id)
             }
@@ -979,13 +982,16 @@ class TilesWidget : AppWidgetProvider() {
                 val below = if (sn >= 2 && p == null) pos.filterKeys { it != key }.values.maxOfOrNull { it.y } else null
                 // v1.1.269: a count with no saved place starts just right of the bin (first place only; it never follows the bin)
                 val binP = if (key == "count" && p == null) pos["clear"] else null
-                // alpha183: a bell with no saved place starts right of the count (or two places right of the bin)
-                val countP = if (key == "bell" && p == null) pos["count"] else null
+                // alpha188: the bell stays next to the count: right of it, or just under it when the right edge leaves no room
+                val countP = if (key == "bell") pos["count"] else null
                 val bellNear = countP ?: if (key == "bell" && p == null) pos["clear"] else null
-                val x0 = if (bellNear != null) bellNear.x * scale + (if (countP != null) 40f else 76f) else if (binP != null) binP.x * scale + 36f else if (p != null) p.x * scale else if (fl != null) fl.first else if (below != null) 8f else (8f + (n % 8) * 34f)
+                val under = countP != null && countP.x * scale + 40f > (if (moveWidthDp > 0f) minOf(moveWidthDp, seenW) else seenW) - 44f - edge
+                val cdx = if (countP != null) nudgeKey("count")?.let { Prefs.itemOffX(ctx, it) } ?: 0 else 0
+                val cdy = if (countP != null) nudgeKey("count")?.let { Prefs.itemOffY(ctx, it) } ?: 0 else 0
+                val x0 = if (bellNear != null) bellNear.x * scale + cdx + (if (under) 0f else if (countP != null) 40f else 76f) else if (binP != null) binP.x * scale + 36f else if (p != null) p.x * scale else if (fl != null) fl.first else if (below != null) 8f else (8f + (n % 8) * 34f)
                 // v1.1.272: the count may sit 36dp from the right edge (about its own width); it was 64dp (v1.1.264), which kept it from the far right
                 val x = if (key == "count" || key == "bell") x0.coerceAtMost((if (moveWidthDp > 0f) minOf(moveWidthDp, seenW) else seenW) - (if (key == "bell") 44f else 36f) - edge).coerceAtLeast(0f) else x0
-                val y = bellNear?.let { it.y + 2f } ?: binP?.let { it.y + 2f } ?: p?.y ?: if (fl != null) fl.second else if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
+                val y = bellNear?.let { it.y + cdy + (if (under) 30f else 2f) } ?: binP?.let { it.y + 2f } ?: p?.y ?: if (fl != null) fl.second else if (below != null) below + 44f * (sn - 1) else (Prefs.freeGridTop(ctx) - 40f).coerceAtLeast(0f)
                 // "Shift" slider of the item's sheet: a few dp left / right and up / down of its saved place
                 val nk = nudgeKey(key)
                 val nx = if (nk != null) Prefs.itemOffX(ctx, nk) else 0
@@ -2283,8 +2289,9 @@ class TilesWidget : AppWidgetProvider() {
             rv.setViewVisibility(root, if (on) View.VISIBLE else View.GONE)
             if (!on) return
             val k = isc(ctx, "w_bell")
-            txt(rv, ctx, text, waiting.toString(), 12f * k, true)
-            rv.setTextColor(text, bellColour(ctx))
+            txt(rv, ctx, text, waiting.toString(), 9f * k, true)
+            rv.setColorStateList(text, "setBackgroundTintList", ColorStateList.valueOf(bellColour(ctx)))
+            rv.setTextColor(text, Look.contrast(bellColour(ctx)))
             rv.setViewVisibility(text, View.VISIBLE)
             Alive.glyph(ctx, R.drawable.ic_bell, bellColour(ctx), 22f * k)?.let { rv.setImageViewBitmap(icon, it) }
             rv.setViewVisibility(icon, View.VISIBLE)
