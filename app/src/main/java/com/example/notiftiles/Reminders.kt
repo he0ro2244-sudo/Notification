@@ -121,7 +121,6 @@ object Reminders {
                 .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, text)
                 .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            add(c, at, text, true)
             true
         } catch (e: Exception) { false }
     }
@@ -157,10 +156,9 @@ object Reminders {
         }
     }
 
-    /** After a reboot or an update the alarms are gone: set them again (and show any that were missed). */
+    /** alpha218: reminders live in the Clock app now, so the ones kept here are turned off. */
     fun rearm(c: Context) {
-        val now = System.currentTimeMillis()
-        for (r in load(c)) if (r.at > now) { arm(c, r); clearOldNotice(c, r.id) } else fire(c, r.id)
+        for (r in load(c)) off(c, r.id)
     }
 
     fun fire(c: Context, id: Int) {

@@ -1223,8 +1223,8 @@ object HelperActions {
             !isDial && !isShort) {
             val body = input.replace(Regex("^\\s*(?:please\\s+)?(?:can you\\s+)?(?:add|new|create|write|save)\\s+(?:a\\s+|new\\s+)?(?:quick\\s+)?notes?\\s*(?:saying|that says|:|-|to say)?\\s*", RegexOption.IGNORE_CASE), "").trim()
             if (body.isEmpty() || body.equals(input.trim(), true)) return null
-            Prefs.addNote(c, body)
-            return Helper.Result("Note added: $body", true, "")
+            val sent = Notes.send(c, body)
+            return Helper.Result(if (sent) "Sent to your notes app" else "No notes app found, nothing saved", sent, "")
         }
 
         if (isDial) return dialCommand(c, input, w, hasAdd)

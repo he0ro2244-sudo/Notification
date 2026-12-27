@@ -1,3 +1,9 @@
+## 3.0.0-alpha218
+- Notes go to the phone's notes app and reminders to its Clock app. Old notes and reminders are removed.
+
+## 3.0.0-alpha217
+- Notes are off: old notes are erased, none are saved, and the Note button is hidden.
+
 ## 3.0.0-alpha216
 
 - Editor: Push in row, Even this row and Undo row.

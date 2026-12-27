@@ -50,41 +50,15 @@ object Prefs {
         if (s.add(pkg)) sp(c).edit().putStringSet("seen", s).apply()
     }
 
+    // alpha217: notes are not kept here, and notes stored earlier are erased on first read.
     fun notes(c: Context): List<Note> {
-        val raw = sp(c).getString("notes", "[]") ?: "[]"
-        return try {
-            val arr = org.json.JSONArray(raw)
-            (0 until arr.length()).map {
-                val o = arr.getJSONObject(it)
-                Note(o.getString("id"), o.getString("text"))
-            }
-        } catch (e: Exception) {
-            emptyList()
-        }
+        if (sp(c).contains("notes")) sp(c).edit().remove("notes").apply()
+        return emptyList()
     }
 
-    private fun saveNotes(c: Context, list: List<Note>) {
-        val arr = org.json.JSONArray()
-        for (n in list) {
-            val o = org.json.JSONObject()
-            o.put("id", n.id)
-            o.put("text", n.text)
-            arr.put(o)
-        }
-        sp(c).edit().putString("notes", arr.toString()).apply()
-    }
-
-    fun addNote(c: Context, text: String) {
-        saveNotes(c, listOf(Note(System.currentTimeMillis().toString(), text)) + notes(c))
-    }
-
-    fun updateNote(c: Context, id: String, text: String) {
-        saveNotes(c, notes(c).map { if (it.id == id) Note(id, text) else it })
-    }
-
-    fun deleteNote(c: Context, id: String) {
-        saveNotes(c, notes(c).filter { it.id != id })
-    }
+    fun addNote(c: Context, text: String) {}
+    fun updateNote(c: Context, id: String, text: String) {}
+    fun deleteNote(c: Context, id: String) {}
 
     // ---- Shortcuts row under the fast dial (5 slots): an app, an activity of an app, or a Nova-style shortcut ----
     const val QUICK_SLOTS = 5

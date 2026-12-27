@@ -23,7 +23,7 @@ object Notes {
     private fun sp(c: Context) = c.getSharedPreferences("nt", Context.MODE_PRIVATE)
 
     /** "auto" (phone's default notes app), "ask" (system chooser), "inapp" (keep inside Notif Tiles) or a package. */
-    fun mode(c: Context): String = sp(c).getString("note_app", "auto") ?: "auto"
+    fun mode(c: Context): String = (sp(c).getString("note_app", "auto") ?: "auto").let { if (it == "inapp") "auto" else it }
     fun setMode(c: Context, v: String) = sp(c).edit().putString("note_app", v).apply()
 
     private fun installed(c: Context, pkg: String): Boolean = try {

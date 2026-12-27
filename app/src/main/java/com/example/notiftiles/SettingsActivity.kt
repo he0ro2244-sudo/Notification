@@ -1652,7 +1652,6 @@ class SettingsActivity : Activity() {
             noteOptions.add(cur to Notes.label(this, cur))
         }
         noteOptions.add("ask" to "Ask each time")
-        noteOptions.add("inapp" to "Inside Notif Tiles")
         col.addView(choiceRow(noteOptions, cur, false) { Notes.setMode(this, it); rebuild() })
         val other = Button(this)
         other.isAllCaps = false

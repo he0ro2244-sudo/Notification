@@ -1002,59 +1002,27 @@ class PanelActivity : Activity() {
             cal.set(java.util.Calendar.SECOND, 0); cal.set(java.util.Calendar.MILLISECOND, 0)
             cal.timeInMillis
         }
-        val remindNow = { txt: String ->
-            if (remindAt > 0L) {
-                if (Reminders.toClock(this, remindAt, txt)) toast("Alarm set in the Clock app")
-                else { Reminders.add(this, remindAt, txt); toast("Reminder set here (Clock only takes the next 24 hours)") }
-                remindAt = 0L
+        // alpha218: a note goes to the phone's notes app, a reminder to its Clock app. Nothing is kept here.
+        val sendNote = { txt: String ->
+            val go = {
+                if (Notes.send(this, txt)) { et.setText(""); finish() }
+                else toast("No notes app found, so nothing was saved")
             }
+            if (Notes.needsPick(this)) Notes.pickDialog(this) { go() } else go()
         }
-        card.addView(pill(if (existing == null && !Notes.keepInApp(this)) "Send to notes app" else "Save", fg, bg, true) {
+        val submit = { txt: String ->
+            if (remindAt == 0L) sendNote(txt)
+            else if (Reminders.toClock(this, remindAt, txt)) { toast("Sent to the Clock app"); et.setText(""); finish() }
+            else toast("Clock did not take it. Pick a time within 24 hours")
+        }
+        card.addView(pill("Send to notes app", fg, bg, true) {
             val txt = et.text.toString().trim()
-            if (txt.isEmpty()) {
-                toast("Type something first")
-            } else {
-                if (existing == null && !Notes.keepInApp(this)) {
-                    val sendNow = {
-                        remindNow(txt)
-                        if (Notes.send(this, txt)) {
-                            et.setText("")
-                            expanded = null
-                            Alive.go(this, "note", 1200)
-                            PanelFx.saved(this, label, "Note") // alpha168: on the composer's own label
-                            if (Alive.style(this, "note") == "off") finish()
-                            else window.decorView.postDelayed({ if (!isFinishing) finish() }, Alive.t(this, 500))
-                        } else {
-                            Prefs.addNote(this, txt)
-                            et.setText("")
-                            expanded = null
-                            refresh()
-                            toast("No notes app found, saved here")
-                        }
-                    }
-                    if (Notes.needsPick(this)) Notes.pickDialog(this) { sendNow() } else sendNow()
-                } else {
-                    remindNow(txt)
-                    if (existing == null) Prefs.addNote(this, txt) else Prefs.updateNote(this, existing.id, txt)
-                    et.setText("")
-                    expanded = null
-                    refresh()
-                    PanelFx.saved(this, label, "Note") // alpha168: on the composer's own label
-                    Alive.go(this, "note", 1200)
-                    toast("Saved")
-                }
-            }
+            if (txt.isEmpty()) toast("Type something first") else submit(txt)
         }.also { it.tag = "nt_send" }, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(10) })
         // alpha178: Done saves what is typed (and sets its reminder) and closes the note
         bar.addView(pill("Done", fg, bg, false) {
             val txt = et.text.toString().trim()
-            if (txt.isNotEmpty()) {
-                remindNow(txt)
-                if (existing == null) Prefs.addNote(this, txt) else Prefs.updateNote(this, existing.id, txt)
-                toast("Saved")
-            }
-            // alpha194: close at once. The note stays open while closing, so the list is never drawn behind it
-            finish()
+            if (txt.isEmpty()) finish() else submit(txt)
         }, plp())
         val rb = pill(remindLabel(), fg, bg, false) {
             val opts = arrayListOf("In 30 minutes", "In 1 hour", "Tomorrow 9:00", "Pick date and time\u2026")
