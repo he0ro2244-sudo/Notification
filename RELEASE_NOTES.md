@@ -1,3 +1,7 @@
+## 3.0.0-alpha201
+
+- Fix: the degree sign no longer wraps under the temperature.
+
 ## 3.0.0-alpha200
 
 - Build fix: removed a duplicate function.
