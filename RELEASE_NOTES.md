@@ -1,3 +1,7 @@
+## 3.0.0-alpha208
+
+- Build fix: renamed a duplicate function in the editor.
+
 ## 3.0.0-alpha207
 
 - The refresh icon moves left when the count needs the space.
