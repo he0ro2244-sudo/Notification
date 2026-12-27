@@ -998,6 +998,10 @@ object Prefs {
         if (s != (sp(c).getString("free_heights", "") ?: "")) sp(c).edit().putString("free_heights", s).apply()
     }
     /** The space (dp) you chose between the last item on show and the first message tile: set by dragging the "Messages start here" bar. Default 10. */
+    /** alpha222: even spacing on the home screen. Off = your saved places exactly. */
+    fun autoSpaceOn(c: Context): Boolean = sp(c).getBoolean("auto_space", true)
+    fun setAutoSpaceOn(c: Context, v: Boolean) = sp(c).edit().putBoolean("auto_space", v).apply()
+
     fun freeGridGap(c: Context): Float = sp(c).getFloat("free_grid_gap", 10f).coerceIn(0f, 300f)
     fun setFreeGridGap(c: Context, v: Float) = sp(c).edit().putFloat("free_grid_gap", v.coerceIn(0f, 300f)).apply()
     /** The message tiles start right under the last item that is on show (on by default), instead of at the saved "Messages start here" line when that is lower. */

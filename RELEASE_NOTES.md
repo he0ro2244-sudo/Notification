@@ -1,3 +1,15 @@
+## 3.0.0-alpha222
+- Switch for auto spacing: Settings > Arrange the widget.
+
+## 3.0.0-alpha221
+- Rows that sat under the music tile stay under it.
+
+## 3.0.0-alpha220
+- Even gaps between rows; a row that is too full wraps.
+
+## 3.0.0-alpha219
+- Home screen rows are spaced evenly by what is visible; a move only picks row and order.
+
 ## 3.0.0-alpha218
 - Notes go to the phone's notes app and reminders to its Clock app. Old notes and reminders are removed.
 

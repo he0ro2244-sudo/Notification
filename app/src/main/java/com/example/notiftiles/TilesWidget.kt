@@ -976,6 +976,120 @@ class TilesWidget : AppWidgetProvider() {
             }
         }
 
+        /**
+         * alpha219: even spacing with no fixed places. Draws the widget off screen at the launcher's width, finds the pixels each
+         * item really shows, and spreads every row between equal side margins. A hand move only picks the row and the order.
+         */
+        private fun autoSpace(rv: RemoteViews, ctx: Context, widgetId: Int) {
+            if (com.example.notiftiles.v2.PrefsBridge.preview != null || ignoreHideEmpty || !Prefs.autoSpaceOn(ctx)) return
+            try {
+                val d = ctx.resources.displayMetrics.density
+                val o = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(widgetId)
+                val widthDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+                if (widthDp <= 0) return
+                val w = (widthDp * d).toInt()
+                val h = (1000 * d).toInt()
+                val root = rv.apply(ctx.applicationContext, android.widget.FrameLayout(ctx.applicationContext))
+                root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+                root.layout(0, 0, w, h)
+                val canvas = root.findViewById<android.view.ViewGroup>(R.id.canvas) ?: return
+                class Box(val id: Int, val start: Int, val l: Int, val t: Int, val r: Int, val b: Int, val top: Int)
+                val boxes = HashMap<String, Box>()
+                for (key in Prefs.FREE_KEYS) {
+                    if (key == "music" || key == "updated") continue
+                    val id = FREE_VIEW.getValue(key)
+                    val v = canvas.findViewById<View>(id) ?: continue
+                    if (v.visibility != View.VISIBLE || v.alpha == 0f || v.width <= 0 || v.height <= 0) continue
+                    val bmp = android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888)
+                    v.draw(android.graphics.Canvas(bmp))
+                    val px = IntArray(v.width * v.height)
+                    bmp.getPixels(px, 0, v.width, 0, 0, v.width, v.height)
+                    bmp.recycle()
+                    var l = v.width
+                    var r = -1
+                    var t = v.height
+                    var b = -1
+                    for (i in px.indices) if ((px[i] ushr 24) > 40) {
+                        val x = i % v.width
+                        val y = i / v.width
+                        if (x < l) l = x
+                        if (x > r) r = x
+                        if (y < t) t = y
+                        if (y > b) b = y
+                    }
+                    if (r >= l) boxes[key] = Box(id, v.left, v.left + l, v.top + t, v.left + r + 1, v.top + b + 1, v.top)
+                }
+                // the count and the bell travel together
+                val units = ArrayList<MutableList<Box>>()
+                val bell = boxes["bell"]
+                for ((k, box) in boxes) {
+                    if (k == "bell" && boxes.containsKey("count")) continue
+                    units.add(if (k == "count" && bell != null) mutableListOf(box, bell) else mutableListOf(box))
+                }
+                val rows = ArrayList<MutableList<MutableList<Box>>>()
+                var mid = Int.MIN_VALUE
+                for (u in units.sortedBy { (it[0].t + it[0].b) / 2 }) {
+                    val c = (u[0].t + u[0].b) / 2
+                    if (rows.isEmpty() || c - mid > 24 * d) { rows.add(mutableListOf()); mid = c }
+                    rows.last().add(u)
+                }
+                val margin = Prefs.freeGridGap(ctx).coerceIn(4f, 24f)
+                val side = (margin * d).toInt()
+                // a row that is too full hands its last items to a new row, so nothing is cut off
+                val avail = canvas.width - 2 * side
+                val fitted = ArrayList<List<MutableList<Box>>>()
+                for (row in rows) {
+                    row.sortBy { u -> u.minOf { it.l } }
+                    var part = ArrayList<MutableList<Box>>()
+                    var used = 0f
+                    for (u in row) {
+                        val wide = (u.maxOf { it.r } - u.minOf { it.l }).toFloat()
+                        if (part.isNotEmpty() && used + 2 * d + wide > avail) { fitted.add(part); part = ArrayList(); used = 0f }
+                        used += wide + if (part.isEmpty()) 0f else 2 * d
+                        part.add(u)
+                    }
+                    if (part.isNotEmpty()) fitted.add(part)
+                }
+                // the music tile keeps its place in the order: rows under it stay under it
+                val musicId = FREE_VIEW.getValue("music")
+                val music = if (musicSlot(ctx)) null else canvas.findViewById<View>(musicId)?.takeIf { it.visibility == View.VISIBLE && it.height > 0 }
+                var musicDone = music == null
+                var nextTop = -1
+                fun placeMusic() {
+                    val m = music ?: return
+                    val top = if (nextTop < 0) m.top else nextTop
+                    rv.setViewLayoutMargin(musicId, RemoteViews.MARGIN_TOP, top / d, TypedValue.COMPLEX_UNIT_DIP)
+                    nextTop = top + m.height + side
+                    musicDone = true
+                }
+                for (row in fitted) {
+                    if (!musicDone && row.minOf { u -> u.minOf { it.t } } > music!!.top + music.height / 2) placeMusic()
+                    val widths = row.map { u -> u.maxOf { it.r } - u.minOf { it.l } }
+                    val gap = if (row.size > 1) (avail - widths.sum()).toFloat() / (row.size - 1) else 0f
+                    val rowTop = row.minOf { u -> u.minOf { it.t } }
+                    val dy = if (nextTop < 0) 0 else nextTop - rowTop
+                    var at = side.toFloat()
+                    for ((i, u) in row.withIndex()) {
+                        val delta = at - u.minOf { it.l }
+                        for (box in u) {
+                            rv.setViewLayoutMargin(box.id, RemoteViews.MARGIN_START, (box.start + delta) / d, TypedValue.COMPLEX_UNIT_DIP)
+                            rv.setViewLayoutMargin(box.id, RemoteViews.MARGIN_TOP, (box.top + dy) / d, TypedValue.COMPLEX_UNIT_DIP)
+                        }
+                        at += widths[i] + gap
+                    }
+                    nextTop = row.maxOf { u -> u.maxOf { it.b } } + dy + side
+                }
+                if (!musicDone) placeMusic()
+                if (!musicSlot(ctx)) {
+                    val id = musicId
+                    rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, margin, TypedValue.COMPLEX_UNIT_DIP)
+                    rv.setViewLayoutWidth(id, canvas.width / d - 2 * margin, TypedValue.COMPLEX_UNIT_DIP)
+                }
+            } catch (e: Exception) {
+                ActionLog.add(ctx, "auto space failed: " + e.message)
+            }
+        }
+
         /** Free layout: puts each item at its own place (dp from the top-left corner) and the message tiles under the chosen line. */
         private fun applyFree(rv: RemoteViews, ctx: Context, widgetId: Int) {
             val savedLayout = com.example.notiftiles.v2.PrefsBridge.forWidget(ctx)
@@ -1115,8 +1229,9 @@ class TilesWidget : AppWidgetProvider() {
                 // v1.1.263: the count sits near the right edge, so its room (widget width minus its place) was too small and "18" wrapped
                 // into "1" over "8" (and was squeezed to nothing in Move). A negative end margin gives it room to stay on one line.
                 // A shape near the right edge gets the same extra room, so "Clear all" is not squeezed into one letter per line
-                if (key == "count" || key == "bell" || key.startsWith("merge")) rv.setViewLayoutMargin(id, RemoteViews.MARGIN_END, -80f, TypedValue.COMPLEX_UNIT_DIP)
+                if (key == "count" || key == "bell" || key == "weather" || key.startsWith("merge")) rv.setViewLayoutMargin(id, RemoteViews.MARGIN_END, -80f, TypedValue.COMPLEX_UNIT_DIP)
             }
+            autoSpace(rv, ctx, widgetId)
             // The gap under the music tile. In its own slot the tiles follow it directly, so the gap is the slot's bottom padding.
             val under = if (musicSlot(ctx) && !musicAutoHidden(ctx)) Prefs.musicSpaceBelow(ctx).coerceAtLeast(0f) else 0f
             rv.setViewPadding(R.id.musicslot, 0, 0, 0, (under * ctx.resources.displayMetrics.density).toInt())

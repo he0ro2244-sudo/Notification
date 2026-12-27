@@ -1132,6 +1132,7 @@ class SettingsActivity : Activity() {
             MergedUi.addTo(this, col, { applyLook() }, { rebuild() })
         }
         section("Arrange the widget", "Drag items, order of the circles, hide or show them") {
+        col.addView(toggleRaw("Auto spacing on the home screen", Prefs.autoSpaceOn(this)) { Prefs.setAutoSpaceOn(this, it); TilesWidget.rebuildAll(this) })
         // ---- Arrange the widget
         val dragBtn = Button(this)
         dragBtn.text = "Arrange & resize by dragging…"
