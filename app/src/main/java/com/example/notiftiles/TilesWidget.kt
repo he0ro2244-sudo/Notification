@@ -2341,7 +2341,10 @@ class TilesWidget : AppWidgetProvider() {
                     rv.setOnClickPendingIntent(id, PendingIntent.getActivity(ctx, 0, open, flags))
                 }
                 k == "w_count" -> {
-                    txt(rv, ctx, id, Feed.items(ctx).size.toString(), 12f * isc(ctx, "w_count") * shapeK(ctx, sh), true)
+                    // alpha231: a zero is only there to hold the place, so it is small and faint
+                    val zero = Feed.items(ctx).isEmpty() && keepBell(ctx) && !ignoreHideEmpty
+                    txt(rv, ctx, id, Feed.items(ctx).size.toString(), 12f * isc(ctx, "w_count") * shapeK(ctx, sh) * (if (zero) 0.7f else 1f), !zero)
+                    rv.setFloat(id, "setAlpha", if (zero) 0.35f else 1f)
                     rv.setViewVisibility(id, if (Feed.items(ctx).isNotEmpty() || ignoreHideEmpty || keepBell(ctx)) View.VISIBLE else View.GONE)
                     if (id == R.id.wmx_count) setBellIn(rv, ctx, R.id.mx_cbell_box, R.id.mx_cbell_icon, R.id.mx_cbell_count)
                     rv.setTextColor(id, Prefs.partColor(ctx, "count").let { if (it != 0) it else 0xFFFFFFFF.toInt() })

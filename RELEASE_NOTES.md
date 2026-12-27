@@ -1,3 +1,6 @@
+## 3.0.0-alpha231
+- A zero count is small and faint.
+
 ## 3.0.0-alpha230
 - The bell sits above the count and hides when no reminder waits.
 
