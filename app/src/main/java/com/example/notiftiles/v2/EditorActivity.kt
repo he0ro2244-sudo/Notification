@@ -120,6 +120,7 @@ class EditorActivity : Activity() {
         bars.addView(row1, LinearLayout.LayoutParams(-1, -2))
         bars.addView(row2, LinearLayout.LayoutParams(-1, -2))
         bars.addView(rowAll, LinearLayout.LayoutParams(-1, -2))
+        bars.addView(bellSpaceBar(), LinearLayout.LayoutParams(-1, -2))
         val last = LinearLayout(this)
         last.addView(button("Smart layouts") { if (!sizing) smartLayouts() }, LinearLayout.LayoutParams(0, -2, 1f))
         last.addView(button("My layout") { if (!sizing) askMyLayout() }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -220,6 +221,33 @@ class EditorActivity : Activity() {
         val dialog = android.app.AlertDialog.Builder(this).setTitle(title).setView(box).setPositiveButton("Done", null).show()
         dialog.window?.setGravity(android.view.Gravity.BOTTOM)
         dialog.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+    }
+
+    /** alpha212: the space between the count and the bell, as a slider always on the editor screen. */
+    private fun bellSpaceBar(): android.view.View {
+        val label = TextView(this)
+        label.text = "Space between count and bell: ${Prefs.bellGap(this)}"
+        label.gravity = android.view.Gravity.CENTER
+        label.setTextColor(Color.WHITE)
+        val bar = android.widget.SeekBar(this)
+        bar.max = 20
+        bar.progress = Prefs.bellGap(this)
+        bar.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(b: android.widget.SeekBar, p: Int, fromUser: Boolean) { label.text = "Space between count and bell: $p" }
+            override fun onStartTrackingTouch(b: android.widget.SeekBar) {}
+            override fun onStopTrackingTouch(b: android.widget.SeekBar) {
+                try {
+                    Prefs.setBellGap(this@EditorActivity, b.progress)
+                    TilesWidget.rebuildAll(applicationContext)
+                    draw()
+                } catch (t: Throwable) { reportError(t) }
+            }
+        })
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.addView(label)
+        box.addView(bar, LinearLayout.LayoutParams(-1, -2))
+        return box
     }
 
     /** "All size" as a slider in the toolbar: it applies when the finger lifts, then goes back to the middle. */
@@ -1156,7 +1184,7 @@ class EditorActivity : Activity() {
 
     private fun openSheet(key: String) {
         // alpha206: the count and the bell also offer their spacing here
-        if (key != "count" && key != "bell") return openWidgetSheet(key)
+        if (key.removePrefix("w_") != "count" && key.removePrefix("w_") != "bell") return openWidgetSheet(key)
         android.app.AlertDialog.Builder(this)
             .setItems(arrayOf("Space between count and bell", "Look")) { _, which ->
                 if (which == 1) openWidgetSheet(key)

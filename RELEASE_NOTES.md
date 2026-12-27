@@ -1,3 +1,11 @@
+## 3.0.0-alpha212
+
+- Editor: the space between count and bell is a slider on the editor screen.
+
+## 3.0.0-alpha211
+
+- Editor: the bell spacing slider also shows for a count inside a merged shape.
+
 ## 3.0.0-alpha210
 
 - Fix: a count inside a merged shape moves left so the bell is not cut off.
