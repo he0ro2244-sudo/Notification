@@ -1,3 +1,7 @@
+## 3.0.0-alpha202
+
+- Fix: a fast dial with a contact comes back if it was saved as hidden.
+
 ## 3.0.0-alpha201
 
 - Fix: the degree sign no longer wraps under the temperature.

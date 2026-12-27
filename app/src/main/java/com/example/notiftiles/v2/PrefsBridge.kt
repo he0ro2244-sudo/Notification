@@ -39,7 +39,43 @@ object PrefsBridge {
     }
 
     fun load(c: Context): Layout =
-        LayoutStore.load(c)?.let { withRefresh(c, tidy(c, withMusic(c, it))) } ?: legacyFree(c) ?: rows(c)
+        LayoutStore.load(c)?.let { withDials(c, withRefresh(c, tidy(c, withMusic(c, it)))) } ?: legacyFree(c) ?: rows(c)
+
+    /** Fast dials 1-4 that have a contact and are not placed in a merged shape or the flower: these must be on the widget. */
+    fun wantedDials(c: Context): List<String> {
+        if (!Prefs.show(c, "dial")) return emptyList()
+        val inShape = (1..4).filter { Prefs.shapeOn(c, it) }.flatMap { Prefs.shapeParts(c, it) }.toSet()
+        return (0..3).filter { Prefs.dialNumber(c, it).isNotEmpty() }.map { "d$it" }
+            .filter { it !in inShape && !com.example.notiftiles.FlowerStyle.takes(c, it) }
+    }
+
+    /**
+     * alpha202: a fast dial with a contact could stay saved as hidden (or outside the widget) and there was no way to
+     * bring it back. It returns to the start of its row, and that row is spaced evenly so nothing overlaps.
+     */
+    private fun withDials(c: Context, saved: Layout): Layout {
+        var out = saved
+        for (key in wantedDials(c)) {
+            val old = out.item(key)
+            if (old != null && old.visible && old.x > -old.w / 2f && old.x < out.width - old.w / 2f) continue
+            val (dw, dh) = defaultSize(c, key)
+            val circles = out.visibleItems.filter { it.key != key && (it.key.startsWith("d") || it.key.startsWith("q")) && it.key != "date" }
+            val top = circles.minOfOrNull { it.y }
+            val row = if (top == null) emptyList() else circles.filter { it.y - top < it.h / 2f }.sortedBy { it.x }
+            val twin = row.firstOrNull()
+            val back = Item(key, 0f, twin?.y ?: old?.y ?: 0f, twin?.w ?: dw, twin?.h ?: dh, true)
+            val all = listOf(back) + row
+            val free = out.width - all.sumOf { it.w.toDouble() }.toFloat()
+            val gap = if (all.size > 1) maxOf(0f, free / (all.size - 1)) else 0f
+            var x = 0f
+            for (i in all) {
+                val moved = i.copy(x = x)
+                out = if (out.item(i.key) == null) out.copy(items = out.items + moved) else out.replacing(i.key, moved)
+                x += i.w + gap
+            }
+        }
+        return out
+    }
 
     /**
      * A layout saved before the music tile existed has no music entry, so it could never be moved in Move.

@@ -994,7 +994,7 @@ class EditorActivity : Activity() {
         }
         // An item that is marked visible in the layout but is not drawn (switched off, empty ...) must not hold the messages down:
         // the messages start under the lowest visible item, so a hidden one far down left a wide empty band.
-        val keep = setOf("refresh", "updated", "music", "count", "bell")
+        val keep = setOf("refresh", "updated", "music", "count", "bell") + PrefsBridge.wantedDials(this)
         val shown = targets.filter { it.second.isShown }.map { it.first }.toSet()
         val ghosts = next.items.filter { it.visible && it.key !in keep && it.key !in shown }
         if (ghosts.isNotEmpty()) {
@@ -1761,7 +1761,7 @@ class EditorActivity : Activity() {
                 b == null || kotlin.math.abs(b.w - m.w) > 2f || kotlin.math.abs(b.h - m.h) > 2f
             }
             if (!userAsked && !changed) return
-            val keep = setOf("refresh", "updated", "music", "count", "bell")
+            val keep = setOf("refresh", "updated", "music", "count", "bell") + PrefsBridge.wantedDials(this)
             // Drawn items: real place and size. Items that are not drawn (switched off, empty) do not take room.
             val items = base.items.map { b ->
                 val m = drawn[b.key]
