@@ -1,3 +1,7 @@
+## 3.0.0-alpha207
+
+- The refresh icon moves left when the count needs the space.
+
 ## 3.0.0-alpha206
 
 - Editor: tap the count or bell to set the space between them with a slider.

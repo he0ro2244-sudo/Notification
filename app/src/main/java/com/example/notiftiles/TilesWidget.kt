@@ -998,7 +998,16 @@ class TilesWidget : AppWidgetProvider() {
                 val ny = if (nk != null) Prefs.itemOffY(ctx, nk) else 0
                 // alpha197: a wider gap moves only the count item left, so the bell stays on screen; no other item moves
                 val bellRoom = if (key == "count" && Prefs.showItem(ctx, "w_bell") && bellNumber(ctx) > 0) Prefs.bellGap(ctx) + 6 else 0
-                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx + com.example.notiftiles.v2.PrefsBridge.edgeDp(ctx) - bellRoom), TypedValue.COMPLEX_UNIT_DIP)
+                // alpha207: the refresh icon steps left when the wider count would cover it
+                var dodge = 0f
+                val cp = if (key == "refresh") pos["count"] else null
+                if (cp != null && Prefs.showItem(ctx, "w_count") && Prefs.showItem(ctx, "w_bell") && bellNumber(ctx) > 0) {
+                    val wide = if (moveWidthDp > 0f) minOf(moveWidthDp, seenW) else seenW
+                    val countLeft = (cp.x * scale).coerceAtMost(wide - 36f - edge).coerceAtLeast(0f) + Prefs.itemOffX(ctx, "w_count") - (Prefs.bellGap(ctx) + 6)
+                    val sameRow = kotlin.math.abs(cp.y - (p?.y ?: cp.y)) < 30f
+                    if (sameRow && x < countLeft + 18f) dodge = (x + nx + 28f - countLeft).coerceIn(0f, x)
+                }
+                rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx - dodge + com.example.notiftiles.v2.PrefsBridge.edgeDp(ctx) - bellRoom), TypedValue.COMPLEX_UNIT_DIP)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (if (key == "music" && musicSlot(ctx)) 0f else (y + ny + (rowExtra[key] ?: 0f)).coerceAtLeast(0f)), TypedValue.COMPLEX_UNIT_DIP)
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
                 // Merged shapes are not in this list: a shape hugs its parts. A saved width (often only an estimate) cut off the parts that did not fit
