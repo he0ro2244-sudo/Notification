@@ -722,11 +722,6 @@ class TilesWidget : AppWidgetProvider() {
             else -> null
         }
 
-        /** alpha196: Neat places an item exactly where it belongs, so its old Shift must not be added on top again. */
-        fun clearNudge(ctx: Context, key: String) {
-            nudgeKey(key)?.let { Prefs.setItemOff(ctx, it, 0, 0) }
-        }
-
         /** The item's Shift slider (dp right, dp down) as the widget adds it to the saved place; 0, 0 for items without one. */
         fun nudgeOf(ctx: Context, key: String): Pair<Int, Int> {
             val nk = nudgeKey(key) ?: return 0 to 0

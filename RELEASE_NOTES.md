@@ -1,3 +1,7 @@
+## 3.0.0-alpha200
+
+- Build fix: removed a duplicate function.
+
 ## 3.0.0-alpha199
 
 - Setup button at the top of Settings.
