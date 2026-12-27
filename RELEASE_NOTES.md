@@ -1,3 +1,6 @@
+## 3.0.0-alpha224
+- Auto spacing runs after the widget is fully built and stays within the screen.
+
 ## 3.0.0-alpha223
 - The button log shows what auto spacing measured.
 

@@ -529,6 +529,8 @@ class TilesWidget : AppWidgetProvider() {
             for (n in 2..4) renderExtraShape(rv, ctx, n)
             if (free) followItems(rv, ctx, id)
             moveParts(rv, ctx)
+            // alpha224: spacing runs on the finished widget, after items are hidden, filled and moved
+            if (free) autoSpace(rv, ctx, id)
             fitBell(rv, ctx, id)
             return rv
         }
@@ -986,8 +988,11 @@ class TilesWidget : AppWidgetProvider() {
             try {
                 val d = ctx.resources.displayMetrics.density
                 val o = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(widgetId)
-                val widthDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-                if (widthDp <= 0) { ActionLog.add(ctx, "spacing: launcher gave no width"); return }
+                val reported = Prefs.widgetRealW(ctx).takeIf { it > 0f }
+                    ?: o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).toFloat()
+                if (reported <= 0f) { ActionLog.add(ctx, "spacing: launcher gave no width"); return }
+                // never wider than the screen
+                val widthDp = minOf(reported, ctx.resources.displayMetrics.widthPixels / d)
                 val w = (widthDp * d).toInt()
                 val h = (1000 * d).toInt()
                 val root = rv.apply(ctx.applicationContext, android.widget.FrameLayout(ctx.applicationContext))
@@ -1083,6 +1088,8 @@ class TilesWidget : AppWidgetProvider() {
                     nextTop = row.maxOf { u -> u.maxOf { it.b } } + dy + side
                 }
                 if (!musicDone) placeMusic()
+                ActionLog.add(ctx, "spacing placed: screen ${ctx.resources.displayMetrics.widthPixels}px, side ${side}px, rows " +
+                    fitted.joinToString(" | ") { row -> row.joinToString(" ") { u -> u.joinToString("+") { b -> boxes.entries.first { it.value === b }.key } } })
                 if (!musicSlot(ctx)) {
                     val id = musicId
                     rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, margin, TypedValue.COMPLEX_UNIT_DIP)
@@ -1234,7 +1241,6 @@ class TilesWidget : AppWidgetProvider() {
                 // A shape near the right edge gets the same extra room, so "Clear all" is not squeezed into one letter per line
                 if (key == "count" || key == "bell" || key == "weather" || key.startsWith("merge")) rv.setViewLayoutMargin(id, RemoteViews.MARGIN_END, -80f, TypedValue.COMPLEX_UNIT_DIP)
             }
-            autoSpace(rv, ctx, widgetId)
             // The gap under the music tile. In its own slot the tiles follow it directly, so the gap is the slot's bottom padding.
             val under = if (musicSlot(ctx) && !musicAutoHidden(ctx)) Prefs.musicSpaceBelow(ctx).coerceAtLeast(0f) else 0f
             rv.setViewPadding(R.id.musicslot, 0, 0, 0, (under * ctx.resources.displayMetrics.density).toInt())
