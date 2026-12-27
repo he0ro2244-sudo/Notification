@@ -20,4 +20,33 @@
         android:gravity="center"
         android:singleLine="true"
         android:textSize="12sp" />
+    <FrameLayout
+        android:id="@+id/cbell_box"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="2dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/cbell_icon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="5dp"
+            android:contentDescription="Reminders waiting" />
+
+        <TextView
+            android:id="@+id/cbell_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:background="@drawable/nt_badge_bg"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:minWidth="11dp"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp"
+            android:singleLine="true"
+            android:textSize="8sp" />
+    </FrameLayout>
 </LinearLayout>

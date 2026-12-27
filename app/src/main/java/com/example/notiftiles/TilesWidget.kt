@@ -511,7 +511,7 @@ class TilesWidget : AppWidgetProvider() {
             clickAll(rv, W_LOC, PendingIntent.getActivity(ctx, 5, where, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             // alpha190: the bell opens the reminders (Snooze / Off), not the Inbox
             val bells = Intent(ctx, ReminderActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            clickAll(rv, intArrayOf(R.id.bell_box, R.id.wmx_bell), PendingIntent.getActivity(ctx, 12_000, bells, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            clickAll(rv, intArrayOf(R.id.bell_box, R.id.wmx_bell, R.id.cbell_box, R.id.mx_cbell_box), PendingIntent.getActivity(ctx, 12_000, bells, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             if (free) {
                 // The title and the count used to be part of the Inbox row, which opened the panel
                 clickAll(rv, intArrayOf(R.id.hdr_title, R.id.count),
@@ -667,8 +667,8 @@ class TilesWidget : AppWidgetProvider() {
                 // A dial circle inside a merged shape stays on when "Hide dial row" is on (that switch hides only the loose circles);
                 // an empty slot (the + circle) follows the "hide + circles" setting
                 k.startsWith("d") -> { val i = k.drop(1).toIntOrNull() ?: 0; Prefs.dialNumber(ctx, i).isNotEmpty() || Prefs.dialAdd(ctx) }
-                k == "w_count" -> (Feed.items(ctx).isNotEmpty() || ignoreHideEmpty) && Prefs.showItem(ctx, k)
-                k == "w_bell" -> Prefs.showItem(ctx, k) && Reminders.pendingCount(ctx) > 0
+                k == "w_count" -> (Feed.items(ctx).isNotEmpty() || ignoreHideEmpty || (Prefs.showItem(ctx, "w_bell") && Reminders.pendingCount(ctx) > 0)) && Prefs.showItem(ctx, k)
+                k == "w_bell" -> Prefs.showItem(ctx, k) && !Prefs.showItem(ctx, "w_count") && Reminders.pendingCount(ctx) > 0
                 k == "w_edit" -> Prefs.editBtn(ctx)
                 k == "w_refresh" -> Prefs.refreshShow(ctx)
                 k == "w_where" -> Prefs.show(ctx, "maps")
@@ -1212,7 +1212,7 @@ class TilesWidget : AppWidgetProvider() {
             (act["bell"] ?: if ("bell" in rest) Alive.Ev(-1, 0f) else null)?.let { ev ->
                 val waiting = Reminders.pendingCount(ctx)
                 if (waiting > 0 && Prefs.showItem(ctx, "w_bell") && Prefs.aliveOn(ctx) && Alive.chosen(ctx, "bell") != "off") {
-                    val iconId = if ("w_bell" in mergedExtras(ctx)) R.id.mx_bell_icon else R.id.bell_icon
+                    val iconId = if (!Prefs.showItem(ctx, "w_count")) R.id.bell_icon else if ("w_count" in mergedExtras(ctx)) R.id.mx_cbell_icon else R.id.cbell_icon
                     val deg = if (ev.f < 0) 0f else (26.0 * Math.sin(ev.p * 7.0 * Math.PI) * (1.0 - ev.p)).toFloat()
                     Alive.glyph(ctx, R.drawable.ic_bell, bellColour(ctx), 22f * isc(ctx, "w_bell"))?.let {
                         rv.setImageViewBitmap(iconId, Alive.xform(it, deg))
@@ -1448,6 +1448,7 @@ class TilesWidget : AppWidgetProvider() {
         private fun setDynamic(rv: RemoteViews, ctx: Context) {
             setCount(rv, ctx)
             setBell(rv, ctx)
+            setRing(rv, ctx)
             if (Prefs.swipeThrough(ctx)) fixedTiles(rv, ctx)
             setWeather(rv, ctx)
             applyLayout(rv, ctx)
@@ -2021,6 +2022,8 @@ class TilesWidget : AppWidgetProvider() {
                 }
                 k == "w_count" -> {
                     txt(rv, ctx, id, Feed.items(ctx).size.toString(), 12f * isc(ctx, "w_count") * shapeK(ctx, sh), true)
+                    rv.setViewVisibility(id, if (Feed.items(ctx).isNotEmpty() || ignoreHideEmpty) View.VISIBLE else View.GONE)
+                    if (id == R.id.wmx_count) setBellIn(rv, ctx, R.id.mx_cbell_box, R.id.mx_cbell_icon, R.id.mx_cbell_count)
                     rv.setTextColor(id, Prefs.partColor(ctx, "count").let { if (it != 0) it else 0xFFFFFFFF.toInt() })
                     rv.setInt(id, "setBackgroundResource", 0) // a plain number, no circle
                     val open = Intent(ctx, PanelActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -2276,11 +2279,20 @@ class TilesWidget : AppWidgetProvider() {
             rv.setTextColor(R.id.count, Prefs.partColor(ctx, "count").let { if (it != 0) it else 0xFFFFFFFF.toInt() })
             val countShown = (n > 0 || ignoreHideEmpty) && Prefs.showItem(ctx, "w_count") && "w_count" !in mergedExtras(ctx)
             rv.setViewVisibility(R.id.count, if (countShown) View.VISIBLE else View.GONE)
-            rv.setViewVisibility(R.id.count_box, if (countShown) View.VISIBLE else View.GONE)
+            // alpha193: the bell is part of the count, so it is always beside it
+            val inShape = "w_count" in mergedExtras(ctx)
+            val bellHere = !inShape && Prefs.showItem(ctx, "w_count") && Prefs.showItem(ctx, "w_bell") && Reminders.pendingCount(ctx) > 0
+            if (bellHere) setBellIn(rv, ctx, R.id.cbell_box, R.id.cbell_icon, R.id.cbell_count)
+            else rv.setViewVisibility(R.id.cbell_box, View.GONE)
+            rv.setViewVisibility(R.id.count_box, if (countShown || bellHere) View.VISIBLE else View.GONE)
         }
 
         /** alpha180: the reminder bell is its own item in the free layout. It shows only while reminders wait, with how many. */
-        private fun setBell(rv: RemoteViews, ctx: Context) = setBellIn(rv, ctx, R.id.bell_box, R.id.bell_icon, R.id.bell_count)
+        private fun setBell(rv: RemoteViews, ctx: Context) {
+            // the separate bell is only for when the count itself is switched off
+            if (Prefs.showItem(ctx, "w_count")) rv.setViewVisibility(R.id.bell_box, View.GONE)
+            else setBellIn(rv, ctx, R.id.bell_box, R.id.bell_icon, R.id.bell_count)
+        }
 
         /** The bell in the free layout (its own item) or inside the merged shape: the same drawing, other ids. */
         private fun setBellIn(rv: RemoteViews, ctx: Context, root: Int, icon: Int, text: Int) {
@@ -2293,8 +2305,18 @@ class TilesWidget : AppWidgetProvider() {
             rv.setColorStateList(text, "setBackgroundTintList", ColorStateList.valueOf(bellColour(ctx)))
             rv.setTextColor(text, Look.contrast(bellColour(ctx)))
             rv.setViewVisibility(text, View.VISIBLE)
-            Alive.glyph(ctx, R.drawable.ic_bell, bellColour(ctx), 22f * k)?.let { rv.setImageViewBitmap(icon, it) }
+            Alive.glyph(ctx, R.drawable.ic_bell, bellColour(ctx), (if (icon == R.id.cbell_icon || icon == R.id.mx_cbell_icon) 16f else 22f) * k)?.let { rv.setImageViewBitmap(icon, it) }
             rv.setViewVisibility(icon, View.VISIBLE)
+        }
+
+        /** alpha193: a ringing reminder shows above the tiles with its own Snooze and Off, nothing to open. */
+        private fun setRing(rv: RemoteViews, ctx: Context) {
+            val r = Reminders.ringing(ctx).firstOrNull()
+            rv.setViewVisibility(R.id.ringbar, if (r == null) View.GONE else View.VISIBLE)
+            if (r == null) return
+            rv.setTextViewText(R.id.ring_text, "\u23F0 " + r.text)
+            rv.setOnClickPendingIntent(R.id.ring_snooze, Reminders.action(ctx, r.id, r.text, true))
+            rv.setOnClickPendingIntent(R.id.ring_off, Reminders.action(ctx, r.id, r.text, false))
         }
 
         /** 1 = one column (the compact list, or Tile look "List"), 2 = two columns of boxes. */

@@ -22,7 +22,10 @@ object Reminders {
     const val ACTION_OFF = "com.example.notiftiles.REMINDER_OFF"
     const val SNOOZE_MIN = 10
 
-    class Item(val id: Int, val at: Long, val text: String)
+    class Item(val id: Int, val at: Long, val text: String, val clock: Boolean = false)
+
+    /** Turned off a moment ago: the system may still list the notification for an instant. */
+    private val dismissed = java.util.Collections.synchronizedSet(HashSet<Int>())
 
     private fun sp(c: Context) = c.getSharedPreferences("nt", Context.MODE_PRIVATE)
 
@@ -32,7 +35,7 @@ object Reminders {
             val a = JSONArray(sp(c).getString("reminders", "[]") ?: "[]")
             for (i in 0 until a.length()) {
                 val o = a.getJSONObject(i)
-                out.add(Item(o.getInt("id"), o.getLong("at"), o.getString("text")))
+                out.add(Item(o.getInt("id"), o.getLong("at"), o.getString("text"), o.optBoolean("clock")))
             }
         } catch (e: Exception) {
         }
@@ -41,7 +44,7 @@ object Reminders {
 
     private fun save(c: Context, list: List<Item>) {
         val a = JSONArray()
-        for (r in list) a.put(JSONObject().put("id", r.id).put("at", r.at).put("text", r.text))
+        for (r in list) a.put(JSONObject().put("id", r.id).put("at", r.at).put("text", r.text).put("clock", r.clock))
         sp(c).edit().putString("reminders", a.toString()).apply()
     }
 
@@ -65,11 +68,11 @@ object Reminders {
     }
 
     /** Remembers a reminder and sets its alarm. */
-    fun add(c: Context, at: Long, text: String) {
+    fun add(c: Context, at: Long, text: String, clock: Boolean = false) {
         val list = load(c)
         val id = sp(c).getInt("reminder_next", 1)
         sp(c).edit().putInt("reminder_next", id + 1).apply()
-        val r = Item(id, at, text)
+        val r = Item(id, at, text, clock)
         list.add(r)
         save(c, list)
         arm(c, r)
@@ -87,12 +90,14 @@ object Reminders {
     /** Reminders that have rung and were not turned off yet (their notification is still there). */
     fun ringing(c: Context): List<Item> = try {
         (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).activeNotifications
-            .filter { it.notification.channelId == CHANNEL }
+            .filter { it.notification.channelId == CHANNEL && (it.id - 8000) !in dismissed }
             .map { Item(it.id - 8000, it.postTime, it.notification.extras.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString() ?: "") }
     } catch (e: Exception) { emptyList() }
 
     /** Turns a reminder off, whether it is ringing or still waiting. */
     fun off(c: Context, id: Int) {
+        dismissed.add(id)
+        try { c.getSystemService(android.os.Vibrator::class.java)?.cancel() } catch (e: Exception) { }
         try { (c.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending(c, id)) } catch (e: Exception) { }
         try { c.stopService(Intent(c, ReminderRingService::class.java)) } catch (e: Exception) { }
         clearOldNotice(c, id)
@@ -104,6 +109,26 @@ object Reminders {
         off(c, id)
         add(c, System.currentTimeMillis() + SNOOZE_MIN * 60_000L, text)
     }
+
+    /** Hands the reminder to the phone's Clock app. An alarm has only a time of day, so this is for the next 24 hours. */
+    fun toClock(c: Context, at: Long, text: String): Boolean {
+        if (at - System.currentTimeMillis() >= 24 * 3600_000L) return false
+        val t = java.util.Calendar.getInstance().apply { timeInMillis = at }
+        return try {
+            c.startActivity(Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+                .putExtra(android.provider.AlarmClock.EXTRA_HOUR, t.get(java.util.Calendar.HOUR_OF_DAY))
+                .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, t.get(java.util.Calendar.MINUTE))
+                .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, text)
+                .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true))
+            add(c, at, text, true)
+            true
+        } catch (e: Exception) { false }
+    }
+
+    fun action(c: Context, id: Int, text: String, snooze: Boolean): PendingIntent = PendingIntent.getBroadcast(
+        c, 10_000 + id * 2 + (if (snooze) 0 else 1),
+        Intent(c, ReminderReceiver::class.java).setAction(if (snooze) ACTION_SNOOZE else ACTION_OFF).putExtra("id", id).putExtra("text", text),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     /** The Snooze and Off buttons under a ringing reminder. */
     fun buttons(c: Context, id: Int, text: String): List<android.app.Notification.Action> =
@@ -142,7 +167,9 @@ object Reminders {
         val r = list.firstOrNull { it.id == id } ?: return
         list.remove(r)
         save(c, list)
+        dismissed.remove(id)
         bellChanged(c)
+        if (r.clock) return // the Clock app does the ringing
         try {
             val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
@@ -209,6 +236,9 @@ class ReminderRingService : android.app.Service() {
     override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
         val id = i?.getIntExtra("id", -1) ?: -1
         nid = 8000 + id
+        // a second reminder while one rings: end the first sound before starting
+        try { player?.release() } catch (e: Exception) {}
+        player = null
         val text = i?.getStringExtra("text") ?: ""
         try {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -247,6 +277,7 @@ class ReminderRingService : android.app.Service() {
         }
         h.removeCallbacksAndMessages(null)
         h.postDelayed({ stopAll() }, 60_000L)
+        h.postDelayed({ TilesWidget.refresh(applicationContext) }, 800L)
         // stop as soon as the reminder notification is gone (tapped or swiped)
         h.postDelayed(object : Runnable {
             override fun run() {
@@ -270,6 +301,8 @@ class ReminderRingService : android.app.Service() {
     }
 
     override fun onDestroy() {
+        // alpha193: the vibration repeats until it is cancelled, so it must end with the service
+        try { vib?.cancel() } catch (e: Exception) {}
         try { player?.release() } catch (e: Exception) {}
         h.removeCallbacksAndMessages(null)
         super.onDestroy()
@@ -300,7 +333,7 @@ class ReminderActivity : android.app.Activity() {
         val now = System.currentTimeMillis()
         val rows = items.map {
             val time = if (it.at <= now) "Now" else android.text.format.DateFormat.format("EEE d MMM, HH:mm", it.at)
-            "$time  ${it.text}"
+            "$time  ${it.text}" + if (it.clock) "  (in Clock)" else ""
         }
         android.app.AlertDialog.Builder(this)
             .setTitle("Reminders")

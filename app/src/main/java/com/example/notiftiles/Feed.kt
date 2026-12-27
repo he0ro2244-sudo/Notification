@@ -541,7 +541,7 @@ object Feed {
         val now = System.currentTimeMillis()
         return all
             // alpha172: a note reminder (its own channel) shows in the message tiles when it rings; the app's other notifications stay out
-            .filter { (it.notification.channelId == "reminders_alarm" || it.notification.channelId == "reminders_pending") || (it.packageName in enabled && it.packageName != c.packageName) }
+            .filter { (it.notification.channelId == "reminders_pending") || (it.packageName in enabled && it.packageName != c.packageName) }
             .filter { it.packageName !in muted }
             .filter { (it.notification.flags and Notification.FLAG_ONGOING_EVENT) == 0 }
             .filter { newestTs(it) > maxOf(handledUntil(c, it, handled), dismissedUntil(c, it, handled)) }

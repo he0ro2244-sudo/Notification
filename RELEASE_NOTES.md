@@ -1,3 +1,11 @@
+## 3.0.0-alpha193
+
+- Fix: Off now stops the vibration.
+- Done closes the note.
+- The bell is drawn beside the message count.
+- A ringing reminder of the app shows on the widget with Snooze and Off.
+- Reminders within 24 hours are set as alarms in the phone's Clock app.
+
 ## 3.0.0-alpha192
 
 - The Clear all wind is faster (about 0.2 seconds instead of 0.45).

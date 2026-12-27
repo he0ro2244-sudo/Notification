@@ -979,7 +979,7 @@ class PanelActivity : Activity() {
                 if (Build.VERSION.SDK_INT >= 33 &&
                     checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
                 ) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 78)
-                else if (!Reminders.exactAllowed(this)) { toast("Turn ON Alarms & reminders for Notif Tiles so it rings at the exact minute"); Reminders.askExact(this) }
+                else if (at - System.currentTimeMillis() >= 24 * 3600_000L && !Reminders.exactAllowed(this)) { toast("Turn ON Alarms & reminders for Notif Tiles so it rings at the exact minute"); Reminders.askExact(this) }
             }
         }
         val pickDateTime = {
@@ -1004,8 +1004,8 @@ class PanelActivity : Activity() {
         }
         val remindNow = { txt: String ->
             if (remindAt > 0L) {
-                Reminders.add(this, remindAt, txt)
-                toast("Reminder set")
+                if (Reminders.toClock(this, remindAt, txt)) toast("Alarm set in the Clock app")
+                else { Reminders.add(this, remindAt, txt); toast("Reminder set here (Clock only takes the next 24 hours)") }
                 remindAt = 0L
             }
         }
@@ -1055,8 +1055,9 @@ class PanelActivity : Activity() {
             }
             et.setText("")
             expanded = null
-            refresh()
             PanelFx.saved(this, label, "Note")
+            // alpha193: Done closes the note; it does not go back to the Inbox
+            window.decorView.postDelayed({ if (!isFinishing) finish() }, Alive.t(this, 500))
         }, plp())
         val rb = pill(remindLabel(), fg, bg, false) {
             val opts = arrayListOf("In 30 minutes", "In 1 hour", "Tomorrow 9:00", "Pick date and time\u2026")

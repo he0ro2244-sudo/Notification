@@ -1606,7 +1606,7 @@ class SettingsActivity : Activity() {
         for (r in active) {
             val time = if (r.at <= System.currentTimeMillis()) "Ringing / not turned off"
                 else android.text.format.DateFormat.format("EEE d MMM, HH:mm", r.at).toString()
-            col.addView(hint("$time\n${r.text}"))
+            col.addView(hint("$time\n${r.text}" + if (r.clock) "\nSet in the Clock app: turn it off there too." else ""))
             val remove = Button(this)
             remove.isAllCaps = false
             remove.text = "Remove"
