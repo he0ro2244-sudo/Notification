@@ -997,7 +997,7 @@ class TilesWidget : AppWidgetProvider() {
                 val nx = if (nk != null) Prefs.itemOffX(ctx, nk) else 0
                 val ny = if (nk != null) Prefs.itemOffY(ctx, nk) else 0
                 // alpha197: a wider gap moves only the count item left, so the bell stays on screen; no other item moves
-                val bellRoom = if (key == "count" && Prefs.showItem(ctx, "w_bell") && bellNumber(ctx) > 0) (Prefs.bellGap(ctx) - 2).coerceAtLeast(0) else 0
+                val bellRoom = if (key == "count" && Prefs.showItem(ctx, "w_bell") && bellNumber(ctx) > 0) Prefs.bellGap(ctx) + 6 else 0
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_START, (x + nx + com.example.notiftiles.v2.PrefsBridge.edgeDp(ctx) - bellRoom), TypedValue.COMPLEX_UNIT_DIP)
                 rv.setViewLayoutMargin(id, RemoteViews.MARGIN_TOP, (if (key == "music" && musicSlot(ctx)) 0f else (y + ny + (rowExtra[key] ?: 0f)).coerceAtLeast(0f)), TypedValue.COMPLEX_UNIT_DIP)
                 if (sn >= 2 && p == null && extraShapeOn(ctx, sn)) gridTop = maxOf(gridTop, y + 48f)
@@ -2291,6 +2291,12 @@ class TilesWidget : AppWidgetProvider() {
             val bellHere = !inShape && Prefs.showItem(ctx, "w_count") && Prefs.showItem(ctx, "w_bell") && bellNumber(ctx) > 0
             if (bellHere) setBellIn(rv, ctx, R.id.cbell_box, R.id.cbell_icon, R.id.cbell_count)
             else rv.setViewVisibility(R.id.cbell_box, View.GONE)
+            // alpha205: the space is part of the count's own box, so it shows whatever the layout does with margins
+            val gapDp = if (bellHere) Prefs.bellGap(ctx) + 4 else 0
+            val countW = (24f + 8f * (n.toString().length - 1)) * countK
+            rv.setViewLayoutWidth(R.id.count, countW + gapDp, TypedValue.COMPLEX_UNIT_DIP)
+            rv.setViewPadding(R.id.count, 0, 0, (gapDp * ctx.resources.displayMetrics.density).toInt(), 0)
+            if (bellHere) rv.setViewLayoutMargin(R.id.cbell_box, RemoteViews.MARGIN_START, 0f, TypedValue.COMPLEX_UNIT_DIP)
             rv.setViewVisibility(R.id.count_box, if (countShown || bellHere) View.VISIBLE else View.GONE)
         }
 

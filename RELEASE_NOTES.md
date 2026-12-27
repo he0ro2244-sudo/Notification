@@ -1,3 +1,7 @@
+## 3.0.0-alpha205
+
+- Fix: visible space between the count and the bell; the bell sits further from the right edge.
+
 ## 3.0.0-alpha204
 
 - Settings: Space all rows evenly, and Undo spacing.
