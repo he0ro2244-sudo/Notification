@@ -67,6 +67,27 @@ object Reminders {
         }
     }
 
+    /** True when a Clock alarm was stopped: the phone's next alarm is now later than it, or there is none. */
+    private fun stopped(c: Context, r: Item): Boolean {
+        if (!r.clock) return false
+        // the Clock app needs a moment to set a new alarm
+        if (System.currentTimeMillis() - sp(c).getLong("clock_added_${r.id}", 0L) < 15_000L) return false
+        val next = (c.getSystemService(Context.ALARM_SERVICE) as AlarmManager).nextAlarmClock
+        return next == null || next.triggerTime > r.at + 60_000L
+    }
+
+    /** Asks the Clock app to dismiss the alarm with this label. */
+    fun stopInClock(c: Context, text: String) {
+        try {
+            c.startActivity(Intent(android.provider.AlarmClock.ACTION_DISMISS_ALARM)
+                .putExtra(android.provider.AlarmClock.EXTRA_ALARM_SEARCH_MODE, android.provider.AlarmClock.ALARM_SEARCH_MODE_LABEL)
+                .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, text)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(c, "Stop it in the Clock app", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
     /** Remembers a reminder and sets its alarm. */
     fun add(c: Context, at: Long, text: String, clock: Boolean = false) {
         val list = load(c)
@@ -75,6 +96,7 @@ object Reminders {
         val r = Item(id, at, text, clock)
         list.add(r)
         save(c, list)
+        if (clock) sp(c).edit().putLong("clock_added_$id", System.currentTimeMillis()).apply()
         arm(c, r)
         bellChanged(c)
     }
@@ -82,10 +104,10 @@ object Reminders {
     /** alpha177: how many reminders are still waiting (the bell in the widget shows this number). */
     fun pendingCount(c: Context): Int {
         val now = System.currentTimeMillis()
-        return load(c).count { it.at > now } + ringing(c).size
+        return load(c).count { it.at > now && !stopped(c, it) } + ringing(c).size
     }
 
-    fun waiting(c: Context): List<Item> = load(c).filter { it.at > System.currentTimeMillis() }.sortedBy { it.at }
+    fun waiting(c: Context): List<Item> = load(c).filter { it.at > System.currentTimeMillis() && !stopped(c, it) }.sortedBy { it.at }
 
     /** Reminders that have rung and were not turned off yet (their notification is still there). */
     fun ringing(c: Context): List<Item> = try {
@@ -343,6 +365,18 @@ class ReminderActivity : android.app.Activity() {
     }
 
     private fun choose(r: Reminders.Item) {
+        if (r.clock) {
+            android.app.AlertDialog.Builder(this)
+                .setTitle(r.text)
+                .setItems(arrayOf("Stop")) { _, _ ->
+                    Reminders.stopInClock(this, r.text)
+                    Reminders.off(this, r.id)
+                    finish()
+                }
+                .setOnCancelListener { finish() }
+                .show()
+            return
+        }
         android.app.AlertDialog.Builder(this)
             .setTitle(r.text)
             .setItems(arrayOf("Snooze ${Reminders.SNOOZE_MIN} min", "Off")) { _, i ->

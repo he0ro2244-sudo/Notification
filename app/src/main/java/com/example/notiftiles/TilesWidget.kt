@@ -530,6 +530,7 @@ class TilesWidget : AppWidgetProvider() {
             if (free) followItems(rv, ctx, id)
             moveParts(rv, ctx)
             // alpha224: spacing runs on the finished widget, after items are hidden, filled and moved
+            partsSpaced = false
             if (free) autoSpace(rv, ctx, id)
             fitBell(rv, ctx, id)
             return rv
@@ -597,6 +598,7 @@ class TilesWidget : AppWidgetProvider() {
                 val margin = 4 * dm.density
                 val gap = 6 * dm.density
                 for ((countId, bellId) in listOf(R.id.count to R.id.cbell_box, R.id.wmx_count to R.id.mx_cbell_box)) {
+                    if (partsSpaced && countId == R.id.wmx_count) continue // already placed by auto spacing
                     val bell = box(bellId) ?: continue
                     val count = box(countId) ?: continue
                     val own = if (countId == R.id.wmx_count) partShift(ctx, "w_count").first * dm.density else 0f
@@ -1113,6 +1115,8 @@ class TilesWidget : AppWidgetProvider() {
             }
         }
 
+        private var partsSpaced = false
+
         /** Spaces the shown parts of each opened shape evenly between equal side margins, by moving them sideways. */
         private fun spaceParts(rv: RemoteViews, ctx: Context, shapes: List<Int>, w: Int, h: Int, side: Int) {
             val root = rv.apply(ctx.applicationContext, android.widget.FrameLayout(ctx.applicationContext))
@@ -1159,33 +1163,33 @@ class TilesWidget : AppWidgetProvider() {
                     if (units.isEmpty() || part.l >= end) units.add(mutableListOf(part)) else units.last().add(part)
                     end = maxOf(end, part.r)
                 }
-                // alpha226: the bell stays with its count
-                val bellAt = units.indexOfFirst { u -> u.any { it.id == R.id.mx_cbell_box } }
-                val countAt = units.indexOfFirst { u -> u.any { it.id == R.id.wmx_count } }
-                if (bellAt >= 0 && countAt >= 0 && bellAt != countAt) {
-                    units[countAt].addAll(units[bellAt])
-                    units.removeAt(bellAt)
-                }
                 if (units.isEmpty()) { ActionLog.add(ctx, "spacing parts: none found"); continue }
                 val widths = units.map { u -> u.maxOf { it.r } - u.minOf { it.l } }.toMutableList()
-                // alpha226: keep the place of the count and bell while they are hidden, so the row does not move
+                // alpha227: the count and the bell are two items with fixed places, kept while either is hidden
                 val number = (1..4).firstOrNull { shapeViewId(it) == shapeId }
                 if (number != null && "w_count" in Prefs.shapeParts(ctx, number) && Prefs.showItem(ctx, "w_count")) {
-                    val store = ctx.getSharedPreferences("nt", Context.MODE_PRIVATE)
-                    val at = units.indexOfFirst { u -> u.any { it.id == R.id.wmx_count || it.id == R.id.mx_cbell_box } }
-                    if (at >= 0) store.edit().putFloat("count_room", maxOf(widths[at], 40f * ctx.resources.displayMetrics.density)).apply()
-                    else {
-                        widths.add(store.getFloat("count_room", 40f * ctx.resources.displayMetrics.density))
-                        units.add(mutableListOf())
+                    val slot = 24f * ctx.resources.displayMetrics.density
+                    fun find(id: Int) = units.indexOfFirst { u -> u.any { it.id == id } }
+                    fun hold(at: Int) { units.add(at, mutableListOf()); widths.add(at, slot) }
+                    if (find(R.id.wmx_count) < 0) hold(find(R.id.mx_cbell_box).let { if (it < 0) units.size else it })
+                    else widths[find(R.id.wmx_count)] = maxOf(slot, widths[find(R.id.wmx_count)])
+                    if (Prefs.showItem(ctx, "w_bell")) {
+                        val bell = find(R.id.mx_cbell_box)
+                        if (bell >= 0) widths[bell] = maxOf(slot, widths[bell])
+                        else {
+                            val count = find(R.id.wmx_count)
+                            hold(if (count >= 0) count + 1 else units.size)
+                        }
                     }
                 }
                 val edge = minOf(side.toFloat(), maxOf(0f, (canvas.width - widths.sum()) / 2f))
                 val gap = if (units.size > 1) (canvas.width - 2 * edge - widths.sum()) / (units.size - 1) else 0f
                 var at = if (units.size > 1) edge else (canvas.width - widths[0]) / 2f
                 for ((i, u) in units.withIndex()) {
-                    for (part in u) rv.setFloat(part.id, "setTranslationX", part.tx + at - u.minOf { it.l })
+                    for (part in u) rv.setFloat(part.id, "setTranslationX", part.tx + at + (widths[i] - (u.maxOf { it.r } - u.minOf { it.l })) / 2f - u.minOf { it.l })
                     at += widths[i] + gap
                 }
+                partsSpaced = true
                 ActionLog.add(ctx, "spacing parts: ${units.size} items, edge ${edge.toInt()}px, gap ${gap.toInt()}px")
             }
         }

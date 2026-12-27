@@ -1,3 +1,7 @@
+## 3.0.0-alpha227
+- Count and bell are spaced like the other items and keep their places.
+- Clock reminders can be stopped from the bell; stopped ones leave the bell on the next refresh.
+
 ## 3.0.0-alpha226
 - The count and bell keep their place while hidden.
 - A reminder sent to the Clock app now shows on the bell.
