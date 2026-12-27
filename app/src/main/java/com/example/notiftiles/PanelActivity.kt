@@ -927,7 +927,12 @@ class PanelActivity : Activity() {
         label.setTag(R.id.nt_grp, "small")
         label.setTypeface(null, Typeface.BOLD)
         label.setTextColor(Feed.alpha(fg, 0xCC))
-        card.addView(label)
+        // alpha187: the label, with a small voice input mic at the top right
+        val head = LinearLayout(this)
+        head.orientation = LinearLayout.HORIZONTAL
+        head.gravity = Gravity.CENTER_VERTICAL
+        head.addView(label, LinearLayout.LayoutParams(0, WRAP, 1f))
+        card.addView(head, LinearLayout.LayoutParams(MATCH, WRAP))
 
         val et = EditText(this)
         et.hint = "Type a note…"
@@ -956,7 +961,7 @@ class PanelActivity : Activity() {
         val bar = LinearLayout(this)
         bar.orientation = LinearLayout.HORIZONTAL
         bar.setPadding(0, dp(10), 0, 0)
-        val plp = { LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(6) } }
+        val plp = { LinearLayout.LayoutParams(0, WRAP, 1f).apply { marginEnd = dp(6) } }
         // Reminder: pick a time and the note comes back as a notification then
         var remindAt = 0L
         var remindBtn: Button? = null
@@ -1002,7 +1007,7 @@ class PanelActivity : Activity() {
                 remindAt = 0L
             }
         }
-        bar.addView(pill(if (existing == null && !Notes.keepInApp(this)) "Send to notes app" else "Save", fg, bg, true) {
+        card.addView(pill(if (existing == null && !Notes.keepInApp(this)) "Send to notes app" else "Save", fg, bg, true) {
             val txt = et.text.toString().trim()
             if (txt.isEmpty()) {
                 toast("Type something first")
@@ -1037,7 +1042,7 @@ class PanelActivity : Activity() {
                     toast("Saved")
                 }
             }
-        }, plp())
+        }, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(10) })
         // alpha178: Done saves what is typed (and sets its reminder) and closes the note
         bar.addView(pill("Done", fg, bg, false) {
             val txt = et.text.toString().trim()
@@ -1079,11 +1084,13 @@ class PanelActivity : Activity() {
             PanelFx.writing(this, label, "Note")
         }, plp())
         // alpha175: speak the note: the phone's speech recognition writes the words in at the cursor
-        // alpha176: the app's own mic picture instead of the emoji
-        bar.addView(pill("Voice", fg, bg, false) { startVoice(et) }.also { b ->
-            b.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_mic, 0, 0, 0)
-            b.compoundDrawablePadding = dp(6)
-        }, plp())
+        val mic = android.widget.ImageView(this)
+        mic.setImageResource(R.drawable.ic_mic)
+        mic.setColorFilter(fg)
+        mic.contentDescription = "Voice input"
+        mic.setPadding(dp(8), dp(8), dp(8), dp(8))
+        mic.setOnClickListener { startVoice(et) }
+        head.addView(mic, LinearLayout.LayoutParams(dp(36), dp(36)))
         bar.addView(rb, plp())
         if (existing != null) {
             bar.addView(pill("Delete", fg, bg, false) {
@@ -1093,11 +1100,7 @@ class PanelActivity : Activity() {
                 refresh()
             }, plp())
         }
-        // alpha178: the buttons scroll sideways when the row is wider than the screen (before, the last ones were cut off)
-        val composerScroll = HorizontalScrollView(this)
-        composerScroll.isHorizontalScrollBarEnabled = false
-        composerScroll.addView(bar, FrameLayout.LayoutParams(WRAP, WRAP))
-        card.addView(composerScroll)
+        card.addView(bar, LinearLayout.LayoutParams(MATCH, WRAP))
 
         if (existing == null) {
             et.post {

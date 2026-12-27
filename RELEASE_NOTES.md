@@ -1,3 +1,9 @@
+## 3.0.0-alpha187
+
+- The pen animation no longer plays when Note is tapped in the flower, only while typing.
+- Voice input is a small mic at the top right of the note.
+- Note buttons are all visible: Send on its own line, then Done, List, Remind me.
+
 ## 3.0.0-alpha186
 
 - Clear all under the messages is one step: the tiles blow off like wind and are cleared (replaces the broom sweep of alpha184).
