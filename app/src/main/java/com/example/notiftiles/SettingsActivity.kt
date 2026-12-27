@@ -688,6 +688,13 @@ class SettingsActivity : Activity() {
         }
         col.addView(btnSnap)
 
+        // alpha199: the setup screen (notification access, battery, usual apps) is one tap from the top
+        val btnSetup = Button(this)
+        btnSetup.isAllCaps = false
+        btnSetup.text = "Open Notif Tiles setup"
+        btnSetup.setOnClickListener { startActivity(Intent(this, MainActivity::class.java)) }
+        col.addView(btnSetup)
+
         for (i in topStart until col.childCount) topViews.add(col.getChildAt(i))
 
         category("✨  HELPER", "Type what you want to change. Works offline.")
@@ -1795,6 +1802,25 @@ class SettingsActivity : Activity() {
 
         category("💾  SYSTEM", "Backup, restore and reset")
         groupTitle("Backup & help")
+        section("App icons", "Extra icons in the app list, and the screens they open") {
+            val names = listOf("SetupIcon", "EditorIcon", "NewsIcon").map { android.content.ComponentName(packageName, "com.example.notiftiles.$it") }
+            val show = android.widget.CheckBox(this)
+            show.text = "Show extra icons in the app list"
+            show.isChecked = packageManager.getComponentEnabledSetting(names[0]) == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            show.setOnCheckedChangeListener { _, on ->
+                val state = if (on) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                for (n in names) packageManager.setComponentEnabledSetting(n, state, android.content.pm.PackageManager.DONT_KILL_APP)
+            }
+            col.addView(show)
+            for ((label, screen) in listOf("Open setup" to MainActivity::class.java, "Open editor" to com.example.notiftiles.v2.EditorActivity::class.java, "Open news" to NewsActivity::class.java)) {
+                val b = Button(this)
+                b.isAllCaps = false
+                b.text = label
+                b.setOnClickListener { startActivity(Intent(this, screen)) }
+                col.addView(b)
+            }
+        }
+
         section("Backup & restore", "Save or load all your settings") {
             col.addView(hint("Saves all your Look & colors choices, fast-dial contacts, notes and background pictures into one file, so a reinstall does not lose them."))
             val ex = Button(this)

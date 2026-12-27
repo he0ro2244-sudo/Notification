@@ -77,10 +77,6 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="Notif Tiles setup">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity>
 
         <activity
@@ -277,21 +273,52 @@
             android:label="Editor 2.0 test"
             android:theme="@style/NtPanelTheme"
             android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity>
     
         <activity
             android:name=".NewsActivity"
             android:exported="true"
             android:label="Notif Tiles news">
+        </activity>
+
+        <!-- alpha198: an extra icon, off unless switched on in Settings -->
+        <activity-alias
+            android:name=".SetupIcon"
+            android:targetActivity=".MainActivity"
+            android:label="Notif Tiles setup"
+            android:enabled="false"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <!-- alpha198: an extra icon, off unless switched on in Settings -->
+        <activity-alias
+            android:name=".EditorIcon"
+            android:targetActivity=".v2.EditorActivity"
+            android:label="Editor 2.0 test"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- alpha198: an extra icon, off unless switched on in Settings -->
+        <activity-alias
+            android:name=".NewsIcon"
+            android:targetActivity=".NewsActivity"
+            android:label="Notif Tiles news"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
     </application>
 </manifest>

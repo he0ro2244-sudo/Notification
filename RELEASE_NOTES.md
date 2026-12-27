@@ -1,3 +1,11 @@
+## 3.0.0-alpha199
+
+- Setup button at the top of Settings.
+
+## 3.0.0-alpha198
+
+- One app icon. Settings, App icons shows the others again.
+
 ## 3.0.0-alpha197
 
 - Adjustable space between the count and the bell (Settings, Active reminders).
