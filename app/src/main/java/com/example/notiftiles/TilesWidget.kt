@@ -981,12 +981,13 @@ class TilesWidget : AppWidgetProvider() {
          * item really shows, and spreads every row between equal side margins. A hand move only picks the row and the order.
          */
         private fun autoSpace(rv: RemoteViews, ctx: Context, widgetId: Int) {
-            if (com.example.notiftiles.v2.PrefsBridge.preview != null || ignoreHideEmpty || !Prefs.autoSpaceOn(ctx)) return
+            if (com.example.notiftiles.v2.PrefsBridge.preview != null || ignoreHideEmpty) return
+            if (!Prefs.autoSpaceOn(ctx)) { ActionLog.add(ctx, "spacing: switch is off"); return }
             try {
                 val d = ctx.resources.displayMetrics.density
                 val o = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(widgetId)
                 val widthDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
-                if (widthDp <= 0) return
+                if (widthDp <= 0) { ActionLog.add(ctx, "spacing: launcher gave no width"); return }
                 val w = (widthDp * d).toInt()
                 val h = (1000 * d).toInt()
                 val root = rv.apply(ctx.applicationContext, android.widget.FrameLayout(ctx.applicationContext))
@@ -1019,6 +1020,8 @@ class TilesWidget : AppWidgetProvider() {
                     }
                     if (r >= l) boxes[key] = Box(id, v.left, v.left + l, v.top + t, v.left + r + 1, v.top + b + 1, v.top)
                 }
+                ActionLog.add(ctx, "spacing: width ${widthDp}dp, canvas ${canvas.width}px, items " +
+                    boxes.entries.joinToString(" ") { "${it.key}=${it.value.start}/${it.value.l}-${it.value.r},${it.value.t}" })
                 // the count and the bell travel together
                 val units = ArrayList<MutableList<Box>>()
                 val bell = boxes["bell"]

@@ -1,3 +1,6 @@
+## 3.0.0-alpha223
+- The button log shows what auto spacing measured.
+
 ## 3.0.0-alpha222
 - Switch for auto spacing: Settings > Arrange the widget.
 
