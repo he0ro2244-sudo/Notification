@@ -2676,6 +2676,18 @@ class TilesWidget : AppWidgetProvider() {
                 val want = autoGridTop(ctx, placesNow(ctx)) ?: -1f
                 if (want != lastAutoTop || (Prefs.showItem(ctx, "w_music") && !musicAutoHidden(ctx)) != lastMusicOn) { rebuildAll(ctx); return }
             }
+            // alpha228: a part-update would undo auto spacing (the count came back in its old place), so draw it all again
+            if (Prefs.freeOn(ctx) && Prefs.autoSpaceOn(ctx)) {
+                rebuildAll(ctx)
+                if (Weather.stale(ctx)) {
+                    val app = ctx.applicationContext
+                    Thread {
+                        Weather.fetch(app)
+                        rebuildAll(app)
+                    }.start()
+                }
+                return
+            }
             val rv = RemoteViews(ctx.packageName, tilesLayout(ctx))
             setDynamic(rv, ctx)
             measuredTop?.let { rv.setViewLayoutMargin(R.id.gridwrap, RemoteViews.MARGIN_TOP, it, TypedValue.COMPLEX_UNIT_DIP) }

@@ -1,3 +1,6 @@
+## 3.0.0-alpha228
+- The top row no longer jumps when messages arrive or are cleared.
+
 ## 3.0.0-alpha227
 - Count and bell are spaced like the other items and keep their places.
 - Clock reminders can be stopped from the bell; stopped ones leave the bell on the next refresh.
