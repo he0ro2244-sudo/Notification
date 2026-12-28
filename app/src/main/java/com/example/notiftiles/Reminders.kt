@@ -76,15 +76,13 @@ object Reminders {
         return next == null || next.triggerTime > r.at + 60_000L
     }
 
-    /** Asks the Clock app to dismiss the alarm with this label. */
+    /** alpha242: no dismiss request any more; opens Clock's alarm list so the alarm is turned off by hand. */
     fun stopInClock(c: Context, text: String) {
         try {
-            c.startActivity(Intent(android.provider.AlarmClock.ACTION_DISMISS_ALARM)
-                .putExtra(android.provider.AlarmClock.EXTRA_ALARM_SEARCH_MODE, android.provider.AlarmClock.ALARM_SEARCH_MODE_LABEL)
-                .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, text)
+            c.startActivity(Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: Exception) {
-            android.widget.Toast.makeText(c, "Stop it in the Clock app", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(c, "Turn it off in the Clock app", android.widget.Toast.LENGTH_LONG).show()
         }
     }
 
@@ -450,8 +448,7 @@ class ReminderActivity : android.app.Activity() {
             return
         }
         if (r.clock) {
-            // the old alarm goes first; if Clock will not take the new one, the old entry stays listed
-            Reminders.stopInClock(this, r.text)
+            // if Clock will not take the new alarm, the old entry stays listed
             if (!Reminders.toClock(this, at, words)) {
                 android.widget.Toast.makeText(this, "Clock did not take it. Check the Clock app", android.widget.Toast.LENGTH_LONG).show()
                 finish()
@@ -460,7 +457,7 @@ class ReminderActivity : android.app.Activity() {
         }
         Reminders.off(this, r.id)
         Reminders.add(this, at, words, r.clock)
-        if (r.clock) finish() else show()
+        if (r.clock) { Reminders.stopInClock(this, r.text); finish() } else show()
     }
 
     private fun choose(r: Reminders.Item) {
