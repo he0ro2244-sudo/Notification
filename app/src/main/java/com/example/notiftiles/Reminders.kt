@@ -396,7 +396,7 @@ class ReminderActivity : android.app.Activity() {
     private fun delete(r: Reminders.Item) {
         Reminders.off(this, r.id)
         if (!r.clock) { show(); return }
-        // alpha239: no app can delete a Clock alarm, so open the alarm list to remove it by hand
+        // alpha241: no app can delete a Clock alarm, so open the alarm list to remove it by hand
         try {
             startActivity(android.content.Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS))
         } catch (e: Exception) {
