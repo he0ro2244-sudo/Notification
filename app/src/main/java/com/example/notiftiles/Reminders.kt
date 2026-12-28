@@ -352,13 +352,40 @@ class ReminderActivity : android.app.Activity() {
         val items = Reminders.ringing(this) + Reminders.waiting(this)
         if (items.isEmpty()) { finish(); return }
         val now = System.currentTimeMillis()
-        val rows = items.map {
-            val time = if (it.at <= now) "Now" else android.text.format.DateFormat.format("EEE d MMM, HH:mm", it.at)
-            "$time  ${it.text}" + if (it.clock) "  (in Clock)" else ""
+        // alpha233: each reminder has its own Delete button
+        val d = resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
+        val list = android.widget.LinearLayout(this)
+        list.orientation = android.widget.LinearLayout.VERTICAL
+        list.setPadding(dp(20), dp(8), dp(12), 0)
+        var dialog: android.app.AlertDialog? = null
+        for (r in items) {
+            val time = if (r.at <= now) "Now" else android.text.format.DateFormat.format("EEE d MMM, HH:mm", r.at)
+            val row = android.widget.LinearLayout(this)
+            row.gravity = android.view.Gravity.CENTER_VERTICAL
+            row.setPadding(0, dp(6), 0, dp(6))
+            val text = android.widget.TextView(this)
+            text.textSize = 16f
+            text.text = "$time\n${r.text}" + if (r.clock) "\n(in Clock)" else ""
+            text.setOnClickListener { dialog?.dismiss(); choose(r) }
+            row.addView(text, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+            val del = android.widget.Button(this, null, android.R.attr.borderlessButtonStyle)
+            del.text = "Delete"
+            del.setOnClickListener {
+                if (r.clock) Reminders.stopInClock(this, r.text)
+                Reminders.off(this, r.id)
+                dialog?.dismiss()
+                // Clock may open to confirm, so only a reminder of our own reopens the list
+                if (r.clock) finish() else show()
+            }
+            row.addView(del, android.widget.LinearLayout.LayoutParams(-2, -2))
+            list.addView(row)
         }
-        android.app.AlertDialog.Builder(this)
+        val scroll = android.widget.ScrollView(this)
+        scroll.addView(list)
+        dialog = android.app.AlertDialog.Builder(this)
             .setTitle("Reminders")
-            .setItems(rows.toTypedArray()) { _, i -> choose(items[i]) }
+            .setView(scroll)
             .setNegativeButton("Close") { _, _ -> finish() }
             .setOnCancelListener { finish() }
             .show()

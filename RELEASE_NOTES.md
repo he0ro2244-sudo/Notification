@@ -1,3 +1,6 @@
+## 3.0.0-alpha233
+- Each reminder has a Delete button.
+
 ## 3.0.0-alpha232
 - Notes: List offers checklist, bullets, numbers and dashes, and Enter continues the list.
 
