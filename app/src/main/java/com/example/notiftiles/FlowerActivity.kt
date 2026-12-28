@@ -25,6 +25,11 @@ class FlowerActivity : Activity() {
         build()
     }
 
+    override fun onRestart() {
+        super.onRestart()
+        build()
+    }
+
     private fun dp(v: Float) = v * resources.displayMetrics.density
 
     private fun open(i: Intent) {
@@ -60,6 +65,10 @@ class FlowerActivity : Activity() {
             if (Prefs.dialNumber(this, i).isEmpty()) continue
             val n = Prefs.dialName(this, i).ifBlank { "Call" }
             add("d$i", n.take(1), n) { open(to(DialActivity::class.java).putExtra("slot", i)) }
+        }
+        for (id in FlowerWidgetActivity.ids(this)) {
+            val name = FlowerWidgetActivity.label(this, id) ?: continue
+            list += Petal("▦", name) { open(to(FlowerWidgetActivity::class.java).putExtra("id", id)) }
         }
         return list
     }

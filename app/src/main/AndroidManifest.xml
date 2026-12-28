@@ -202,6 +202,11 @@
         </receiver>
 
         <activity
+            android:name=".FlowerWidgetActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.Light.Dialog" />
+        <activity
             android:name=".FlowerActivity"
             android:exported="false"
             android:excludeFromRecents="true"

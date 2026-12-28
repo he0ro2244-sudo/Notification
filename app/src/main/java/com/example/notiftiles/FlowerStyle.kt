@@ -92,6 +92,12 @@ object FlowerStyle {
     // What the person ticked to be inside the flower (null = never chosen: the flower shows everything, the widget keeps it all)
     private fun chosen(c: Context): Set<String>? = sp(c).getString("flower_inside", null)?.split(",")?.filter { it.isNotEmpty() }?.toSet()
     fun isInside(c: Context, k: String): Boolean = chosen(c)?.contains(k) ?: (k != "w_refresh")
+    /** alpha244: ticks one new item, keeping what was ticked (or the usual set). */
+    fun addInside(c: Context, k: String) {
+        val cur = chosen(c) ?: (listOf("mic", "note", "title", "where", "edit", "gear", "clear").map { "w_$it" } +
+            (0 until Prefs.QUICK_SLOTS).map { "q$it" } + (0 until Prefs.DIAL_SLOTS).map { "d$it" }).toSet()
+        setInside(c, (cur + k).toList())
+    }
     fun setInside(c: Context, v: List<String>) = sp(c).edit().putString("flower_inside", v.joinToString(",")).apply()
 
     /** True when [k] was ticked into a flower that is on the widget: the widget then does not draw it a second time. */

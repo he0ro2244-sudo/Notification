@@ -2,6 +2,8 @@ package com.example.notiftiles
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
+import android.widget.Toast
 import android.widget.EditText
 
 // The Flower choices, used by the Merged widgets panel and by holding the centre of the open flower.
@@ -105,6 +107,23 @@ object FlowerMenu {
                 changed()
             }
             .setNegativeButton("Cancel", null)
+            .setNeutralButton("+ Add") { _, _ ->
+                FlowerStyle.setInside(a, items.filterIndexed { i, _ -> ticks[i] }.map { it.first })
+                changed()
+                add(a)
+            }
+            .show()
+    }
+
+    private fun add(a: Activity) {
+        AlertDialog.Builder(a)
+            .setTitle("Add to the flower")
+            .setItems(arrayOf("App, activity or shortcut", "Widget")) { _, w ->
+                val free = (0 until Prefs.QUICK_SLOTS).firstOrNull { Prefs.quick(a, it) == null }
+                if (w == 1) a.startActivity(Intent(a, FlowerWidgetActivity::class.java))
+                else if (free == null) Toast.makeText(a, "All ${Prefs.QUICK_SLOTS} shortcut places are full", Toast.LENGTH_LONG).show()
+                else a.startActivity(Intent(a, QuickActivity::class.java).putExtra("slot", free).putExtra("pick", true).putExtra("flower", true))
+            }
             .show()
     }
 }

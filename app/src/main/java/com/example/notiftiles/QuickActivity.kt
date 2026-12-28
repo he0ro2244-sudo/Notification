@@ -676,6 +676,16 @@ class QuickActivity : Activity() {
             finish()
             return
         }
+        // alpha244: added from the flower: it goes inside the flower and leaves the widget's row as it is
+        if (intent.getBooleanExtra("flower", false)) {
+            Prefs.setQuick(this, slot, q)
+            Prefs.setEmojiOf(this, "qpic$slot", "")
+            FlowerStyle.addInside(this, "q$slot")
+            TilesWidget.rebuildAll(applicationContext)
+            toast("Added to the flower: " + q.name)
+            finish()
+            return
+        }
         val wasEmpty = Prefs.quick(this, slot) == null
         // The slot the + circle sits in already has a place
         val wasPlus = Prefs.quickOn(this) && Prefs.quickAdd(this) && (0 until Prefs.QUICK_SLOTS).firstOrNull { Prefs.quick(this, it) == null } == slot
