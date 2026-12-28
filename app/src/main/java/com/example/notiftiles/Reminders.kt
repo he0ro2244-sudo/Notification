@@ -79,8 +79,8 @@ object Reminders {
     /** alpha242: no dismiss request any more; opens Clock's alarm list so the alarm is turned off by hand. */
     fun stopInClock(c: Context, text: String) {
         try {
-            c.startActivity(Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            // alpha243: opened the same way as from its icon
+            c.startActivity(Intent(c, OpenClockActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: Exception) {
             android.widget.Toast.makeText(c, "Turn it off in the Clock app", android.widget.Toast.LENGTH_LONG).show()
         }
@@ -396,7 +396,7 @@ class ReminderActivity : android.app.Activity() {
         if (!r.clock) { show(); return }
         // alpha241: no app can delete a Clock alarm, so open the alarm list to remove it by hand
         try {
-            startActivity(android.content.Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS))
+            startActivity(android.content.Intent(this, OpenClockActivity::class.java))
         } catch (e: Exception) {
             android.widget.Toast.makeText(this, "Delete it in the Clock app", android.widget.Toast.LENGTH_LONG).show()
         }
