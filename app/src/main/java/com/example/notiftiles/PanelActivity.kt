@@ -1012,8 +1012,10 @@ class PanelActivity : Activity() {
         }
         val submit = { txt: String ->
             if (remindAt == 0L) sendNote(txt)
-            // alpha236: the widget rings it itself, so Delete removes it completely
-            else { Reminders.add(this, remindAt, txt); toast("Reminder set"); et.setText(""); finish() }
+            // alpha239: the Clock app rings it; a Clock alarm has only a time of day, so 24 hours at most
+            else if (remindAt - System.currentTimeMillis() >= 24 * 3600_000L) toast("Pick a time within 24 hours")
+            else if (Reminders.toClock(this, remindAt, txt)) { Reminders.add(this, remindAt, txt, true); toast("Reminder set in Clock"); et.setText(""); finish() }
+            else toast("Clock did not take it")
         }
         // alpha238: Done saves; this only opens the notes app to read earlier notes
         card.addView(pill("Open notes", fg, bg, true) {

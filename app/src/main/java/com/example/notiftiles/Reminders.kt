@@ -394,10 +394,15 @@ class ReminderActivity : android.app.Activity() {
     }
 
     private fun delete(r: Reminders.Item) {
-        if (r.clock) Reminders.stopInClock(this, r.text)
         Reminders.off(this, r.id)
-        // Clock may open to confirm, so only a reminder of our own reopens the list
-        if (r.clock) finish() else show()
+        if (!r.clock) { show(); return }
+        // alpha239: no app can delete a Clock alarm, so open the alarm list to remove it by hand
+        try {
+            startActivity(android.content.Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS))
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(this, "Delete it in the Clock app", android.widget.Toast.LENGTH_LONG).show()
+        }
+        finish()
     }
 
     /** Change the words or the time of one reminder. */
