@@ -1042,14 +1042,48 @@ class PanelActivity : Activity() {
                 .show()
         }
         remindBtn = rb
-        // alpha175: a checklist line (☐) where the cursor is, for lists such as groceries
-        bar.addView(pill("☐ List", fg, bg, false) {
-            val pos = et.selectionStart.coerceAtLeast(0)
-            val before = et.text.toString().substring(0, pos)
-            val lead = if (before.isEmpty() || before.endsWith("\n")) "" else "\n"
-            et.text.insert(pos, lead + "☐ ")
-            et.setSelection(pos + lead.length + 2)
-            PanelFx.writing(this, label, "Note")
+        // alpha232: checklist, bullets, numbers or dashes; Enter starts the next item by itself
+        val marker = Regex("^(☐ |☑ |• |– |\\d+\\. )")
+        et.addTextChangedListener(object : android.text.TextWatcher {
+            private var newLineAt = -1
+            override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {
+                newLineAt = if (count == before + 1 && s[start + count - 1] == '\n') start + count - 1 else -1
+            }
+            override fun afterTextChanged(e: android.text.Editable) {
+                val at = newLineAt
+                if (at < 0) return
+                newLineAt = -1
+                val lineStart = e.toString().lastIndexOf('\n', at - 1).let { if (at == 0 || it < 0) 0 else it + 1 }
+                val line = e.substring(lineStart, at)
+                val m = marker.find(line) ?: return
+                // Enter on an empty item ends the list
+                if (line.length == m.value.length) { e.delete(lineStart, at + 1); return }
+                val number = m.value.trim().removeSuffix(".").toIntOrNull()
+                val next = if (number != null) "${number + 1}. " else if (m.value == "☑ ") "☐ " else m.value
+                e.insert(at + 1, next)
+            }
+        })
+        bar.addView(pill("☰ List", fg, bg, false) {
+            val kinds = arrayOf("☐ Checklist", "• Bullets", "1. Numbers", "– Dashes")
+            val marks = arrayOf("☐ ", "• ", "1. ", "– ")
+            AlertDialog.Builder(this)
+                .setTitle("List")
+                .setItems(kinds) { _, i ->
+                    val text = et.text
+                    val pos = et.selectionStart.coerceAtLeast(0)
+                    val lineStart = text.toString().substring(0, pos).lastIndexOf('\n') + 1
+                    val lineEnd = text.toString().indexOf('\n', lineStart).let { if (it < 0) text.length else it }
+                    val old = marker.find(text.substring(lineStart, lineEnd))?.value?.length ?: 0
+                    // numbers carry on from the line above
+                    val above = if (lineStart > 0) text.toString().substring(0, lineStart - 1).substringAfterLast('\n') else ""
+                    val last = Regex("^(\\d+)\\. ").find(above)?.groupValues?.get(1)?.toIntOrNull()
+                    val mark = if (i == 2 && last != null) "${last + 1}. " else marks[i]
+                    text.replace(lineStart, lineStart + old, mark)
+                    et.setSelection((pos - old + mark.length).coerceIn(lineStart + mark.length, text.length))
+                    PanelFx.writing(this, label, "Note")
+                }
+                .show()
         }.also { it.tag = "nt_list" }, plp())
         // alpha175: speak the note: the phone's speech recognition writes the words in at the cursor
         val mic = android.widget.ImageView(this)

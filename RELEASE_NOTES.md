@@ -1,3 +1,6 @@
+## 3.0.0-alpha232
+- Notes: List offers checklist, bullets, numbers and dashes, and Enter continues the list.
+
 ## 3.0.0-alpha231
 - A zero count is small and faint.
 
