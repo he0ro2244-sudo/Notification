@@ -974,7 +974,7 @@ class PanelActivity : Activity() {
             remindAt = at
             remindBtn?.text = remindLabel()
             // alpha188: with a time picked, only the time and Done are left
-            for (tag in listOf("nt_send", "nt_list")) card.findViewWithTag<View>(tag)?.visibility = if (at != 0L) View.GONE else View.VISIBLE
+            for (tag in listOf("nt_open", "nt_list")) card.findViewWithTag<View>(tag)?.visibility = if (at != 0L) View.GONE else View.VISIBLE
             if (at != 0L) {
                 if (Build.VERSION.SDK_INT >= 33 &&
                     checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -1015,10 +1015,10 @@ class PanelActivity : Activity() {
             // alpha236: the widget rings it itself, so Delete removes it completely
             else { Reminders.add(this, remindAt, txt); toast("Reminder set"); et.setText(""); finish() }
         }
-        card.addView(pill("Send to notes app", fg, bg, true) {
-            val txt = et.text.toString().trim()
-            if (txt.isEmpty()) toast("Type something first") else submit(txt)
-        }.also { it.tag = "nt_send" }, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(10) })
+        // alpha238: Done saves; this only opens the notes app to read earlier notes
+        card.addView(pill("Open notes", fg, bg, true) {
+            if (Notes.openApp(this)) finish() else Notes.pickDialog(this) { if (Notes.openApp(this)) finish() }
+        }.also { it.tag = "nt_open" }, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(10) })
         // alpha178: Done saves what is typed (and sets its reminder) and closes the note
         bar.addView(pill("Done", fg, bg, false) {
             val txt = et.text.toString().trim()

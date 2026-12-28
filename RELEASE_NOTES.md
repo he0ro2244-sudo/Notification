@@ -1,3 +1,6 @@
+## 3.0.0-alpha238
+- New note: Done saves, and Open notes replaces Send to notes app.
+
 ## 3.0.0-alpha237
 - The bell is easier to tap, and the count under it opens reminders while one waits.
 

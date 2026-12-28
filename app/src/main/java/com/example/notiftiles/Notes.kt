@@ -61,6 +61,16 @@ object Notes {
         return start(c, newIntent().setPackage(m)) || launchApp(c, m)
     }
 
+    /** Opens the notes app itself (not a new note), to read what was saved before. False if none is known. */
+    fun openApp(c: Context): Boolean {
+        val m = mode(c)
+        if (m != "auto" && m != "ask") return launchApp(c, m)
+        val own = try { newIntent().resolveActivity(c.packageManager)?.packageName } catch (e: Exception) { null }
+        if (own != null && own != "android" && launchApp(c, own)) return true
+        val known = installedApps(c).firstOrNull()?.first
+        return known != null && launchApp(c, known)
+    }
+
     fun label(c: Context, pkg: String): String = try {
         c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(pkg, 0)).toString()
     } catch (e: Exception) {
