@@ -595,6 +595,9 @@ object Music {
         nowAt = 0L
         handler.removeCallbacks(redraw)
         handler.postDelayed(redraw, 80)
+        // alpha247: the system can still list a closed player for a moment, so look again shortly after
+        handler.postDelayed(redraw, 1500)
+        handler.postDelayed(redraw, 5000)
     }
 
     /** What the tile says: the song, or why there is none. */
