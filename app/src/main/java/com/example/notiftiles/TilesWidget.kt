@@ -533,6 +533,11 @@ class TilesWidget : AppWidgetProvider() {
             partsSpaced = false
             if (free) autoSpace(rv, ctx, id)
             fitBell(rv, ctx, id)
+            // alpha237: the bell is small, so while a reminder waits the count under it opens the reminders too
+            if (free && keepBell(ctx) && Reminders.pendingCount(ctx) > 0) {
+                val list = Intent(ctx, ReminderActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                clickAll(rv, intArrayOf(R.id.wmx_count, R.id.mx_cbell_box), PendingIntent.getActivity(ctx, 12_000, list, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            }
             return rv
         }
 
@@ -2641,6 +2646,11 @@ class TilesWidget : AppWidgetProvider() {
             rv.setViewVisibility(root, if (on) View.VISIBLE else View.GONE)
             if (!on) return
             val inCount = icon == R.id.cbell_icon || icon == R.id.mx_cbell_icon
+            // alpha237: a bigger place to tap around the bell
+            if (root == R.id.mx_cbell_box && keepBell(ctx)) {
+                val pad = (12 * ctx.resources.displayMetrics.density).toInt()
+                rv.setViewPadding(root, pad, pad, pad, pad)
+            }
             if (inCount) rv.setViewLayoutMargin(root, RemoteViews.MARGIN_START, Prefs.bellGap(ctx).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
             val k = isc(ctx, "w_bell") * (if (inCount) isc(ctx, "w_count") else 1f)
             txt(rv, ctx, text, waiting.toString(), 9f * k, true)

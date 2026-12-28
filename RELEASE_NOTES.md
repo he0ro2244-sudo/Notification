@@ -1,3 +1,9 @@
+## 3.0.0-alpha237
+- The bell is easier to tap, and the count under it opens reminders while one waits.
+
+## 3.0.0-alpha236
+- Reminders ring from the app, not the Clock app, so Delete removes them completely and any future time works.
+
 ## 3.0.0-alpha235
 - Each reminder has Edit and Delete buttons.
 

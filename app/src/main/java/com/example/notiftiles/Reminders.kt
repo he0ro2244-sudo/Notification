@@ -178,9 +178,9 @@ object Reminders {
         }
     }
 
-    /** alpha218: reminders live in the Clock app now, so the ones kept here are turned off. */
+    /** Sets the alarms again after a restart or an update. One that came due while the phone was off rings now. */
     fun rearm(c: Context) {
-        for (r in load(c)) off(c, r.id)
+        for (r in load(c)) if (!r.clock || r.at > System.currentTimeMillis()) arm(c, r)
     }
 
     fun fire(c: Context, id: Int) {

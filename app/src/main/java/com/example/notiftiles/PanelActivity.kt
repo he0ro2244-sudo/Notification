@@ -1002,7 +1002,7 @@ class PanelActivity : Activity() {
             cal.set(java.util.Calendar.SECOND, 0); cal.set(java.util.Calendar.MILLISECOND, 0)
             cal.timeInMillis
         }
-        // alpha218: a note goes to the phone's notes app, a reminder to its Clock app. Nothing is kept here.
+        // alpha218: a note goes to the phone's notes app. A reminder is kept and rung here.
         val sendNote = { txt: String ->
             val go = {
                 if (Notes.send(this, txt)) { et.setText(""); finish() }
@@ -1012,8 +1012,8 @@ class PanelActivity : Activity() {
         }
         val submit = { txt: String ->
             if (remindAt == 0L) sendNote(txt)
-            else if (Reminders.toClock(this, remindAt, txt)) { Reminders.add(this, remindAt, txt, true); toast("Sent to the Clock app"); et.setText(""); finish() }
-            else toast("Clock did not take it. Pick a time within 24 hours")
+            // alpha236: the widget rings it itself, so Delete removes it completely
+            else { Reminders.add(this, remindAt, txt); toast("Reminder set"); et.setText(""); finish() }
         }
         card.addView(pill("Send to notes app", fg, bg, true) {
             val txt = et.text.toString().trim()
