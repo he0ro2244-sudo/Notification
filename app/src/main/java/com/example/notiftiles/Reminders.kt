@@ -352,7 +352,7 @@ class ReminderActivity : android.app.Activity() {
         val items = Reminders.ringing(this) + Reminders.waiting(this)
         if (items.isEmpty()) { finish(); return }
         val now = System.currentTimeMillis()
-        // alpha233: each reminder has its own Delete button
+        // alpha235: each reminder has its own Edit and Delete
         val d = resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val list = android.widget.LinearLayout(this)
@@ -369,16 +369,18 @@ class ReminderActivity : android.app.Activity() {
             text.text = "$time\n${r.text}" + if (r.clock) "\n(in Clock)" else ""
             text.setOnClickListener { dialog?.dismiss(); choose(r) }
             row.addView(text, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
-            val del = android.widget.Button(this, null, android.R.attr.borderlessButtonStyle)
-            del.text = "Delete"
-            del.setOnClickListener {
-                if (r.clock) Reminders.stopInClock(this, r.text)
-                Reminders.off(this, r.id)
-                dialog?.dismiss()
-                // Clock may open to confirm, so only a reminder of our own reopens the list
-                if (r.clock) finish() else show()
+            for (name in listOf("Edit", "Delete")) {
+                val button = android.widget.Button(this, null, android.R.attr.borderlessButtonStyle)
+                button.text = name
+                button.minWidth = 0
+                button.minimumWidth = 0
+                button.setPadding(dp(8), 0, dp(8), 0)
+                button.setOnClickListener {
+                    dialog?.dismiss()
+                    if (name == "Edit") edit(r, r.text, r.at) else delete(r)
+                }
+                row.addView(button, android.widget.LinearLayout.LayoutParams(-2, -2))
             }
-            row.addView(del, android.widget.LinearLayout.LayoutParams(-2, -2))
             list.addView(row)
         }
         val scroll = android.widget.ScrollView(this)
@@ -389,6 +391,71 @@ class ReminderActivity : android.app.Activity() {
             .setNegativeButton("Close") { _, _ -> finish() }
             .setOnCancelListener { finish() }
             .show()
+    }
+
+    private fun delete(r: Reminders.Item) {
+        if (r.clock) Reminders.stopInClock(this, r.text)
+        Reminders.off(this, r.id)
+        // Clock may open to confirm, so only a reminder of our own reopens the list
+        if (r.clock) finish() else show()
+    }
+
+    /** Change the words or the time of one reminder. */
+    private fun edit(r: Reminders.Item, words: String, at: Long) {
+        val box = android.widget.EditText(this)
+        box.setText(words)
+        android.app.AlertDialog.Builder(this)
+            .setTitle(android.text.format.DateFormat.format("EEE d MMM, HH:mm", at))
+            .setView(box)
+            .setPositiveButton("Save") { _, _ -> save(r, box.text.toString().trim(), at) }
+            .setNeutralButton("Time") { _, _ -> pickTime(r, box.text.toString(), at) }
+            .setNegativeButton("Cancel") { _, _ -> show() }
+            .setOnCancelListener { show() }
+            .show()
+    }
+
+    private fun pickTime(r: Reminders.Item, words: String, at: Long) {
+        val cal = java.util.Calendar.getInstance()
+        cal.timeInMillis = maxOf(at, System.currentTimeMillis())
+        val picker = android.app.DatePickerDialog(this, { _, y, m, day ->
+            val clock = android.app.TimePickerDialog(this, { _, h, min ->
+                cal.set(y, m, day, h, min, 0)
+                cal.set(java.util.Calendar.MILLISECOND, 0)
+                edit(r, words, cal.timeInMillis)
+            }, cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE), android.text.format.DateFormat.is24HourFormat(this))
+            clock.setOnCancelListener { edit(r, words, at) }
+            clock.show()
+        }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH))
+        picker.setOnCancelListener { edit(r, words, at) }
+        picker.show()
+    }
+
+    private fun save(r: Reminders.Item, words: String, at: Long) {
+        if (words == r.text && at == r.at) { show(); return }
+        val wait = at - System.currentTimeMillis()
+        val problem = when {
+            words.isEmpty() -> "Type something first"
+            wait <= 0L -> "Pick a time in the future"
+            r.clock && wait > 24 * 3600_000L -> "Pick a time within 24 hours"
+            else -> null
+        }
+        if (problem != null) {
+            android.widget.Toast.makeText(this, problem, android.widget.Toast.LENGTH_LONG).show()
+            edit(r, words, at)
+            return
+        }
+        if (r.clock) {
+            // the old alarm goes first; if Clock will not take the new one, the old entry stays listed
+            Reminders.stopInClock(this, r.text)
+            if (!Reminders.toClock(this, at, words)) {
+                android.widget.Toast.makeText(this, "Clock did not take it. Check the Clock app", android.widget.Toast.LENGTH_LONG).show()
+                finish()
+                return
+            }
+        }
+        Reminders.off(this, r.id)
+        Reminders.add(this, at, words, r.clock)
+        if (r.clock) finish() else show()
     }
 
     private fun choose(r: Reminders.Item) {

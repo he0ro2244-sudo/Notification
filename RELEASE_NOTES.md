@@ -1,3 +1,9 @@
+## 3.0.0-alpha235
+- Each reminder has Edit and Delete buttons.
+
+## 3.0.0-alpha234
+- Delete moved to the bottom of the reminders popup.
+
 ## 3.0.0-alpha233
 - Each reminder has a Delete button.
 
