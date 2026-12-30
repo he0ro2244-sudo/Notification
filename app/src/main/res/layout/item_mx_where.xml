@@ -13,7 +13,7 @@
         android:layout_height="wrap_content"
         android:adjustViewBounds="true"
         android:scaleType="fitCenter" />
-    <TextView
+    <TextView android:shadowColor="#E6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4"
         android:id="@+id/wmx_wtext"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

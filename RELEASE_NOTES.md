@@ -1,3 +1,6 @@
+## 3.0.0-alpha248
+- Widget text has a dark shadow, so it reads on busy wallpapers without a background.
+
 ## 3.0.0-alpha238
 - New note: Done saves, and Open notes replaces Send to notes app.
 

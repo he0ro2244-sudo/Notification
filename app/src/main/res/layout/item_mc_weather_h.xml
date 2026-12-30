@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+<TextView android:shadowColor="#E6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4" xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/wmc_weather"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"

@@ -7,7 +7,7 @@
     android:gravity="center_vertical"
     android:orientation="horizontal">
 
-    <TextView
+    <TextView android:shadowColor="#E6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4"
         android:id="@+id/wmx_count"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -28,7 +28,7 @@
             android:layout_marginEnd="5dp"
             android:contentDescription="Reminders waiting" />
 
-        <TextView
+        <TextView android:shadowColor="#E6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4"
             android:id="@+id/mx_cbell_count"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

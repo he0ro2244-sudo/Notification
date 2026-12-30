@@ -24,7 +24,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content">
 
-                <TextView
+                <TextView android:shadowColor="#E6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4"
                     android:id="@+id/qc0"
                     android:layout_width="42dp"
                     android:layout_height="42dp"
@@ -42,7 +42,7 @@
                     android:visibility="gone" />
             </FrameLayout>
 
-            <TextView
+            <TextView android:shadowColor="#E6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4"
                 android:id="@+id/qn0"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -67,7 +67,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content">
 
-                <TextView
+                <TextView android:shadowColor="#E6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4"
                     android:id="@+id/qc1"
                     android:layout_width="42dp"
                     android:layout_height="42dp"
@@ -85,7 +85,7 @@
                     android:visibility="gone" />
             </FrameLayout>
 
-            <TextView
+            <TextView android:shadowColor="#E6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4"
                 android:id="@+id/qn1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -110,7 +110,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content">
 
-                <TextView
+                <TextView android:shadowColor="#E6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4"
                     android:id="@+id/qc2"
                     android:layout_width="42dp"
                     android:layout_height="42dp"
@@ -128,7 +128,7 @@
                     android:visibility="gone" />
             </FrameLayout>
 
-            <TextView
+            <TextView android:shadowColor="#E6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4"
                 android:id="@+id/qn2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -153,7 +153,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content">
 
-                <TextView
+                <TextView android:shadowColor="#E6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4"
                     android:id="@+id/qc3"
                     android:layout_width="42dp"
                     android:layout_height="42dp"
@@ -171,7 +171,7 @@
                     android:visibility="gone" />
             </FrameLayout>
 
-            <TextView
+            <TextView android:shadowColor="#E6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4"
                 android:id="@+id/qn3"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -196,7 +196,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content">
 
-                <TextView
+                <TextView android:shadowColor="#E6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4"
                     android:id="@+id/qc4"
                     android:layout_width="42dp"
                     android:layout_height="42dp"
@@ -214,7 +214,7 @@
                     android:visibility="gone" />
             </FrameLayout>
 
-            <TextView
+            <TextView android:shadowColor="#E6000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="4"
                 android:id="@+id/qn4"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
